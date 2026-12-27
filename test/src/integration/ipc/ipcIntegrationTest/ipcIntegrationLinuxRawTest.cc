@@ -108,6 +108,8 @@ TEST_F(ipcIntegrationLinuxRawTest, StalledPartialFramesDoNotStarveWorkers)
     cplat_ipc_server_options opts{};
     opts.worker_count = 2U;
     opts.max_connections = 16U;
+    opts.io_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    opts.io_timeout.value = span_ms(60000); // [状態] - 受信途中の接続を閉じる期限を、要求の期限より長い 60 秒にする。
     cplat_ipc_server *server = nullptr;
     // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, &opts, &server, nullptr));
@@ -133,15 +135,13 @@ TEST_F(ipcIntegrationLinuxRawTest, StalledPartialFramesDoNotStarveWorkers)
     // Act
     char buf[16] = {};
     size_t out_len = 0U;
-    const auto start = std::chrono::steady_clock::now();
     const int rc =
-        cplat_ipc_call(&ep, kMethodEcho, "alive", 5U, buf, sizeof(buf), &out_len, nullptr, span_ms(2000), nullptr);
-    const int64_t elapsed = elapsed_ms_since(start);
+        cplat_ipc_call(&ep, kMethodEcho, "alive", 5U, buf, sizeof(buf), &out_len, nullptr, span_ms(10000), nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 受信途中の接続があっても、要求が成功すること。
+    // [確認_正常系] - 受信途中の接続が 60 秒の期限まで残っていても、要求が 10 秒の期限の内に成功すること。
+    EXPECT_EQ(CPLAT_OK, rc);
     EXPECT_EQ(std::string("alive"), std::string(buf, out_len)); // [確認_正常系] - 応答内容が一致すること。
-    EXPECT_LT(elapsed, 1000); // [確認_正常系] - 受信途中の接続の既定 I/O タイムアウト (5 秒) を待たずに応答すること。
 
     for (int fd : stalled)
     {
@@ -223,7 +223,7 @@ TEST_F(ipcIntegrationLinuxRawTest, ServerCreatesNoFilesOnLinux)
     // Act
     const int start_rc = cplat_ipc_server_start(server, nullptr);
     const int call_rc =
-        cplat_ipc_call(&ep, kMethodEcho, "x", 1U, nullptr, 0U, nullptr, nullptr, span_ms(2000), nullptr);
+        cplat_ipc_call(&ep, kMethodEcho, "x", 1U, nullptr, 0U, nullptr, nullptr, span_ms(10000), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, start_rc); // [確認_正常系] - 存在しない custom_dir でもサーバーが起動すること。

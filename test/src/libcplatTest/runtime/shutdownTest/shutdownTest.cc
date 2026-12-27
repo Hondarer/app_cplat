@@ -1236,7 +1236,7 @@ static void child_calls_register_and_relay(int fd)
     intptr_t doorbell = -1;
 
     /* ロックへ触れて停止した場合に、確実にテストを失敗させる。 */
-    (void)alarm(5U);
+    (void)alarm(10U);
     report.ready_before = test_shutdown_signal_worker_ready();
     report.register_result = cplat_shutdown_register(noop_shutdown_callback, nullptr);
     report.request_register_result = cplat_shutdown_request_register(noop_shutdown_callback, nullptr);
@@ -1642,6 +1642,21 @@ TEST_F(shutdownTest, test_relay_limit_fit_boundary)
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
 
+/** 別のスレッドが始めた終了の保留の通知が、登録した実行へ届くまで、最長 10 秒待つ (テストの補助。確認は含まない)。 */
+static cplat_internal_shutdown_relay_notice wait_until_relay_notified(cplat_internal_shutdown_relay_waiter *waiter)
+{
+    const ULONGLONG started = GetTickCount64();
+    cplat_internal_shutdown_relay_notice notice = cplat_internal_shutdown_relay_check(waiter);
+
+    while (notice == CPLAT_INTERNAL_SHUTDOWN_RELAY_NONE && GetTickCount64() - started < 10000U)
+    {
+        Sleep(10);
+        notice = cplat_internal_shutdown_relay_check(waiter);
+    }
+
+    return notice;
+}
+
 // 時間の上限があるイベントで、上限に収まる実行は待ち、収まらない実行のジョブを直ちに強制終了することの確認
 // [サブ手順参照 名前=shutdownTest.SetUp]
 TEST_F(shutdownTest, test_relay_limited_event_waits_fitting_and_forces_others)
@@ -1681,11 +1696,10 @@ TEST_F(shutdownTest, test_relay_limited_event_waits_fitting_and_forces_others)
     // Act
     std::thread handler([]()
                         { test_shutdown_relay_hold(CTRL_CLOSE_EVENT); }); // [手順] - CTRL_CLOSE_EVENT の保留を始める。
-    Sleep(300);
-    cplat_internal_shutdown_relay_notice fitting_result =
-        cplat_internal_shutdown_relay_check(&fitting); // [手順] - 収まる実行で確かめる。
-    cplat_internal_shutdown_relay_notice exceeding_result =
-        cplat_internal_shutdown_relay_check(&exceeding);                     // [手順] - 収まらない実行で確かめる。
+    // [手順] - 収まる実行で確かめる。
+    cplat_internal_shutdown_relay_notice fitting_result = wait_until_relay_notified(&fitting);
+    // [手順] - 収まらない実行で確かめる。
+    cplat_internal_shutdown_relay_notice exceeding_result = cplat_internal_shutdown_relay_check(&exceeding);
     int late_result = cplat_internal_shutdown_relay_begin(&late, &doorbell); // [手順] - 保留の間に新しく登録する。
     test_shutdown_relay_signal_done(); // [手順] - 待つ実行が子の終了を見届けたことを知らせる。
     handler.join();
@@ -1767,10 +1781,9 @@ TEST_F(shutdownTest, test_relay_ctrl_c_waits_without_limit)
 
     // Act
     std::thread handler([]() { test_shutdown_relay_hold(CTRL_C_EVENT); }); // [手順] - CTRL_C_EVENT の保留を始める。
-    Sleep(300);
-    cplat_internal_shutdown_relay_notice result =
-        cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
-    test_shutdown_relay_signal_done();                // [手順] - 待つ実行が子の終了を見届けたことを知らせる。
+    // [手順] - 登録した実行で確かめる。
+    cplat_internal_shutdown_relay_notice result = wait_until_relay_notified(&waiter);
+    test_shutdown_relay_signal_done(); // [手順] - 待つ実行が子の終了を見届けたことを知らせる。
     handler.join();
 
     // Assert
@@ -1868,8 +1881,8 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_console_event_arrives_afte
 
     // Act
     int result = cplat_internal_shutdown_relay_begin(&waiter, &doorbell); // [手順] - 中継の対象として登録する。
-    DWORD wait_result = WaitForSingleObject(reinterpret_cast<HANDLE>(doorbell),
-                                            5000U); // [手順] - ハンドラーの中継の通知を待つ。
+    // [手順] - ハンドラーの中継の通知を待つ。
+    DWORD wait_result = WaitForSingleObject(reinterpret_cast<HANDLE>(doorbell), 10000U);
     cplat_internal_shutdown_relay_notice check_result =
         cplat_internal_shutdown_relay_check(&waiter); // [手順] - 登録した実行で確かめる。
     test_shutdown_relay_signal_done();                // [手順] - 待つ実行が子の終了を見届けたことを知らせる。

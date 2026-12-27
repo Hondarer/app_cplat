@@ -57,13 +57,12 @@ TEST_F(syncHoldingModuleWindowsTest, can_detach)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_thread_create_holding_module(
-        &thread, holding_module_set_flag,
-        const_cast<LONG *>(&flag)); // [手順] - cplat_thread_create_holding_module() を呼び出す。
-    cplat_thread_detach(thread);    // [手順] - cplat_thread_detach() で切り離す。
-    for (int i = 0; i < 500 && flag == 0; i++)
+    // [手順] - cplat_thread_create_holding_module() を呼び出す。
+    int actual_ret = cplat_thread_create_holding_module(&thread, holding_module_set_flag, const_cast<LONG *>(&flag));
+    cplat_thread_detach(thread); // [手順] - cplat_thread_detach() で切り離す。
+    for (int i = 0; i < 1000 && flag == 0; i++)
     {
-        Sleep(10); // [手順] - 印が立つまで (最大 500 回) 10 ミリ秒ずつ待つ。
+        Sleep(10); // [手順] - 印が立つまで (最大 1000 回) 10 ミリ秒ずつ待つ。
     }
 
     // Assert

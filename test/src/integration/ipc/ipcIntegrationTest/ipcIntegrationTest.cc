@@ -46,14 +46,14 @@ TEST(ipcIntegrationTest, ScopeAndAddressLimit)
     sys_ep.scope = CPLAT_IPC_SCOPE_SYSTEM;
     sys_ep.target_name = long_target.c_str();
     // [確認_異常系] - SYSTEM スコープの宛先が長すぎる場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              cplat_ipc_call(&sys_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr));
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_ipc_call(&sys_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr,
+                                                         nullptr, span_ms(10000), nullptr));
 
     const std::string missing_target = "missing-" + std::to_string(cplat_process_get_pid());
     sys_ep.target_name = missing_target.c_str();
     // [確認_異常系] - SYSTEM スコープのサーバーがない場合に CPLAT_ERR_NOT_FOUND を返すこと。
-    EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
-              cplat_ipc_call(&sys_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr));
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_ipc_call(&sys_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr,
+                                                  span_ms(10000), nullptr));
 
 #if defined(PLATFORM_LINUX)
     // 抽象名前空間の名前 (cplat-ipc-u<euid>-cplat-ipc-<instance>-<target>) が 107 バイトを超える場合は INVALID_ARGUMENT
@@ -64,8 +64,8 @@ TEST(ipcIntegrationTest, ScopeAndAddressLimit)
     long_ep.instance_name = long_instance.c_str();
     long_ep.target_name = "target";
     // [確認_異常系] - 抽象名前空間の名前が 107 バイトを超える場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              cplat_ipc_call(&long_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr));
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_ipc_call(&long_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr,
+                                                         nullptr, span_ms(10000), nullptr));
 
     // 上限ちょうどの長さの名前は受け付ける (サーバーが存在しないため CPLAT_ERR_NOT_FOUND になる)
     const size_t fixed_len =
@@ -74,8 +74,8 @@ TEST(ipcIntegrationTest, ScopeAndAddressLimit)
     const std::string exact_instance(107U - fixed_len, 'b');
     long_ep.instance_name = exact_instance.c_str();
     // [確認_異常系] - 107 バイトちょうどの名前が解決され、接続先不在で CPLAT_ERR_NOT_FOUND になること。
-    EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
-              cplat_ipc_call(&long_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr));
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_ipc_call(&long_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr,
+                                                  span_ms(10000), nullptr));
 #endif
 }
 

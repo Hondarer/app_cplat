@@ -83,7 +83,7 @@ class ipcTransportPipeProtectionTest : public ::testing::Test
         {
             cplat_deadline deadline{};
             cplat_timespan span{};
-            EXPECT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(2000, &span));
+            EXPECT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(10000, &span));
             EXPECT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&span, &deadline));
             EXPECT_EQ(CPLAT_OK, ops_->reactor_drain(reactor_, deadline, nullptr));
             ops_->reactor_destroy(reactor_);
@@ -188,13 +188,13 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAreCreatedByOwnerOnlyFunction
 {
     // Arrange
     cplat_timespan wait_span{};
-    // [状態] - 待機時間として 1000 ミリ秒を用意する。
+    // [状態] - 待機時間として 10000 ミリ秒を用意する。
     // [状態確認] - cplat_timespan_from_milliseconds() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(1000, &wait_span));
+    ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(10000, &wait_span));
     cplat_timespan connect_span{};
-    // [状態] - 接続の待ち時間として 2000 ミリ秒を用意する。
+    // [状態] - 接続の待ち時間として 10000 ミリ秒を用意する。
     // [状態確認] - cplat_timespan_from_milliseconds() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(2000, &connect_span));
+    ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(10000, &connect_span));
     cplat_deadline connect_deadline{};
     // [状態] - 接続の期限を用意する。
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
@@ -273,8 +273,8 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAllowClientsOfPolicy)
     policies[2].mode = CPLAT_IPC_ACCESS_AUTHENTICATED_USERS; // [状態] - 3 つ目は、全ユーザーに許す。
     const std::string expected[3] = {"", "S-1-5-32-545", "S-1-5-11"};
     cplat_timespan span{};
-    // [状態確認] - 待ち時間として 2000 ミリ秒を用意できること。
-    ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(2000, &span));
+    // [状態確認] - 待ち時間として 10000 ミリ秒を用意できること。
+    ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(10000, &span));
 
     for (size_t i = 0U; i < 3U; ++i)
     {

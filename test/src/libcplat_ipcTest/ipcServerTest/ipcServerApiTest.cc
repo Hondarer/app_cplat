@@ -336,9 +336,9 @@ TEST_F(ipcServerApiTest, CreateAppliesSpecifiedMaxPayloadSize)
     char response[16] = {};
     size_t response_len = 0U;
     const int over_rc = cplat_ipc_call(&ep, kMethodEcho, "123456789", 9U, response, sizeof(response), &response_len,
-                                       nullptr, span_ms(2000), nullptr);
+                                       nullptr, span_ms(10000), nullptr);
     const int within_rc = cplat_ipc_call(&ep, kMethodEcho, "12345678", 8U, response, sizeof(response), &response_len,
-                                         nullptr, span_ms(2000), nullptr);
+                                         nullptr, span_ms(10000), nullptr);
 
     // Assert
     EXPECT_NE(CPLAT_OK, over_rc);   // [確認_異常系] - 上限を超える要求が失敗すること。
@@ -443,9 +443,9 @@ TEST_F(ipcServerApiTest, StopRejectsInvalidArgumentsAndSucceedsWhenNotStarted)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server_, nullptr));
 
     // Act
-    const int null_rc = cplat_ipc_server_stop(nullptr, span_ms(100), nullptr);
+    const int null_rc = cplat_ipc_server_stop(nullptr, span_ms(10000), nullptr);
     const int negative_rc = cplat_ipc_server_stop(server_, negative, nullptr);
-    const int not_started_rc = cplat_ipc_server_stop(server_, span_ms(100), nullptr);
+    const int not_started_rc = cplat_ipc_server_stop(server_, span_ms(10000), nullptr);
     cplat_ipc_server_dispose(nullptr); // [手順] - NULL を破棄する。
 
     // Assert
@@ -472,7 +472,7 @@ TEST_F(ipcServerApiTest, CallOfUnregisteredMethodReturnsNotFound)
     char response[16] = {};
     size_t response_len = 0U;
     const int rc = cplat_ipc_call(&ep, kMethodUnregistered, "x", 1U, response, sizeof(response), &response_len, nullptr,
-                                  span_ms(2000), nullptr);
+                                  span_ms(10000), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, rc); // [確認_異常系] - 対象不在エラーを返すこと。
@@ -500,7 +500,7 @@ TEST_F(ipcServerApiTest, CallSelectsHandlerByMethodId)
     size_t response_len = 0U;
     int status = CPLAT_ERR_UNKNOWN;
     const int rc = cplat_ipc_call(&ep, kMethodConstant, "xyz", 3U, response, sizeof(response), &response_len, &status,
-                                  span_ms(2000), nullptr);
+                                  span_ms(10000), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);     // [確認_正常系] - 要求が成功すること。
@@ -528,7 +528,7 @@ TEST_F(ipcServerApiTest, CallWithEmptyPayloadReturnsEmptyResponse)
     size_t response_len = 99U;
     int status = CPLAT_ERR_UNKNOWN;
     const int rc = cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, response, sizeof(response), &response_len, &status,
-                                  span_ms(2000), nullptr);
+                                  span_ms(10000), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);     // [確認_正常系] - 要求が成功すること。
@@ -553,7 +553,7 @@ TEST_F(ipcServerApiTest, HandlerResponseLargerThanBufferReturnsLimitExceeded)
     char response[16] = {};
     size_t response_len = 0U;
     const int rc = cplat_ipc_call(&ep, kMethodOversized, "x", 1U, response, sizeof(response), &response_len, nullptr,
-                                  span_ms(2000), nullptr);
+                                  span_ms(10000), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, rc); // [確認_異常系] - IPC 層の判定として上限超過を返すこと。

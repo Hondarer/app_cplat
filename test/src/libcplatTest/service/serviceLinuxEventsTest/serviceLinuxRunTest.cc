@@ -33,6 +33,17 @@ void wait_repeatedly(const int timeout_ms, const int count)
     }
 }
 
+/** 印が立つまで、待機の API を呼ばずに、最長 10 秒待つ (テストの補助。確認は含まない)。 */
+void block_until_set(const std::atomic<bool> &flag)
+{
+    const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+
+    while (!flag.load() && std::chrono::steady_clock::now() < limit)
+    {
+        sleep_ms(10);
+    }
+}
+
 sd_bus *const k_dummy_bus = reinterpret_cast<sd_bus *>(static_cast<uintptr_t>(0x10));
 sd_bus_message *const k_dummy_reply = reinterpret_cast<sd_bus_message *>(static_cast<uintptr_t>(0x30));
 sd_bus_slot *const k_dummy_slot = reinterpret_cast<sd_bus_slot *>(static_cast<uintptr_t>(0x40));
@@ -252,8 +263,14 @@ TEST_F(serviceLinuxRunTest, run_service_sends_watchdog_while_on_run_waits)
     int exit_code = -1;
     ASSERT_TRUE(notify.is_ready());                // [状態確認] - 通知を受け取るソケットを準備できること。
     (void)::setenv("WATCHDOG_USEC", "2000000", 1); // [状態] - watchdog の期限を 2 [s] (確認周期 500 [ms]) とする。
-    g_on_run_action = []()
-    { wait_repeatedly(100, 20); }; // [状態] - on_run は cplat_service_wait_for_stop(100) を 20 回繰り返す。
+    // [状態] - on_run は、WATCHDOG=1 が届くまで、cplat_service_wait_for_stop(100) を最大 100 回繰り返す。
+    g_on_run_action = [&notify]()
+    {
+        for (int i = 0; (i < 100) && (count_of(notify.receive_all(), "WATCHDOG=1") == 0); i++)
+        {
+            wait_repeatedly(100, 1);
+        }
+    };
 
     // Pre-Assert
 
@@ -280,13 +297,20 @@ TEST_F(serviceLinuxRunTest, run_service_does_not_send_watchdog_while_on_run_is_b
     int exit_code = -1;
     ASSERT_TRUE(notify.is_ready());                // [状態確認] - 通知を受け取るソケットを準備できること。
     (void)::setenv("WATCHDOG_USEC", "2000000", 1); // [状態] - watchdog の期限を 2 [s] とする。
-    g_on_run_action = []() { sleep_ms(1500); };    // [状態] - on_run は待機 API を呼ばずに 1500 [ms] 止まる。
+    std::atomic<bool> is_warned(false);
+    // [状態] - on_run は、WARNING トレースが出力されるまで、待機 API を呼ばずに最長 10 [s] 止まる。
+    g_on_run_action = [&is_warned]() { block_until_set(is_warned); };
 
     // Pre-Assert
     allow_any_trace();
     EXPECT_CALL(mock_cplat_, cplat_tracer_write_with_source(_, CPLAT_TRACE_LEVEL_WARNING, _, _, _,
                                                             HasSubstr("WATCHDOG=1 を送りません")))
-        .Times(1); // [Pre-Assert確認_異常系] - on_run 停滞を示す WARNING トレースが 1 回出力されること。
+        .WillOnce(InvokeWithoutArgs(
+            [&is_warned]() -> int
+            {
+                is_warned = true;
+                return CPLAT_OK;
+            }));
 
     // Act
     int actual_ret =
@@ -390,7 +414,7 @@ TEST_F(serviceLinuxRunTest, reload_is_dispatched_only_while_running)
     g_on_run_action = []()
     {
         (void)::kill(::getpid(), SIGHUP);
-        for (int i = 0; (i < 50) && (g_reload_count.load() == 0); i++)
+        for (int i = 0; (i < 100) && (g_reload_count.load() == 0); i++)
         {
             (void)cplat_service_wait_for_stop(cplat_test_timespan_from_milliseconds(100));
         }
@@ -434,7 +458,8 @@ TEST_F(serviceLinuxRunTest, watchdog_is_not_sent_after_stopping)
                 test_svc_linux_events_run_watchdog_timer();
                 g_watchdog_finished = 1;
             });
-        for (int i = 0; (i < 5000) && (g_watchdog_lock_attempted.load() == 0); i++)
+        const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while ((g_watchdog_lock_attempted.load() == 0) && (std::chrono::steady_clock::now() < limit))
         {
             std::this_thread::yield();
         }
@@ -539,17 +564,24 @@ TEST_F(serviceLinuxRunTest, sighup_without_on_reload_is_traced)
     // Arrange
     cplat_service_definition def = make_run_def(false);
     int exit_code = -1;
-    g_on_run_action = []()
+    std::atomic<bool> is_warned(false);
+    // [状態] - on_run は、SIGHUP を送った後、WARNING トレースが出力されるまで、待機 API を呼ばずに最長 10 [s] 止まる。
+    g_on_run_action = [&is_warned]()
     {
         (void)::kill(::getpid(), SIGHUP);
-        sleep_ms(300);
+        block_until_set(is_warned);
     };
 
     // Pre-Assert
     allow_any_trace();
     EXPECT_CALL(mock_cplat_,
                 cplat_tracer_write_with_source(_, CPLAT_TRACE_LEVEL_WARNING, _, _, _, HasSubstr("SIGHUP を無視します")))
-        .Times(1); // [Pre-Assert確認_異常系] - SIGHUP 無視の WARNING トレースが 1 回出力されること。
+        .WillOnce(InvokeWithoutArgs(
+            [&is_warned]() -> int
+            {
+                is_warned = true;
+                return CPLAT_OK;
+            }));
 
     // Act
     int actual_ret = cplat_internal_service_os_run(

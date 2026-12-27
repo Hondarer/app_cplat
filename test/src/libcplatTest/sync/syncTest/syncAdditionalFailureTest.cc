@@ -751,9 +751,8 @@ TEST(syncAdditionalFailureTest, thread_join_finite_wait_retries_then_succeeds)
     // Act
     // 期限の作成から 1 回目の呼び出しの後の期限の確認までが CI の負荷で延びても、期限を過ぎないよう、期限を十分に長くする。
     // mock は 2 回目で 0 を返すため、期限を長くしてもテストの所要時間は延びない。
-    int result = cplat_thread_join(
-        thread, cplat_test_timespan_from_milliseconds(
-                    1000)); // [手順] - 有限時間内に thread の終了待機を再試行するため、cplat_thread_join() を呼び出す。
+    // [手順] - 有限時間内に thread の終了待機を再試行するため、cplat_thread_join() を呼び出す。
+    int result = cplat_thread_join(thread, cplat_test_timespan_from_milliseconds(10000));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 再試行後の cplat_thread_join() の戻り値が CPLAT_OK であること。

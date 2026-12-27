@@ -14,7 +14,6 @@
 #include <testfw.h>
 
 #include <atomic>
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -57,11 +56,6 @@ inline int echo_handler(uint32_t method_id, const cplat_account_id *peer_user, c
     *response_size_out = request_size;
 
     return CPLAT_OK;
-}
-
-inline int64_t elapsed_ms_since(std::chrono::steady_clock::time_point start)
-{
-    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
 }
 
 } // namespace

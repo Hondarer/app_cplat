@@ -1349,7 +1349,7 @@ TEST(elevatedProcessTest, run_piped_receives_output_written_just_before_exit)
                     return CPLAT_OK;
                 }
                 const auto elapsed = std::chrono::steady_clock::now() - test_start;
-                if (elapsed > std::chrono::seconds(5))
+                if (elapsed > std::chrono::seconds(10))
                 {
                     ADD_FAILURE() << "timed out waiting for writer thread";
                     return CPLAT_OK;

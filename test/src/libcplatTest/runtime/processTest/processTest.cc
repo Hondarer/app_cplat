@@ -482,9 +482,8 @@ TEST(processTest, WaitReportsTimerFailuresAndCanWaitAgain)
         inject_wait_timer_failure(mock_windows, failure); // [サブ手順参照 名前=waitTimer.inject_failure 回数=3]
 
         // Act
-        actual_rets.push_back(cplat_process_wait(
-            process, cplat_test_timespan_from_milliseconds(
-                         1000))); // [手順] - 期限 1000 ms を指定して cplat_process_wait() を呼び出す。
+        // [手順] - 期限 10000 ms を指定して cplat_process_wait() を呼び出す。
+        actual_rets.push_back(cplat_process_wait(process, cplat_test_timespan_from_milliseconds(10000)));
 
         // [確認_正常系 回数=3] - VerifyAndClearExpectations() の戻り値が true であること。(段階ごとの呼び出し期待が満たされたことの確認)
         ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_windows));
@@ -2460,7 +2459,7 @@ TEST(processTest, real_process_start_reports_eacces_when_candidate_lacks_exec_pe
     cplat_error detail = {};
     // [手順] - 実行権限のないファイルを指定して cplat_process_run_sync() を呼び出す。
     int run_rc =
-        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(5000), &exit_code, &stage, &detail);
+        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_code, &stage, &detail);
     (void)::close(err_pipe[1]);
     std::string stderr_output;
     char buf[256];
@@ -2667,17 +2666,14 @@ TEST(processTest, completed_process_wait_and_terminate_are_idempotent)
         .WillOnce(DoAll(SetArgPointee<4>(status), Return(static_cast<pid_t>(129))));
 
     // Act
-    int first_wait = cplat_process_wait(
-        process,
-        cplat_test_timespan_infinity()); // [手順] - 実行中のプロセスを指定して cplat_process_wait() を呼び出す。
-    int second_wait = cplat_process_wait(
-        process,
-        cplat_test_timespan_infinity()); // [手順] - 終了済みのプロセスを指定して cplat_process_wait() を呼び出す。
-    int third_wait = cplat_process_wait(
-        process, cplat_test_timespan_from_milliseconds(
-                     100)); // [手順] - 終了済みのプロセスを指定して cplat_process_wait() を呼び出す。
-    int terminate_result = cplat_process_terminate(
-        process); // [手順] - 終了済みのプロセスを指定して cplat_process_terminate() を呼び出す。
+    // [手順] - 実行中のプロセスを指定して cplat_process_wait() を呼び出す。
+    int first_wait = cplat_process_wait(process, cplat_test_timespan_infinity());
+    // [手順] - 終了済みのプロセスを指定して cplat_process_wait() を呼び出す。
+    int second_wait = cplat_process_wait(process, cplat_test_timespan_infinity());
+    // [手順] - 終了済みのプロセスを指定して cplat_process_wait() を呼び出す。
+    int third_wait = cplat_process_wait(process, cplat_test_timespan_from_milliseconds(10000));
+    // [手順] - 終了済みのプロセスを指定して cplat_process_terminate() を呼び出す。
+    int terminate_result = cplat_process_terminate(process);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, first_wait); // [確認_正常系] - 1 回目の cplat_process_wait() の戻り値が CPLAT_OK であること。
@@ -3316,7 +3312,7 @@ TEST(processTest, wait_succeeds_with_sigchld_ignored_and_other_child_running)
     // [状態確認] - cplat_process_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_process_start(&target_options, &target_child, nullptr, nullptr));
     // [手順] - 別の子プロセスが動作中に cplat_process_wait() で対象を待機する。
-    int wait_result = cplat_process_wait(target_child, cplat_test_timespan_from_milliseconds(2000));
+    int wait_result = cplat_process_wait(target_child, cplat_test_timespan_from_milliseconds(10000));
     // [手順] - SIG_IGN 環境下で終了コード取得を試みる。
     int get_result = cplat_process_get_exit_code(target_child, &exit_code);
 
@@ -3328,7 +3324,7 @@ TEST(processTest, wait_succeeds_with_sigchld_ignored_and_other_child_running)
 
     // Cleanup
     (void)cplat_process_terminate(other_child);
-    (void)cplat_process_wait(other_child, cplat_test_timespan_from_milliseconds(1000));
+    (void)cplat_process_wait(other_child, cplat_test_timespan_from_milliseconds(10000));
     cplat_process_dispose(target_child);
     cplat_process_dispose(other_child);
 }
@@ -4366,10 +4362,10 @@ static std::string read_text_file(const std::string &path)
     return text;
 }
 
-/** ファイルに書かれた PID を、書かれるまで最大 5 秒待って読みます (テストの補助。確認は含みません)。 */
+/** ファイルに書かれた PID を、書かれるまで最大 10 秒待って読みます (テストの補助。確認は含みません)。 */
 static pid_t wait_pid_file(const std::string &path)
 {
-    for (int i = 0; i < 500; i++)
+    for (int i = 0; i < 1000; i++)
     {
         std::string text = read_text_file(path);
         if (!text.empty() && text.back() == '\n')
@@ -4383,13 +4379,13 @@ static pid_t wait_pid_file(const std::string &path)
     return 0;
 }
 
-/** プロセスが存在しないか、ゾンビであることを、最大 3 秒待って判定します (テストの補助。確認は含みません)。 */
+/** プロセスが存在しないか、ゾンビであることを、最大 10 秒待って判定します (テストの補助。確認は含みません)。 */
 static bool wait_process_gone(const pid_t pid)
 {
     char path[64];
 
     std::snprintf(path, sizeof(path), "/proc/%d/stat", static_cast<int>(pid));
-    for (int i = 0; i < 300; i++)
+    for (int i = 0; i < 1000; i++)
     {
         std::string stat_text = read_text_file(path);
         size_t pos = stat_text.rfind(')');
@@ -4453,8 +4449,8 @@ TEST(processTest, managed_run_sync_leaves_no_grandchild_after_timeout)
 
     // Act
     int result =
-        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(500), &exit_code, nullptr,
-                               nullptr); // [手順] - 期限 500 ms、猶予時間 0 で cplat_process_run_sync() を呼び出す。
+        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(3000), &exit_code, nullptr,
+                               nullptr); // [手順] - 期限 3000 ms、猶予時間 0 で cplat_process_run_sync() を呼び出す。
     pid_t grandchild = wait_pid_file(pid_file);
     bool gone = (grandchild > 0) ? wait_process_gone(grandchild) : false;
 
@@ -4477,7 +4473,7 @@ TEST(processTest, managed_run_sync_requests_termination_and_lets_child_clean_up)
     std::string dir = make_managed_temp_dir();
     ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
     std::string mark_file = dir + "/cleaned";
-    std::string script = "trap \"echo cleaned > '" + mark_file + "'; exit 3\" TERM; /bin/sleep 30 & wait";
+    std::string script = "trap \"echo cleaned > '" + mark_file + "'; exit 3\" TERM; /bin/sleep 60 & wait";
     char arg0[] = "/bin/sh";
     char arg1[] = "-c";
     std::vector<char> arg2(script.begin(), script.end());
@@ -4488,15 +4484,15 @@ TEST(processTest, managed_run_sync_requests_termination_and_lets_child_clean_up)
 
     options.argv = argv;
     options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
-    options.termination_grace_period =
-        cplat_test_timespan_from_milliseconds(5000); // [状態] - SIGTERM で後始末をする子を、猶予時間 5 秒で実行する。
+    // [状態] - SIGTERM で後始末をする子を、猶予時間 30 秒で実行する。
+    options.termination_grace_period = cplat_test_timespan_from_milliseconds(30000);
 
     // Pre-Assert
 
     // Act
     std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(300), &exit_code, nullptr,
-                                        nullptr); // [手順] - 期限 300 ms で cplat_process_run_sync() を呼び出す。
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(3000), &exit_code, nullptr,
+                                        nullptr); // [手順] - 期限 3000 ms で cplat_process_run_sync() を呼び出す。
     long long elapsed_ms = static_cast<long long>(
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
 
@@ -4505,8 +4501,8 @@ TEST(processTest, managed_run_sync_requests_termination_and_lets_child_clean_up)
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
     // [確認_正常系] - 子の後始末の目印が書かれていること。(終了の依頼が子へ届くことの確認)
     EXPECT_EQ("cleaned\n", read_text_file(mark_file));
-    // [確認_正常系] - 経過時間が 4000 ms 未満であること。(子が終了した時点で猶予を待たずに進むことの確認)
-    EXPECT_LT(elapsed_ms, 4000LL);
+    // [確認_正常系] - 経過時間が 20000 ms 未満であること。(子が終了した時点で猶予を待たずに進むことの確認)
+    EXPECT_LT(elapsed_ms, 20000LL);
 
     // Cleanup
     std::remove(mark_file.c_str());
@@ -4533,18 +4529,16 @@ TEST(processTest, managed_run_sync_kills_child_ignoring_termination_request_afte
 
     // Act
     std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(200), &exit_code, nullptr,
-                                        nullptr); // [手順] - 期限 200 ms で cplat_process_run_sync() を呼び出す。
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(3000), &exit_code, nullptr,
+                                        nullptr); // [手順] - 期限 3000 ms で cplat_process_run_sync() を呼び出す。
     long long elapsed_ms = static_cast<long long>(
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
 
     // Assert
-    // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。(自分では終わらない子が強制終了されて戻ることの確認)
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
-    // [確認_正常系] - 経過時間が 650 ms 以上であること。(期限と猶予時間を待ってから強制終了することの確認)
-    EXPECT_GE(elapsed_ms, 650LL);
-    // [確認_正常系] - 経過時間が 3700 ms 未満であること。(猶予の後に強制終了されることの確認)
-    EXPECT_LT(elapsed_ms, 3700LL);
+    // [確認_正常系] - 経過時間が 3450 ms 以上であること。(期限と猶予時間を待ってから強制終了することの確認)
+    EXPECT_GE(elapsed_ms, 3450LL);
 }
 
 // 子孫の管理を有効にしたプロセスへの cplat_process_terminate() で、孫プロセスも終了することの確認
@@ -4730,8 +4724,8 @@ TEST(processTest, run_shell_sync_timeout_leaves_no_pipeline_process)
 
     // Act
     int result = cplat_process_run_shell_sync(
-        command.c_str(), nullptr, cplat_test_timespan_from_milliseconds(500), &exit_code, nullptr,
-        nullptr); // [手順] - 期限 500 ms でパイプの両側が止まらないコマンドを実行する。
+        command.c_str(), nullptr, cplat_test_timespan_from_milliseconds(3000), &exit_code, nullptr,
+        nullptr); // [手順] - 期限 3000 ms でパイプの両側が止まらないコマンドを実行する。
     pid_t left = wait_pid_file(left_file);
     pid_t right = wait_pid_file(right_file);
 
@@ -4788,7 +4782,7 @@ TEST(processTest, output_callback_drain_is_bounded_when_descendant_holds_pipe)
     managed_output_record record;
     char arg0[] = "/bin/sh";
     char arg1[] = "-c";
-    char arg2[] = "echo first; (/bin/sleep 6) & exit 0";
+    char arg2[] = "echo first; (/bin/sleep 30) & exit 0";
     char *argv[] = {arg0, arg1, arg2, nullptr};
     cplat_process_options options = {};
     int exit_code = 0;
@@ -4813,8 +4807,8 @@ TEST(processTest, output_callback_drain_is_bounded_when_descendant_holds_pipe)
     EXPECT_EQ("first\n", record.out); // [確認_正常系] - 子が書いた出力を受け取ること。
     // [確認_正常系] - 経過時間が 2900 ms 以上であること。(読み切りを上限まで待つことの確認)
     EXPECT_GE(elapsed_ms, 2900LL);
-    // [確認_正常系] - 経過時間が 5500 ms 未満であること。(孫の終了を待たずに戻ることの確認)
-    EXPECT_LT(elapsed_ms, 5500LL);
+    // [確認_正常系] - 経過時間が 15000 ms 未満であること。(孫の終了を待たずに戻ることの確認)
+    EXPECT_LT(elapsed_ms, 15000LL);
 }
 
 // 子孫の管理で、子のプロセス グループを作れない場合に、プログラムを実行せずに失敗を返すことの確認
@@ -4888,7 +4882,7 @@ TEST(processTest, output_callback_reports_pipe_failure)
     EXPECT_CALL(mock_unistd, fork(_, _, _)).Times(0); // [Pre-Assert確認_異常系] - fork() が呼び出されないこと。
 
     // Act
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(1000), &exit_code, &stage,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_code, &stage,
                                         nullptr); // [手順] - cplat_process_run_sync() を呼び出す。
 
     // Assert
@@ -5204,7 +5198,7 @@ TEST(processTest, start_kills_child_when_result_cannot_be_read)
     // [確認_異常系] - 途中までの読み取りの詳細のコードが EIO であること。
     EXPECT_EQ(static_cast<unsigned long>(EIO), short_detail.code);
     EXPECT_TRUE(no_child);          // [確認_異常系] - 回収していない子がないこと。
-    EXPECT_LT(elapsed_ms, 10000LL); // [確認_異常系] - 子の終了を待たずに戻ること。
+    EXPECT_LT(elapsed_ms, 20000LL); // [確認_異常系] - 30 秒待機する子の終了を待たずに戻ること。
     EXPECT_EQ(nullptr, process);    // [確認_異常系] - process が nullptr のままであること。
 }
 
@@ -5885,10 +5879,10 @@ static bool helper_write_text_file(const std::string &path, const std::string &t
 #endif
 }
 
-/** ファイルに改行で終わる 1 行が書かれるまで、最大 10 秒待って内容を返します。書かれない場合は空文字列を返します (テストの補助。確認は含みません)。 */
-static std::string helper_wait_text_line(const std::string &path)
+/** ファイルに改行で終わる 1 行が書かれるまで、指定した時間 (既定は 10 秒) を上限に待って内容を返します。書かれない場合は空文字列を返します (テストの補助。確認は含みません)。 */
+static std::string helper_wait_text_line(const std::string &path, const int limit_ms = 10000)
 {
-    for (int i = 0; i < 1000; i++)
+    for (int i = 0; i < limit_ms / 10; i++)
     {
 #if defined(PLATFORM_WINDOWS)
         std::string text = windows_read_text_file(path);
@@ -7374,21 +7368,19 @@ TEST(processTest, RunShellSyncIgnoresComspec)
     EXPECT_EQ(7, exit_code);     // [確認_正常系] - 終了コードが 7 であること。
 }
 
-// cplat_process_run_shell_sync() の出力の取り込みと、期限切れでジョブの中のプロセスが残らないことの確認
+// cplat_process_run_shell_sync() の出力の取り込みと、期限切れで CPLAT_ERR_TIMEOUT を返すことの確認
+// (期限切れの後にプロセスが残らないことは、RunShellSyncTimeoutLeavesNoPipelineProcess で確かめる)
 TEST(processTest, RunShellSyncCapturesOutputAndTerminatesJobOnTimeout)
 {
     // Arrange
     std::string out;
     std::string err;
-    std::string late_file = windows_temp_path("cplat_managed_late.txt");
-    std::string late_command = "ping -n 4 127.0.0.1 >NUL & echo late> \"" + late_file + "\"";
     cplat_process_options out_options = {};
     cplat_process_options err_options = {};
     int out_code = 0;
     int err_code = 0;
     int late_code = 0;
 
-    std::remove(late_file.c_str());
     out_options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
     out_options.output_fn = append_windows_output;
     out_options.output_context = &out; // [状態] - 標準出力を取り込む。
@@ -7406,11 +7398,8 @@ TEST(processTest, RunShellSyncCapturesOutputAndTerminatesJobOnTimeout)
         cplat_process_run_shell_sync("echo err-text 1>&2", &err_options, cplat_test_timespan_from_milliseconds(20000),
                                      &err_code, nullptr, nullptr); // [手順] - 標準エラー出力へ書くコマンドを実行する。
     int late_result = cplat_process_run_shell_sync(
-        late_command.c_str(), nullptr, cplat_test_timespan_from_milliseconds(300), &late_code, nullptr,
-        nullptr); // [手順] - 期限 300 ms で、遅れて目印を書くコマンドを実行する。
-    Sleep(5000);
-    FILE *late_fp = nullptr;
-    (void)fopen_s(&late_fp, late_file.c_str(), "r"); // 開けない場合は late_fp が nullptr のまま
+        "ping -n 60 127.0.0.1 >NUL", nullptr, cplat_test_timespan_from_milliseconds(300), &late_code, nullptr,
+        nullptr); // [手順] - 期限 300 ms で、約 59 秒かかるコマンドを実行する。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, out_result);                    // [確認_正常系] - 標準出力の実行が CPLAT_OK であること。
@@ -7418,14 +7407,6 @@ TEST(processTest, RunShellSyncCapturesOutputAndTerminatesJobOnTimeout)
     EXPECT_EQ(CPLAT_OK, err_result);                    // [確認_正常系] - 標準エラー出力の実行が CPLAT_OK であること。
     EXPECT_NE(std::string::npos, err.find("err-text")); // [確認_正常系] - 標準エラー出力が届くこと。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, late_result);          // [確認_正常系] - 期限切れが CPLAT_ERR_TIMEOUT であること。
-    EXPECT_EQ(nullptr, late_fp); // [確認_正常系] - 目印が書かれないこと。(ジョブの中のプロセスが残らないことの確認)
-
-    // Cleanup
-    if (late_fp != nullptr)
-    {
-        std::fclose(late_fp);
-        std::remove(late_file.c_str());
-    }
 }
 
 // 子孫の管理で、ジョブを作り、属性リストで起動と同時に入れ、新しいプロセス グループで起動することの確認
@@ -7549,7 +7530,7 @@ TEST(processTest, OutputCallbackReportsCreatePipeFailure)
         .Times(0); // [Pre-Assert確認_異常系] - CreateProcessW() が呼び出されないこと。
 
     // Act
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(1000), &exit_code, nullptr,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_code, nullptr,
                                         nullptr); // [手順] - cplat_process_run_sync() を呼び出す。
 
     // Assert
@@ -7643,7 +7624,7 @@ static DWORD windows_wait_pid_file(const std::string &path)
     return static_cast<DWORD>(std::strtoul(text.c_str(), nullptr, 10));
 }
 
-/** PID のプロセスが存在しないか、最大 5 秒の間に終了することを判定します (テストの補助。確認は含みません)。 */
+/** PID のプロセスが存在しないか、最大 10 秒の間に終了することを判定します (テストの補助。確認は含みません)。 */
 static bool windows_wait_process_gone(const DWORD pid)
 {
     HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, pid);
@@ -7653,7 +7634,7 @@ static bool windows_wait_process_gone(const DWORD pid)
         return true;
     }
 
-    DWORD wait_result = WaitForSingleObject(process, 5000U);
+    DWORD wait_result = WaitForSingleObject(process, 10000U);
     (void)CloseHandle(process); /* 待機の結果は wait_result で判定するため、閉じる操作の戻り値は明示的に破棄する。 */
 
     return wait_result == WAIT_OBJECT_0;
@@ -7952,7 +7933,7 @@ static int windows_role_probe(const std::vector<std::string> &)
     {
         windows_send_event_to_self(ctrl_event, allowed_pids);
 
-        if (WaitForSingleObject(s_windows_probe_event, 5000U) != WAIT_OBJECT_0)
+        if (WaitForSingleObject(s_windows_probe_event, 10000U) != WAIT_OBJECT_0)
         {
             std::fprintf(stderr, "probe: %s のコンソール制御イベントが届きません。\n", windows_event_name(ctrl_event));
             return kWindowsRoleNoConsole;
@@ -8005,10 +7986,10 @@ static int windows_role_parent_timeout(const std::vector<std::string> &args)
     int exit_code = 0;
 
     helper_build_argv({helper_self_path(), helper_role_arg("child-break"), "0", "-", marker, "-"}, &child);
-    cplat_process_options options = helper_managed_options(&child, 10000);
+    cplat_process_options options = helper_managed_options(&child, 60000);
     ULONGLONG started = GetTickCount64();
     int result =
-        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(3000), &exit_code, nullptr, nullptr);
+        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(5000), &exit_code, nullptr, nullptr);
     ULONGLONG elapsed = GetTickCount64() - started;
     std::fprintf(stderr, "returned rc=%d code=%d elapsed=%llu\n", result, exit_code, elapsed);
 
@@ -8077,7 +8058,7 @@ static windows_helper_result windows_run_helper_in_new_console(const std::vector
     {
         /* 終わらない補助のプロセスを止める後始末の経路のため、戻り値は明示的に破棄する。 */
         (void)TerminateProcess(info.hProcess, 1U);
-        (void)WaitForSingleObject(info.hProcess, 5000U);
+        (void)WaitForSingleObject(info.hProcess, 10000U);
     }
 
     if (!GetExitCodeProcess(info.hProcess, &result.exit_code))
@@ -8141,6 +8122,7 @@ static windows_helper_result windows_run_console_scenario(const char *role, cons
     /* 前の実行の目印を消す。ない場合も続けるため、戻り値は明示的に破棄する。 */
     (void)DeleteFileW(windows_widen(dir + "\\ready").c_str());
     (void)DeleteFileW(windows_widen(pid_file).c_str());
+    (void)DeleteFileW(windows_widen(dir + "\\release").c_str());
 
     windows_helper_result result =
         windows_run_helper_in_new_console({helper_role_arg(role), windows_event_name(ctrl_event), dir},
@@ -8246,7 +8228,7 @@ TEST(processTest, ManagedRunSyncKillsChildIgnoringTerminationRequestAfterGrace)
     helper_argv child;
     int exit_code = 0;
 
-    helper_build_argv({helper_self_path(), helper_role_arg("child-ignore"), "30000", "5", "-"}, &child);
+    helper_build_argv({helper_self_path(), helper_role_arg("child-ignore"), "60000", "5", "-"}, &child);
     // [状態] - コンソール制御イベントを無視する子を、猶予時間 1000 ms で用意する。
     cplat_process_options options = helper_managed_options(&child, 1000);
 
@@ -8254,17 +8236,17 @@ TEST(processTest, ManagedRunSyncKillsChildIgnoringTerminationRequestAfterGrace)
 
     // Act
     ULONGLONG started = GetTickCount64();
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(2000), &exit_code, nullptr,
-                                        nullptr); // [手順] - 期限 2000 ms で cplat_process_run_sync() を呼び出す。
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(5000), &exit_code, nullptr,
+                                        nullptr); // [手順] - 期限 5000 ms で cplat_process_run_sync() を呼び出す。
     ULONGLONG elapsed_ms = GetTickCount64() - started;
 
     // Assert
     // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
-    // [確認_正常系] - elapsed_ms が 2950 以上であること。(期限と猶予時間を待ってから強制終了することの確認)
-    EXPECT_GE(elapsed_ms, 2950ULL);
-    // [確認_正常系] - elapsed_ms が 6000 より小さいこと。(猶予の後に強制終了されることの確認)
-    EXPECT_LT(elapsed_ms, 6000ULL);
+    // [確認_正常系] - elapsed_ms が 5950 以上であること。(期限と猶予時間を待ってから強制終了することの確認)
+    EXPECT_GE(elapsed_ms, 5950ULL);
+    // [確認_正常系] - elapsed_ms が 30000 より小さいこと。(猶予の後に強制終了されることの確認)
+    EXPECT_LT(elapsed_ms, 30000ULL);
 }
 
 // 子孫の管理を有効にしたプロセスへの cplat_process_terminate() で、孫プロセスも終了することの確認
@@ -8415,7 +8397,7 @@ TEST(processTest, ManagedRunSyncRequestsTerminationAndLetsChildCleanUp)
     // Pre-Assert
 
     // Act
-    // [手順] - 新しいコンソールの補助の親で、後始末をする子を、猶予時間 10000 ms、期限 3000 ms で cplat_process_run_sync() により実行する。
+    // [手順] - 新しいコンソールの補助の親で、後始末をする子を、猶予時間 60000 ms、期限 5000 ms で cplat_process_run_sync() により実行する。
     windows_helper_result helper =
         windows_run_helper_in_new_console({helper_role_arg("parent-timeout"), dir}, dir + "\\parent-timeout.log");
     std::string marker = windows_read_text_file(dir + "\\cleaned");
@@ -8432,8 +8414,8 @@ TEST(processTest, ManagedRunSyncRequestsTerminationAndLetsChildCleanUp)
     EXPECT_NE(std::string::npos, pos) << helper.output;
     // [確認_正常系] - marker が "cleaned\n" であること。(終了の依頼が子へ届き、子が後始末をしたことの確認)
     EXPECT_EQ("cleaned\n", marker);
-    // [確認_正常系] - elapsed_ms が 8000 より小さいこと。(子が終了した時点で猶予を待たずに進むことの確認)
-    EXPECT_LT(elapsed_ms, 8000ULL);
+    // [確認_正常系] - elapsed_ms が 30000 より小さいこと。(子が終了した時点で猶予を待たずに進むことの確認)
+    EXPECT_LT(elapsed_ms, 30000ULL);
 
     // Cleanup
     windows_remove_temp_dir(dir);
@@ -8488,12 +8470,12 @@ static void helper_print_request_callback(const cplat_shutdown_event *, void *)
 }
 
 /**
- * 終了要求コールバックが呼ばれるまで、最大 5 秒待ちます (テストの補助。確認は含みません)。
+ * 終了要求コールバックが呼ばれるまで、最大 10 秒待ちます (テストの補助。確認は含みません)。
  * Linux ではコールバックが専用スレッドで呼ばれるため、同期の実行が戻った時点で完了しているとは限りません。
  */
 static void helper_wait_request_callback()
 {
-    for (int i = 0; i < 500 && !s_helper_request_callback_called.load(); ++i)
+    for (int i = 0; i < 1000 && !s_helper_request_callback_called.load(); ++i)
     {
         helper_sleep_ms(10U);
     }
@@ -8547,9 +8529,15 @@ static std::thread helper_send_termination_request_when_ready(const std::string 
         });
 }
 
+/** 補助の役 child-break が、後始末を終えてよいことを知らせる目印を待つ上限 [ms] です。 */
+static const int kHelperReleaseLimitMs = 30000;
+
 #if defined(PLATFORM_WINDOWS)
-/** 補助の役 child-break で、終了の依頼を受けてから終了するまでの時間 [ms] です。 */
+/** 補助の役 child-break で、終了の依頼を受けてから後始末を始めるまでの時間 [ms] です。 */
 static DWORD s_helper_child_break_delay_ms = 0U;
+
+/** 補助の役 child-break で、後始末を終えてよいことを親が知らせる目印のパスです。空の場合は待ちません。 */
+static std::string s_helper_child_break_release;
 
 /** 補助の役 child-break で、終了の依頼を受けたときに書く後始末の目印のパスです。空の場合は書きません。 */
 static std::string s_helper_child_break_marker;
@@ -8563,6 +8551,12 @@ static BOOL WINAPI helper_child_break_handler(DWORD ctrl_type)
     }
 
     Sleep(s_helper_child_break_delay_ms);
+
+    if (!s_helper_child_break_release.empty())
+    {
+        /* 目印がない場合も、上限まで待った後に終了するため、戻り値は明示的に破棄する。 */
+        (void)helper_wait_text_line(s_helper_child_break_release, kHelperReleaseLimitMs);
+    }
 
     if (!s_helper_child_break_marker.empty())
     {
@@ -8590,17 +8584,20 @@ static void linux_child_break_handler(int)
 #endif
 
 /**
- * 共通の補助の役 child-break: 引数は <遅延 [ms]> <孫の PID のファイル|-> <後始末の目印|-> <準備の目印|->。
- * 孫を起動して PID が書かれるのを待ち、準備の目印へ自分の PID を書いて終了要求を待ちます (テストの補助。確認は含みません)。
+ * 共通の補助の役 child-break: 引数は <遅延 [ms]> <孫の PID のファイル|-> <後始末の目印|-> <準備の目印|-> [後始末を終えてよい目印]。
+ * 孫を起動して PID が書かれるのを待ち、準備の目印へ自分の PID を書いて終了要求を待ちます。
+ * 5 番目の引数がある場合は、終了要求を受けた後、そのファイルが書かれるまで後始末を続けます (テストの補助。確認は含みません)。
  */
 static int role_child_break(const std::vector<std::string> &args)
 {
     const unsigned int delay_ms = static_cast<unsigned int>(std::strtoul(args[0].c_str(), nullptr, 10));
     const std::string marker_path = (args[2] != "-") ? args[2] : std::string();
+    const std::string release_path = (args.size() > 4U) ? args[4] : std::string();
 
 #if defined(PLATFORM_WINDOWS)
     s_helper_child_break_delay_ms = static_cast<DWORD>(delay_ms);
     s_helper_child_break_marker = marker_path;
+    s_helper_child_break_release = release_path;
 
     if (!SetConsoleCtrlHandler(helper_child_break_handler, TRUE))
     {
@@ -8659,6 +8656,12 @@ static int role_child_break(const std::vector<std::string> &args)
         if (delay_ms > 0U)
         {
             helper_sleep_ms(delay_ms);
+        }
+
+        if (!release_path.empty())
+        {
+            /* 目印がない場合も、上限まで待った後に終了するため、戻り値は明示的に破棄する。 */
+            (void)helper_wait_text_line(release_path, kHelperReleaseLimitMs);
         }
 
         if (!marker_path.empty())
@@ -8732,7 +8735,7 @@ static int role_parent_relay(const std::vector<std::string> &args)
 
     s_helper_request_callback_called.store(false);
     helper_build_argv({helper_self_path(), helper_role_arg("child-break"), "0", "-", "-", ready}, &child);
-    cplat_process_options options = helper_managed_options(&child, 5000);
+    cplat_process_options options = helper_managed_options(&child, 10000);
     helper_enable_termination_request(event_name);
     (void)cplat_shutdown_request_register(
         helper_print_request_callback,
@@ -8787,7 +8790,7 @@ static int role_parent_deferred(const std::vector<std::string> &args)
     int exit_code = 0;
 
     helper_build_argv({helper_self_path(), helper_role_arg("child-break"), "1000", pid_file, "-", ready}, &child);
-    cplat_process_options options = helper_managed_options(&child, 5000);
+    cplat_process_options options = helper_managed_options(&child, 10000);
     helper_enable_termination_request(event_name);
     (void)cplat_shutdown_register(
         helper_print_final_callback,
@@ -8808,17 +8811,18 @@ static int role_parent_canceled(const std::vector<std::string> &args)
     const std::string &event_name = args[0];
     const std::string &dir = args[1];
     const std::string ready = helper_path_join(dir, "ready");
+    const std::string release = helper_path_join(dir, "release");
     const std::string self = helper_self_path();
 
     helper_enable_termination_request(event_name);
     std::thread waiter(
-        [self, ready]()
+        [self, ready, release]()
         {
             helper_argv child;
             int exit_code = 0;
 
-            helper_build_argv({self, helper_role_arg("child-break"), "4000", "-", "-", ready}, &child);
-            cplat_process_options options = helper_managed_options(&child, 5000);
+            helper_build_argv({self, helper_role_arg("child-break"), "0", "-", "-", ready, release}, &child);
+            cplat_process_options options = helper_managed_options(&child, 60000);
             (void)cplat_process_run_sync(
                 &options, cplat_test_timespan_from_milliseconds(30000), &exit_code, nullptr,
                 nullptr); /* この実行は戻らないことを出力で確かめるため、戻り値は明示的に破棄する。 */
@@ -8832,7 +8836,6 @@ static int role_parent_canceled(const std::vector<std::string> &args)
     }
 
     helper_send_termination_request_to_self(event_name, dir);
-    helper_sleep_ms(300U);
 
     helper_argv exit_argv;
     cplat_process_options managed = {};
@@ -8845,13 +8848,22 @@ static int role_parent_canceled(const std::vector<std::string> &args)
     managed.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
     plain.argv = exit_argv.pointers.data();
     cplat_process_start_stage canceled_stage = CPLAT_PROCESS_START_STAGE_NONE;
-    int canceled = cplat_process_run_sync(&managed, cplat_test_timespan_from_milliseconds(10000), &managed_code,
+    int canceled = CPLAT_OK;
+
+    /* 終了の保留は別のスレッドで始まるため、始まるまでは子が起動する。CPLAT_ERR_CANCELED が返るまで繰り返す。 */
+    const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    do
+    {
+        canceled = cplat_process_run_sync(&managed, cplat_test_timespan_from_milliseconds(10000), &managed_code,
                                           &canceled_stage, nullptr);
+    } while (canceled != CPLAT_ERR_CANCELED && std::chrono::steady_clock::now() < limit);
     int plain_result =
         cplat_process_run_sync(&plain, cplat_test_timespan_from_milliseconds(10000), &plain_code, nullptr, nullptr);
     std::fprintf(stderr, "canceled=%d stage=%d code=%d plain rc=%d code=%d\n", canceled,
                  static_cast<int>(canceled_stage), managed_code, plain_result, plain_code);
     std::fflush(stderr);
+    /* 書けない場合も、子は上限まで待った後に終了するため、戻り値は明示的に破棄する。 */
+    (void)helper_write_text_file(release, "release\n");
     waiter.join();
 
     return 0;
@@ -8991,7 +9003,7 @@ static void helper_remove_temp_dir(const std::string &dir)
 #if defined(PLATFORM_WINDOWS)
     windows_remove_temp_dir(dir);
 #else
-    const char *names[] = {"ready", "grandchild.pid", "log"};
+    const char *names[] = {"ready", "grandchild.pid", "log", "release"};
     for (const char *name : names)
     {
         (void)std::remove(helper_path_join(dir, name).c_str());

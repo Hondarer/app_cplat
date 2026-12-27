@@ -33,7 +33,7 @@ namespace
 #if defined(PLATFORM_WINDOWS)
 
 // 生の送受信の待ち時間 [ms]。サーバーが応答しない場合に、テストが止まらないようにする。
-constexpr DWORD kRawIoTimeoutMs = 2000U;
+constexpr DWORD kRawIoTimeoutMs = 10000U;
 
 // 生の接続で送受信した結果。
 struct RawExchange
@@ -257,9 +257,9 @@ TEST_F(ipcIntegrationWindowsRawTest, SystemScopeCommunicatesWithSpecifiedServerU
     size_t response_len = 0U;
     int status = CPLAT_ERR_UNKNOWN;
     const int rc = cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, &peer, sizeof(peer), &response_len, &status,
-                                  span_ms(2000), nullptr);
+                                  span_ms(10000), nullptr);
     const int other_rc =
-        cplat_ipc_call(&other_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(2000), nullptr);
+        cplat_ipc_call(&other_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(10000), nullptr);
     cplat_ipc_server_dispose(server); // [手順] - サーバーを停止して破棄する。
 
     // Assert

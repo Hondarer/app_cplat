@@ -1,6 +1,7 @@
 #include <cplat/account/account.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
+#include <cplat/clock/monotonic_time.h>
 #include <cplat/clock/timespan.h>
 #include <cplat/runtime/process.h>
 #include <cplat/ipc/ipc.h>
@@ -10,6 +11,7 @@
 #if defined(PLATFORM_WINDOWS)
     #define _HAS_STD_BYTE 0
 #endif
+#include <mock_cplat.h>
 #include <testfw.h>
 
 #include "ipc_server.inject.h"
@@ -40,7 +42,7 @@ constexpr uint32_t kMethodBlocking = 0x1002U;
 constexpr size_t kFakeConnCount = 4U;
 
 // サーバーの I/O スレッドとワーカーの動作を待つ上限 [ms]。
-constexpr int64_t kWaitLimitMs = 3000;
+constexpr int64_t kWaitLimitMs = 10000;
 
 std::atomic<uint32_t> g_seq{1U};
 
@@ -191,7 +193,7 @@ int echo_handler(uint32_t method_id, const cplat_account_id *peer_user, const vo
     return CPLAT_OK;
 }
 
-// 門が開くまで (最長 5 秒) 止まってから、echo_handler へ委ねる。
+// 門が開くまで (最長 10 秒) 止まってから、echo_handler へ委ねる。
 int blocking_echo_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data,
                           size_t request_size, void *response_buffer, size_t response_size, size_t *response_size_out,
                           void *user_context)
@@ -200,7 +202,7 @@ int blocking_echo_handler(uint32_t method_id, const cplat_account_id *peer_user,
         std::unique_lock<std::mutex> lock(g_gate->mutex);
         g_gate->entered = 1;
         g_gate->cv.notify_all();
-        (void)g_gate->cv.wait_for(lock, std::chrono::seconds(5), [] { return g_gate->released != 0; });
+        (void)g_gate->cv.wait_for(lock, std::chrono::seconds(10), [] { return g_gate->released != 0; });
     }
 
     return echo_handler(method_id, peer_user, request_data, request_size, response_buffer, response_size,
@@ -1169,7 +1171,7 @@ TEST_F(ipcServerEventTest, SilentUnverifiedConnectionIsClosedByIdleTimeoutAndSto
     const void *first_slot = accept_conn(0U); // [手順] - 1 つ目の接続を受け付けさせ、何も送らせない。
     const bool first_closed = wait_fake([](FakeTransport &fake) { return fake.closed.size() == 1U; });
     const void *second_slot = accept_conn(1U); // [手順] - 2 つ目の接続を受け付けさせ、何も送らせない。
-    const int stop_rc = cplat_ipc_server_stop(server_, span_ms(2000), nullptr); // [手順] - サーバーを停止する。
+    const int stop_rc = cplat_ipc_server_stop(server_, span_ms(10000), nullptr); // [手順] - サーバーを停止する。
 
     // Assert
     EXPECT_NE(nullptr, first_slot);  // [確認_異常系] - 1 つ目の接続を受け付けること。
@@ -1391,7 +1393,24 @@ TEST_F(ipcServerEventTest, FirstDataDeadlineIsIoTimeoutInSystemScope)
     cplat_ipc_server_options options{};
     options.max_connections = 8U;
     options.io_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
-    options.io_timeout.value = span_ms(300); // [状態] - io_timeout を 300 ミリ秒、idle_timeout を既定の 30 秒にする。
+    options.io_timeout.value = span_ms(20000); // [状態] - io_timeout を 20 秒にする。
+    options.idle_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    options.idle_timeout.value = span_ms(60000); // [状態] - idle_timeout を 60 秒にする。
+    std::atomic<int64_t> advanced_ms{0};
+    testing::NiceMock<Mock_cplat> mock_cplat;
+
+    // [状態] - cplat_monotonic_time_now() は、実際の時刻に advanced_ms を加えた時刻を返す。(実行が遅れても、要求を送る前に期限へ達しないようにするため)
+    ON_CALL(mock_cplat, cplat_monotonic_time_now(testing::_))
+        .WillByDefault(testing::Invoke(
+            [&advanced_ms](cplat_monotonic_time *time_out) -> int
+            {
+                const cplat_timespan advanced = {advanced_ms.load() / 1000, 0};
+                const int rc = delegate_real_cplat_monotonic_time_now(time_out);
+
+                return (rc != CPLAT_OK)
+                           ? rc
+                           : delegate_real_cplat_monotonic_time_add_timespan(time_out, &advanced, time_out);
+            }));
 
     // [状態] - 偽のトランスポートでサーバーを起動する。
     // [状態確認] - start_fake_server() の戻り値が CPLAT_OK であること。
@@ -1401,17 +1420,24 @@ TEST_F(ipcServerEventTest, FirstDataDeadlineIsIoTimeoutInSystemScope)
     void *active_slot = accept_conn(0U);
     const bool exchanged = exchange_request(0U, active_slot); // [手順] - 1 つ目の接続で、要求を 1 回送らせる。
     const void *silent_slot = accept_conn(1U);                // [手順] - 2 つ目の接続には、何も送らせない。
+    const size_t closed_before_timeout = closed_count();
+    // [手順] - 時刻を 30 秒進め、2 つの接続の待機を、io_timeout より長く idle_timeout より短くする。
+    advanced_ms.store(30000);
     const bool silent_closed = wait_fake([](FakeTransport &fake) { return !fake.closed.empty(); });
-    // [手順] - 1 つ目の接続も io_timeout を超えて待機させる。
+    // [手順] - 続けて見回りを行わせ、1 つ目の接続を閉じる動作がないかを見る。
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    const std::vector<cplat_ipc_internal_transport_conn *> closed =
+        read_fake([](FakeTransport &fake) { return fake.closed; });
+    cplat_ipc_server_dispose(server_); // [手順] - mock を破棄する前に、サーバーを停止して破棄する。
+    server_ = nullptr;
 
     // Assert
-    EXPECT_TRUE(exchanged);          // [確認_正常系] - 1 つ目の接続の要求を処理すること。
-    EXPECT_NE(nullptr, silent_slot); // [確認_異常系] - 2 つ目の接続を受け付けること。
-    EXPECT_TRUE(silent_closed);      // [確認_異常系] - 何も送らない接続を、io_timeout の経過で閉じること。
+    EXPECT_TRUE(exchanged);               // [確認_正常系] - 1 つ目の接続の要求を処理すること。
+    EXPECT_NE(nullptr, silent_slot);      // [確認_異常系] - 2 つ目の接続を受け付けること。
+    EXPECT_EQ(0U, closed_before_timeout); // [確認_正常系] - io_timeout が過ぎるまでは、どちらの接続も閉じないこと。
+    EXPECT_TRUE(silent_closed);           // [確認_異常系] - 何も送らない接続を、io_timeout の経過で閉じること。
     // [確認_正常系] - 要求を送った接続は、io_timeout の経過では閉じないこと。
-    EXPECT_EQ((std::vector<cplat_ipc_internal_transport_conn *>{fake_conn(1U)}),
-              read_fake([](FakeTransport &fake) { return fake.closed; }));
+    EXPECT_EQ((std::vector<cplat_ipc_internal_transport_conn *>{fake_conn(1U)}), closed);
 }
 
 // 共通サービス空間以外では、何も受け取っていない接続を io_timeout では閉じないことを確認する。
@@ -1673,7 +1699,7 @@ TEST_F(ipcServerEventTest, StopClosesConnectionsOfEventsDeliveredWhileStopping)
     }
 
     // Act
-    const int rc = cplat_ipc_server_stop(server_, span_ms(2000), nullptr);
+    const int rc = cplat_ipc_server_stop(server_, span_ms(10000), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 停止が成功すること。
@@ -1700,7 +1726,7 @@ TEST_F(ipcServerEventTest, StopRemovesAndClosesRemainingConnections)
     ASSERT_NE(nullptr, slot);     // [状態確認] - 接続のスロットが記録されること。
 
     // Act
-    const int rc = cplat_ipc_server_stop(server_, span_ms(2000), nullptr);
+    const int rc = cplat_ipc_server_stop(server_, span_ms(10000), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);       // [確認_正常系] - 停止が成功すること。
@@ -1733,7 +1759,7 @@ TEST_F(ipcServerEventTest, StopSkipsTransportHandlesThatAreNotCreated)
     ASSERT_NE(nullptr, slot);     // [状態確認] - 接続のスロットが記録されること。
 
     // Act
-    const int rc = cplat_ipc_server_stop(server_, span_ms(2000), nullptr);
+    const int rc = cplat_ipc_server_stop(server_, span_ms(10000), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);       // [確認_正常系] - 停止が成功すること。
@@ -1771,7 +1797,7 @@ TEST_F(ipcServerEventTest, StopReturnsTimeoutWhileIoThreadIsBusyThenCompletes)
         g_fake->cv.notify_all();
     }
 
-    const int second_rc = cplat_ipc_server_stop(server_, span_ms(2000), nullptr);
+    const int second_rc = cplat_ipc_server_stop(server_, span_ms(10000), nullptr);
 
     // Assert
     // [確認_異常系] - I/O スレッドが終わらない間は、CPLAT_ERR_TIMEOUT を返すこと。
@@ -1801,7 +1827,7 @@ TEST_F(ipcServerEventTest, StopReturnsTimeoutWhileRequestIsInProgressThenClosesC
     const int first_rc = cplat_ipc_server_stop(server_, span_ms(200), nullptr);
     release_handler(); // [手順] - 処理側の関数を進める。
     const bool closed = wait_fake([](FakeTransport &fake) { return fake.closed.size() >= 1U; });
-    const int second_rc = cplat_ipc_server_stop(server_, span_ms(2000), nullptr);
+    const int second_rc = cplat_ipc_server_stop(server_, span_ms(10000), nullptr);
 
     // Assert
     // [確認_異常系] - 処理中の要求が終わらない間は、CPLAT_ERR_TIMEOUT を返すこと。

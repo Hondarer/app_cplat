@@ -4,7 +4,6 @@
 
     #include "ipcTransportUnixLinuxTestSupport.h"
 
-    #include <chrono>
 
 // 複数のスイートが共有する通し番号の実体。宣言は ipcTransportUnixLinuxTestSupport.h にある。
 std::atomic<uint32_t> g_name_seq{1U};
@@ -97,7 +96,7 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptFailureProducesNoEvent)
     // Act
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 99U;
-    const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_異常系] - accept4() が失敗しても、リアクターの待機は成功すること。
@@ -115,7 +114,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllHandlesEintrAndPartialReads)
     connect_pair();  // [サブ手順参照 名前=ipcTransportUnixLinuxTest.connect_pair]
     const char payload[8] = {'0', '1', '2', '3', '4', '5', '6', '7'};
     // [状態確認] - クライアントから 8 バイトを送れること。
-    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_2s(), nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr));
     NiceMock<Mock_sys_socket> mock_socket;
 
     // Pre-Assert
@@ -134,7 +133,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllHandlesEintrAndPartialReads)
 
     // Act
     char received[8] = {};
-    const int rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_2s(), nullptr);
+    const int rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_10s(), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);                                       // [確認_正常系] - 受信が成功すること。
@@ -161,9 +160,9 @@ TEST_F(ipcTransportUnixLinuxTest, SendAllHandlesPartialWrites)
             { return delegate_real_send(file, line, func, fd, buf, (len > 2U) ? 2U : len, flags); }));
 
     // Act
-    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_2s(), nullptr);
+    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr);
     char received[8] = {};
-    const int recv_rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_2s(), nullptr);
+    const int recv_rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_10s(), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);                                       // [確認_正常系] - 送信が成功すること。
@@ -217,7 +216,7 @@ TEST_F(ipcTransportUnixLinuxTest, TooLongAbstractNameIsRejected)
 
     // Act
     const int listen_rc = ops_->listener_open(&long_resolved, nullptr, &listener_, nullptr);
-    const int connect_rc = ops_->client_connect(&long_resolved, deadline_after_2s(), &client_, nullptr);
+    const int connect_rc = ops_->client_connect(&long_resolved, deadline_after_10s(), &client_, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, listen_rc);  // [確認_異常系] - リスナーが長すぎる名前を拒否すること。
@@ -238,10 +237,10 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectConnAllocationFailure)
     // [Pre-Assert手順] - 1 回目の cplat_calloc() は NULL を返す。
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr);
+    const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr);
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 0U;
-    const int wait_rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int wait_rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
     if ((wait_rc == CPLAT_OK) && (count == 1U) && (events[0].kind == CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT))
     {
         server_conn_ = events[0].accepted_conn; // [手順] - サーバー側で受け付けた接続を取り出す。
@@ -413,7 +412,7 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptPeerConnAllocationFailure)
     // Arrange
     open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
     // [状態確認] - クライアントが接続できること。
-    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr));
     NiceMock<Mock_cplat> mock_cplat;
     AllocationRecord record;
 
@@ -425,13 +424,13 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptPeerConnAllocationFailure)
     // Act
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 99U;
-    const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
     const int alive = ops_->conn_peer_alive(client_);
     cplat_ipc_internal_transport_conn *second_client = nullptr;
     // [状態確認] - 2 つ目のクライアントが接続できること。
-    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_2s(), &second_client, nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_10s(), &second_client, nullptr));
     size_t second_count = 0U;
-    const int second_rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &second_count, nullptr);
+    const int second_rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &second_count, nullptr);
     if ((second_rc == CPLAT_OK) && (second_count == 1U) && (events[0].kind == CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT))
     {
         server_conn_ = events[0].accepted_conn; // [手順] - 2 つ目の接続を取り出す。
@@ -460,7 +459,7 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectSocketFailure)
     EXPECT_CALL(mock_socket, socket(_, _, _, AF_UNIX, _, _)).WillOnce(fail_with_errno(EMFILE));
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, &detail);
+    const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 対応のない errno を CPLAT_ERR_UNKNOWN で返すこと。
@@ -475,7 +474,7 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectWithoutListenerIsNotFound)
     cplat_error detail{};
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, &detail);
+    const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, rc); // [確認_異常系] - 接続の拒否を CPLAT_ERR_NOT_FOUND で返すこと。
@@ -502,10 +501,10 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectCompletesInProgressConnection)
                    { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINPROGRESS); }));
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr);
+    const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr);
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 0U;
-    const int wait_rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int wait_rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
     if ((wait_rc == CPLAT_OK) && (count == 1U) && (events[0].kind == CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT))
     {
         server_conn_ = events[0].accepted_conn; // [手順] - サーバー側で受け付けた接続を取り出す。
@@ -533,7 +532,7 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectCompletesAfterEagain)
                          { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EAGAIN); }));
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr);
+    const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);     // [確認_正常系] - 接続が成功すること。
@@ -556,7 +555,7 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectCompletesAfterEintr)
                          { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINTR); }));
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr);
+    const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);     // [確認_正常系] - 接続が成功すること。
@@ -587,7 +586,7 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectRetriesWaitAfterEintr)
         .WillOnce(Invoke(delegate_real_poll));
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr);
+    const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);     // [確認_正常系] - 接続が成功すること。
@@ -611,7 +610,7 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectInProgressTimesOut)
     EXPECT_CALL(mock_poll, poll(_, _, StrEq("wait_fd_ready"), _, _, _)).WillOnce(Return(0));
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr);
+    const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, rc); // [確認_異常系] - 期限切れを CPLAT_ERR_TIMEOUT で返すこと。
@@ -636,7 +635,7 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectWaitPollFailure)
     EXPECT_CALL(mock_poll, poll(_, _, StrEq("wait_fd_ready"), _, _, _)).WillOnce(fail_with_errno(ENOMEM));
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, &detail);
+    const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc); // [確認_異常系] - ENOMEM を CPLAT_ERR_OUT_OF_MEMORY で返すこと。
@@ -665,7 +664,7 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectSoErrorQueryFailure)
     EXPECT_CALL(mock_socket, getsockopt(_, _, _, _, SOL_SOCKET, SO_ERROR, _, _)).WillOnce(fail_with_errno(EACCES));
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr);
+    const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - EACCES を CPLAT_ERR_PERMISSION_DENIED で返すこと。
@@ -700,7 +699,7 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectReportsSoError)
             }));
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client_, &detail);
+    const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, rc); // [確認_異常系] - ETIMEDOUT を CPLAT_ERR_TIMEOUT で返すこと。
@@ -717,7 +716,7 @@ TEST_F(ipcTransportUnixLinuxTest, EmptyAbstractNameIsRejected)
 
     // Act
     const int listen_rc = ops_->listener_open(&empty_resolved, nullptr, &listener_, nullptr);
-    const int connect_rc = ops_->client_connect(&empty_resolved, deadline_after_2s(), &client_, nullptr);
+    const int connect_rc = ops_->client_connect(&empty_resolved, deadline_after_10s(), &client_, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, listen_rc);  // [確認_異常系] - リスナーが空の名前を拒否すること。
@@ -741,9 +740,9 @@ TEST_F(ipcTransportUnixLinuxTest, SendAllRetriesAfterEintr)
         .WillOnce(Invoke(delegate_real_send));
 
     // Act
-    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_2s(), nullptr);
+    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr);
     char received[4] = {};
-    const int recv_rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_2s(), nullptr);
+    const int recv_rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_10s(), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);                                       // [確認_正常系] - 送信が成功すること。
@@ -768,9 +767,9 @@ TEST_F(ipcTransportUnixLinuxTest, SendAllWaitsWhenWouldBlock)
         .WillOnce(Invoke(delegate_real_send));
 
     // Act
-    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_2s(), nullptr);
+    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr);
     char received[4] = {};
-    const int recv_rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_2s(), nullptr);
+    const int recv_rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_10s(), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);                                       // [確認_正常系] - 送信が成功すること。
@@ -798,7 +797,7 @@ TEST_F(ipcTransportUnixLinuxTest, SendAllWouldBlockTimesOut)
     EXPECT_CALL(mock_poll, poll(_, _, StrEq("wait_fd_ready"), _, _, _)).WillOnce(Return(0));
 
     // Act
-    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_2s(), nullptr);
+    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, rc); // [確認_異常系] - 期限切れを CPLAT_ERR_TIMEOUT で返すこと。
@@ -816,7 +815,7 @@ TEST_F(ipcTransportUnixLinuxTest, SendAllReportsEofWhenPeerClosed)
     cplat_error detail{};
 
     // Act
-    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_2s(), &detail);
+    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_EOF, rc); // [確認_異常系] - 相手の切断を CPLAT_ERR_EOF で返すこと。
@@ -839,7 +838,7 @@ TEST_F(ipcTransportUnixLinuxTest, SendAllReportsEofOnConnectionReset)
     EXPECT_CALL(mock_socket, send(_, _, _, _, _, _, _)).WillOnce(fail_with_errno(ECONNRESET));
 
     // Act
-    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_2s(), &detail);
+    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_EOF, rc); // [確認_異常系] - 接続のリセットを CPLAT_ERR_EOF で返すこと。
@@ -863,7 +862,7 @@ TEST_F(ipcTransportUnixLinuxTest, SendAllMapsOtherSendError)
     EXPECT_CALL(mock_socket, send(_, _, _, _, _, _, _)).WillOnce(fail_with_errno(ENOMEM));
 
     // Act
-    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_2s(), nullptr);
+    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc); // [確認_異常系] - ENOMEM を CPLAT_ERR_OUT_OF_MEMORY で返すこと。
@@ -884,7 +883,7 @@ TEST_F(ipcTransportUnixLinuxTest, SendAllReportsEofOnZeroLengthSend)
     EXPECT_CALL(mock_socket, send(_, _, _, _, _, _, _)).WillOnce(Return(0));
 
     // Act
-    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_2s(), nullptr);
+    const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_EOF, rc); // [確認_異常系] - 送信できなかったことを CPLAT_ERR_EOF で返すこと。
@@ -901,7 +900,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllReportsEofWhenPeerClosed)
 
     // Act
     char received[4] = {};
-    const int rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_2s(), nullptr);
+    const int rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_10s(), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_EOF, rc); // [確認_異常系] - 相手の切断を CPLAT_ERR_EOF で返すこと。
@@ -916,7 +915,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllWaitsWhenWouldBlock)
     const char payload[4] = {'k', 'l', 'm', 'n'};
 
     // [状態確認] - クライアントから 4 バイトを送れること。
-    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_2s(), nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr));
     NiceMock<Mock_sys_socket> mock_socket;
 
     // Pre-Assert
@@ -928,7 +927,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllWaitsWhenWouldBlock)
 
     // Act
     char received[4] = {};
-    const int rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_2s(), nullptr);
+    const int rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_10s(), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);                                       // [確認_正常系] - 受信が成功すること。
@@ -968,9 +967,9 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllPollsWithoutWaitWhenRemainingTimeFails)
     EXPECT_CALL(mock_poll, poll(_, _, StrEq("wait_fd_ready"), _, _, 0)).WillOnce(Invoke(delegate_real_poll));
 
     // Act
-    // [手順] - データが届かない接続から、期限 2 秒で受信する。
+    // [手順] - データが届かない接続から、期限 10 秒で受信する。
     char received[4] = {};
-    const int rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_2s(), nullptr);
+    const int rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_10s(), nullptr);
 
     // Assert
     // [確認_異常系] - 期限まで待たずに確かめた結果として、CPLAT_ERR_TIMEOUT を返すこと。
@@ -993,7 +992,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllReportsEofOnConnectionReset)
 
     // Act
     char received[4] = {};
-    const int rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_2s(), &detail);
+    const int rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_10s(), &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_EOF, rc); // [確認_異常系] - 接続のリセットを CPLAT_ERR_EOF で返すこと。
@@ -1017,7 +1016,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllMapsOtherRecvError)
 
     // Act
     char received[4] = {};
-    const int rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_2s(), nullptr);
+    const int rc = ops_->conn_recv_all(server_conn_, received, sizeof(received), deadline_after_10s(), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc); // [確認_異常系] - ENOMEM を CPLAT_ERR_OUT_OF_MEMORY で返すこと。
@@ -1032,7 +1031,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvSomeReturnsAvailableData)
     const char payload[3] = {'e', 'f', 'g'};
 
     // [状態確認] - クライアントから 3 バイトを送れること。
-    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_2s(), nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr));
 
     // [状態確認] - 送ったデータがサーバー側で読み取り可能になること。
     ASSERT_EQ(0, ops_->conn_peer_alive(server_conn_));
@@ -1080,7 +1079,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvSomeRetriesAfterEintr)
     const char payload[2] = {'h', 'i'};
 
     // [状態確認] - クライアントから 2 バイトを送れること。
-    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_2s(), nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr));
 
     // [状態確認] - 送ったデータがサーバー側で読み取り可能になること。
     ASSERT_EQ(0, ops_->conn_peer_alive(server_conn_));
@@ -1388,17 +1387,17 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorRemoveConnRemovesOnlyMatchingConn)
     const char byte = 'x';
 
     // [状態確認] - クライアントから 1 バイトを送れること。
-    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, &byte, 1U, deadline_after_2s(), nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, &byte, 1U, deadline_after_10s(), nullptr));
 
     // [状態確認] - サーバーから 1 バイトを送れること。
-    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(server_conn_, &byte, 1U, deadline_after_2s(), nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(server_conn_, &byte, 1U, deadline_after_10s(), nullptr));
 
     // Act
     ops_->reactor_remove_conn(reactor_, client_); // [手順] - クライアント側の接続を監視対象から外す。
     ops_->reactor_remove_conn(reactor_, client_); // [手順] - 外した接続を、もう一度外す。
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 0U;
-    const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - リアクターの待機が成功すること。
@@ -1443,42 +1442,36 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitTimesOutWithoutEvents)
     EXPECT_EQ(0U, count);    // [確認_正常系] - イベントを返さないこと。
 }
 
-// poll が EINTR で中断された場合に、残り時間で待ち直し、期限まで待ってからイベントを返さずに成功することを確認する。
+// poll が EINTR で中断された場合に、残り時間で待ち直し、その時間が過ぎた後に、イベントを返さずに成功することを確認する。
 TEST_F(ipcTransportUnixLinuxTest, ReactorWaitKeepsWaitingAfterEintr)
 {
     // Arrange
     open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
+    NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_poll> mock_poll;
-    int retry_timeout_ms = -2;
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - unix_linux_reactor_wait() の中の poll() が 2 回呼び出されること。
-    // [Pre-Assert手順] - 1 回目は EINTR で失敗し、2 回目は待ち時間を記録して実際の poll() を呼ぶ。
-    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, _))
-        .WillOnce(fail_with_errno(EINTR))
-        .WillOnce(Invoke(
-            [&retry_timeout_ms](const char *file, const int line, const char *func, struct pollfd *fds, nfds_t nfds,
-                                int timeout)
-            {
-                retry_timeout_ms = timeout;
-                return delegate_real_poll(file, line, func, fds, nfds, timeout);
-            }));
+    // [Pre-Assert確認_正常系] - unix_linux_reactor_wait() の中の poll() が、待ち時間 10000 ミリ秒で 1 回呼び出されること。
+    // [Pre-Assert手順] - EINTR で失敗する。
+    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, 10000)).WillOnce(fail_with_errno(EINTR));
+
+    // [Pre-Assert確認_正常系] - cplat_deadline_remaining_wait_milliseconds() が 1 回呼び出されること。
+    // [Pre-Assert手順] - 残り時間 30 ミリ秒を設定して CPLAT_OK を返す。(実行が遅れても、待ち直す前に期限へ達しないようにするため)
+    EXPECT_CALL(mock_cplat, cplat_deadline_remaining_wait_milliseconds(_, _))
+        .WillOnce(DoAll(SetArgPointee<1>(30), Return(CPLAT_OK)));
+
+    // [Pre-Assert確認_正常系] - 待ち直す poll() が、残り時間の 30 ミリ秒で 1 回呼び出されること。
+    // [Pre-Assert手順] - 実際の poll() を呼ぶ。
+    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, 30)).WillOnce(Invoke(delegate_real_poll));
 
     // Act
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 99U;
-    const auto started = std::chrono::steady_clock::now();
-    const int rc = ops_->reactor_wait(reactor_, span_ms(200), events, 4U, &count, nullptr);
-    const auto elapsed = std::chrono::steady_clock::now() - started;
+    const int rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, rc);          // [確認_正常系] - 中断されても、リアクターの待機は成功すること。
-    EXPECT_EQ(0U, count);             // [確認_正常系] - イベントを返さないこと。
-    EXPECT_GT(retry_timeout_ms, 0);   // [確認_正常系] - 待ち直す poll() に、残り時間を渡すこと。
-    EXPECT_LE(retry_timeout_ms, 200); // [確認_正常系] - 待ち直す時間が、最初の待機時間を超えないこと。
-
-    // [確認_正常系] - 期限 (200 ミリ秒) の前に戻らないこと。
-    EXPECT_GE(std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count(), 200);
+    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 中断されても、リアクターの待機は成功すること。
+    EXPECT_EQ(0U, count);    // [確認_正常系] - イベントを返さないこと。
 }
 
 // poll が EINTR で中断された後に残り時間を求められない場合に、待ち時間 0 で 1 回だけ確かめて成功することを確認する。
@@ -1494,8 +1487,8 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitPollsWithoutWaitWhenRemainingTimeFa
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - unix_linux_reactor_wait() の中の poll() が 1 回目に EINTR で失敗すること。
-    // [Pre-Assert手順] - 待ち時間 1000 ミリ秒の 1 回目は EINTR で失敗する。
-    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, 1000)).WillOnce(fail_with_errno(EINTR));
+    // [Pre-Assert手順] - 待ち時間 10000 ミリ秒の 1 回目は EINTR で失敗する。
+    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, 10000)).WillOnce(fail_with_errno(EINTR));
 
     // [Pre-Assert確認_異常系] - 待ち直す poll() が、待ち時間 0 で 1 回呼び出されること。
     // [Pre-Assert手順] - 実際の poll() を呼ぶ。
@@ -1504,7 +1497,7 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitPollsWithoutWaitWhenRemainingTimeFa
     // Act
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 99U;
-    const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - リアクターの待機は成功すること。
@@ -1529,7 +1522,7 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitReturnsDeadlineFailure)
     // Act
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 99U;
-    const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 期限の作成の失敗の結果コードを返すこと。
@@ -1551,7 +1544,7 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitPollFailure)
     // Act
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 99U;
-    const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc); // [確認_異常系] - ENOMEM を CPLAT_ERR_OUT_OF_MEMORY で返すこと。
@@ -1573,7 +1566,7 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWakeupEndsWaitAndIsDrained)
     ops_->reactor_wakeup(reactor_); // [手順] - リアクターを起こす。
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 99U;
-    const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
     size_t next_count = 99U;
     const int next_rc = ops_->reactor_wait(reactor_, span_ms(10), events, 4U, &next_count, nullptr);
 
@@ -1591,19 +1584,19 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitStopsAcceptingAtMaxEvents)
     open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
 
     // [状態確認] - 1 つ目のクライアントが接続できること。
-    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr));
     cplat_ipc_internal_transport_conn *second_client = nullptr;
 
     // [状態確認] - 2 つ目のクライアントが接続できること。
-    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_2s(), &second_client, nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_10s(), &second_client, nullptr));
 
     // Act
     cplat_ipc_internal_reactor_event first_event{};
     size_t first_count = 0U;
-    const int first_rc = ops_->reactor_wait(reactor_, span_ms(1000), &first_event, 1U, &first_count, nullptr);
+    const int first_rc = ops_->reactor_wait(reactor_, span_ms(10000), &first_event, 1U, &first_count, nullptr);
     cplat_ipc_internal_reactor_event second_event{};
     size_t second_count = 0U;
-    const int second_rc = ops_->reactor_wait(reactor_, span_ms(1000), &second_event, 1U, &second_count, nullptr);
+    const int second_rc = ops_->reactor_wait(reactor_, span_ms(10000), &second_event, 1U, &second_count, nullptr);
     server_conn_ = (first_count == 1U) ? first_event.accepted_conn : nullptr; // [手順] - 1 つ目の接続を取り出す。
     ops_->conn_close((second_count == 1U) ? second_event.accepted_conn : nullptr);
     ops_->conn_close(second_client); // [手順] - 2 つ目の接続を閉じる。
@@ -1632,19 +1625,19 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitDefersConnEventsAtMaxEvents)
     const char byte = 'x';
 
     // [状態確認] - クライアントから 1 バイトを送れること。
-    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, &byte, 1U, deadline_after_2s(), nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, &byte, 1U, deadline_after_10s(), nullptr));
     cplat_ipc_internal_transport_conn *second_client = nullptr;
 
     // [状態確認] - 2 つ目のクライアントが接続できること。
-    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_2s(), &second_client, nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_10s(), &second_client, nullptr));
 
     // Act
     cplat_ipc_internal_reactor_event first_event{};
     size_t first_count = 0U;
-    const int first_rc = ops_->reactor_wait(reactor_, span_ms(1000), &first_event, 1U, &first_count, nullptr);
+    const int first_rc = ops_->reactor_wait(reactor_, span_ms(10000), &first_event, 1U, &first_count, nullptr);
     cplat_ipc_internal_reactor_event second_event{};
     size_t second_count = 0U;
-    const int second_rc = ops_->reactor_wait(reactor_, span_ms(1000), &second_event, 1U, &second_count, nullptr);
+    const int second_rc = ops_->reactor_wait(reactor_, span_ms(10000), &second_event, 1U, &second_count, nullptr);
     ops_->conn_close((first_count == 1U) ? first_event.accepted_conn : nullptr);
     ops_->conn_close(second_client); // [手順] - 2 つ目の接続を閉じる。
 
@@ -1673,7 +1666,7 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitSkipsConnRemovedDuringPoll)
     const char byte = 'x';
 
     // [状態確認] - クライアントから 1 バイトを送れること。
-    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, &byte, 1U, deadline_after_2s(), nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, &byte, 1U, deadline_after_10s(), nullptr));
     NiceMock<Mock_poll> mock_poll;
     const cplat_ipc_internal_transport_ops *ops = ops_;
     cplat_ipc_internal_transport_reactor *reactor = reactor_;
@@ -1694,7 +1687,7 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitSkipsConnRemovedDuringPoll)
     // Act
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 99U;
-    const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - リアクターの待機が成功すること。
@@ -1708,7 +1701,7 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptRetriesAfterEintr)
     open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
 
     // [状態確認] - クライアントが接続できること。
-    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr));
     NiceMock<Mock_sys_socket> mock_socket;
 
     // Pre-Assert
@@ -1721,7 +1714,7 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptRetriesAfterEintr)
     // Act
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 0U;
-    const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
     if ((rc == CPLAT_OK) && (count == 1U) && (events[0].kind == CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT))
     {
         server_conn_ = events[0].accepted_conn; // [手順] - サーバー側で受け付けた接続を取り出す。

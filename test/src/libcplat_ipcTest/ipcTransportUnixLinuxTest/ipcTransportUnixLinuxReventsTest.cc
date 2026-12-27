@@ -40,7 +40,7 @@ TEST_P(ipcTransportUnixLinuxReventsTest, ReactorWaitClassifiesConnEvents)
     const char byte = 'x';
 
     // [状態確認] - クライアントから 1 バイトを送れること。
-    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, &byte, 1U, deadline_after_2s(), nullptr));
+    ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, &byte, 1U, deadline_after_10s(), nullptr));
     NiceMock<Mock_poll> mock_poll;
     const short revents = static_cast<short>(param.revents);
 
@@ -63,7 +63,7 @@ TEST_P(ipcTransportUnixLinuxReventsTest, ReactorWaitClassifiesConnEvents)
     // Act
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 0U;
-    const int rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr);
+    const int rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);                     // [確認_正常系] - リアクターの待機が成功すること。

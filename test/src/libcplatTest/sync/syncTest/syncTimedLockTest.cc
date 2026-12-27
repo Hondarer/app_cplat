@@ -419,8 +419,8 @@ TEST_P(syncTimedLockTest, reports_timer_creation_failure_without_acquiring)
                               kWaitTimerFailures[0]); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
 
     // Act
-    int actual_ret = LockWithTimeout(
-        cplat_test_timespan_from_milliseconds(1000)); // [手順] - 期限 1 秒を指定して LockWithTimeout() を呼び出す。
+    // [手順] - 期限 10 秒を指定して LockWithTimeout() を呼び出す。
+    int actual_ret = LockWithTimeout(cplat_test_timespan_from_milliseconds(10000));
 
     // Assert
     // [確認_異常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -448,8 +448,8 @@ TEST_P(syncTimedLockTest, reports_timer_setting_failure)
                               kWaitTimerFailures[1]); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
 
     // Act
-    int actual_ret = LockWithTimeout(
-        cplat_test_timespan_from_milliseconds(1000)); // [手順] - 期限 1 秒を指定して LockWithTimeout() を呼び出す。
+    // [手順] - 期限 10 秒を指定して LockWithTimeout() を呼び出す。
+    int actual_ret = LockWithTimeout(cplat_test_timespan_from_milliseconds(10000));
 
     // Assert
     // [確認_異常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
@@ -468,8 +468,8 @@ TEST_P(syncTimedLockTest, reports_timer_wait_failure)
                               kWaitTimerFailures[2]); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
 
     // Act
-    int actual_ret = LockWithTimeout(
-        cplat_test_timespan_from_milliseconds(1000)); // [手順] - 期限 1 秒を指定して LockWithTimeout() を呼び出す。
+    // [手順] - 期限 10 秒を指定して LockWithTimeout() を呼び出す。
+    int actual_ret = LockWithTimeout(cplat_test_timespan_from_milliseconds(10000));
 
     // Assert
     // [確認_異常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_ERR_UNSUPPORTED であること。

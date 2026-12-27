@@ -27,6 +27,38 @@ static std::string make_session_name()
     return std::string(buf);
 }
 
+/* 受信の準備ができたことを確かめるイベントのメッセージ。確かめるイベントのメッセージとは重ならない値にする。 */
+static const char kReadyProbeMessage[] = "etw-session-ready-probe";
+
+/**
+ * 準備の確認用のイベントを、受信するまで繰り返し書き込む (テストの補助。確認は含まない)。
+ *
+ * セッションは、開始が成功した後も、provider が有効になり、受信のスレッドが動くまで、イベントを届けない。
+ * 上限の 10 秒を過ぎた場合は false を返す。
+ */
+static bool wait_until_receiving(cplat_etw_provider *handle, EventCollector *collector)
+{
+    const ULONGLONG started = GetTickCount64();
+
+    while (GetTickCount64() - started < 10000U)
+    {
+        (void)cplat_etw_provider_write(handle, 4, nullptr, kReadyProbeMessage); /* 書けない場合も、上限まで繰り返す。 */
+        Sleep(50);
+
+        std::lock_guard<std::mutex> lock(collector->mtx);
+
+        for (const EventCollector::EventRecord &evt : collector->events)
+        {
+            if (evt.message == kReadyProbeMessage)
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 class etwSessionIntegrationSubscribeTest : public Test
 {
   protected:
@@ -63,10 +95,13 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_ascii)
                                                &session); // [状態] - 収集 callback 付きで ETW session を開始する。
     ASSERT_EQ(CPLAT_OK, start_result); // [状態確認] - cplat_etw_session_start() の戻り値が CPLAT_OK であること。
 
+    // [状態] - 準備の確認用のイベントを、受信するまで繰り返し書き込む。
+    // [状態確認] - wait_until_receiving() の戻り値が true であること。
+    ASSERT_TRUE(wait_until_receiving(handle, &collector));
+
     // Pre-Assert
 
     // Act
-    Sleep(200);
     cplat_etw_provider_write(
         handle, 4, nullptr,
         "hello world"); // [手順] - ASCII メッセージを指定して cplat_etw_provider_write() を呼び出す。
@@ -118,10 +153,13 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_utf8_japanese)
                                                &session); // [状態] - 収集 callback 付きで ETW session を開始する。
     ASSERT_EQ(CPLAT_OK, start_result); // [状態確認] - cplat_etw_session_start() の戻り値が CPLAT_OK であること。
 
+    // [状態] - 準備の確認用のイベントを、受信するまで繰り返し書き込む。
+    // [状態確認] - wait_until_receiving() の戻り値が true であること。
+    ASSERT_TRUE(wait_until_receiving(handle, &collector));
+
     // Pre-Assert
 
     // Act
-    Sleep(200);
     cplat_etw_provider_write(handle, 3, nullptr,
                              msg); // [手順] - 日本語 UTF-8 メッセージを指定して cplat_etw_provider_write() を呼び出す。
     cplat_etw_session_stop(
@@ -175,10 +213,13 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_utf8_mixed)
                                                &session); // [状態] - 収集 callback 付きで ETW session を開始する。
     ASSERT_EQ(CPLAT_OK, start_result); // [状態確認] - cplat_etw_session_start() の戻り値が CPLAT_OK であること。
 
+    // [状態] - 準備の確認用のイベントを、受信するまで繰り返し書き込む。
+    // [状態確認] - wait_until_receiving() の戻り値が true であること。
+    ASSERT_TRUE(wait_until_receiving(handle, &collector));
+
     // Pre-Assert
 
     // Act
-    Sleep(200);
     cplat_etw_provider_write(handle, 2, nullptr,
                              msg); // [手順] - 混在 UTF-8 メッセージを指定して cplat_etw_provider_write() を呼び出す。
     cplat_etw_session_stop(
@@ -227,10 +268,13 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_multiple_levels)
                                                &session); // [状態] - 収集 callback 付きで ETW session を開始する。
     ASSERT_EQ(CPLAT_OK, start_result); // [状態確認] - cplat_etw_session_start() の戻り値が CPLAT_OK であること。
 
+    // [状態] - 準備の確認用のイベントを、受信するまで繰り返し書き込む。
+    // [状態確認] - wait_until_receiving() の戻り値が true であること。
+    ASSERT_TRUE(wait_until_receiving(handle, &collector));
+
     // Pre-Assert
 
     // Act
-    Sleep(200);
     cplat_etw_provider_write(
         handle, 1, nullptr,
         "critical_msg"); // [手順] - CRITICAL レベルのメッセージを指定して cplat_etw_provider_write() を呼び出す。
@@ -258,6 +302,11 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_multiple_levels)
 
     for (const auto &evt : collector.events)
     {
+        if (evt.message == kReadyProbeMessage)
+        {
+            continue;
+        }
+
         if (evt.message == "critical_msg")
         {
             // [確認_正常系] - "critical_msg" の evt.level が 1 であること。(CRITICAL レベルであることの確認)
@@ -336,10 +385,13 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_empty_string)
                                                &session); // [状態] - 収集 callback 付きで ETW session を開始する。
     ASSERT_EQ(CPLAT_OK, start_result); // [状態確認] - cplat_etw_session_start() の戻り値が CPLAT_OK であること。
 
+    // [状態] - 準備の確認用のイベントを、受信するまで繰り返し書き込む。
+    // [状態確認] - wait_until_receiving() の戻り値が true であること。
+    ASSERT_TRUE(wait_until_receiving(handle, &collector));
+
     // Pre-Assert
 
     // Act
-    Sleep(200);
     cplat_etw_provider_write(handle, 5, nullptr,
                              ""); // [手順] - 空文字列を指定して cplat_etw_provider_write() を呼び出す。
     cplat_etw_session_stop(
@@ -388,10 +440,13 @@ TEST_F(etwSessionIntegrationSubscribeTest, test_subscribe_service_and_message)
                                                &session); // [状態] - 収集 callback 付きで ETW session を開始する。
     ASSERT_EQ(CPLAT_OK, start_result); // [状態確認] - cplat_etw_session_start() の戻り値が CPLAT_OK であること。
 
+    // [状態] - 準備の確認用のイベントを、受信するまで繰り返し書き込む。
+    // [状態確認] - wait_until_receiving() の戻り値が true であること。
+    ASSERT_TRUE(wait_until_receiving(handle, &collector));
+
     // Pre-Assert
 
     // Act
-    Sleep(200);
     cplat_etw_provider_write(
         handle, 4, "worker-1",
         "service_msg"); // [手順] - Service と Message を持つイベントを指定して cplat_etw_provider_write() を呼び出す。

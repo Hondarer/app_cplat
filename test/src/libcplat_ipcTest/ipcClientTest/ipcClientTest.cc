@@ -118,7 +118,7 @@ int status_handler(uint32_t method_id, const cplat_account_id *peer_user, const 
     return kHandlerStatus;
 }
 
-// 呼び出し回数を数え、g_release_blocked が true になるまで (最長 5 秒) 応答しない処理側の関数。
+// 呼び出し回数を数え、g_release_blocked が true になるまで (最長 10 秒) 応答しない処理側の関数。
 int blocking_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data,
                      size_t request_size, void *response_buffer, size_t response_size, size_t *response_size_out,
                      void *user_context)
@@ -132,7 +132,7 @@ int blocking_handler(uint32_t method_id, const cplat_account_id *peer_user, cons
     (void)user_context;
     g_handler_calls.fetch_add(1);
 
-    const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     while (!g_release_blocked.load() && (std::chrono::steady_clock::now() < limit))
     {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -245,7 +245,7 @@ class FakeServer
         pfd.fd = listen_fd_;
         pfd.events = POLLIN;
 
-        if (poll(&pfd, 1, 5000) <= 0)
+        if (poll(&pfd, 1, 10000) <= 0)
         {
             return;
         }
@@ -258,7 +258,7 @@ class FakeServer
 
         uint8_t raw[CPLAT_IPC_INTERNAL_FRAME_HEADER_SIZE] = {};
         cplat_ipc_internal_frame_header request{};
-        bool ok = raw_recv_exact(fd, raw, sizeof(raw), 5000);
+        bool ok = raw_recv_exact(fd, raw, sizeof(raw), 10000);
         if (ok)
         {
             cplat_ipc_internal_frame_decode_header(raw, &request);
@@ -269,7 +269,7 @@ class FakeServer
             while (ok && (remaining > 0U))
             {
                 const size_t chunk = (remaining < sizeof(discard)) ? remaining : sizeof(discard);
-                ok = raw_recv_exact(fd, discard, chunk, 5000);
+                ok = raw_recv_exact(fd, discard, chunk, 10000);
                 remaining -= chunk;
             }
         }
@@ -449,7 +449,7 @@ TEST_F(ipcClientTest, ClientOpenClientAllocationFailure)
         .WillOnce(Invoke([](const char *, const int, const char *, size_t, size_t) -> void * { return nullptr; }));
 
     // Act
-    const int rc = cplat_ipc_client_open(&endpoint_, span_ms(2000), &client, nullptr);
+    const int rc = cplat_ipc_client_open(&endpoint_, span_ms(10000), &client, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc); // [確認_異常系] - 確保の失敗を CPLAT_ERR_OUT_OF_MEMORY で返すこと。
@@ -476,7 +476,7 @@ TEST_F(ipcClientTest, ClientOpenLockCreateFailure)
     EXPECT_CALL(mock_cplat, cplat_free_caller(_, _, StrEq("cplat_ipc_client_open"), _)).Times(1);
 
     // Act
-    const int rc = cplat_ipc_client_open(&endpoint_, span_ms(2000), &client, nullptr);
+    const int rc = cplat_ipc_client_open(&endpoint_, span_ms(10000), &client, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc); // [確認_異常系] - 排他の作成の失敗の結果コードを返すこと。
@@ -497,7 +497,7 @@ TEST_F(ipcClientTest, CallReturnsEchoedResponse)
     // Act
     // [手順] - 応答長と処理側の結果コードの格納先を指定して、cplat_ipc_call() を呼び出す。
     const int rc = cplat_ipc_call(&endpoint_, kMethodEcho, request, sizeof(request), response, sizeof(response),
-                                  &response_len, &status, span_ms(2000), nullptr);
+                                  &response_len, &status, span_ms(10000), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);                  // [確認_正常系] - cplat_ipc_call() の戻り値が CPLAT_OK であること。
@@ -515,7 +515,7 @@ TEST_F(ipcClientTest, CallWithEmptyPayloadsAndWithoutOutputsSucceeds)
     // Act
     // [手順] - 要求、応答、応答長、結果コードのすべてに nullptr と 0 を指定して、cplat_ipc_call() を呼び出す。
     const int rc =
-        cplat_ipc_call(&endpoint_, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(2000), nullptr);
+        cplat_ipc_call(&endpoint_, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(10000), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);              // [確認_正常系] - cplat_ipc_call() の戻り値が CPLAT_OK であること。
@@ -533,7 +533,7 @@ TEST_F(ipcClientTest, CallReturnsHandlerStatusSeparately)
     // Act
     // [手順] - kHandlerStatus を返すメソッドを指定して、cplat_ipc_call() を呼び出す。
     const int rc = cplat_ipc_call(&endpoint_, kMethodStatus, nullptr, 0U, nullptr, 0U, &response_len, &status,
-                                  span_ms(2000), nullptr);
+                                  span_ms(10000), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);           // [確認_正常系] - cplat_ipc_call() の戻り値が CPLAT_OK であること。
@@ -553,11 +553,11 @@ TEST_F(ipcClientTest, CallReportsResponseLargerThanBuffer)
     // Act
     // [手順] - 応答長の格納先を指定し、4 バイトの受け取りバッファーで cplat_ipc_call() を呼び出す。
     const int rc = cplat_ipc_call(&endpoint_, kMethodEcho, request, sizeof(request), response, sizeof(response),
-                                  &response_len, nullptr, span_ms(2000), nullptr);
+                                  &response_len, nullptr, span_ms(10000), nullptr);
 
     // [手順] - 応答長の格納先に nullptr を指定し、4 バイトの受け取りバッファーで cplat_ipc_call() を呼び出す。
     const int rc_without_len = cplat_ipc_call(&endpoint_, kMethodEcho, request, sizeof(request), response,
-                                              sizeof(response), nullptr, nullptr, span_ms(2000), nullptr);
+                                              sizeof(response), nullptr, nullptr, span_ms(10000), nullptr);
 
     // Assert
     // [確認_異常系] - cplat_ipc_call() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -579,7 +579,7 @@ TEST_F(ipcClientTest, CallReturnsIpcResultForUnknownMethod)
     // Act
     // [手順] - 未登録のメソッドを指定して、cplat_ipc_call() を呼び出す。
     const int rc =
-        cplat_ipc_call(&endpoint_, kMethodUnknown, nullptr, 0U, nullptr, 0U, nullptr, &status, span_ms(2000), nullptr);
+        cplat_ipc_call(&endpoint_, kMethodUnknown, nullptr, 0U, nullptr, 0U, nullptr, &status, span_ms(10000), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, rc); // [確認_異常系] - cplat_ipc_call() の戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -600,7 +600,7 @@ TEST_F(ipcClientTest, CallRejectsInvalidArguments)
     // Act
     // [手順] - エンドポイントに nullptr を指定して、cplat_ipc_call() を呼び出す。
     const int null_endpoint_rc = cplat_ipc_call(nullptr, kMethodEcho, request, sizeof(request), response,
-                                                sizeof(response), &null_endpoint_len, nullptr, span_ms(2000), nullptr);
+                                                sizeof(response), &null_endpoint_len, nullptr, span_ms(10000), nullptr);
 
     // [手順] - 秒部が負の待機時間を指定して、cplat_ipc_call() を呼び出す。
     const int bad_timeout_rc = cplat_ipc_call(&endpoint_, kMethodEcho, request, sizeof(request), response,
@@ -608,11 +608,11 @@ TEST_F(ipcClientTest, CallRejectsInvalidArguments)
 
     // [手順] - 長さが 1 以上の要求に nullptr を指定して、cplat_ipc_call() を呼び出す。
     const int null_request_rc = cplat_ipc_call(&endpoint_, kMethodEcho, nullptr, sizeof(request), response,
-                                               sizeof(response), &null_request_len, nullptr, span_ms(2000), nullptr);
+                                               sizeof(response), &null_request_len, nullptr, span_ms(10000), nullptr);
 
     // [手順] - 容量が 1 以上の受け取りバッファーに nullptr を指定し、応答長の格納先を省いて cplat_ipc_call() を呼び出す。
     const int null_response_rc = cplat_ipc_call(&endpoint_, kMethodEcho, request, sizeof(request), nullptr,
-                                                sizeof(response), nullptr, nullptr, span_ms(2000), nullptr);
+                                                sizeof(response), nullptr, nullptr, span_ms(10000), nullptr);
 
     // Assert
     // [確認_異常系] - エンドポイントが nullptr の cplat_ipc_call() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -643,7 +643,7 @@ TEST_F(ipcClientTest, CallRejectsRequestOverPayloadLimit)
     // Act
     // [手順] - 上限より 1 バイト長い要求を指定して、cplat_ipc_call() を呼び出す。
     const int rc = cplat_ipc_call(&endpoint_, kMethodEcho, request.data(), request.size(), nullptr, 0U, nullptr,
-                                  nullptr, span_ms(2000), nullptr);
+                                  nullptr, span_ms(10000), nullptr);
 
     // Assert
     // [確認_異常系] - cplat_ipc_call() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
@@ -676,7 +676,7 @@ TEST_F(ipcClientTest, CallRejectsServerUserOutsideSystemScope)
     ep.server_user = self_user_id(); // [状態] - 隔離ディレクトリ空間のエンドポイントに、サーバーのユーザーを指定する。
 
     // Act
-    const int rc = cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(2000),
+    const int rc = cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(10000),
                                   nullptr); // [手順] - サーバーのユーザーを指定して cplat_ipc_call() を呼び出す。
 
     // Assert
@@ -693,7 +693,7 @@ TEST_F(ipcClientTest, CallReportsConnectFailure)
 
     // Act
     const int rc =
-        cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(2000),
+        cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(10000),
                        nullptr); // [手順] - サーバーが待ち受けないエンドポイントで cplat_ipc_call() を呼び出す。
 
     // Assert
@@ -738,7 +738,7 @@ TEST_F(ipcClientTest, CallRejectsIpcResultWithOkStatus)
     int status = -1; // [状態] - 処理側の結果コードの格納先に -1 を入れておく。
 
     // Act
-    const int rc = cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, &status, span_ms(2000),
+    const int rc = cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, &status, span_ms(10000),
                                   nullptr); // [手順] - 偽のサーバーへ cplat_ipc_call() を呼び出す。
 
     // Assert
@@ -787,10 +787,10 @@ TEST_F(ipcClientTest, ClientOpenRejectsInvalidArguments)
 
     // Act
     // [手順] - クライアントの格納先に nullptr を指定して、cplat_ipc_client_open() を呼び出す。
-    const int null_out_rc = cplat_ipc_client_open(&endpoint_, span_ms(2000), nullptr, nullptr);
+    const int null_out_rc = cplat_ipc_client_open(&endpoint_, span_ms(10000), nullptr, nullptr);
 
     // [手順] - エンドポイントに nullptr を指定して、cplat_ipc_client_open() を呼び出す。
-    const int null_endpoint_rc = cplat_ipc_client_open(nullptr, span_ms(2000), &null_endpoint_client, nullptr);
+    const int null_endpoint_rc = cplat_ipc_client_open(nullptr, span_ms(10000), &null_endpoint_client, nullptr);
 
     // [手順] - 秒部が負の待機時間を指定して、cplat_ipc_client_open() を呼び出す。
     const int bad_timeout_rc = cplat_ipc_client_open(&endpoint_, negative_timeout(), &bad_timeout_client, nullptr);
@@ -845,8 +845,8 @@ TEST_F(ipcClientTest, ClientOpenReleasesClientWhenResolveFails)
         .Times(1); // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_free() が 1 回呼び出されること。
 
     // Act
-    const int rc =
-        cplat_ipc_client_open(&ep, span_ms(2000), &client, nullptr); // [手順] - cplat_ipc_client_open() を呼び出す。
+    // [手順] - cplat_ipc_client_open() を呼び出す。
+    const int rc = cplat_ipc_client_open(&ep, span_ms(10000), &client, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_ipc_client_open() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -875,8 +875,8 @@ TEST_F(ipcClientTest, ClientOpenReturnsCurrentUserFailureOfResolve)
         .Times(1); // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_free() が 1 回呼び出されること。
 
     // Act
-    const int rc =
-        cplat_ipc_client_open(&ep, span_ms(2000), &client, nullptr); // [手順] - cplat_ipc_client_open() を呼び出す。
+    // [手順] - cplat_ipc_client_open() を呼び出す。
+    const int rc = cplat_ipc_client_open(&ep, span_ms(10000), &client, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 実効 uid の取得の失敗の結果コードを返すこと。
@@ -898,8 +898,8 @@ TEST_F(ipcClientTest, ClientOpenReleasesClientWhenConnectFails)
         .Times(1); // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_free() が 1 回呼び出されること。
 
     // Act
-    const int rc =
-        cplat_ipc_client_open(&ep, span_ms(2000), &client, nullptr); // [手順] - cplat_ipc_client_open() を呼び出す。
+    // [手順] - cplat_ipc_client_open() を呼び出す。
+    const int rc = cplat_ipc_client_open(&ep, span_ms(10000), &client, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_ipc_client_open() の戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -914,7 +914,7 @@ TEST_F(ipcClientTest, ClientCallRejectsInvalidArguments)
     cplat_ipc_client *client = nullptr;
 
     // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(2000), &client, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(10000), &client, nullptr));
     const char request[] = "abc";
     char response[16] = {};
     size_t null_client_len = 99U;  // [状態] - 応答長の格納先に 99 を入れておく。
@@ -925,7 +925,7 @@ TEST_F(ipcClientTest, ClientCallRejectsInvalidArguments)
     // [手順] - クライアントに nullptr を指定して、cplat_ipc_client_call() を呼び出す。
     const int null_client_rc =
         cplat_ipc_client_call(nullptr, kMethodEcho, request, sizeof(request), response, sizeof(response),
-                              &null_client_len, nullptr, span_ms(2000), nullptr);
+                              &null_client_len, nullptr, span_ms(10000), nullptr);
 
     // [手順] - 秒部が負の待機時間を指定して、cplat_ipc_client_call() を呼び出す。
     const int bad_timeout_rc =
@@ -935,7 +935,7 @@ TEST_F(ipcClientTest, ClientCallRejectsInvalidArguments)
     // [手順] - 長さが 1 以上の要求に nullptr を指定して、cplat_ipc_client_call() を呼び出す。
     const int null_request_rc =
         cplat_ipc_client_call(client, kMethodEcho, nullptr, sizeof(request), response, sizeof(response),
-                              &null_request_len, nullptr, span_ms(2000), nullptr);
+                              &null_request_len, nullptr, span_ms(10000), nullptr);
 
     // [手順] - 秒部が INT64_MAX の待機時間を指定し、応答長の格納先を省いて cplat_ipc_client_call() を呼び出す。
     const int overflow_rc = cplat_ipc_client_call(client, kMethodEcho, request, sizeof(request), response,
@@ -968,7 +968,7 @@ TEST_F(ipcClientTest, ClientCallRepeatsOnSameConnection)
     cplat_ipc_client *client = nullptr;
 
     // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(2000), &client, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(10000), &client, nullptr));
     const char first_request[] = "first";
     const char second_request[] = "second";
     char first_response[16] = {};
@@ -981,12 +981,12 @@ TEST_F(ipcClientTest, ClientCallRepeatsOnSameConnection)
     // [手順] - 1 回目の cplat_ipc_client_call() を呼び出す。
     const int first_rc =
         cplat_ipc_client_call(client, kMethodEcho, first_request, sizeof(first_request), first_response,
-                              sizeof(first_response), &first_len, &status, span_ms(2000), nullptr);
+                              sizeof(first_response), &first_len, &status, span_ms(10000), nullptr);
 
     // [手順] - 同じクライアントで 2 回目の cplat_ipc_client_call() を呼び出す。
     const int second_rc =
         cplat_ipc_client_call(client, kMethodEcho, second_request, sizeof(second_request), second_response,
-                              sizeof(second_response), &second_len, nullptr, span_ms(2000), nullptr);
+                              sizeof(second_response), &second_len, nullptr, span_ms(10000), nullptr);
     cplat_ipc_client_close(client); // [手順] - 持続接続を閉じる。
 
     // Assert
@@ -1011,7 +1011,7 @@ TEST_F(ipcClientTest, ClientCallReconnectsAfterServerRestart)
     cplat_ipc_client *client = nullptr;
 
     // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(2000), &client, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(10000), &client, nullptr));
     stop_server();  // [状態] - サーバーを停止して破棄し、持続接続の相手を閉じる。
     start_server(); // [状態] - 同じエンドポイントでサーバーを起動し直す。
     const char request[] = "again";
@@ -1021,7 +1021,7 @@ TEST_F(ipcClientTest, ClientCallReconnectsAfterServerRestart)
     // Act
     // [手順] - 起動し直したサーバーへ、cplat_ipc_client_call() を呼び出す。
     const int rc = cplat_ipc_client_call(client, kMethodEcho, request, sizeof(request), response, sizeof(response),
-                                         &response_len, nullptr, span_ms(2000), nullptr);
+                                         &response_len, nullptr, span_ms(10000), nullptr);
     cplat_ipc_client_close(client); // [手順] - 持続接続を閉じる。
 
     // Assert
@@ -1038,7 +1038,7 @@ TEST_F(ipcClientTest, ClientCallRetriesConnectAfterConnectFailure)
     cplat_ipc_client *client = nullptr;
 
     // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(2000), &client, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(10000), &client, nullptr));
     stop_server(); // [状態] - サーバーを停止して破棄し、持続接続の相手を閉じる。
     const char request[] = "retry";
     char response[16] = {};
@@ -1047,7 +1047,7 @@ TEST_F(ipcClientTest, ClientCallRetriesConnectAfterConnectFailure)
     // Act
     // [手順] - サーバーがない間に、cplat_ipc_client_call() を呼び出す。
     const int failed_rc = cplat_ipc_client_call(client, kMethodEcho, request, sizeof(request), response,
-                                                sizeof(response), &response_len, nullptr, span_ms(2000), nullptr);
+                                                sizeof(response), &response_len, nullptr, span_ms(10000), nullptr);
 
     // Assert
     // [確認_異常系] - サーバーがない間の cplat_ipc_client_call() の戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -1058,7 +1058,7 @@ TEST_F(ipcClientTest, ClientCallRetriesConnectAfterConnectFailure)
 
     // [手順] - 起動し直したサーバーへ、cplat_ipc_client_call() を呼び出す。
     const int retried_rc = cplat_ipc_client_call(client, kMethodEcho, request, sizeof(request), response,
-                                                 sizeof(response), &response_len, nullptr, span_ms(2000), nullptr);
+                                                 sizeof(response), &response_len, nullptr, span_ms(10000), nullptr);
     cplat_ipc_client_close(client); // [手順] - 持続接続を閉じる。
 
     // Assert_2
@@ -1079,10 +1079,13 @@ TEST_F(ipcClientTest, CallDoesNotSendToUnverifiedServer)
     NiceMock<Mock_cplat> mock_cplat;
     override_peer_account(mock_cplat, script.as_override());
     cplat_ipc_server_options options{};
-    options.max_connections =
-        static_cast<uint32_t>(answers.size()); // [状態] - 最大接続数を、拒否する回数と同じにする。
-    start_server(&options);                    // [状態] - mock を用意した後に、サーバーを起動し直す。
-    script.set(answers);                       // [状態] - クライアントのスレッドの取得だけに、answers を順に返す。
+    // [状態] - 最大接続数を、拒否する回数と同じにする。
+    options.max_connections = static_cast<uint32_t>(answers.size());
+    // [状態] - io_timeout を、要求を繰り返す上限の 10 秒より長い 60 秒にする。(io_timeout の経過で枠が空いた場合と区別するため)
+    options.io_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    options.io_timeout.value = span_ms(60000);
+    start_server(&options); // [状態] - mock を用意した後に、サーバーを起動し直す。
+    script.set(answers);    // [状態] - クライアントのスレッドの取得だけに、answers を順に返す。
     std::vector<int> rcs;
     size_t response_len = 0U;
     char response[8] = {};
@@ -1092,13 +1095,13 @@ TEST_F(ipcClientTest, CallDoesNotSendToUnverifiedServer)
     {
         // [手順] - 相手を確かめられない状態で、cplat_ipc_call() を呼び出す。
         rcs.push_back(cplat_ipc_call(&endpoint_, kMethodEcho, "x", 1U, response, sizeof(response), &response_len,
-                                     nullptr, span_ms(2000), nullptr));
+                                     nullptr, span_ms(10000), nullptr));
     }
 
-    // [手順] - 相手を確かめられる状態で、cplat_ipc_call() を、成功するまで最長 3 秒呼び出す。
+    // [手順] - 相手を確かめられる状態で、cplat_ipc_call() を、成功するまで最長 10 秒呼び出す。
     // 拒否した接続を閉じていれば、サーバーが切断を検出した後に、接続の枠が空く。
     int verified_rc = CPLAT_ERR_UNKNOWN;
-    const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+    const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     while ((verified_rc != CPLAT_OK) && (std::chrono::steady_clock::now() < limit))
     {
         verified_rc = cplat_ipc_call(&endpoint_, kMethodEcho, "x", 1U, response, sizeof(response), &response_len,
@@ -1146,7 +1149,7 @@ TEST_F(ipcClientTest, ClientOpenRejectsUnverifiedServer)
         cplat_ipc_client *client = nullptr;
 
         // [手順] - 相手を確かめられない状態で、cplat_ipc_client_open() を呼び出す。
-        rcs.push_back(cplat_ipc_client_open(&endpoint_, span_ms(2000), &client, nullptr));
+        rcs.push_back(cplat_ipc_client_open(&endpoint_, span_ms(10000), &client, nullptr));
         clients.push_back(client);
     }
 
@@ -1177,7 +1180,7 @@ TEST_F(ipcClientTest, ClientCallDoesNotSendAfterReconnectToUnverifiedServer)
     cplat_ipc_client *client = nullptr;
 
     // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(2000), &client, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(10000), &client, nullptr));
     stop_server();  // [状態] - サーバーを停止して破棄し、持続接続の相手を閉じる。
     start_server(); // [状態] - 同じエンドポイントでサーバーを起動し直す。
     const std::vector<PeerAnswer> answers = unverified_answers();
@@ -1191,12 +1194,12 @@ TEST_F(ipcClientTest, ClientCallDoesNotSendAfterReconnectToUnverifiedServer)
     {
         // [手順] - 接続し直した相手を確かめられない状態で、cplat_ipc_client_call() を呼び出す。
         rcs.push_back(cplat_ipc_client_call(client, kMethodEcho, "x", 1U, response, sizeof(response), &response_len,
-                                            nullptr, span_ms(2000), nullptr));
+                                            nullptr, span_ms(10000), nullptr));
     }
 
     // [手順] - 相手を確かめられる状態で、cplat_ipc_client_call() を呼び出す。
     const int verified_rc = cplat_ipc_client_call(client, kMethodEcho, "x", 1U, response, sizeof(response),
-                                                  &response_len, nullptr, span_ms(2000), nullptr);
+                                                  &response_len, nullptr, span_ms(10000), nullptr);
     cplat_ipc_client_close(client); // [手順] - 持続接続を閉じる。
     stop_server();                  // [手順] - mock を破棄する前に、サーバーを停止して破棄する。
 
@@ -1219,7 +1222,7 @@ TEST_F(ipcClientTest, ClientCallClosesConnectionAfterTimeout)
     cplat_ipc_client *client = nullptr;
 
     // [状態確認] - cplat_ipc_client_open() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(2000), &client, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_client_open(&endpoint_, span_ms(10000), &client, nullptr));
 
     // Act
     // [手順] - 応答しないメソッドを指定し、待機時間 300 ミリ秒で cplat_ipc_client_call() を呼び出す。

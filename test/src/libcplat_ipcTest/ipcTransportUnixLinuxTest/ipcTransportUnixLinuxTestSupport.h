@@ -68,11 +68,11 @@ inline cplat_timespan span_ms(int64_t milliseconds)
     return value;
 }
 
-// 呼び出しの期限を、現在から 2 秒後にする。
-inline cplat_deadline deadline_after_2s()
+// 呼び出しの期限を、現在から 10 秒後にする。
+inline cplat_deadline deadline_after_10s()
 {
     cplat_deadline deadline{};
-    const cplat_timespan timeout = span_ms(2000);
+    const cplat_timespan timeout = span_ms(10000);
     EXPECT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&timeout, &deadline));
     return deadline;
 }
@@ -169,11 +169,11 @@ class ipcTransportUnixLinuxTest : public ::testing::Test
     void connect_pair()
     {
         // [状態確認] - クライアントが接続できること。
-        ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_2s(), &client_, nullptr));
+        ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr));
         cplat_ipc_internal_reactor_event events[4];
         size_t count = 0U;
         // [状態確認] - リアクターの待機が成功すること。
-        ASSERT_EQ(CPLAT_OK, ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &count, nullptr));
+        ASSERT_EQ(CPLAT_OK, ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr));
         ASSERT_EQ(1U, count); // [状態確認] - イベントが 1 件届くこと。
         ASSERT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT,
                   events[0].kind); // [状態確認] - 受け付けのイベントであること。

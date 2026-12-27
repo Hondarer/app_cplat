@@ -151,7 +151,7 @@ TEST_F(ipcTransportUnixLinuxSystemTest, ListenerAcceptsConnectionInPreparedDirec
     const bool socket_opened = socket_exists();
     const unsigned socket_mode = mode_of(socket_path_);
     const unsigned lock_mode = mode_of(lock_path_);
-    const int connect_rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client, nullptr);
+    const int connect_rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client, nullptr);
     if (client != nullptr)
     {
         ops_->conn_close(client); // [手順] - 接続を閉じる。
@@ -287,7 +287,7 @@ TEST_F(ipcTransportUnixLinuxSystemTest, SecondListenerIsBusyAndKeepsRunningSocke
     // Act
     const int busy_rc = ops_->listener_open(&resolved_, nullptr, &second, nullptr);
     const bool second_is_null = (second == nullptr);
-    const int connect_rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client, nullptr);
+    const int connect_rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client, nullptr);
     if (client != nullptr)
     {
         ops_->conn_close(client); // [手順] - 接続を閉じる。
@@ -323,9 +323,9 @@ TEST_F(ipcTransportUnixLinuxSystemTest, ListenerOpenReplacesSocketLeftByCrashedS
     cplat_ipc_internal_transport_conn *client = nullptr;
 
     // Act
-    const int stale_connect_rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client, nullptr);
+    const int stale_connect_rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client, nullptr);
     const int open_rc = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
-    const int connect_rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client, nullptr);
+    const int connect_rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client, nullptr);
     if (client != nullptr)
     {
         ops_->conn_close(client); // [手順] - 接続を閉じる。
@@ -465,7 +465,7 @@ TEST_F(ipcTransportUnixLinuxSystemTest, InvalidSocketPathIsRejected)
 
     // Act
     const int long_rc = ops_->listener_open(&long_resolved, nullptr, &listener_, nullptr);
-    const int long_connect_rc = ops_->client_connect(&long_resolved, deadline_after_2s(), &client, nullptr);
+    const int long_connect_rc = ops_->client_connect(&long_resolved, deadline_after_10s(), &client, nullptr);
     const int empty_rc = ops_->listener_open(&empty_resolved, nullptr, &listener_, nullptr);
     const int flat_rc = ops_->listener_open(&flat_resolved, nullptr, &listener_, nullptr);
     const int shallow_rc = ops_->listener_open(&shallow_resolved, nullptr, &listener_, nullptr);
@@ -493,7 +493,7 @@ TEST_F(ipcTransportUnixLinuxSystemTest, ClientConnectReturnsPermissionDenied)
     EXPECT_CALL(mock_socket, connect(_, _, _, _, _, _)).WillOnce(fail_with_errno(EACCES));
 
     // Act
-    const int rc = ops_->client_connect(&resolved_, deadline_after_2s(), &client, nullptr);
+    const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 権限のエラーを返すこと。

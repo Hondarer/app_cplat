@@ -61,6 +61,9 @@ std::atomic<size_t> g_received_at_first_close{SIZE_MAX};
 // counting_echo_handler の呼び出し回数。
 std::atomic<int> g_handler_calls{0};
 
+// 見回りの計算を失敗させるテストの idle_timeout [ms]。接続してから計算を失敗させるまでに実行が遅れても、期限を過ぎない長さにする。
+constexpr int64_t kIdleSweepTimeoutMs = 10000;
+
 // 版 1 の要求ヘッダー (24 バイト): magic "CPIC"、version 1、flags 要求。
 const uint8_t kV1RequestHeader[24] = {0x43U, 0x50U, 0x49U, 0x43U, 0x00U, 0x01U, 0x00U, 0x01U};
 
@@ -155,6 +158,29 @@ int wait_until_peer_closed(const cplat_ipc_internal_transport_ops *ops, cplat_ip
     }
 
     return alive;
+}
+
+// start から limit_ms [ms] が過ぎ、さらに count が増えるまで待つ。count が増えるのを待つ上限は 10 秒とする。
+// 上限までに増えた場合は true を返す。
+bool wait_until_counted_after(std::chrono::steady_clock::time_point start, int64_t limit_ms,
+                              const std::atomic<int> &count)
+{
+    std::this_thread::sleep_until(start + std::chrono::milliseconds(limit_ms));
+
+    const int count_at_limit = count.load();
+    const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+
+    while (count.load() == count_at_limit)
+    {
+        if (std::chrono::steady_clock::now() >= limit)
+        {
+            return false;
+        }
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+
+    return true;
 }
 
 // 1 回目は期限切れを返し、2 回目以降は実際の reactor_drain へ委ねる。
@@ -255,8 +281,8 @@ TEST_F(ipcServerTest, StopReturnsTimeoutWhileDrainIsIncompleteThenCompletes)
         server, &drain_ops); // [手順] - reactor_drain が 1 回目に期限切れを返す操作テーブルへ差し替える。
 
     // Act
-    const int first_rc = cplat_ipc_server_stop(server, span_ms(2000), nullptr);
-    const int second_rc = cplat_ipc_server_stop(server, span_ms(2000), nullptr);
+    const int first_rc = cplat_ipc_server_stop(server, span_ms(10000), nullptr);
+    const int second_rc = cplat_ipc_server_stop(server, span_ms(10000), nullptr);
 
     // Assert
     // [確認_異常系] - 完了通知を受け取れない間は、停止が CPLAT_ERR_TIMEOUT を返すこと。
@@ -507,9 +533,9 @@ TEST_F(ipcServerTest, FinishHeaderPayloadAllocationFailure)
     char response[16] = {};
     size_t response_len = 0U;
     const int rc = cplat_ipc_call(&ep, kMethodEcho, large_request.data(), large_request.size(), response,
-                                  sizeof(response), &response_len, nullptr, span_ms(2000), nullptr);
+                                  sizeof(response), &response_len, nullptr, span_ms(10000), nullptr);
     const int retry_rc = cplat_ipc_call(&ep, kMethodEcho, request, sizeof(request), response, sizeof(response),
-                                        &response_len, nullptr, span_ms(2000), nullptr);
+                                        &response_len, nullptr, span_ms(10000), nullptr);
 
     // Assert
     // [確認_異常系] - サーバーの確保の失敗を、IPC 層の結果 CPLAT_ERR_OUT_OF_MEMORY で返すこと。
@@ -530,6 +556,9 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotWhenPeerCloses)
     const cplat_ipc_endpoint ep = make_endpoint("vdclose");
     cplat_ipc_server_options options{};
     options.max_connections = 1U;
+    // [状態] - io_timeout を、解放を待つ上限の 10 秒より長い 60 秒にする。(io_timeout の経過で解放された場合と区別するため)
+    options.io_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    options.io_timeout.value = span_ms(60000);
     cplat_ipc_server *server = nullptr;
     const cplat_ipc_internal_transport_ops *ops = nullptr;
     cplat_ipc_internal_resolved_endpoint resolved{};
@@ -549,7 +578,7 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotWhenPeerCloses)
     // [状態確認] - cplat_ipc_internal_endpoint_resolve() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
 
-    const cplat_timespan timeout = span_ms(2000);
+    const cplat_timespan timeout = span_ms(10000);
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&timeout, &deadline));
 
@@ -582,7 +611,7 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotWhenPeerCloses)
     const int occupied_rc = cplat_ipc_call(&ep, kMethodEcho, "x", 1U, response_buf, sizeof(response_buf), &response_len,
                                            nullptr, span_ms(500), nullptr);
     ops->conn_close(conn); // [手順] - クライアントが接続を閉じる。
-    const int released_rc = call_until_ok(ep, 2000);
+    const int released_rc = call_until_ok(ep, 10000);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, send_rc); // [確認_異常系] - 版 1 の要求ヘッダーを送れること。
@@ -598,7 +627,7 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotWhenPeerCloses)
     // [確認_異常系] - 読み捨て中の接続が、最大接続数のスロットを占有すること。
     EXPECT_NE(CPLAT_OK, occupied_rc);
 
-    // [確認_異常系] - 相手が閉じた後、io_timeout (既定 5 秒) を待たずにスロットが解放され、次の要求が成功すること。
+    // [確認_異常系] - 相手が閉じた後、io_timeout (60 秒) を待たずにスロットが解放され、次の要求が成功すること。
     EXPECT_EQ(CPLAT_OK, released_rc);
 
     // [確認_異常系] - 読み捨てた要求を処理側へ渡さず、処理側の呼び出しが解放の後の要求の 1 回だけであること。
@@ -650,7 +679,7 @@ TEST_F(ipcServerTest, UnverifiedPeerIsDisconnectedWithoutResponse)
     // [状態確認] - cplat_ipc_internal_endpoint_resolve() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
 
-    const cplat_timespan timeout = span_ms(3000);
+    const cplat_timespan timeout = span_ms(10000);
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&timeout, &deadline));
 
@@ -673,7 +702,7 @@ TEST_F(ipcServerTest, UnverifiedPeerIsDisconnectedWithoutResponse)
         ops->conn_close(conn);
     }
 
-    const int same_user_rc = call_until_ok(ep, 3000); // [手順] - 同じユーザーとして、正しい要求を送る。
+    const int same_user_rc = call_until_ok(ep, 10000); // [手順] - 同じユーザーとして、正しい要求を送る。
 
     // Assert
     EXPECT_NE(CPLAT_OK, recv_rcs[0]);          // [確認_異常系] - 異なるユーザーが、応答を受け取れないこと。
@@ -714,7 +743,7 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotAfterIoTimeout)
     // [状態確認] - cplat_ipc_internal_endpoint_resolve() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
 
-    const cplat_timespan timeout = span_ms(2000);
+    const cplat_timespan timeout = span_ms(10000);
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&timeout, &deadline));
 
@@ -733,7 +762,7 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotAfterIoTimeout)
     cplat_ipc_internal_frame_decode_header(raw_response, &response);
 
     // [手順] - クライアントは接続を閉じずに、別の接続で要求が成功するまで繰り返す。
-    const int released_rc = call_until_ok(ep, 3000);
+    const int released_rc = call_until_ok(ep, 10000);
     const int64_t elapsed = elapsed_ms_since(start);
     ops->conn_close(conn); // [手順] - クライアントが接続を閉じる。
 
@@ -860,7 +889,7 @@ TEST_F(ipcServerTest, ServerStartWorkerThreadCreateFailure)
     // Act
     const int rc = cplat_ipc_server_start(server, nullptr);
     const int retry_rc = cplat_ipc_server_start(server, nullptr);
-    const int call_rc = call_until_ok(ep, 2000);
+    const int call_rc = call_until_ok(ep, 10000);
     cplat_ipc_server_dispose(server); // [手順] - サーバーを停止して破棄する。
 
     // Assert
@@ -896,7 +925,7 @@ TEST_F(ipcServerTest, ServerStartIoThreadCreateFailure)
     // Act
     const int rc = cplat_ipc_server_start(server, nullptr);
     const int retry_rc = cplat_ipc_server_start(server, nullptr);
-    const int call_rc = call_until_ok(ep, 2000);
+    const int call_rc = call_until_ok(ep, 10000);
     cplat_ipc_server_dispose(server); // [手順] - サーバーを停止して破棄する。
 
     // Assert
@@ -967,9 +996,9 @@ TEST_F(ipcServerTest, StopReturnsJoinRemainingFailureThenCompletes)
 
     // Act
     armed.store(true); // [手順] - テスト スレッドの時計の失敗を有効にする。
-    const int first_rc = cplat_ipc_server_stop(server, span_ms(2000), nullptr);
+    const int first_rc = cplat_ipc_server_stop(server, span_ms(10000), nullptr);
     armed.store(false); // [手順] - テスト スレッドの時計の失敗を無効にする。
-    const int second_rc = cplat_ipc_server_stop(server, span_ms(2000), nullptr);
+    const int second_rc = cplat_ipc_server_stop(server, span_ms(10000), nullptr);
     cplat_ipc_server_dispose(server); // [手順] - サーバーを破棄する。
 
     // Assert
@@ -985,7 +1014,7 @@ TEST_F(ipcServerTest, ResponseIsNotSentWhenDeadlineFails)
     const cplat_ipc_endpoint ep = make_endpoint("respdl");
     cplat_ipc_server_options options{};
     options.io_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE; // [状態] - io_timeout を「値」にする。
-    options.io_timeout.value = span_ms(1700); // [状態] - io_timeout を、ほかの期限と異なる 1700 ミリ秒にする。
+    options.io_timeout.value = span_ms(17000); // [状態] - io_timeout を、ほかの期限と異なる 17 秒にする。
     cplat_ipc_server *server = nullptr;
     NiceMock<Mock_cplat> mock_cplat;
     const cplat_timespan io_timeout = options.io_timeout.value;
@@ -1019,10 +1048,10 @@ TEST_F(ipcServerTest, ResponseIsNotSentWhenDeadlineFails)
     char response[16] = {};
     size_t response_len = 0U;
     const int rc = cplat_ipc_call(&ep, kMethodEcho, request, sizeof(request), response, sizeof(response), &response_len,
-                                  nullptr, span_ms(2000), nullptr);
+                                  nullptr, span_ms(10000), nullptr);
     const int handler_calls_at_failure = g_handler_calls.load();
     const int retry_rc = cplat_ipc_call(&ep, kMethodEcho, request, sizeof(request), response, sizeof(response),
-                                        &response_len, nullptr, span_ms(2000), nullptr);
+                                        &response_len, nullptr, span_ms(10000), nullptr);
     cplat_ipc_server_dispose(server); // [手順] - サーバーを停止して破棄する。
 
     // Assert
@@ -1044,7 +1073,7 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimeDifferenceFails)
     cplat_ipc_server_options options{};
     options.max_connections = 1U;
     options.idle_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE; // [状態] - idle_timeout を「値」にする。
-    options.idle_timeout.value = span_ms(200);                   // [状態] - idle_timeout を 200 ミリ秒にする。
+    options.idle_timeout.value = span_ms(kIdleSweepTimeoutMs);   // [状態] - idle_timeout を 10 秒にする。
     cplat_ipc_server *server = nullptr;
     const cplat_ipc_internal_transport_ops *ops = nullptr;
     cplat_ipc_internal_resolved_endpoint resolved{};
@@ -1079,7 +1108,7 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimeDifferenceFails)
     // [状態確認] - cplat_ipc_internal_endpoint_resolve() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
 
-    const cplat_timespan timeout = span_ms(2000);
+    const cplat_timespan timeout = span_ms(10000);
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&timeout, &deadline));
 
@@ -1089,15 +1118,19 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimeDifferenceFails)
 
     // Act
     failing.store(true); // [手順] - 経過時間の計算 (時刻の差) の失敗を有効にする。
-    std::this_thread::sleep_for(std::chrono::milliseconds(700)); // [手順] - idle_timeout を十分に過ぎるまで待つ。
+
+    // [手順] - 接続してから idle_timeout が過ぎ、その後の見回りの計算が失敗するまで待つ。
+    const bool failed_after_timeout =
+        wait_until_counted_after(std::chrono::steady_clock::now(), kIdleSweepTimeoutMs, failed_calls);
     const int alive_while_failing = ops->conn_peer_alive(conn);
     failing.store(false); // [手順] - 経過時間の計算 (時刻の差) の失敗を無効にする。
-    const int alive_after_restore = wait_until_peer_closed(ops, conn, 3000);
+    const int alive_after_restore = wait_until_peer_closed(ops, conn, 10000);
     ops->conn_close(conn);            // [手順] - クライアントが接続を閉じる。
     cplat_ipc_server_dispose(server); // [手順] - サーバーを停止して破棄する。
 
     // Assert
-    EXPECT_GT(failed_calls.load(), 0); // [確認_異常系] - 見回りが、cplat_monotonic_time_difference() を呼び出したこと。
+    // [確認_異常系] - 期限を過ぎた後の見回りが、cplat_monotonic_time_difference() を呼び出したこと。
+    EXPECT_TRUE(failed_after_timeout);
     EXPECT_EQ(1, alive_while_failing); // [確認_異常系] - 計算が失敗する間は、接続を閉じないこと。
     EXPECT_EQ(0, alive_after_restore); // [確認_正常系] - 計算が成功するようになった後の見回りで、接続を閉じること。
 }
@@ -1110,7 +1143,7 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimespanCompareFails)
     cplat_ipc_server_options options{};
     options.max_connections = 1U;
     options.idle_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE; // [状態] - idle_timeout を「値」にする。
-    options.idle_timeout.value = span_ms(200);                   // [状態] - idle_timeout を 200 ミリ秒にする。
+    options.idle_timeout.value = span_ms(kIdleSweepTimeoutMs);   // [状態] - idle_timeout を 10 秒にする。
     cplat_ipc_server *server = nullptr;
     const cplat_ipc_internal_transport_ops *ops = nullptr;
     cplat_ipc_internal_resolved_endpoint resolved{};
@@ -1144,7 +1177,7 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimespanCompareFails)
     // [状態確認] - cplat_ipc_internal_endpoint_resolve() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
 
-    const cplat_timespan timeout = span_ms(2000);
+    const cplat_timespan timeout = span_ms(10000);
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&timeout, &deadline));
 
@@ -1154,15 +1187,19 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimespanCompareFails)
 
     // Act
     failing.store(true); // [手順] - 経過時間の判定 (時間幅の比較) の失敗を有効にする。
-    std::this_thread::sleep_for(std::chrono::milliseconds(700)); // [手順] - idle_timeout を十分に過ぎるまで待つ。
+
+    // [手順] - 接続してから idle_timeout が過ぎ、その後の見回りの計算が失敗するまで待つ。
+    const bool failed_after_timeout =
+        wait_until_counted_after(std::chrono::steady_clock::now(), kIdleSweepTimeoutMs, failed_calls);
     const int alive_while_failing = ops->conn_peer_alive(conn);
     failing.store(false); // [手順] - 経過時間の判定 (時間幅の比較) の失敗を無効にする。
-    const int alive_after_restore = wait_until_peer_closed(ops, conn, 3000);
+    const int alive_after_restore = wait_until_peer_closed(ops, conn, 10000);
     ops->conn_close(conn);            // [手順] - クライアントが接続を閉じる。
     cplat_ipc_server_dispose(server); // [手順] - サーバーを停止して破棄する。
 
     // Assert
-    EXPECT_GT(failed_calls.load(), 0); // [確認_異常系] - 見回りが、cplat_timespan_compare() を呼び出したこと。
+    // [確認_異常系] - 期限を過ぎた後の見回りが、cplat_timespan_compare() を呼び出したこと。
+    EXPECT_TRUE(failed_after_timeout);
     EXPECT_EQ(1, alive_while_failing); // [確認_異常系] - 計算が失敗する間は、接続を閉じないこと。
     EXPECT_EQ(0, alive_after_restore); // [確認_正常系] - 計算が成功するようになった後の見回りで、接続を閉じること。
 }

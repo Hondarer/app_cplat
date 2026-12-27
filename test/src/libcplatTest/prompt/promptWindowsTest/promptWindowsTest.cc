@@ -605,7 +605,7 @@ TEST_F(promptWindowsTest, stop_input_cancels_active_thread_waits_for_completion_
         });
 
     // CancelSynchronousIo の初回の ERROR_NOT_FOUND (50 ms 再試行) と 2 回目の TRUE 到達を上限付きで待ってから終了通知する
-    const bool reached = wait_until_ms([&]() { return g_cancel_true_returns.load() > 0 || stop_done.load(); }, 3000);
+    const bool reached = wait_until_ms([&]() { return g_cancel_true_returns.load() > 0 || stop_done.load(); }, 10000);
 
     // タイムアウト時も入力区間を必ず終了し、stopper スレッドを解放してから join する
     const int end_canceled = test_prompt_windows_end_sync_input(&active_ctx);
@@ -667,7 +667,7 @@ TEST_F(promptWindowsTest, stop_input_retries_cancel_when_input_stays_active_afte
         });
 
     // 1 回目の CancelSynchronousIo TRUE 後、input_active が残る間は 50 ms 待機後に 2 回目を再送すること
-    const bool reached = wait_until_ms([&]() { return g_cancel_true_returns.load() >= 2 || stop_done.load(); }, 3000);
+    const bool reached = wait_until_ms([&]() { return g_cancel_true_returns.load() >= 2 || stop_done.load(); }, 10000);
 
     // タイムアウト時も入力区間を必ず終了し、stopper スレッドを解放してから join する
     const int end_canceled = test_prompt_windows_end_sync_input(&retry_ctx);
@@ -717,7 +717,7 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_line_completi
     std::thread stopper(
         [&]()
         {
-            (void)wait_until_ms([&]() { return in_line_read.load(); }, 2000);
+            (void)wait_until_ms([&]() { return in_line_read.load(); }, 10000);
             stop_ret.store(prompt_platform_stop_input(&handle_));
         });
 
@@ -731,7 +731,7 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_line_completi
             {
                 in_line_read.store(true);
                 saw_canceled =
-                    wait_until_ms([this]() { return prompt_platform_is_input_canceled(&handle_) != 0; }, 2000);
+                    wait_until_ms([this]() { return prompt_platform_is_input_canceled(&handle_) != 0; }, 10000);
                 char *dst = line->data;
                 line->len = 2U;
                 dst[0] = 'o';

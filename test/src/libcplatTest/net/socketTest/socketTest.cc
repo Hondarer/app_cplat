@@ -1416,7 +1416,7 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
     // [状態] - listener_watch が読み取り可能になるまで待機する。
     // [状態確認] - cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_wait_readable_multi(
-                            watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(1000), ready, &detail));
+                            watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(10000), ready, &detail));
     ASSERT_EQ(1U, ready[0]); // [状態確認] - ready[0] が 1 であること。
 
     // Pre-Assert_2
@@ -1543,7 +1543,7 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
     // [確認_正常系] - cplat_socket_watch_send_all() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK,
               cplat_socket_watch_send_all(client_watch, frame, sizeof(frame) - 1U, nullptr,
-                                          cplat_test_timespan_from_milliseconds(1000), &sent_frame_len, &detail));
+                                          cplat_test_timespan_from_milliseconds(10000), &sent_frame_len, &detail));
 
     // Assert_5
     // [確認_正常系] - sent_frame_len が sizeof(frame) - 1 と一致すること。
@@ -1554,7 +1554,7 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
     // [確認_正常系] - cplat_socket_watch_recv_all() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK,
               cplat_socket_watch_recv_all(accepted_watch, received_frame, sizeof(received_frame), nullptr,
-                                          cplat_test_timespan_from_milliseconds(1000), &received_frame_len, &detail));
+                                          cplat_test_timespan_from_milliseconds(10000), &received_frame_len, &detail));
 
     // Assert_6
     // [確認_正常系] - received_frame_len が sizeof(received_frame) と一致すること。

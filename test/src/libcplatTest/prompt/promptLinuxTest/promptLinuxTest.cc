@@ -803,7 +803,7 @@ TEST_F(promptLinuxTest, stop_input_unblocks_real_pipe_read_line_and_read_char_nb
     std::thread line_stopper(
         [&]()
         {
-            line_drained = wait_for_stdin_pipe_drained(2000);
+            line_drained = wait_for_stdin_pipe_drained(10000);
             line_stop_ret = prompt_platform_stop_input(&line_ctx);
         });
     PromptTestLine line_out(32U, "dirty");

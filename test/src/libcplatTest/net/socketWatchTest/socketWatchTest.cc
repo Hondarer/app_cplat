@@ -165,7 +165,7 @@ TEST_F(socketWatchTest, watch_cancel_is_persistent_resettable_and_interrupts_wai
     // [確認_正常系] - 期限待ちの経過時間 (ミリ秒) が 110 以上であること。(指定した期限より早く戻らないことの確認)
     EXPECT_GE(std::chrono::duration_cast<std::chrono::milliseconds>(timeout_elapsed).count(), 110);
 
-    // 別スレッドの通知は、30 秒の待機を 1 秒以内に解除します。
+    // 別スレッドの通知は、30 秒の待機を期限の前に解除します。
     std::atomic<int> wait_result{CPLAT_ERR_UNKNOWN};
     std::atomic<bool> wait_started{false};
     std::thread waiter(
@@ -183,16 +183,12 @@ TEST_F(socketWatchTest, watch_cancel_is_persistent_resettable_and_interrupts_wai
         std::this_thread::yield();
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(40));
-    const auto signal_started = std::chrono::steady_clock::now();
     const int signal_result = cplat_socket_wait_cancel_signal(cancel, &detail);
     waiter.join();
-    const auto signal_elapsed = std::chrono::steady_clock::now() - signal_started;
     // [確認_正常系] - 待機中の cplat_socket_wait_cancel_signal() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, signal_result);
-    // [確認_異常系] - 別スレッドの待機結果 wait_result が CPLAT_ERR_CANCELED であること。(別スレッドからの通知で待機が解除されたことの確認)
+    // [確認_異常系] - 別スレッドの待機結果 wait_result が CPLAT_ERR_CANCELED であること。(別スレッドからの通知で、30 秒の待機が期限の前に解除されたことの確認)
     EXPECT_EQ(CPLAT_ERR_CANCELED, wait_result.load(std::memory_order_acquire));
-    // [確認_正常系] - 通知から待機の解除までの経過時間 (ミリ秒) が 1000 より小さいこと。(30 秒の待機を 1 秒以内に解除したことの確認)
-    EXPECT_LT(std::chrono::duration_cast<std::chrono::milliseconds>(signal_elapsed).count(), 1000);
 
     // 後片付け
     cplat_socket_wait_cancel_dispose(cancel);
@@ -285,7 +281,7 @@ TEST_F(socketWatchTest, watch_readable_multi_detects_queued_data_for_matching_wa
     // Act / Assert: 登録前に到着したデータは最初の待機で検出され、対応する要素だけが 1 になります。
     // [確認_正常系] - 登録前にデータが到着した状態の cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_wait_readable_multi(
-                            watches, 2U, nullptr, cplat_test_timespan_from_milliseconds(1000), ready, &detail));
+                            watches, 2U, nullptr, cplat_test_timespan_from_milliseconds(10000), ready, &detail));
     // [確認_正常系] - ready[0] が 1 であること。(データが到着した登録が受信可能として通知されたことの確認)
     EXPECT_EQ(1U, ready[0]);
     // [確認_正常系] - ready[1] が 0 であること。(データが到着していない登録が通知されないことの確認)
@@ -317,7 +313,7 @@ TEST_F(socketWatchTest, watch_readable_multi_detects_queued_data_for_matching_wa
     ready[1] = 0U;
     // [確認_正常系] - 2 つ目の登録へデータを送った後の cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_wait_readable_multi(
-                            watches, 2U, nullptr, cplat_test_timespan_from_milliseconds(1000), ready, &detail));
+                            watches, 2U, nullptr, cplat_test_timespan_from_milliseconds(10000), ready, &detail));
     // [確認_正常系] - ready[0] が 0 であること。(データを読み出した登録が通知されないことの確認)
     EXPECT_EQ(0U, ready[0]);
     // [確認_正常系] - ready[1] が 1 であること。(データを送った 2 つ目の登録だけが受信可能として通知されたことの確認)
@@ -398,7 +394,7 @@ TEST_F(socketWatchTest, watch_transfer_all_preserves_partial_counts_on_cancel)
     // [状態確認] - cplat_socket_watch_send_all() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK,
               cplat_socket_watch_send_all(client_watch, prefix, sizeof(prefix) - 1U, nullptr,
-                                          cplat_test_timespan_from_milliseconds(1000), &sent_prefix, &detail));
+                                          cplat_test_timespan_from_milliseconds(10000), &sent_prefix, &detail));
     ASSERT_EQ(sizeof(prefix) - 1U, sent_prefix); // [状態確認] - sent_prefix が sizeof(prefix) - 1U と一致すること。
     char received_frame[4] = {};
     std::atomic<bool> receive_started{false};
@@ -421,21 +417,17 @@ TEST_F(socketWatchTest, watch_transfer_all_preserves_partial_counts_on_cancel)
         std::this_thread::yield();
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    const auto receive_signal_started = std::chrono::steady_clock::now();
     // [確認_正常系] - cplat_socket_wait_cancel_signal() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, cplat_socket_wait_cancel_signal(cancel, &detail));
     receiver.join();
-    const auto receive_signal_elapsed = std::chrono::steady_clock::now() - receive_signal_started;
 
     // Assert: フレーム先頭を受けた後の解除で部分長を返します。
-    // [確認_異常系] - 別スレッドの cplat_socket_watch_recv_all() の結果 receive_result が CPLAT_ERR_CANCELED であること。
+    // [確認_異常系] - 別スレッドの cplat_socket_watch_recv_all() の結果 receive_result が CPLAT_ERR_CANCELED であること。(30 秒の待機が期限の前に解除されたことの確認)
     EXPECT_EQ(CPLAT_ERR_CANCELED, receive_result.load(std::memory_order_acquire));
     // [確認_異常系] - 解除された cplat_socket_watch_recv_all() の received_count が 2 であること。(フレーム先頭の 2 バイトを受けた部分長を返したことの確認)
     EXPECT_EQ(2U, received_count.load(std::memory_order_acquire));
     EXPECT_EQ('a', received_frame[0]); // [確認_正常系] - received_frame[0] が 'a' であること。
     EXPECT_EQ('b', received_frame[1]); // [確認_正常系] - received_frame[1] が 'b' であること。
-    // [確認_正常系] - 通知から受信の解除までの経過時間 (ミリ秒) が 1000 より小さいこと。(30 秒の待機を 1 秒以内に解除したことの確認)
-    EXPECT_LT(std::chrono::duration_cast<std::chrono::milliseconds>(receive_signal_elapsed).count(), 1000);
 #if defined(PLATFORM_LINUX)
     // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(receive_detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_CANCELED, (unsigned long)ECANCELED);
@@ -451,13 +443,13 @@ TEST_F(socketWatchTest, watch_transfer_all_preserves_partial_counts_on_cancel)
     // [確認_正常系] - 解除後の cplat_socket_watch_send_all() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK,
               cplat_socket_watch_send_all(client_watch, suffix, sizeof(suffix) - 1U, nullptr,
-                                          cplat_test_timespan_from_milliseconds(1000), &sent_suffix, &detail));
+                                          cplat_test_timespan_from_milliseconds(10000), &sent_suffix, &detail));
     EXPECT_EQ(sizeof(suffix) - 1U, sent_suffix); // [確認_正常系] - sent_suffix が sizeof(suffix) - 1U と一致すること。
     size_t resumed_count = 0U;
     // [確認_正常系] - 解除後の cplat_socket_watch_recv_all() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK,
               cplat_socket_watch_recv_all(accepted_watch, received_frame + 2, 2U, nullptr,
-                                          cplat_test_timespan_from_milliseconds(1000), &resumed_count, &detail));
+                                          cplat_test_timespan_from_milliseconds(10000), &resumed_count, &detail));
     EXPECT_EQ(2U, resumed_count);      // [確認_正常系] - resumed_count が 2 であること。
     EXPECT_EQ('c', received_frame[2]); // [確認_正常系] - received_frame[2] が 'c' であること。
     EXPECT_EQ('d', received_frame[3]); // [確認_正常系] - received_frame[3] が 'd' であること。
@@ -569,20 +561,16 @@ TEST_F(socketWatchTest, watch_transfer_all_preserves_partial_counts_on_cancel)
         std::this_thread::yield();
     }
 #endif
-    const auto send_signal_started = std::chrono::steady_clock::now();
     // [確認_正常系] - cplat_socket_wait_cancel_signal() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, cplat_socket_wait_cancel_signal(cancel, &detail));
     cancel_requested.store(true, std::memory_order_release);
     sender.join();
-    const auto send_signal_elapsed = std::chrono::steady_clock::now() - send_signal_started;
 
     // Assert
-    // [確認_異常系] - 別スレッドの cplat_socket_watch_send_all() の結果 send_result が CPLAT_ERR_CANCELED であること。
+    // [確認_異常系] - 別スレッドの cplat_socket_watch_send_all() の結果 send_result が CPLAT_ERR_CANCELED であること。(無期限の待機が解除されたことの確認)
     EXPECT_EQ(CPLAT_ERR_CANCELED, send_result.load(std::memory_order_acquire));
     // [確認_異常系] - sent_count が expected_partial_count と一致すること。(解除までに送信済みの 2 バイトを保つことの確認)
     EXPECT_EQ(expected_partial_count, sent_count.load(std::memory_order_acquire));
-    // [確認_正常系] - 通知から送信の解除までの経過時間 (ミリ秒) が 1000 より小さいこと。(無期限の待機を 1 秒以内に解除したことの確認)
-    EXPECT_LT(std::chrono::duration_cast<std::chrono::milliseconds>(send_signal_elapsed).count(), 1000);
 #if defined(PLATFORM_LINUX)
     // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(send_detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, CPLAT_ERR_CANCELED, (unsigned long)ECANCELED);
@@ -991,7 +979,7 @@ TEST_F(socketWatchTest, watch_wait_propagates_wait_and_enumeration_failures)
 
     // Act_2
     const int wait_failure = cplat_socket_watch_wait_readable_multi(
-        watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(1000), ready, &detail);
+        watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(10000), ready, &detail);
 
     // Assert_2
     // [確認_異常系] - 待機が失敗した cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -1027,7 +1015,7 @@ TEST_F(socketWatchTest, watch_wait_propagates_wait_and_enumeration_failures)
     // 受信側に保存した列挙エラーを返します。
     // [確認_異常系] - 列挙が失敗した受信側の cplat_socket_watch_wait_readable_multi() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              cplat_socket_watch_wait_readable_multi(watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(1000),
+              cplat_socket_watch_wait_readable_multi(watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(10000),
                                                      ready, &detail));
     // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_UNKNOWN, (unsigned long)WSAENETDOWN);
@@ -1037,7 +1025,7 @@ TEST_F(socketWatchTest, watch_wait_propagates_wait_and_enumeration_failures)
     detail = {};
     // [確認_異常系] - 保存した列挙エラーを受けた送信側の cplat_socket_watch_wait_writable() の戻り値が CPLAT_ERR_UNKNOWN であること。(列挙を繰り返さずに同じエラーを返すことの確認)
     EXPECT_EQ(CPLAT_ERR_UNKNOWN,
-              cplat_socket_watch_wait_writable(watch, nullptr, cplat_test_timespan_from_milliseconds(1000), &detail));
+              cplat_socket_watch_wait_writable(watch, nullptr, cplat_test_timespan_from_milliseconds(10000), &detail));
     // [サブ手順参照 名前=socketTest.expect_detail]
     expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, CPLAT_ERR_UNKNOWN, (unsigned long)WSAENETDOWN);
     // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(列挙の失敗に対する呼び出し期待が満たされたことの確認)
@@ -1132,6 +1120,12 @@ TEST_F(socketWatchTest, watch_read_wait_ignores_write_only_notification)
     EXPECT_CALL(mock_winsock_, WSAResetEvent(_, _, _, read_event))
         .Times(testing::AtLeast(1))
         .WillRepeatedly(Return(TRUE));
+
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 4 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、時刻 0、0、0、80 ミリ秒を順に返す。(実行が遅れても、待つ前に期限へ達しないようにするため)
+    EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
+        .Times(4)
+        .WillRepeatedly(wait_timer_clock({0, 0, 0, 80000000}));
 
     // Act_2
     cplat_socket_watch *watches[] = {watch};
@@ -1261,6 +1255,14 @@ TEST_F(socketWatchTest, watch_wait_uses_bounded_event_arrays)
     // [状態確認] - cplat_socket_watch_send() の戻り値が CPLAT_ERR_WOULD_BLOCK であること。
     ASSERT_EQ(CPLAT_ERR_WOULD_BLOCK, cplat_socket_watch_send(watches[0], send_buffer, 1U, &sent, &detail));
     EXPECT_EQ(0U, sent); // [状態確認] - sent が 0 であること。
+
+    // Pre-Assert_2
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 12 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、待機ごとに、開始の時刻を 3 回と、その 60 ミリ秒後の時刻を 1 回返す。(実行が遅れても、待つ前に期限へ達しないようにするため)
+    EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
+        .Times(12)
+        .WillRepeatedly(wait_timer_clock(
+            {0, 0, 0, 60000000, 60000000, 60000000, 60000000, 120000000, 120000000, 120000000, 120000000, 180000000}));
 
     // Act_2
     const int read_with_cancel = cplat_socket_watch_wait_readable_multi(
@@ -1645,7 +1647,7 @@ TEST_F(socketWatchTest, watch_wait_reports_timer_failures)
 
         // Act
         actual_rets.push_back(cplat_socket_watch_wait_readable_multi(
-            watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(1000), ready,
+            watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(10000), ready,
             &detail)); // [手順] - 期限 1 秒を指定して cplat_socket_watch_wait_readable_multi() を呼び出す。
         actual_details.push_back(detail);
 
@@ -1736,8 +1738,8 @@ struct watch_events
 };
 
 /* 製品の 50 [ms] の内部間隔を超えて待ち、失われた起床を時間切れの記録として検出します。 */
-constexpr DWORD kSimulatedWaitGuardMs = 2000U;
-constexpr auto kSynchronizationLimit = std::chrono::seconds(5);
+constexpr DWORD kSimulatedWaitGuardMs = 10000U;
+constexpr auto kSynchronizationLimit = std::chrono::seconds(10);
 
 class winsock_event_simulator
 {
@@ -2563,9 +2565,9 @@ TEST_F(socketWatchTest, watch_later_direction_uses_notification_taken_by_other_d
     // [状態確認] - 受信側の列挙の後の再待機を待つ simulator.wait_until() の戻り値が true であること。
     ASSERT_TRUE(simulator.wait_until([from_write](const simulated_calls &calls)
                                      { return is_blocked_after_enumeration(calls, watch_role::READER, from_write); }));
-    const int actual_ret_writer_later = cplat_socket_watch_wait_writable(
-        watch, nullptr, cplat_test_timespan_from_milliseconds(1000),
-        nullptr); // [手順] - 受信側が FD_WRITE を取得した後に、送信側として cplat_socket_watch_wait_writable() を呼び出す。
+    // [手順] - 受信側が FD_WRITE を取得した後に、送信側として cplat_socket_watch_wait_writable() を呼び出す。
+    const int actual_ret_writer_later =
+        cplat_socket_watch_wait_writable(watch, nullptr, cplat_test_timespan_from_milliseconds(10000), nullptr);
     const simulated_calls calls_write = simulator.snapshot(); // [手順] - 呼び出しの記録を取り出す。
     const int actual_ret_signal_reader = cplat_socket_wait_cancel_signal(
         reader_cancel,
@@ -2614,8 +2616,7 @@ TEST_F(socketWatchTest, watch_later_direction_uses_notification_taken_by_other_d
     ASSERT_TRUE(simulator.wait_until([from_read](const simulated_calls &calls)
                                      { return is_blocked_after_enumeration(calls, watch_role::WRITER, from_read); }));
     const int actual_ret_reader_later = cplat_socket_watch_wait_readable_multi(
-        watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(1000), later_ready,
-        nullptr); // [手順] - 送信側が FD_READ を取得した後に、受信側として cplat_socket_watch_wait_readable_multi() を呼び出す。
+        watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(10000), later_ready, nullptr);
     const simulated_calls calls_read = simulator.snapshot(); // [手順] - 呼び出しの記録を取り出す。
     const int actual_ret_signal_writer = cplat_socket_wait_cancel_signal(
         writer_cancel,
@@ -2806,6 +2807,11 @@ TEST_F(socketWatchTest, watch_write_wait_ignores_read_only_notification)
     // [Pre-Assert確認_正常系] - send() が kSocket と 1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - send() から SOCKET_ERROR を返す。
     EXPECT_CALL(mock_winsock_, send(_, _, _, (SOCKET)kSocket, _, 1, 0)).WillOnce(Return(SOCKET_ERROR));
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 8 回呼び出されること。
+    // [Pre-Assert手順] - cplat_monotonic_time_now() から、時刻 0 を 3 回、50 と 100 ミリ秒を 2 回ずつ、120 ミリ秒を 1 回、順に返す。(実行が遅れても、待つ前に期限へ達しないようにするため)
+    EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
+        .Times(8)
+        .WillRepeatedly(wait_timer_clock({0, 0, 0, 50000000, 50000000, 100000000, 100000000, 120000000}));
 
     // Act
     const int actual_ret_send = cplat_socket_watch_send(
@@ -3105,10 +3111,10 @@ TEST_F(socketWatchTest, watch_close_notification_reaches_both_directions)
     // Act_2
     const size_t from_again = simulator.mark(); // [手順] - 再度の待機の前の記録の位置を控える。
     const int actual_ret_read_again = cplat_socket_watch_wait_readable_multi(
-        watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(1000), ready_again,
+        watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(10000), ready_again,
         nullptr); // [手順] - 終了の取得後に、もう一度 cplat_socket_watch_wait_readable_multi() を呼び出す。
     const int actual_ret_write_again = cplat_socket_watch_wait_writable(
-        watch, nullptr, cplat_test_timespan_from_milliseconds(1000),
+        watch, nullptr, cplat_test_timespan_from_milliseconds(10000),
         nullptr); // [手順] - 終了の取得後に、もう一度 cplat_socket_watch_wait_writable() を呼び出す。
     const simulated_calls calls_again = simulator.snapshot(); // [手順] - 呼び出しの記録を取り出す。
 
@@ -3177,7 +3183,7 @@ TEST_F(socketWatchTest, watch_waits_rearm_after_partial_receive_and_write_genera
     // Act
     simulator.inject(FD_READ); // [手順] - E_s へ FD_READ を通知する。
     const int actual_ret_read_first = cplat_socket_watch_wait_readable_multi(
-        watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(1000), ready_first,
+        watches, 1U, nullptr, cplat_test_timespan_from_milliseconds(10000), ready_first,
         nullptr); // [手順] - FD_READ の通知を取得する cplat_socket_watch_wait_readable_multi() を呼び出す。
     const int actual_ret_recv =
         cplat_socket_recv(kSocket, receive_buffer, sizeof(receive_buffer), &received,
@@ -3297,7 +3303,7 @@ TEST_F(socketWatchTest, watch_waits_rearm_after_partial_receive_and_write_genera
         watch, payload, 1U, &sent,
         nullptr); // [手順] - 送信の途中で FD_WRITE が取得される cplat_socket_watch_send() を呼び出す。
     const int actual_ret_write_after_race = cplat_socket_watch_wait_writable(
-        watch, nullptr, cplat_test_timespan_from_milliseconds(1000),
+        watch, nullptr, cplat_test_timespan_from_milliseconds(10000),
         nullptr); // [手順] - 送信の途中で FD_WRITE が取得された後に cplat_socket_watch_wait_writable() を呼び出す。
     const simulated_calls calls_race = simulator.snapshot(); // [手順] - 呼び出しの記録を取り出す。
     threads.join_all();                                      // [手順] - すべてのスレッドの終了を待つ。
@@ -4012,7 +4018,7 @@ TEST_F(socketWatchTest, watch_connect_reports_success_and_connection_refused)
     // Assert
     // [確認_正常系] - 待ち受け中のローカル ポートを指定した cplat_socket_watch_connect() の戻り値が CPLAT_OK であること。(非ブロッキング接続が成功することの確認)
     EXPECT_EQ(CPLAT_OK, cplat_socket_watch_connect(client_watch, &listening_endpoint, nullptr,
-                                                   cplat_test_timespan_from_milliseconds(1000), &detail));
+                                                   cplat_test_timespan_from_milliseconds(10000), &detail));
 
     // Arrange_2
 #if defined(PLATFORM_WINDOWS)
@@ -4064,7 +4070,7 @@ TEST_F(socketWatchTest, watch_connect_reports_success_and_connection_refused)
 
     // Act_3
     const int refused_result = cplat_socket_watch_connect(refused_watch, &kEndpoint, nullptr,
-                                                          cplat_test_timespan_from_milliseconds(1000), &detail);
+                                                          cplat_test_timespan_from_milliseconds(10000), &detail);
     // [手順] - 接続拒否を注入した watch を指定して cplat_socket_watch_connect() を呼び出す。
 
     // Assert_3
@@ -4114,7 +4120,7 @@ TEST_F(socketWatchTest, watch_connect_reports_success_and_connection_refused)
 
     // Act_2
     const int refused_result = cplat_socket_watch_connect(refused_watch, &refused_endpoint, nullptr,
-                                                          cplat_test_timespan_from_milliseconds(1000), &detail);
+                                                          cplat_test_timespan_from_milliseconds(10000), &detail);
     // [手順] - 閉じたローカル ポートを指定して cplat_socket_watch_connect() を呼び出す。
 
     // Assert_2

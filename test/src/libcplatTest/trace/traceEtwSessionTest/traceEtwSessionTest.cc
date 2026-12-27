@@ -372,7 +372,7 @@ TEST_F(traceEtwSessionTest, stop_calls_close_trace_before_join_when_control_trac
             {
                 std::unique_lock<std::mutex> lock(sync.mtx);
                 const bool signaled =
-                    sync.cv.wait_for(lock, std::chrono::seconds(5), [&sync]() { return sync.close_called; });
+                    sync.cv.wait_for(lock, std::chrono::seconds(10), [&sync]() { return sync.close_called; });
                 sync.process_timed_out = !signaled;
                 return static_cast<ULONG>(ERROR_SUCCESS);
             });
@@ -452,7 +452,7 @@ TEST_F(traceEtwSessionTest, stop_calls_close_trace_after_join_when_control_trace
             {
                 std::unique_lock<std::mutex> lock(sync.mtx);
                 const bool signaled =
-                    sync.cv.wait_for(lock, std::chrono::seconds(5), [&sync]() { return sync.stop_succeeded; });
+                    sync.cv.wait_for(lock, std::chrono::seconds(10), [&sync]() { return sync.stop_succeeded; });
                 sync.process_timed_out = !signaled;
                 return static_cast<ULONG>(ERROR_SUCCESS);
             });
@@ -549,7 +549,7 @@ TEST_F(traceEtwSessionTest, stop_handles_close_trace_success_and_pending_equival
                 etw_stop_sync &sync = is_fail_path ? sync_fail_path : sync_ok_path;
                 std::unique_lock<std::mutex> lock(sync.mtx);
                 const bool signaled =
-                    sync.cv.wait_for(lock, std::chrono::seconds(5), [&sync, is_fail_path]()
+                    sync.cv.wait_for(lock, std::chrono::seconds(10), [&sync, is_fail_path]()
                                      { return is_fail_path ? sync.close_called : sync.stop_succeeded; });
                 sync.process_timed_out = !signaled;
                 return static_cast<ULONG>(ERROR_SUCCESS);
@@ -673,7 +673,7 @@ void blocking_callback(const cplat_etw_event *, void *context)
     sync->callback_entered = true;
     sync->cv.notify_all();
     sync->callback_wait_timed_out =
-        !sync->cv.wait_for(lock, std::chrono::seconds(5), [sync]() { return sync->sleep_called; });
+        !sync->cv.wait_for(lock, std::chrono::seconds(10), [sync]() { return sync->sleep_called; });
     sync->callback_finished = true;
 }
 
@@ -682,7 +682,7 @@ void wait_release_and_return(etw_abandon_sync &sync)
 {
     std::unique_lock<std::mutex> lock(sync.mtx);
 
-    sync.release_timed_out = !sync.cv.wait_for(lock, std::chrono::seconds(5), [&sync]() { return sync.release; });
+    sync.release_timed_out = !sync.cv.wait_for(lock, std::chrono::seconds(10), [&sync]() { return sync.release; });
 }
 
 } // namespace
@@ -883,7 +883,7 @@ TEST_F(traceEtwSessionTest, stop_suppresses_callback_after_abandoning_worker)
     {
         std::unique_lock<std::mutex> lock(sync.mtx);
         first_delivered =
-            sync.cv.wait_for(lock, std::chrono::seconds(5), [&sync]()
+            sync.cv.wait_for(lock, std::chrono::seconds(10), [&sync]()
                              { return sync.first_delivered; }); // [手順] - 停止の前のイベントの受け渡しを待つ。
     }
     ASSERT_TRUE(first_delivered); // [状態確認] - 停止の前のイベントの受け渡しが 5 秒以内に終わること。
@@ -895,7 +895,7 @@ TEST_F(traceEtwSessionTest, stop_suppresses_callback_after_abandoning_worker)
         sync.release = true;
         sync.cv.notify_all();
         process_returned =
-            sync.cv.wait_for(lock, std::chrono::seconds(5),
+            sync.cv.wait_for(lock, std::chrono::seconds(10),
                              [&sync]()
                              {
                                  return sync.process_returned;
@@ -1010,7 +1010,7 @@ TEST_F(traceEtwSessionTest, stop_waits_running_callback_before_abandoning_worker
     {
         std::unique_lock<std::mutex> lock(sync.mtx);
         callback_entered =
-            sync.cv.wait_for(lock, std::chrono::seconds(5), [&sync]()
+            sync.cv.wait_for(lock, std::chrono::seconds(10), [&sync]()
                              { return sync.callback_entered; }); // [手順] - 利用側のコールバックの開始を待つ。
     }
     ASSERT_TRUE(callback_entered); // [状態確認] - 利用側のコールバックが 5 秒以内に始まること。

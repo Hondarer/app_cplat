@@ -622,21 +622,21 @@ TEST_F(serviceTest, wait_for_stop_returns_error_when_wait_fails)
     int requested = -1;
     g_on_run_action = [&wait_result, &requested]()
     {
-        wait_result = cplat_service_wait_for_stop(cplat_test_timespan_from_milliseconds(1000));
+        wait_result = cplat_service_wait_for_stop(cplat_test_timespan_from_milliseconds(10000));
         requested = cplat_service_stop_requested();
-    }; // [状態] - on_run の中で cplat_service_wait_for_stop(1000) と cplat_service_stop_requested() を呼ぶ。
+    }; // [状態] - on_run の中で cplat_service_wait_for_stop(10000) と cplat_service_stop_requested() を呼ぶ。
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - 1 秒以内の正の残り時間を指定して cplat_condvar_wait() が呼び出されること。
+    // [Pre-Assert確認_異常系] - 10 秒以内の正の残り時間を指定して cplat_condvar_wait() が呼び出されること。
     // [Pre-Assert手順] - cplat_condvar_wait() から CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_cplat, cplat_condvar_wait(_, _,
                                                testing::Truly(
                                                    [](const cplat_timespan timeout)
                                                    {
-                                                       return timeout.tv_sec >= 0 && timeout.tv_sec <= 1 &&
+                                                       return timeout.tv_sec >= 0 && timeout.tv_sec <= 10 &&
                                                               timeout.tv_nsec >= 0 && timeout.tv_nsec < 1000000000 &&
                                                               (timeout.tv_sec != 0 || timeout.tv_nsec != 0) &&
-                                                              (timeout.tv_sec != 1 || timeout.tv_nsec == 0);
+                                                              (timeout.tv_sec != 10 || timeout.tv_nsec == 0);
                                                    })))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _))
@@ -669,20 +669,20 @@ TEST_F(serviceTest, on_run_progress_is_alive_while_waiting)
     int progress_while_waiting = -1;
     g_on_run_action = []()
     {
-        (void)cplat_service_wait_for_stop(cplat_test_timespan_from_milliseconds(1000));
-    }; // [状態] - on_run の中で cplat_service_wait_for_stop(1000) を呼ぶ。
+        (void)cplat_service_wait_for_stop(cplat_test_timespan_from_milliseconds(10000));
+    }; // [状態] - on_run の中で cplat_service_wait_for_stop(10000) を呼ぶ。
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - 1 秒以内の正の残り時間を指定して cplat_condvar_wait() が呼び出されること。
+    // [Pre-Assert確認_正常系] - 10 秒以内の正の残り時間を指定して cplat_condvar_wait() が呼び出されること。
     // [Pre-Assert手順] - 待機中に計数を記録した後で cplat_internal_service_on_run_made_progress() を呼び、CPLAT_ERR_TIMEOUT を返す。
     EXPECT_CALL(mock_cplat, cplat_condvar_wait(_, _,
                                                testing::Truly(
                                                    [](const cplat_timespan timeout)
                                                    {
-                                                       return timeout.tv_sec >= 0 && timeout.tv_sec <= 1 &&
+                                                       return timeout.tv_sec >= 0 && timeout.tv_sec <= 10 &&
                                                               timeout.tv_nsec >= 0 && timeout.tv_nsec < 1000000000 &&
                                                               (timeout.tv_sec != 0 || timeout.tv_nsec != 0) &&
-                                                              (timeout.tv_sec != 1 || timeout.tv_nsec == 0);
+                                                              (timeout.tv_sec != 10 || timeout.tv_nsec == 0);
                                                    })))
         .WillOnce(Invoke(
             [&progress_while_waiting](cplat_condvar *, cplat_local_lock *, const cplat_timespan) -> int

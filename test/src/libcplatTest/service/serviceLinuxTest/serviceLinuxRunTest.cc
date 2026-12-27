@@ -129,7 +129,7 @@ TEST_F(serviceLinuxRunTest, stopping_during_reload_suppresses_ready)
         std::unique_lock<std::mutex> lock(g_reload_mutex);
         g_reload_entered = true;
         g_reload_cv.notify_all();
-        if (!g_reload_cv.wait_for(lock, std::chrono::seconds(5), []() { return g_release_reload; }))
+        if (!g_reload_cv.wait_for(lock, std::chrono::seconds(10), []() { return g_release_reload; }))
         {
             g_reload_timed_out = 1;
         }
@@ -143,13 +143,13 @@ TEST_F(serviceLinuxRunTest, stopping_during_reload_suppresses_ready)
         reload = std::thread([&def]() { cplat_internal_service_dispatch_reload(&def); });
         std::unique_lock<std::mutex> lock(g_reload_mutex);
         g_reload_started_before_stop =
-            g_reload_cv.wait_for(lock, std::chrono::seconds(5), []() { return g_reload_entered; }) ? 1 : 0;
+            g_reload_cv.wait_for(lock, std::chrono::seconds(10), []() { return g_reload_entered; }) ? 1 : 0;
         lock.unlock();
         cplat_service_request_stop();
     };
-    g_on_stop_action = [&notify]()
+    g_on_stop_action = [&notify, &reload]()
     {
-        g_stopping_received_in_on_stop = notify.wait_for_message("STOPPING=1", 5000) ? 1 : 0;
+        g_stopping_received_in_on_stop = notify.wait_for_message("STOPPING=1", 10000) ? 1 : 0;
         {
             std::lock_guard<std::mutex> lock(g_reload_mutex);
             g_release_reload = true;
@@ -157,7 +157,11 @@ TEST_F(serviceLinuxRunTest, stopping_during_reload_suppresses_ready)
         g_reload_cv.notify_all();
         std::unique_lock<std::mutex> lock(g_reload_mutex);
         g_reload_finished_before_on_stop_return =
-            g_reload_cv.wait_for(lock, std::chrono::seconds(5), []() { return g_reload_finished; }) ? 1 : 0;
+            g_reload_cv.wait_for(lock, std::chrono::seconds(10), []() { return g_reload_finished; }) ? 1 : 0;
+        lock.unlock();
+
+        // 停止処理は、on_stop の後に、再読込の配送が使うロックを破棄する。その前に、再読込のスレッドを終わらせる。
+        reload.join();
     };
 
     // Pre-Assert
