@@ -133,7 +133,8 @@
  *  @brief          対象が存在しません (ホスト名を解決できない場合など)。
  *
  *  - errno: `ENOENT` / `ESRCH`
- *  - Win32: `ERROR_FILE_NOT_FOUND` / `ERROR_PATH_NOT_FOUND`
+ *  - Win32: `ERROR_FILE_NOT_FOUND` / `ERROR_PATH_NOT_FOUND` / `ERROR_BAD_NETPATH` /
+ *    `ERROR_BAD_NET_NAME` / `ERROR_INVALID_DRIVE`
  *  - Winsock: `WSAHOST_NOT_FOUND`
  */
 #define CPLAT_ERR_NOT_FOUND (-6)

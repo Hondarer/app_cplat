@@ -914,6 +914,7 @@ static cplat_error_cause error_cause_from_windows_error(const unsigned long erro
     case ERROR_FILE_NOT_FOUND:
     case ERROR_PATH_NOT_FOUND:
     case ERROR_BAD_NETPATH:
+    case ERROR_BAD_NET_NAME:
     case ERROR_INVALID_DRIVE:
     case ERROR_SERVICE_DOES_NOT_EXIST:
         cause = CPLAT_CAUSE_NOT_FOUND;

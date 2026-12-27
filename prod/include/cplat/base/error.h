@@ -173,7 +173,7 @@ extern "C"
          *
          *  - errno: `ENOENT` / `ESRCH` / `ENODEV` / `ENXIO`
          *  - Win32: `ERROR_FILE_NOT_FOUND` / `ERROR_PATH_NOT_FOUND` / `ERROR_BAD_NETPATH` /
-         *    `ERROR_INVALID_DRIVE` / `ERROR_SERVICE_DOES_NOT_EXIST`
+         *    `ERROR_BAD_NET_NAME` / `ERROR_INVALID_DRIVE` / `ERROR_SERVICE_DOES_NOT_EXIST`
          *  - GAI:   `EAI_NONAME` / `EAI_NODATA`
          */
         CPLAT_CAUSE_NOT_FOUND = 2,

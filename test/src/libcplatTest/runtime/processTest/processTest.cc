@@ -6930,6 +6930,82 @@ TEST(processTest, StartReportsWorkingDirectoryFailure)
     EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr であること。
 }
 
+/** 作業ディレクトリの場所がないことを表す OS のエラーです。 */
+struct MissingWorkingDirectoryParam
+{
+    const char *name;
+    const char *working_directory;
+    DWORD error_code;
+};
+
+void PrintTo(const MissingWorkingDirectoryParam &, std::ostream *);
+void PrintTo(const MissingWorkingDirectoryParam &p, std::ostream *os)
+{
+    *os << "name: \"" << p.name << "\", working_directory: \"" << p.working_directory
+        << "\", error_code: " << p.error_code;
+}
+
+class processMissingWorkingDirectoryTest : public testing::TestWithParam<MissingWorkingDirectoryParam>
+{
+};
+
+// Windows で、作業ディレクトリのドライブや共有フォルダーがない場合も、存在しないものとして返すことの確認
+// cplat-req: id=CPLAT-RUNTIME-FUNC-026; uuid=a38e8bc2-e4c4-48c7-aaee-7b26f7e562d4
+TEST_P(processMissingWorkingDirectoryTest, StartReportsMissingLocation)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
+    cplat_error detail = {};
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+    char *argv[] = {arg0, nullptr};
+
+    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x942));
+    options.argv = argv;
+    options.working_directory = GetParam().working_directory; // [状態] - 作業ディレクトリに、選んだ組のパスを指定する。
+    options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系 回数=PARAM] - CreateProcessW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateProcessW() から FALSE を返す。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+    // [Pre-Assert確認_異常系 回数=PARAM] - GetFileAttributesExW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - GetFileAttributesExW() から FALSE を返す。
+    EXPECT_CALL(mock_windows, GetFileAttributesExW(_, _, _, _, _, _)).WillOnce(Return(FALSE));
+    // [Pre-Assert確認_異常系 回数=PARAM] - GetLastError() が 2 回呼び出されること。
+    // [Pre-Assert手順] - GetLastError() から 1 回目は ERROR_DIRECTORY、2 回目は選んだ組のエラーを返す。
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _))
+        .WillOnce(Return(ERROR_DIRECTORY))
+        .WillOnce(Return(GetParam().error_code));
+
+    // Act
+    // [手順] - cplat_process_start() を呼び出す。
+    int result = cplat_process_start(&options, &process, &stage, &detail);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, result); // [確認_異常系 回数=PARAM] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
+    // [確認_異常系 回数=PARAM] - 段階が WORKING_DIRECTORY であること。
+    EXPECT_EQ(CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY, stage);
+    // [確認_異常系 回数=PARAM] - 詳細のコードが CreateProcessW() の ERROR_DIRECTORY であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_DIRECTORY), detail.code);
+    // [確認_異常系 回数=PARAM] - 詳細の結果コードが戻り値と同じであること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
+    EXPECT_EQ(nullptr, process); // [確認_異常系 回数=PARAM] - process が nullptr であること。
+}
+
+INSTANTIATE_TEST_SUITE_P(
+    , processMissingWorkingDirectoryTest,
+    testing::Values(MissingWorkingDirectoryParam{"Drive", "Q:/work", ERROR_INVALID_DRIVE},
+                    MissingWorkingDirectoryParam{"ShareServer", "//server/share", ERROR_BAD_NETPATH},
+                    MissingWorkingDirectoryParam{"ShareName", "//server/share", ERROR_BAD_NET_NAME}),
+    [](const testing::TestParamInfo<MissingWorkingDirectoryParam> &param_info)
+    { return std::string(param_info.param.name); });
+
 // Windows で、優先度を指定した子を止めた状態で作り、優先度を確かめてから動かすことの確認
 TEST(processTest, StartResumesChildAfterPriorityIsConfirmed)
 {

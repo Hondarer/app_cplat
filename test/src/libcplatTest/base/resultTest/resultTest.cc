@@ -218,6 +218,32 @@ TEST_F(resultTest, windows_invalid_encoding_error_maps_to_invalid_encoding)
     EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, actual_result); // [確認_正常系] - CPLAT_ERR_INVALID_ENCODING が返ること。
 }
 
+// ファイル、フォルダー、ドライブ、共有フォルダーの不在を表す Win32 エラーが、同じ結果コードへ変換されることの確認
+TEST_F(resultTest, windows_missing_target_errors_map_to_not_found)
+{
+    // Arrange
+    // [状態] - ファイル、途中のフォルダー、ドライブ、共有のサーバー、共有の名前がない場合の、5 つのエラーを用意する。
+    const std::vector<unsigned long> error_codes = {ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_INVALID_DRIVE,
+                                                    ERROR_BAD_NETPATH, ERROR_BAD_NET_NAME};
+    std::vector<int> actual;
+
+    // Pre-Assert
+
+    // Act
+    for (const unsigned long error_code : error_codes)
+    {
+        // [手順] - 各エラーを順番に指定して cplat_internal_result_from_windows_error() を呼び出す。
+        actual.push_back(cplat_internal_result_from_windows_error(error_code));
+    }
+
+    // Assert
+    for (std::size_t index = 0U; index < error_codes.size(); ++index)
+    {
+        // [確認_正常系 回数=5] - error_codes[index] に対する戻り値が CPLAT_ERR_NOT_FOUND であること。
+        EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual[index]);
+    }
+}
+
 // Winsock の待つ必要がある結果が専用コードへ変換されることの確認
 TEST_F(resultTest, windows_would_block_maps_to_would_block)
 {

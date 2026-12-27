@@ -379,6 +379,69 @@ INSTANTIATE_TEST_SUITE_P(
         windows_directory_case{"RelativeFile", "a.txt", FILE_ATTRIBUTE_NORMAL, L"."}),
     [](const testing::TestParamInfo<windows_directory_case> &param_info) { return param_info.param.name; });
 
+/** 存在しない場所を表す OS のエラーです。 */
+struct windows_missing_location_case
+{
+    const char *name; /* テストの名前 */
+    const char *path; /* cplat_path_get_disk_space() に指定するパス */
+    DWORD error_code; /* GetFileAttributesExW() の失敗の後に GetLastError() が返す値 */
+};
+
+void PrintTo(const windows_missing_location_case &, std::ostream *);
+void PrintTo(const windows_missing_location_case &param, std::ostream *os)
+{
+    *os << "name: \"" << param.name << "\", path: \"" << param.path << "\", error_code: " << param.error_code;
+}
+
+class pathDiskSpaceWindowsMissingLocationTest : public pathDiskSpaceTest,
+                                                public testing::WithParamInterface<windows_missing_location_case>
+{
+};
+
+// ドライブや共有フォルダーがない場合も CPLAT_ERR_NOT_FOUND を返し、space_out を変更しないことの確認 (Windows)
+// [サブ手順参照 名前=pathDiskSpaceTest.SetUp 回数=PARAM]
+TEST_P(pathDiskSpaceWindowsMissingLocationTest, missing_location_returns_not_found)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    const windows_missing_location_case &param = GetParam(); // [状態] - パスと OS のエラーの組を 1 つ選ぶ。
+    cplat_disk_space space = kUntouched;                     // [状態] - space を、判別できる値で初期化する。
+    cplat_error detail;
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系 回数=PARAM] - GetFileAttributesExW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - GetFileAttributesExW() から、選んだ組のエラーを設定して FALSE を返す。
+    EXPECT_CALL(mock_windows, GetFileAttributesExW(_, _, _, _, _, _))
+        .WillOnce(Invoke(
+            [&param](const char *, const int, const char *, LPCWSTR, GET_FILEEX_INFO_LEVELS, LPVOID)
+            {
+                SetLastError(param.error_code);
+                return FALSE;
+            }));
+    // [Pre-Assert確認_異常系 回数=PARAM] - GetDiskFreeSpaceExW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, GetDiskFreeSpaceExW(_, _, _, _, _, _, _)).Times(0);
+
+    // Act
+    // [手順] - 選んだ組のパスを指定して cplat_path_get_disk_space() を呼び出す。
+    const int actual_ret = cplat_path_get_disk_space(param.path, &space, &detail);
+
+    // Assert
+    // [確認_異常系 回数=PARAM] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
+    // [確認_異常系 回数=PARAM] - 詳細が、選んだ組のエラーであること。
+    EXPECT_EQ(static_cast<unsigned long>(param.error_code), cplat_error_get_windows_error(&detail));
+    expect_untouched(space); // [サブ手順参照 名前=pathDiskSpaceTest.expect_untouched 回数=PARAM]
+}
+// [サブ手順参照 名前=pathDiskSpaceTest.TearDown 回数=PARAM]
+
+INSTANTIATE_TEST_SUITE_P(
+    , pathDiskSpaceWindowsMissingLocationTest,
+    testing::Values(windows_missing_location_case{"Drive", "Q:/work", ERROR_INVALID_DRIVE},
+                    windows_missing_location_case{"ShareServer", "//server/share", ERROR_BAD_NETPATH},
+                    windows_missing_location_case{"ShareName", "//server/share", ERROR_BAD_NET_NAME}),
+    [](const testing::TestParamInfo<windows_missing_location_case> &param_info)
+    { return std::string(param_info.param.name); });
+
 // OS の関数の失敗を結果コードと詳細で返し、space_out を変更しないことの確認 (Windows)
 // [サブ手順参照 名前=pathDiskSpaceTest.SetUp]
 TEST_F(pathDiskSpaceTest, windows_failures_are_reported)

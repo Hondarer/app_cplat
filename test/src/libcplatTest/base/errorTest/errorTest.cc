@@ -428,6 +428,40 @@ TEST_F(errorTest, report_socket_ewouldblock_maps_to_would_block)
 #endif /* PLATFORM_LINUX */
 
 #if defined(PLATFORM_WINDOWS)
+// 対象の不在を表す Win32 エラーで、結果コードと要因がそろって「存在しない」になることの確認
+TEST_F(errorTest, report_windows_missing_target_errors_agree_on_result_and_cause)
+{
+    // Arrange
+    // [状態] - ファイル、途中のフォルダー、ドライブ、共有のサーバー、共有の名前がない場合の、5 つのエラーを用意する。
+    const std::vector<unsigned long> error_codes = {ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_INVALID_DRIVE,
+                                                    ERROR_BAD_NETPATH, ERROR_BAD_NET_NAME};
+    std::vector<int> actual_results;
+    std::vector<cplat_error> actual_details;
+
+    // Pre-Assert
+
+    // Act
+    for (const unsigned long error_code : error_codes)
+    {
+        cplat_error detail = {};
+
+        // [手順] - 各エラーを順番に指定して cplat_internal_error_report_windows_error() を呼び出す。
+        actual_results.push_back(cplat_internal_error_report_windows_error(&detail, error_code));
+        actual_details.push_back(detail);
+    }
+
+    // Assert
+    for (std::size_t index = 0U; index < error_codes.size(); ++index)
+    {
+        // [確認_正常系 回数=5] - error_codes[index] に対する戻り値が CPLAT_ERR_NOT_FOUND であること。
+        EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_results[index]);
+        // [確認_正常系 回数=5] - error_codes[index] に対する詳細の要因が CPLAT_CAUSE_NOT_FOUND であること。
+        EXPECT_EQ(CPLAT_CAUSE_NOT_FOUND, cplat_error_get_cause(&actual_details[index]));
+        // [確認_正常系 回数=5] - 詳細のコードが error_codes[index] のままであること。
+        EXPECT_EQ(error_codes[index], cplat_error_get_windows_error(&actual_details[index]));
+    }
+}
+
 // Winsock の待つ必要がある結果が専用コードと要因へ変換されることの確認
 TEST_F(errorTest, report_winsock_would_block_maps_to_result_and_cause)
 {

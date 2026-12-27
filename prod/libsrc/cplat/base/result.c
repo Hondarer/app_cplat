@@ -144,7 +144,9 @@ int cplat_internal_result_from_windows_error(const unsigned long error_code)
     {
         result = CPLAT_ERR_INVALID_ARGUMENT;
     }
-    else if ((error_code == ERROR_FILE_NOT_FOUND) || (error_code == ERROR_PATH_NOT_FOUND))
+    else if ((error_code == ERROR_FILE_NOT_FOUND) || (error_code == ERROR_PATH_NOT_FOUND) ||
+             (error_code == ERROR_INVALID_DRIVE) || (error_code == ERROR_BAD_NETPATH) ||
+             (error_code == ERROR_BAD_NET_NAME))
     {
         result = CPLAT_ERR_NOT_FOUND;
     }
