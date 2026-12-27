@@ -33,7 +33,7 @@
 #define CPLAT_IPC_INTERNAL_SOCKET_PATH_MAX_LEN (CPLAT_IPC_INTERNAL_UNIX_PATH_SIZE - 1U)
 
 /**
- *  @brief          名前付きパイプの名前の長さの上限 [文字] (`\\.\pipe\` を含み、終端 NUL を含まない)。
+ *  @brief          名前付きパイプの名前の長さの上限 [文字] (先頭の `\\.\pipe` と、続く区切りを含み、終端 NUL を含まない)。
  *  @see            https://learn.microsoft.com/en-us/windows/win32/ipc/pipe-names
  */
 #define CPLAT_IPC_INTERNAL_PIPE_NAME_MAX_LEN 256U

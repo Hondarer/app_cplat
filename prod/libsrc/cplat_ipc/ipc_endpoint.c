@@ -144,7 +144,7 @@ static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char 
  *  @details        USER: \<ns\>-u-\<SID\>-\<inst\>-\<target\>、CUSTOM: \<ns\>-c-\<hash\>-\<target\>、
  *                  SYSTEM: \<ns\>-s-\<inst\>-\<target\> です。
  *                  USER の SID は、呼び出し側の実効ユーザーです。環境変数とログオンによらず、ユーザーだけで名前が決まります。
- *                  名前が上限 (先頭の `\\.\pipe\` を含む 256 文字) を超える場合は、`CPLAT_ERR_INVALID_ARGUMENT` で失敗します。
+ *                  名前が上限 (先頭の `\\.\pipe` と、続く区切りを含む 256 文字) を超える場合は、`CPLAT_ERR_INVALID_ARGUMENT` で失敗します。
  *                  USER の実効ユーザーの取得に失敗した場合は、その結果コードを返します。
  *  @see            https://learn.microsoft.com/en-us/windows/win32/ipc/pipe-names
  */
