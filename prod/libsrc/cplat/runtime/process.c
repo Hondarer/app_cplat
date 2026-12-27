@@ -1010,6 +1010,18 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
 static int process_terminate_internal(const cplat_process *process, cplat_error *detail_out);
+#if defined(PLATFORM_WINDOWS)
+/**
+ *  @brief          プロセスが、終了済みか、終わる途中かを判定します。
+ *  @param[in]      handle 対象のプロセスのハンドル。
+ *  @return         終了済みか、終わる途中なら 1、そうでなければ 0 を返します。
+ *
+ *  終わる途中のプロセスは、終了コードが決まった後も、しばらくハンドルが終了を知らせない。そのため、先に
+ *  終了コードを調べる。終わる途中で、終了コードが `STILL_ACTIVE` (259) と同じ場合だけは見分けられず、0 を返す。\n
+ *  see: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getexitcodeprocess
+ */
+static int is_windows_process_ending(HANDLE handle);
+#endif /* PLATFORM_WINDOWS */
 
 /**
  *  @brief          標準入出力、子孫の管理、シェルへの回送、出力の取り込み、優先度の項目を検証します。
@@ -4492,7 +4504,19 @@ static int process_terminate_internal(const cplat_process *process, cplat_error 
 
     if (!TerminateProcess(process->process, EXIT_FAILURE))
     {
-        cplat_error_capture_windows_error(detail_out, GetLastError());
+        const DWORD error_code = GetLastError();
+
+        /*
+         * 終了済み、または終わる途中の子への呼び出しは ERROR_ACCESS_DENIED で失敗する。終了させる目的は
+         * 果たされているため、Linux の kill() と同じく成功とする。
+         * see: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-terminateprocess
+         */
+        if (error_code == ERROR_ACCESS_DENIED && is_windows_process_ending(process->process) != 0)
+        {
+            return CPLAT_OK;
+        }
+
+        cplat_error_capture_windows_error(detail_out, error_code);
         return CPLAT_ERR_UNKNOWN;
     }
 
@@ -4508,6 +4532,22 @@ static int process_terminate_internal(const cplat_process *process, cplat_error 
     return CPLAT_ERR_UNSUPPORTED;
 #endif /* PLATFORM_ */
 }
+
+#if defined(PLATFORM_WINDOWS)
+/* Doxygen コメントは、宣言に記載 */
+
+static int is_windows_process_ending(HANDLE handle)
+{
+    DWORD exit_code = STILL_ACTIVE;
+
+    if (GetExitCodeProcess(handle, &exit_code) && exit_code != STILL_ACTIVE)
+    {
+        return 1;
+    }
+
+    return (WaitForSingleObject(handle, 0U) == WAIT_OBJECT_0) ? 1 : 0;
+}
+#endif /* PLATFORM_WINDOWS */
 
 /* Doxygen コメントは、宣言に記載 */
 

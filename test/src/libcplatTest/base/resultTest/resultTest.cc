@@ -279,20 +279,4 @@ TEST_F(resultTest, windows_unsupported_errors_map_to_unsupported)
     // [確認_正常系] - ERROR_CALL_NOT_IMPLEMENTED に対する cplat_internal_result_from_windows_error() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, not_implemented_result);
 }
-// 容量不足と名前長超過を別の errno として通知することの確認
-TEST_F(resultTest, windows_buffer_errors_keep_their_distinct_meanings)
-{
-    // Arrange
-
-    // Pre-Assert
-
-    // Act
-    int capacity_error = cplat_internal_errno_from_windows_error(ERROR_INSUFFICIENT_BUFFER);
-    // [手順] - 二つのエラーを変換する。
-    int name_error = cplat_internal_errno_from_windows_error(ERROR_BUFFER_OVERFLOW);
-
-    // Assert
-    EXPECT_EQ(ERANGE, capacity_error);   // [確認_正常系] - 容量不足を範囲エラーへ変換すること。
-    EXPECT_EQ(ENAMETOOLONG, name_error); // [確認_正常系] - 名前長超過の分類を保持すること。
-}
 #endif /* PLATFORM_WINDOWS */

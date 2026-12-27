@@ -577,6 +577,65 @@ TEST(processTest, WaitNoWaitReportsTimeoutForAdoptedProcess)
     cplat_process_dispose(process);
 }
 
+// 終了済み、または終わる途中の子への強制終了を成功とし、ほかの失敗はそのまま返すことの確認
+TEST(processTest, TerminateSucceedsForEndedOrEndingProcess)
+{
+    // Arrange
+    struct terminate_case
+    {
+        DWORD terminate_error;
+        DWORD exit_code;
+        DWORD wait_result;
+        int expected;
+    };
+    // [状態] - 終わる途中、終了コードが 259 の終了済み、実行中の権限の不足、アクセス拒否以外の失敗を用意する。
+    const std::vector<terminate_case> cases = {
+        {ERROR_ACCESS_DENIED, 7U, WAIT_TIMEOUT, CPLAT_OK},
+        {ERROR_ACCESS_DENIED, STILL_ACTIVE, WAIT_OBJECT_0, CPLAT_OK},
+        {ERROR_ACCESS_DENIED, STILL_ACTIVE, WAIT_TIMEOUT, CPLAT_ERR_UNKNOWN},
+        {ERROR_INVALID_HANDLE, 7U, WAIT_OBJECT_0, CPLAT_ERR_UNKNOWN},
+    };
+    HANDLE fake_process = reinterpret_cast<HANDLE>(0x72);
+    std::vector<int> actual;
+
+    for (const terminate_case &item : cases)
+    {
+        NiceMock<Mock_windows> mock_windows;
+        cplat_process *process = cplat_internal_process_adopt_native(reinterpret_cast<intptr_t>(fake_process));
+        // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
+        ASSERT_NE(nullptr, process);
+
+        // Pre-Assert
+        // [Pre-Assert確認_異常系] - TerminateProcess() が fake_process、EXIT_FAILURE を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - TerminateProcess() から FALSE を返す。
+        EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, fake_process, EXIT_FAILURE)).WillOnce(Return(FALSE));
+        // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
+        // [Pre-Assert手順] - GetLastError() から terminate_error を返す。
+        EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(item.terminate_error));
+        // [状態] - GetExitCodeProcess() から、exit_code を設定して TRUE を返すように既定動作を設定する。
+        ON_CALL(mock_windows, GetExitCodeProcess(_, _, _, fake_process, _))
+            .WillByDefault(DoAll(SetArgPointee<4>(item.exit_code), Return(TRUE)));
+        // [状態] - WaitForSingleObject() から wait_result を返すように既定動作を設定する。
+        ON_CALL(mock_windows, WaitForSingleObject(_, _, _, fake_process, 0U)).WillByDefault(Return(item.wait_result));
+        // [状態] - CloseHandle() から TRUE を返すように既定動作を設定する。
+        ON_CALL(mock_windows, CloseHandle(_, _, _, fake_process)).WillByDefault(Return(TRUE));
+
+        // Act
+        actual.push_back(
+            cplat_process_terminate(process)); // [手順] - 各状態の子を指定して cplat_process_terminate() を呼び出す。
+
+        // Cleanup
+        cplat_process_dispose(process);
+    }
+
+    // Assert
+    for (std::size_t index = 0U; index < cases.size(); ++index)
+    {
+        // [確認_正常系 回数=4] - cplat_process_terminate() の戻り値が、cases[index] の expected であること。
+        EXPECT_EQ(cases[index].expected, actual[index]) << index;
+    }
+}
+
 // Windows の process_start が CreateProcessW 成功でハンドルを返すことの確認
 TEST(processTest, StartCreatesProcessWithCreateProcessW)
 {
@@ -5824,6 +5883,27 @@ static void helper_sleep_ms(const unsigned int delay_ms)
 #endif
 }
 
+/** 子を回収せずに、終了するまで待ちます (テストの補助。確認は含みません)。終了を確かめられた場合に true を返します。 */
+static bool helper_wait_until_ended(const uint32_t pid)
+{
+#if defined(PLATFORM_LINUX)
+    siginfo_t info = {};
+
+    return waitid(P_PID, static_cast<id_t>(pid), &info, WEXITED | WNOWAIT) == 0;
+#else
+    HANDLE handle = OpenProcess(SYNCHRONIZE, FALSE, pid);
+    bool ended = false;
+
+    if (handle != nullptr)
+    {
+        ended = (WaitForSingleObject(handle, INFINITE) == WAIT_OBJECT_0);
+        (void)CloseHandle(handle);
+    }
+
+    return ended;
+#endif /* PLATFORM_ */
+}
+
 #if defined(PLATFORM_WINDOWS)
 /** UTF-8 の文字列を UTF-16 へ変換します (テストの補助。確認は含みません)。 */
 static std::wstring windows_widen(const std::string &text)
@@ -9545,6 +9625,43 @@ TEST(processTest, RealStartReportsNoStageAfterProgramStarted)
 
     // Cleanup
     helper_remove_temp_dir(dir);
+}
+
+// 実 OS 上で、待機の前に終了した子への強制終了が成功し、子の終了コードが残ることの確認
+TEST(processTest, RealTerminateSucceedsForEndedProcess)
+{
+    // Arrange
+    helper_argv child;
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    uint32_t pid = 0U;
+    int exit_code = 0;
+
+    helper_build_argv({helper_self_path(), helper_role_arg("exit"), "3"}, &child);
+    options.argv = child.pointers.data(); // [状態] - 終了コード 3 で終了する子を用意する。
+    // [状態確認] - 子を起動できること。
+    ASSERT_EQ(CPLAT_OK, cplat_process_start(&options, &process, nullptr, nullptr));
+    // [状態確認] - 子の PID を取得できること。
+    ASSERT_EQ(CPLAT_OK, cplat_process_get_child_pid(process, &pid));
+    ASSERT_TRUE(helper_wait_until_ended(pid)); // [状態確認] - cplat に回収させずに、子の終了を待てること。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 終了済みの子を指定して cplat_process_terminate() を呼び出す。
+    int terminate_result = cplat_process_terminate(process);
+    // [手順] - 子の終了を待ち、終了コードを取得する。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_infinity());
+    int exit_result = cplat_process_get_exit_code(process, &exit_code);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, terminate_result); // [確認_正常系] - cplat_process_terminate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, wait_result);      // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, exit_result); // [確認_正常系] - cplat_process_get_exit_code() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(3, exit_code);          // [確認_正常系] - 子の終了コードが 3 のままであること。
+
+    // Cleanup
+    cplat_process_dispose(process);
 }
 
 // 実 OS 上で、優先度を指定した子が、その優先度で動くことの確認

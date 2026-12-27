@@ -54,18 +54,6 @@ extern "C"
      *  cplat_internal_result_from_windows_error() では分類できません。
      */
     int cplat_internal_result_from_winsock_error(unsigned long error_code);
-
-    /**
-     *  @brief          GetLastError() の値を errno 相当の値へ変換します。
-     *  @param[in]      error_code GetLastError() で取得したエラー コード。
-     *  @return         対応する errno の値。対応がない値は `EIO` を返します。
-     *
-     *  errno 互換の内部処理へ Win32 エラー コードをそのまま渡すと、
-     *  errno として文字列化した際に無関係なメッセージになります。\n
-     *  errno 互換値を必要とする内部処理に限って使用し、cplat_error には
-     *  Win32 ドメインの値を変換せずに記録してください。
-     */
-    int cplat_internal_errno_from_windows_error(unsigned long error_code);
 #endif
 
 #ifdef __cplusplus

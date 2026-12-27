@@ -476,6 +476,7 @@ extern "C"
      *
      *  @details        Linux では捕捉・無視できない @c SIGKILL を送信し、Windows では
      *                  @c TerminateProcess() を呼び出します。いずれも終了の完了は待機しません。\n
+     *                  終了済み、または終わる途中の子プロセスに対しては、@ref CPLAT_OK を返します。\n
      *                  子孫の管理を有効にして起動したプロセスに対しては、Linux ではプロセス グループの全体へ
      *                  @c SIGKILL を送信し、Windows ではジョブの全体を @c TerminateJobObject() で終了させます。
      *

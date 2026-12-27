@@ -633,13 +633,19 @@ TEST_F(traceFileCoverageTest, write_avoids_current_size_overflow)
     // Arrange
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - create 時の cplat_file_get_size() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_file_get_size() から、サイズに SIZE_MAX を設定して CPLAT_OK を返す。
+    // [Pre-Assert確認_異常系] - create 時とローテーション後の open 時に、cplat_file_get_size() が 1 回ずつ呼び出されること。
+    // [Pre-Assert手順] - cplat_file_get_size() から、1 回目はサイズに SIZE_MAX、2 回目は 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
         .WillOnce(
             [](const cplat_file *, size_t *size_out, cplat_error *)
             {
                 *size_out = (std::numeric_limits<size_t>::max)();
+                return CPLAT_OK;
+            })
+        .WillOnce(
+            [](const cplat_file *, size_t *size_out, cplat_error *)
+            {
+                *size_out = 0U;
                 return CPLAT_OK;
             });
 

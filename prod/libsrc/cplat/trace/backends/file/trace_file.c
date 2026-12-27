@@ -33,6 +33,10 @@
 #include <cplat/trace/trace_common.h>
 #include <cplat/trace/backends/file/trace_file_internal.h>
 
+#if defined(PLATFORM_WINDOWS)
+    #include <cplat/base/windows_sdk.h>
+#endif /* PLATFORM_WINDOWS */
+
 /* ===== 内部定数 ===== */
 
 /** 1 行分のスタック バッファーの容量 [byte] (終端 NUL を含む) です。 */
@@ -238,13 +242,14 @@ static int open_file(cplat_trace_file_sink *p);
 static int open_file_with_retry(cplat_trace_file_sink *p);
 
 /**
- *  @brief  ローテーション後の新規ファイルを空で作成して 1 回だけ開く (単一プロセス モード用) です。
- *  @param[in,out]  p  ファイル sink。
- *  @return 成功 0 / 失敗 -1。
+ *  @brief  cplat_rename() の失敗が、移動元のファイルがないことによるものかを判定します。
+ *  @param[in]  detail  cplat_rename() が設定したエラー詳細。
+ *  @return ファイルがない場合は 1、それ以外の場合は 0。
  *
- *  current_size は必ず 0 に設定されます。
+ *  Windows では、共有フォルダーとの接続の切断も @ref CPLAT_ERR_NOT_FOUND になる。切断をファイルの不在と
+ *  みなすと、残っているログを失うため、ファイルと途中のフォルダーの不在を表すエラー値だけを対象とする。
  */
-static int open_file_truncate(cplat_trace_file_sink *p);
+static int is_missing_rename_source(const cplat_error *detail);
 
 /**
  *  @brief  オープン中のファイルが path の現在の実体を指しているか判定する (共有モード用) です。
@@ -271,12 +276,11 @@ static int close_file(cplat_trace_file_sink *p);
  *  @param[in,out] p  対象のファイル sink。
  *
  *  ローカル mutex 保持中から呼び出される。ファイルの再オープンは 1 回だけ試行する。\n
- *  世代パス生成、最古世代の削除 (`CPLAT_ERR_NOT_FOUND` 以外)、または名前変更 (`CPLAT_ERR_NOT_FOUND` 以外) が
- *  失敗した場合は、後続の世代移動と新しいファイルの open を行わず、sink を未オープンのままにして
- *  @ref CPLAT_ERR_UNKNOWN を返す (単一プロセス モードでは旧 path を切り詰めない)。\n
- *  `CPLAT_ERR_NOT_FOUND` は削除対象または移動元がない正常な状態として続行する。\n
+ *  世代パス生成、最古世代の削除、または名前変更が失敗した場合 (次の不在を除く) は、後続の世代移動と新しいファイルの open を行わず、
+ *  sink を未オープンのままにして @ref CPLAT_ERR_UNKNOWN を返す。\n
+ *  削除対象または移動元のファイルがない場合は、正常な状態として続行する。\n
  *  閉じる処理が失敗しても世代の移動と新しいファイルを開く処理は続け、最後に閉じる処理の失敗を返す。\n
- *  全世代の処理が成功した後に新しい現在ファイルを開き、その open だけが単独で失敗した場合は、
+ *  全世代の処理が成功した後に新しい現在ファイルを追記モードで開き、その open だけが単独で失敗した場合は、
  *  未オープンのまま次の書き込みで開き直すため結果を破棄する。
  *
  *  @return 閉じる処理、世代パス生成、削除、名前変更のいずれかが失敗した場合は @ref CPLAT_ERR_UNKNOWN 、
@@ -863,26 +867,16 @@ static int open_file_with_retry(cplat_trace_file_sink *p)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int open_file_truncate(cplat_trace_file_sink *p)
+static int is_missing_rename_source(const cplat_error *detail)
 {
-    int flags = base_open_flags() | CPLAT_FILE_OPEN_TRUNCATE;
-
-    if ((p->flags & CPLAT_TRACE_FILE_SINK_OS_BUFFERED) == 0)
-    {
-        flags |= CPLAT_FILE_OPEN_WRITE_THROUGH;
-    }
-
-    p->current_size = 0;
-
-    if (cplat_file_open(&p->file, p->path, flags, NULL) != CPLAT_OK)
-    {
-        p->file_open = 0;
-        return -1;
-    }
-
-    p->file_open = 1;
-
-    return 0;
+#if defined(PLATFORM_WINDOWS)
+    return (detail->domain == CPLAT_ERROR_DOMAIN_WINDOWS &&
+            (detail->code == ERROR_FILE_NOT_FOUND || detail->code == ERROR_PATH_NOT_FOUND))
+               ? 1
+               : 0;
+#else
+    return (detail->result == CPLAT_ERR_NOT_FOUND) ? 1 : 0;
+#endif /* PLATFORM_WINDOWS */
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1001,7 +995,7 @@ static int rotate_file(cplat_trace_file_sink *p)
 
         if (cplat_rename(old_path, new_path, &detail) != 0)
         {
-            if (detail.result == CPLAT_ERR_NOT_FOUND)
+            if (is_missing_rename_source(&detail) != 0)
             {
                 continue;
             }
@@ -1016,20 +1010,11 @@ static int rotate_file(cplat_trace_file_sink *p)
      * 全世代の移動後に新規ファイルを作成して開く。
      * ローテーションを起こした書き込みは完了しており、新しい現在ファイルを開けないことだけが
      * 単独の失敗である場合は未オープンのまま次の書き込みで開き直すため、
-     * この分岐の open_file と open_file_truncate の戻り値は明示的に破棄する。
+     * open_file の戻り値は明示的に破棄する。
+     * 他プロセスの writer が path を再作成して書き込んでいる場合や、移動できなかったログが path に
+     * 残っている場合に内容を失わないよう、切り詰めずに追記モードで開く。
      */
-    if (p->shared != 0)
-    {
-        /*
-         * 共有モード: リネーム直後に他プロセスの writer が path を再作成して
-         * 書き込んでいる場合があるため、切り詰めずに追記モードで開く。
-         */
-        (void)open_file(p);
-    }
-    else
-    {
-        (void)open_file_truncate(p);
-    }
+    (void)open_file(p);
 
     result = close_ret;
 
