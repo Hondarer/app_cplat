@@ -33,13 +33,23 @@ int test_process_set_env_entry(char **envp, size_t capacity, const char *entry)
 
 char **test_process_build_environment(char *const *overrides)
 {
-    return build_environment(NULL, NULL, overrides);
+    char **envp = NULL;
+
+    if (build_environment(&envp, NULL, NULL, overrides) != CPLAT_OK)
+    {
+        return NULL;
+    }
+
+    return envp;
 }
 
 int test_process_build_launch_environment(const cplat_internal_process_launch *launch, char *const *overrides,
                                           char ***envp_out)
 {
-    return build_launch_environment(launch, overrides, envp_out);
+    struct process_start_report report;
+
+    begin_start_report(&report);
+    return build_launch_environment(launch, overrides, envp_out, &report);
 }
 
 void test_process_free_envp(char **envp)
@@ -67,13 +77,13 @@ void test_process_exec_with_path(char *const *argv, char *const *envp)
     exec_with_path(argv, envp, NULL, 0U);
 }
 
-int test_process_run_child(const cplat_process_options *options, char *const *envp)
+cplat_process_start_stage test_process_run_child(const cplat_process_options *options, char *const *envp)
 {
     return run_child_process(options, envp, NULL, NULL);
 }
 
-int test_process_run_child_with_token(const cplat_process_options *options, char *const *envp,
-                                      const cplat_account_token *token)
+cplat_process_start_stage test_process_run_child_with_token(const cplat_process_options *options, char *const *envp,
+                                                            const cplat_account_token *token)
 {
     return run_child_process(options, envp, token, NULL);
 }

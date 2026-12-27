@@ -839,6 +839,8 @@ static int run_command(char *const argv[], const int64_t timeout_sec, cplat_proc
 {
     int exit_code = -1;
     cplat_process_options options = {0};
+    cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
+    cplat_error detail = {0};
     cplat_timespan timeout;
     int result;
 
@@ -860,7 +862,7 @@ static int run_command(char *const argv[], const int64_t timeout_sec, cplat_proc
 
     if (result == CPLAT_OK)
     {
-        result = cplat_process_run_sync(&options, timeout, &exit_code);
+        result = cplat_process_run_sync(&options, timeout, &exit_code, &stage, &detail);
     }
 
     if (result == CPLAT_ERR_TIMEOUT)
@@ -869,6 +871,21 @@ static int run_command(char *const argv[], const int64_t timeout_sec, cplat_proc
         (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
                                   "外部コマンドが期限 (%" PRId64 " 秒) までに終了しませんでした: %s %s", timeout_sec,
                                   argv[0], (argv[1] != NULL) ? argv[1] : "");
+        return -1;
+    }
+
+    if (result != CPLAT_OK && stage != CPLAT_PROCESS_START_STAGE_NONE)
+    {
+        char message[ERR_MSG_SIZE];
+
+        /* OS の関数の失敗でない場合 (メモリ不足など) は、OS の説明がないため、結果コードの説明を出力する。 */
+        if (cplat_error_is_set(&detail) == 0 || cplat_error_message(message, sizeof(message), &detail) != CPLAT_OK)
+        {
+            (void)cplat_snprintf(message, sizeof(message), "%s", cplat_result_to_string(result));
+        }
+
+        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
+                                  "外部コマンドを起動できませんでした: %s: %s", argv[0], message);
         return -1;
     }
 

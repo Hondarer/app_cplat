@@ -13,7 +13,7 @@ Table: 検証項目と対象環境
 | M1 | Windows、Linux | 現在のユーザーの識別子と名前が OS のツールの表示と一致し、名前と識別子の変換が往復する |
 | M2 | Windows の LocalSystem のサービス | パスワードによるログオンと S4U のトークンで、コンソールのプログラムを対象のユーザーとして起動できる。フラグありの場合に `USERPROFILE` が対象のユーザーの値になる |
 | M3 | Windows の一般ユーザーと、管理者として実行したプロセス | 名前とパスワードの指定で起動でき、誤ったパスワードで `CPLAT_ERR_PERMISSION_DENIED` になる。管理者のプロセスからのトークンでの起動は `CPLAT_ERR_PERMISSION_DENIED` になる |
-| M4 | Linux の root | 識別子から得たトークンで起動したプロセスの uid、gid、補助グループが `id <ユーザー>` と一致する。root 以外では子プロセスが 127 で終了する |
+| M4 | Linux の root | 識別子から得たトークンで起動したプロセスの uid、gid、補助グループが `id <ユーザー>` と一致する。root 以外では起動が `CPLAT_ERR_PERMISSION_DENIED` になる |
 | M5 | Windows のサービスとログイン中のユーザー | セッションの列挙が `query session` と一致し、ログイン中のユーザーの画面にメモ帳が表示される |
 | M6 | Windows、UAC が有効な管理者のセッション | LIMITED の整合性レベルが Medium、ELEVATED が High になり、確認画面が出ない。管理者でないセッションの ELEVATED は `CPLAT_ERR_NOT_FOUND` になる |
 | M7 | Windows のサービスと別のローカル ユーザー | パスワードによるログオンと S4U の両方で、別ユーザーのメモ帳がログイン中のユーザーの画面に表示される。`cplat_account_token_windows_logon()` のトークンは `CPLAT_ERR_PERMISSION_DENIED` になる |
@@ -333,7 +333,7 @@ whoami: PASS
 ```text
 account_token_windows_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 token.user.id=S-1-5-21-1111111111-2222222222-3333333333-1002 token.user.name=PC01\cplatv1
-process_start: result=0 (CPLAT_OK)
+process_start: result=0 (CPLAT_OK) detail.domain=0 detail.code=0 stage=0
 child_pid=4321
 exit_code=0
 service_run: done result=0
@@ -406,7 +406,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624} -MaxEvents 20 | Whe
 `cred` 方式はトークンを取得しないため、トークンの行は出ません。期待する表示は、手順 1 で次の 2 つ、手順 2 で 3 つ目です。手順 4 は、手順 1 と同じ表示です。
 
 ```text
-process_windows_start_with_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
+process_windows_start_with_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0 stage=0
 child_pid=5120
 exit_code=0
 ```
@@ -418,7 +418,7 @@ pc01\cplatv1 S-1-5-21-1111111111-2222222222-3333333333-1002
 ```
 
 ```text
-process_windows_start_with_logon: result=-4 (CPLAT_ERR_PERMISSION_DENIED) detail.domain=2 detail.code=1326
+process_windows_start_with_logon: result=-4 (CPLAT_ERR_PERMISSION_DENIED) detail.domain=2 detail.code=1326 stage=2
 False
 ```
 
@@ -427,7 +427,7 @@ False
 ```text
 account_token_windows_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 ...
-process_start: result=-4 (CPLAT_ERR_PERMISSION_DENIED)
+process_start: result=-4 (CPLAT_ERR_PERMISSION_DENIED) detail.domain=2 detail.code=1314 stage=2
 False
 ```
 
@@ -473,29 +473,27 @@ uid=1001(cplatv1) gid=1001(cplatv1) groups=1001(cplatv1),1002(cplatvgrp)
 lookup_name: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 account_token_from_id: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 token.user.id=1001 token.user.name=cplatv1
-process_start: result=0 (CPLAT_OK)
+process_start: result=0 (CPLAT_OK) detail.domain=0 detail.code=0 stage=0
 child_pid=23456
 uid=1001(cplatv1) gid=1001(cplatv1) groups=1001(cplatv1),1002(cplatvgrp)
 exit_code=0
 ```
 
-手順 3 は、ID の切り替えに失敗した子プロセスが診断を標準エラー出力へ書き、127 で終了する形になります。診断の文言は OS の errno の説明を含みます。
+手順 3 は、ID の切り替えの権限がなく、起動が失敗します。`stage=2` はユーザーの切り替えの段階、`detail.code=1` は OS の `EPERM` を表します。プログラムは実行されません。
 
 ```text
 lookup_name: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 account_token_from_id: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 token.user.id=1001 token.user.name=cplatv1
-process_start: result=0 (CPLAT_OK)
-child_pid=23501
-(子プロセスの診断。errno の説明を含む)
-exit_code=127
+process_start: result=-4 (CPLAT_ERR_PERMISSION_DENIED) detail.domain=1 detail.code=1 stage=2
+shell_exit=1
 ```
 
 合否の判定は、次のとおりです。
 
 - 手順 2 の `id` の出力が、手順 1 の `id cplatv1` と、`uid`、`gid`、`groups` の各 ID と名前が一致する。`groups` の並びは一致しなくて構いませんが、集合は一致すること。
 - 手順 2 が `exit_code=0` である。
-- 手順 3 が `exit_code=127` で、子プロセスの診断が表示され、`/usr/bin/id` の出力 (`uid=...`) が表示されない。
+- 手順 3 が `process_start: result=-4 (CPLAT_ERR_PERMISSION_DENIED)` と `stage=2` を表示し、`child_pid` の行と `/usr/bin/id` の出力 (`uid=...`) が表示されない。
 
 ### M5 セッションの列挙と、ログイン中のユーザーの画面へのメモ帳の表示 (Windows)
 
@@ -635,7 +633,7 @@ False
 target_session=1
 session_windows_token_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 token.user.id=S-1-5-21-1111111111-2222222222-3333333333-1002 token.user.name=PC01\cplatv1
-session_process_start: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
+session_process_start: result=0 (CPLAT_OK) detail.domain=0 detail.code=0 stage=0
 child_pid=7001
 ```
 
@@ -648,7 +646,7 @@ child_pid=7001
 target_session=1
 account_token_windows_logon: result=0 (CPLAT_OK) detail.domain=0 detail.code=0
 token.user.id=S-1-5-21-1111111111-2222222222-3333333333-1002 token.user.name=PC01\cplatv1
-session_process_start: result=-4 (CPLAT_ERR_PERMISSION_DENIED) detail.domain=0 detail.code=0
+session_process_start: result=-4 (CPLAT_ERR_PERMISSION_DENIED) detail.domain=0 detail.code=0 stage=1
 ```
 
 合否の判定は、次のとおりです。
@@ -1018,6 +1016,14 @@ static int report(const char *what, int result, const cplat_error *detail)
     return result;
 }
 
+/* 起動の結果を、失敗した段階とともに表示する。 */
+static int report_start(const char *what, int result, cplat_process_start_stage stage, const cplat_error *detail)
+{
+    printf("%s: result=%d (%s) detail.domain=%d detail.code=%lu stage=%d\n", what, result, result_name(result),
+           (int)detail->domain, detail->code, (int)stage);
+    return result;
+}
+
 static const char *state_name(uint32_t state)
 {
     switch (state)
@@ -1248,6 +1254,7 @@ static int cmd_start(const options *o)
     cplat_account_token *token = NULL;
     cplat_account_id id;
     cplat_process *child = NULL;
+    cplat_process_start_stage stage;
     cplat_error detail;
     int r;
 
@@ -1287,6 +1294,7 @@ static int cmd_start(const options *o)
     {
 #if defined(PLATFORM_WINDOWS)
         cplat_process_windows_logon_options lo;
+        cplat_process_start_stage logon_stage;
 
         memset(&lo, 0, sizeof(lo));
         lo.name = o->user;
@@ -1294,8 +1302,8 @@ static int cmd_start(const options *o)
         lo.flags = o->load_env != 0 ? CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE : 0U;
         lo.process = po;
 
-        r = cplat_process_windows_start_with_logon(&lo, &child, &detail);
-        report("process_windows_start_with_logon", r, &detail);
+        r = cplat_process_windows_start_with_logon(&lo, &child, &logon_stage, &detail);
+        report_start("process_windows_start_with_logon", r, logon_stage, &detail);
         return finish_child(r, child, o);
 #else
         printf("process_windows_start_with_logon: unsupported on this platform\n");
@@ -1317,8 +1325,8 @@ static int cmd_start(const options *o)
         }
     }
 
-    r = cplat_process_start(&po, &child);
-    printf("process_start: result=%d (%s)\n", r, result_name(r));
+    r = cplat_process_start(&po, &child, &stage, &detail);
+    report_start("process_start", r, stage, &detail);
     r = finish_child(r, child, o);
     cplat_account_token_dispose(token);
     return r;
@@ -1332,6 +1340,7 @@ static int cmd_sstart(const options *o)
     cplat_session_id session_id;
     cplat_account_id id;
     cplat_process *child = NULL;
+    cplat_process_start_stage stage;
     cplat_error detail;
     int r;
 
@@ -1443,8 +1452,8 @@ static int cmd_sstart(const options *o)
     so.desktop = NULL;
     fill_process_options(&so.process, o);
 
-    r = cplat_session_process_start(&so, &child, &detail);
-    report("session_process_start", r, &detail);
+    r = cplat_session_process_start(&so, &child, &stage, &detail);
+    report_start("session_process_start", r, stage, &detail);
     r = finish_child(r, child, o);
     cplat_account_token_dispose(token);
     return r;

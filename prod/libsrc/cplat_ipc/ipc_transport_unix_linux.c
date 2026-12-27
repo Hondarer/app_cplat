@@ -1,9 +1,12 @@
 /**
  *******************************************************************************
  *  @file           ipc_transport_unix_linux.c
- *  @brief          Linux の抽象名前空間の AF_UNIX ソケットによる、汎用 IPC 層のトランスポートを実装します。
+ *  @brief          Linux の AF_UNIX ソケットによる、汎用 IPC 層のトランスポートを実装します。
  *  @author         Tetsuo Honda
  *  @date           2026/11/27
+ *
+ *  `CPLAT_IPC_SCOPE_USER` と `CPLAT_IPC_SCOPE_CUSTOM` では、抽象名前空間のソケットを使います。\n
+ *  `CPLAT_IPC_SCOPE_SYSTEM` では、接続を許す範囲を OS の権限で制御するため、`/run` の下のソケット ファイルを使います。
  *
  *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
  *
@@ -16,7 +19,9 @@
 
 #if defined(PLATFORM_LINUX)
 
+    #include <cplat/base/error.h>
     #include <cplat/crt/stdlib.h>
+    #include <cplat/crt/string.h>
     #include <cplat/net/socket_linux.h>
     #include <cplat/sync/sync.h>
     #include <assert.h>
@@ -27,7 +32,10 @@
     #include <stdint.h>
     #include <string.h>
     #include <sys/eventfd.h>
+    #include <sys/file.h>
     #include <sys/socket.h>
+    #include <sys/stat.h>
+    #include <sys/types.h>
     #include <sys/un.h>
     #include <unistd.h>
 
@@ -38,6 +46,18 @@
  */
 static_assert(EAGAIN == EWOULDBLOCK, "EAGAIN and EWOULDBLOCK must have the same value");
 
+/** 共通サービス空間の、ソケット ファイルの上にあるディレクトリの数 (名前空間、インスタンス、宛先)。 */
+    #define SYSTEM_DIR_LEVELS 3U
+
+/** 共通サービス空間の、二重起動を防ぐロック ファイルの名前。ソケット ファイルと同じディレクトリに置く。 */
+    #define SYSTEM_LOCK_FILE_NAME "lock"
+
+/** 共通サービス空間のディレクトリの権限。 */
+    #define SYSTEM_DIR_MODE ((mode_t)0755)
+
+/** 共通サービス空間のロック ファイルの権限。 */
+    #define SYSTEM_LOCK_MODE ((mode_t)0600)
+
 struct cplat_ipc_internal_transport_conn
 {
     int fd;
@@ -46,6 +66,9 @@ struct cplat_ipc_internal_transport_conn
 struct cplat_ipc_internal_transport_listener
 {
     int fd;
+    int lock_fd; /* 二重起動を防ぐロック。使わない宛先では -1 */
+    char socket_path
+        [CPLAT_IPC_INTERNAL_UNIX_PATH_SIZE]; /* 停止のときに消すソケット ファイル。使わない宛先では空文字列 */
     int pad;
 };
 
@@ -253,6 +276,71 @@ static void unix_linux_reactor_destroy(cplat_ipc_internal_transport_reactor *rea
 static int build_abstract_sockaddr(const char *name, struct sockaddr_un *addr_out, socklen_t *len_out);
 
 /**
+ *  @brief          ソケット ファイルのパスから、アドレスを組み立てます。
+ *  @param[in]      path     ソケット ファイルのパス。
+ *  @param[out]     addr_out 組み立てたアドレスの格納先。
+ *  @param[out]     len_out  アドレス長の格納先。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int build_path_sockaddr(const char *path, struct sockaddr_un *addr_out, socklen_t *len_out);
+
+/**
+ *  @brief          空間スコープに応じて、アドレスを組み立てます。
+ *  @param[in]      resolved 解決済みのエンドポイント。
+ *  @param[out]     addr_out 組み立てたアドレスの格納先。
+ *  @param[out]     len_out  アドレス長の格納先。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int build_sockaddr(const cplat_ipc_internal_resolved_endpoint *resolved, struct sockaddr_un *addr_out,
+                          socklen_t *len_out);
+
+/**
+ *  @brief          共通サービス空間の待ち受けの場所を用意し、二重起動を排他します。
+ *  @param[in,out]  listener    対象のリスナー。取得したロックと、ソケット ファイルのパスを格納します。
+ *  @param[in]      socket_path ソケット ファイルのパス。
+ *  @param[out]     detail_out  詳細エラーの格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  @details        ディレクトリの確認、ロックの取得、前回の異常終了で残ったソケット ファイルの削除を、この順に行います。
+ *                  ロックを取れた場合だけ、残っているソケット ファイルを使うサーバーがいないと判断できます。
+ */
+static int prepare_system_location(cplat_ipc_internal_transport_listener *listener, const char *socket_path,
+                                   cplat_error *detail_out);
+
+/**
+ *  @brief          共通サービス空間のディレクトリを、上から順に用意して確かめます。
+ *  @param[in]      socket_path ソケット ファイルのパス。
+ *  @param[out]     detail_out  詳細エラーの格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  @details        下のディレクトリを操作する前に上のディレクトリを確かめるため、ほかのユーザーが途中の
+ *                  ディレクトリを差し替えることはできません。
+ */
+static int prepare_system_dirs(const char *socket_path, cplat_error *detail_out);
+
+/**
+ *  @brief          ディレクトリを 1 つ用意し、ほかのユーザーが変更できないことを確かめます。
+ *  @param[in]      path       ディレクトリのパス。
+ *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+ *  @retval         CPLAT_OK                    安全なディレクトリです。
+ *  @retval         CPLAT_ERR_NOT_FOUND         ディレクトリがありません (root 以外の場合だけ返します)。
+ *  @retval         CPLAT_ERR_PERMISSION_DENIED ディレクトリではないか、所有者か権限が安全ではありません。
+ *  @return         上記以外は、OS の失敗に対応する結果コードを返します。
+ *
+ *  @details        root の場合は、ディレクトリがなければ 0755 で作ります。すでにあれば、権限を変えずに使います。
+ */
+static int prepare_system_dir(const char *path, cplat_error *detail_out);
+
+/**
+ *  @brief          接続を許す範囲に応じて、ソケット ファイルのグループと権限を設定します。
+ *  @param[in]      socket_path ソケット ファイルのパス。
+ *  @param[in]      policy      アクセス権ポリシー。NULL 可。
+ *  @param[out]     detail_out  詳細エラーの格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int apply_socket_policy(const char *socket_path, const cplat_ipc_access_policy *policy, cplat_error *detail_out);
+
+/**
  *  @brief          接続を 1 件受け付けます。
  *  @param[in]      listener_fd 待ち受けのファイル記述子。
  *  @param[out]     conn_out    接続したハンドルの格納先。
@@ -260,7 +348,7 @@ static int build_abstract_sockaddr(const char *name, struct sockaddr_un *addr_ou
  *
  *  @details        `accept4` で、非ブロッキングと close-on-exec を、受け付けと同時に設定します。
  *                  受け付ける接続がなければ、`CPLAT_ERR_NOT_FOUND` を返します。
- *                  相手は確かめません。利用側が `cplat_ipc_internal_verify_peer` で確かめます。
+ *                  相手は確かめません。利用側が `cplat_ipc_internal_verify_client` で確かめます。
  *  @see            https://man7.org/linux/man-pages/man2/accept.2.html
  */
 static int accept_peer(int listener_fd, cplat_ipc_internal_transport_conn **conn_out);
@@ -310,7 +398,7 @@ static int unix_linux_client_connect(const cplat_ipc_internal_resolved_endpoint 
     int rc;
 
     *conn_out = NULL;
-    rc = build_abstract_sockaddr(resolved->address, &addr, &addr_len);
+    rc = build_sockaddr(resolved, &addr, &addr_len);
     if (rc != CPLAT_OK)
     {
         return rc;
@@ -607,51 +695,68 @@ static int unix_linux_listener_open(const cplat_ipc_internal_resolved_endpoint *
     struct sockaddr_un addr;
     socklen_t addr_len = 0;
     cplat_ipc_internal_transport_listener *listener = NULL;
-    int fd = -1;
     int rc;
 
     *listener_out = NULL;
 
-    if ((policy != NULL) && (policy->mode != CPLAT_IPC_ACCESS_CURRENT_USER))
-    {
-        return CPLAT_ERR_UNSUPPORTED;
-    }
-
-    rc = build_abstract_sockaddr(resolved->address, &addr, &addr_len);
+    rc = build_sockaddr(resolved, &addr, &addr_len);
     if (rc != CPLAT_OK)
     {
         return rc;
     }
 
-    fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
-    if (fd < 0)
-    {
-        return map_errno_result(errno, detail_out);
-    }
-
-    /* 抽象名前空間では、同じ名前の bind が EADDRINUSE で失敗することが、二重起動の排他になる。 */
-    if (bind(fd, (const struct sockaddr *)&addr, addr_len) < 0)
-    {
-        int err = errno;
-        close(fd);
-        return map_errno_result(err, detail_out);
-    }
-
-    if (listen(fd, SOMAXCONN) < 0)
-    {
-        int err = errno;
-        close(fd);
-        return map_errno_result(err, detail_out);
-    }
-
     listener = (cplat_ipc_internal_transport_listener *)cplat_calloc(1U, sizeof(*listener));
     if (listener == NULL)
     {
-        close(fd);
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
-    listener->fd = fd;
+    listener->fd = -1;
+    listener->lock_fd = -1;
+
+    if (resolved->scope == CPLAT_IPC_SCOPE_SYSTEM)
+    {
+        rc = prepare_system_location(listener, resolved->address, detail_out);
+        if (rc != CPLAT_OK)
+        {
+            unix_linux_listener_close(listener);
+            return rc;
+        }
+    }
+
+    listener->fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+    if (listener->fd < 0)
+    {
+        rc = map_errno_result(errno, detail_out);
+        unix_linux_listener_close(listener);
+        return rc;
+    }
+
+    /* 抽象名前空間では、同じ名前の bind が EADDRINUSE で失敗することが、二重起動の排他になる。 */
+    if (bind(listener->fd, (const struct sockaddr *)&addr, addr_len) < 0)
+    {
+        rc = map_errno_result(errno, detail_out);
+        unix_linux_listener_close(listener);
+        return rc;
+    }
+
+    /* 待ち受けを始める前は接続できないため、権限を設定するまでの間に、許していないユーザーが接続することはない。 */
+    if (resolved->scope == CPLAT_IPC_SCOPE_SYSTEM)
+    {
+        rc = apply_socket_policy(listener->socket_path, policy, detail_out);
+        if (rc != CPLAT_OK)
+        {
+            unix_linux_listener_close(listener);
+            return rc;
+        }
+    }
+
+    if (listen(listener->fd, SOMAXCONN) < 0)
+    {
+        rc = map_errno_result(errno, detail_out);
+        unix_linux_listener_close(listener);
+        return rc;
+    }
 
     *listener_out = listener;
 
@@ -667,10 +772,29 @@ static void unix_linux_listener_close(cplat_ipc_internal_transport_listener *lis
         return;
     }
 
+    /*
+     * 次に起動したサーバーのソケット ファイルを消さないよう、ロックを持ったまま消す。
+     * 消せずに残っても、次の起動がロックを取った後に消すため、失敗は扱わない。
+     */
+    if (listener->socket_path[0] != '\0')
+    {
+        (void)unlink(listener->socket_path);
+    }
+
     if (listener->fd >= 0)
     {
         close(listener->fd);
         listener->fd = -1;
+    }
+
+    /*
+     * ロック ファイルは消さない。消すと、消す前に開いた別のサーバーが、名前のないファイルのロックを取り、
+     * 新しいファイルのロックを取ったサーバーと同時に動く場合がある。
+     */
+    if (listener->lock_fd >= 0)
+    {
+        close(listener->lock_fd);
+        listener->lock_fd = -1;
     }
 
     cplat_free(listener);
@@ -1015,6 +1139,250 @@ static int build_abstract_sockaddr(const char *name, struct sockaddr_un *addr_ou
     addr_out->sun_family = AF_UNIX;
     memcpy(&addr_out->sun_path[1], name, name_len);
     *len_out = (socklen_t)(offsetof(struct sockaddr_un, sun_path) + 1U + name_len);
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int build_path_sockaddr(const char *path, struct sockaddr_un *addr_out, socklen_t *len_out)
+{
+    size_t path_len = strlen(path);
+    if ((path_len == 0U) || (path_len > CPLAT_IPC_INTERNAL_SOCKET_PATH_MAX_LEN))
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    memset(addr_out, 0, sizeof(*addr_out));
+    addr_out->sun_family = AF_UNIX;
+    memcpy(addr_out->sun_path, path, path_len);
+    *len_out = (socklen_t)(offsetof(struct sockaddr_un, sun_path) + path_len + 1U);
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int build_sockaddr(const cplat_ipc_internal_resolved_endpoint *resolved, struct sockaddr_un *addr_out,
+                          socklen_t *len_out)
+{
+    if (resolved->scope == CPLAT_IPC_SCOPE_SYSTEM)
+    {
+        return build_path_sockaddr(resolved->address, addr_out, len_out);
+    }
+
+    return build_abstract_sockaddr(resolved->address, addr_out, len_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int prepare_system_location(cplat_ipc_internal_transport_listener *listener, const char *socket_path,
+                                   cplat_error *detail_out)
+{
+    char lock_path[CPLAT_IPC_INTERNAL_UNIX_PATH_SIZE];
+    char *file_name;
+    int rc;
+
+    rc = cplat_strcpy(lock_path, sizeof(lock_path), socket_path);
+    if (rc != CPLAT_OK)
+    {
+        return rc;
+    }
+
+    file_name = strrchr(lock_path, '/');
+    if (file_name == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    file_name++;
+    rc = cplat_strcpy(file_name, sizeof(lock_path) - (size_t)(file_name - lock_path), SYSTEM_LOCK_FILE_NAME);
+    if (rc != CPLAT_OK)
+    {
+        return rc;
+    }
+
+    rc = prepare_system_dirs(socket_path, detail_out);
+    if (rc != CPLAT_OK)
+    {
+        return rc;
+    }
+
+    listener->lock_fd = open(lock_path, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, SYSTEM_LOCK_MODE);
+    if (listener->lock_fd < 0)
+    {
+        return map_errno_result(errno, detail_out);
+    }
+
+    /*
+     * プロセスが強制終了した場合も、OS がロックを外すため、残ったロック ファイルは次の起動を妨げない。
+     * see: https://man7.org/linux/man-pages/man2/flock.2.html
+     */
+    if (flock(listener->lock_fd, LOCK_EX | LOCK_NB) < 0)
+    {
+        const int err = errno;
+
+        if (err == EAGAIN)
+        {
+            cplat_error_capture_errno(detail_out, err);
+            return CPLAT_ERR_BUSY;
+        }
+
+        return map_errno_result(err, detail_out);
+    }
+
+    if ((unlink(socket_path) < 0) && (errno != ENOENT))
+    {
+        return map_errno_result(errno, detail_out);
+    }
+
+    /* ここから後の失敗と停止では、自身のソケット ファイルを消す。 */
+    return cplat_strcpy(listener->socket_path, sizeof(listener->socket_path), socket_path);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int prepare_system_dirs(const char *socket_path, cplat_error *detail_out)
+{
+    char dir[CPLAT_IPC_INTERNAL_UNIX_PATH_SIZE];
+    size_t dir_ends[SYSTEM_DIR_LEVELS];
+    size_t level = SYSTEM_DIR_LEVELS;
+    size_t i = strlen(socket_path);
+
+    /* ソケット ファイルのパスの末尾から、各ディレクトリの終わりの位置を求める。 */
+    while ((i > 0U) && (level > 0U))
+    {
+        i--;
+
+        if (socket_path[i] == '/')
+        {
+            level--;
+            dir_ends[level] = i;
+        }
+    }
+
+    if (level > 0U)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    for (level = 0U; level < SYSTEM_DIR_LEVELS; ++level)
+    {
+        int rc;
+
+        memcpy(dir, socket_path, dir_ends[level]);
+        dir[dir_ends[level]] = '\0';
+
+        rc = prepare_system_dir(dir, detail_out);
+        if (rc != CPLAT_OK)
+        {
+            return rc;
+        }
+    }
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int prepare_system_dir(const char *path, cplat_error *detail_out)
+{
+    const uid_t self = geteuid();
+    struct stat status;
+    int created = 0;
+    int dir_fd;
+    int rc = CPLAT_OK;
+
+    if (self == 0U)
+    {
+        if (mkdir(path, SYSTEM_DIR_MODE) == 0)
+        {
+            created = 1;
+        }
+        else if (errno != EEXIST)
+        {
+            return map_errno_result(errno, detail_out);
+        }
+    }
+
+    dir_fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (dir_fd < 0)
+    {
+        const int err = errno;
+
+        /*
+         * シンボリック リンクと、ディレクトリ以外のファイルは、安全な宛先ではないものとして扱う。
+         * see: https://man7.org/linux/man-pages/man2/open.2.html
+         */
+        if ((err == ELOOP) || (err == ENOTDIR))
+        {
+            cplat_error_capture_errno(detail_out, err);
+            return CPLAT_ERR_PERMISSION_DENIED;
+        }
+
+        return map_errno_result(err, detail_out);
+    }
+
+    /* mkdir の権限は umask で狭まり、ほかのユーザーが宛先へたどり着けなくなるため、作ったディレクトリに設定し直す。 */
+    if ((created != 0) && (fchmod(dir_fd, SYSTEM_DIR_MODE) < 0))
+    {
+        rc = map_errno_result(errno, detail_out);
+    }
+    else if (fstat(dir_fd, &status) < 0)
+    {
+        rc = map_errno_result(errno, detail_out);
+    }
+    else if (((status.st_uid != 0U) && (status.st_uid != self)) || ((status.st_mode & (S_IWGRP | S_IWOTH)) != 0U))
+    {
+        cplat_error_capture_errno(detail_out, EACCES);
+        rc = CPLAT_ERR_PERMISSION_DENIED;
+    }
+
+    close(dir_fd);
+
+    return rc;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int apply_socket_policy(const char *socket_path, const cplat_ipc_access_policy *policy, cplat_error *detail_out)
+{
+    const cplat_ipc_access_mode access_mode = (policy != NULL) ? policy->mode : CPLAT_IPC_ACCESS_CURRENT_USER;
+    mode_t file_mode = (mode_t)0600;
+
+    if (access_mode == CPLAT_IPC_ACCESS_GROUP)
+    {
+        gid_t group;
+
+        /* Linux の識別子の値は、ホストのバイト順の gid である。 */
+        if (policy->group.size != sizeof(group))
+        {
+            cplat_error_capture_errno(detail_out, EINVAL);
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
+
+        memcpy(&group, policy->group.value, sizeof(group));
+
+        if (chown(socket_path, (uid_t)-1, group) < 0)
+        {
+            return map_errno_result(errno, detail_out);
+        }
+
+        file_mode = (mode_t)0660;
+    }
+    else if (access_mode == CPLAT_IPC_ACCESS_AUTHENTICATED_USERS)
+    {
+        file_mode = (mode_t)0666;
+    }
+
+    /*
+     * ソケット ファイルへの接続には、書き込みの権限が要る。bind が作るファイルの権限は umask で変わるため、設定し直す。
+     * see: https://man7.org/linux/man-pages/man7/unix.7.html
+     */
+    if (chmod(socket_path, file_mode) < 0)
+    {
+        return map_errno_result(errno, detail_out);
+    }
 
     return CPLAT_OK;
 }

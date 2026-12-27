@@ -38,8 +38,8 @@ extern "C"
 {
     #endif /* __cplusplus */
 
-    /** DACL に並べる許可の数 (実行ユーザー、LocalSystem、Administrators)。 */
-    #define CPLAT_INTERNAL_SECURITY_ACE_COUNT 3U
+    /** DACL に並べる許可の最大数 (実行ユーザー、LocalSystem、Administrators、追加で許可するアカウント)。 */
+    #define CPLAT_INTERNAL_SECURITY_ACE_COUNT 4U
 
     /**
      *  DACL を収める領域の大きさ [byte]。どの SID でも収まります。
@@ -104,13 +104,23 @@ extern "C"
 
     /**
      *  @brief          所有者限定の名前付きパイプを作成するためのセキュリティ属性を組み立てます。
-     *  @param[out]     security   組み立て先。NULL を渡してはなりません。失敗した場合は、作成に使ってはなりません。
-     *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
+     *  @param[out]     security       組み立て先。NULL を渡してはなりません。失敗した場合は、作成に使ってはなりません。
+     *  @param[in]      allowed_client 接続を追加で許可するアカウント。NULL の場合は追加しません。
+     *  @param[out]     detail_out     エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK または OS の失敗に対応する結果コードを返します。
      *
-     *  3 つの主体に `GENERIC_ALL` を許可します。
+     *  3 つの主体に `GENERIC_ALL` を許可し、所有者に実行ユーザーを設定します。\n
+     *  クライアントは、パイプの所有者でサーバーのユーザーを確かめます。昇格したプロセスと LocalSystem の既定の所有者は
+     *  Administrators のため、所有者を必ず設定します。\n
+     *  スレッドが別のユーザーを偽装している間の作成は、`ERROR_INVALID_OWNER` で失敗します。
+     *
+     *  @p allowed_client には、読み書きに要る `FILE_GENERIC_READ | FILE_WRITE_DATA` だけを許可します。\n
+     *  `FILE_GENERIC_WRITE` は、パイプのインスタンスを追加で作る権利 (`FILE_CREATE_PIPE_INSTANCE`) を含むため、許可しません。
+     *
+     *  @see            https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights
      */
-    int cplat_internal_security_init_owner_only_pipe(cplat_internal_security *security, cplat_error *detail_out);
+    int cplat_internal_security_init_owner_only_pipe(cplat_internal_security *security,
+                                                     const cplat_account_id *allowed_client, cplat_error *detail_out);
 
     /**
      *  @brief          昇格した子プロセスが出力を書き込むパイプのセキュリティ属性を組み立てます。

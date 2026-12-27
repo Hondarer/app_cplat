@@ -32,7 +32,7 @@ cplat を通さない Windows の呼び出しで扱うには、OS の `LongPaths
 
 cplat は glibc 2.28 でも動作します。  
 スレッド識別子の取得 (`cplat_process_get_tid()`)、`pidfd_open`、デッド ライン スケジューリングなどの一部の呼び出しは、glibc 2.28 にラッパー関数がないためシステム コールで呼び出します。  
-根拠は `prod/libsrc/cplat/runtime/process.c` の `cplat_process_get_tid()` と `SYS_pidfd_open` のコメント、および `prod/libsrc/cplat/runtime/process_priority_linux.c` のファイル先頭のコメントです。
+根拠は `prod/libsrc/cplat/runtime/process.c` の `cplat_process_get_tid()` と `SYS_pidfd_open` のコメント、および `prod/libsrc/cplat/runtime/process_priority_linux.c` のファイル先頭のコメントです。両 OS に共通する優先度 (`prod/libsrc/cplat/runtime/process_priority.c`) も、同じファイルの処理を通じてシステム コールを呼び出します。
 
 Linux のサービス機能をビルドするには、systemd の開発パッケージが必要です。  
 パッケージ名とリンクの方法は [リンク方式の規約](link-policy.md) に記載しています。

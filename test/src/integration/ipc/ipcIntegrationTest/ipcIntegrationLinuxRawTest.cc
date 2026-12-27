@@ -27,6 +27,7 @@
     #include <unistd.h>
 #endif
 
+#include "../../../libcplat_ipcTest/cplat_ipc_test_endpoint_name.h"
 #include "ipcIntegrationTestSupport.h"
 
 namespace
@@ -45,10 +46,10 @@ std::string custom_abstract_name(const std::string &custom_dir, const char *targ
         hash *= 1099511628211ULL;
     }
 
-    char buf[128];
-    std::snprintf(buf, sizeof(buf), "cplat-ipc-c-%016llx-cplat-ipc-%s", static_cast<unsigned long long>(hash), target);
+    char hash_text[17];
+    std::snprintf(hash_text, sizeof(hash_text), "%016llx", static_cast<unsigned long long>(hash));
 
-    return std::string(buf);
+    return join_endpoint_name({"cplat-ipc", "c", hash_text, "cplat-ipc", target});
 }
 
 // 抽象名前空間の名前へ、トランスポートを通さずに接続する。

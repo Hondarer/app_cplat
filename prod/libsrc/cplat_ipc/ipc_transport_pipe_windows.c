@@ -18,6 +18,7 @@
 
     #include <cplat/base/windows_sdk.h>
 
+    #include <cplat/account/account.h>
     #include <cplat/clock/timespan.h>
     #include <cplat/crt/stdlib.h>
     #include <cplat/crt/string.h>
@@ -47,6 +48,12 @@
     /* ERROR_PIPE_BUSY の後に、接続を再試行するまでの待機時間 [ms]。 */
     #define CPLAT_IPC_INTERNAL_PIPE_BUSY_RETRY_MS 5
 
+    /*
+     * 認証済みの全ユーザー (Authenticated Users) の SID。
+     * see: https://learn.microsoft.com/en-us/windows/win32/secauthz/well-known-sids
+     */
+    #define CPLAT_IPC_INTERNAL_AUTHENTICATED_USERS_SID "S-1-5-11"
+
 struct cplat_ipc_internal_transport_conn
 {
     OVERLAPPED read_ov;
@@ -67,6 +74,8 @@ struct cplat_ipc_internal_transport_listener
 {
     char address[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE];
     HANDLE first_pipe;
+    cplat_account_id allowed_client; /* 接続を追加で許すアカウント。追加しない場合は、種別が未設定 */
+    uint32_t pad;
 };
 
 struct cplat_ipc_internal_transport_reactor
@@ -75,6 +84,7 @@ struct cplat_ipc_internal_transport_reactor
     cplat_ipc_internal_transport_listener *listener;
     HANDLE iocp;
     HANDLE accept_pipe;
+    HANDLE retired_pipe; /* 受け付けに失敗したパイプ。次のパイプを作るまで開いたままにし、名前が空くのを防ぐ */
     cplat_local_lock *lock;
     int accept_pending;
     cplat_atomic_i32 pending_reads; /* IOCP へ完了通知が届く読み込みのうち、まだ受け取っていない数 */
@@ -267,11 +277,49 @@ static int pipe_win_reactor_drain(cplat_ipc_internal_transport_reactor *reactor,
 static void pipe_win_reactor_destroy(cplat_ipc_internal_transport_reactor *reactor);
 
 /**
+ *  @brief          接続を許す範囲から、接続を追加で許すアカウントを求めます。
+ *  @param[in]      policy     アクセス権ポリシー。NULL 可。
+ *  @param[out]     client_out アカウントの格納先。追加しない場合は、種別を未設定にします。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int resolve_allowed_client(const cplat_ipc_access_policy *policy, cplat_account_id *client_out);
+
+/**
+ *  @brief          待ち受けの宛先のパイプを、接続を許す範囲に応じた権限で 1 つ作成します。
+ *  @param[in]      listener   対象のリスナー。
+ *  @param[in]      flags      所有者限定に加えて指定する `CPLAT_NAMED_PIPE_*` 。
+ *  @param[out]     pipe_out   作成したハンドルの格納先。
+ *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int create_listener_pipe(const cplat_ipc_internal_transport_listener *listener, uint32_t flags, HANDLE *pipe_out,
+                                cplat_error *detail_out);
+
+/**
+ *  @brief          受け付けに失敗したパイプを、次のパイプを作るまで保持します。
+ *  @param[in]      reactor 対象のリアクター。
+ *  @param[in]      pipe    受け付けに失敗したパイプ。
+ *
+ *  @details        保持している間に新しいクライアントが接続しないよう、@p pipe を切断します。
+ *                  すでに保持しているパイプがある場合は、名前が空くことはないため、@p pipe を閉じます。
+ */
+static void retire_pipe(cplat_ipc_internal_transport_reactor *reactor, HANDLE pipe);
+
+/**
+ *  @brief          保持しているパイプを閉じます。保持していない場合は、何もしません。
+ *  @param[in]      reactor 対象のリアクター。
+ */
+static void close_retired_pipe(cplat_ipc_internal_transport_reactor *reactor);
+
+/**
  *  @brief          次の接続の受け付けを、IOCP で非同期に開始します。
  *  @param[in]      reactor       対象のリアクター。
  *  @param[in]      existing_pipe 受け付けに使う既存のパイプ。INVALID_HANDLE_VALUE の場合は新しく作る。
  *  @param[out]     detail_out    詳細エラーの格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  @details        成功した場合は、以前に受け付けに失敗したパイプを閉じます。
+ *                  失敗した場合は、宛先の名前をほかのユーザーが使えないよう、受け付けに失敗したパイプを 1 つ保持します。
  */
 static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HANDLE existing_pipe,
                               cplat_error *detail_out);
@@ -369,8 +417,12 @@ static int pipe_win_client_connect(const cplat_ipc_internal_resolved_endpoint *r
         /*
          * 偽装レベルを識別に制限し、パイプ名を先に取得した偽のサーバーが、クライアントの権限で処理できないようにする。
          * see: https://learn.microsoft.com/en-us/windows/win32/ipc/impersonating-a-named-pipe-client
+         *
+         * サーバーが接続を許したアカウントには、読み書きの権利だけがある。GENERIC_WRITE は、パイプのインスタンスを
+         * 追加で作る権利も要求して拒否されるため、すべての宛先で、読み書きに要る権利だけを要求する。
+         * see: https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights
          */
-        handle = CreateFileU(resolved->address, GENERIC_READ | GENERIC_WRITE, 0U, NULL, OPEN_EXISTING,
+        handle = CreateFileU(resolved->address, FILE_GENERIC_READ | FILE_WRITE_DATA, 0U, NULL, OPEN_EXISTING,
                              FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, NULL);
         if (handle != INVALID_HANDLE_VALUE)
         {
@@ -631,37 +683,32 @@ static int pipe_win_listener_open(const cplat_ipc_internal_resolved_endpoint *re
                                   cplat_ipc_internal_transport_listener **listener_out, cplat_error *detail_out)
 {
     cplat_ipc_internal_transport_listener *listener = NULL;
-    HANDLE first_pipe;
     int rc;
 
     *listener_out = NULL;
 
-    if ((policy != NULL) && (policy->mode != CPLAT_IPC_ACCESS_CURRENT_USER))
-    {
-        return CPLAT_ERR_UNSUPPORTED;
-    }
-
-    /* 最初のインスタンスとして作成し、同じ宛先のサーバーが稼働中なら CPLAT_ERR_BUSY で失敗させる。 */
-    rc = cplat_named_pipe_create(resolved->address, CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE,
-                                 &first_pipe, detail_out);
-    if (rc != CPLAT_OK)
-    {
-        return rc;
-    }
-
     listener = (cplat_ipc_internal_transport_listener *)cplat_calloc(1U, sizeof(*listener));
     if (listener == NULL)
     {
-        CloseHandle(first_pipe);
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
-    listener->first_pipe = first_pipe;
+    listener->first_pipe = INVALID_HANDLE_VALUE;
     rc = cplat_strcpy(listener->address, sizeof(listener->address), resolved->address);
+    if (rc == CPLAT_OK)
+    {
+        rc = resolve_allowed_client(policy, &listener->allowed_client);
+    }
+
+    /* 最初のインスタンスとして作成し、同じ宛先のサーバーが稼働中なら CPLAT_ERR_BUSY で失敗させる。 */
+    if (rc == CPLAT_OK)
+    {
+        rc = create_listener_pipe(listener, CPLAT_NAMED_PIPE_FIRST_INSTANCE, &listener->first_pipe, detail_out);
+    }
+
     if (rc != CPLAT_OK)
     {
-        CloseHandle(first_pipe);
-        cplat_free(listener);
+        pipe_win_listener_close(listener);
         return rc;
     }
 
@@ -708,6 +755,7 @@ static int pipe_win_reactor_create(cplat_ipc_internal_transport_listener *listen
 
     reactor->listener = listener;
     reactor->accept_pipe = INVALID_HANDLE_VALUE;
+    reactor->retired_pipe = INVALID_HANDLE_VALUE;
     reactor->iocp = CreateIoCompletionPort(INVALID_HANDLE_VALUE, NULL, 0U, 1U);
     if (reactor->iocp == NULL)
     {
@@ -894,16 +942,17 @@ static int pipe_win_reactor_wait(cplat_ipc_internal_transport_reactor *reactor, 
             }
             else
             {
-                CloseHandle(accepted_handle);
+                retire_pipe(reactor, accepted_handle);
             }
         }
         else if (accepted_handle != INVALID_HANDLE_VALUE)
         {
-            CloseHandle(accepted_handle);
+            retire_pipe(reactor, accepted_handle);
         }
 
         /*
          * reactor_drain の開始後は、受け付けを再開しない。
+         * 受け付けに失敗したパイプは、ほかの接続がないと宛先の名前が一瞬空くため、次のパイプを作った後に閉じる。
          * 再開に失敗した場合は、受け付けが止まっている状態にし、次の reactor_wait で再試行する。
          */
         if (reactor->draining == 0)
@@ -1096,6 +1145,8 @@ static void pipe_win_reactor_destroy(cplat_ipc_internal_transport_reactor *react
         reactor->accept_pipe = INVALID_HANDLE_VALUE;
     }
 
+    close_retired_pipe(reactor);
+
     if (reactor->iocp != NULL)
     {
         CloseHandle(reactor->iocp);
@@ -1112,6 +1163,69 @@ static void pipe_win_reactor_destroy(cplat_ipc_internal_transport_reactor *react
 
 /* Doxygen コメントは、宣言に記載 */
 
+static int resolve_allowed_client(const cplat_ipc_access_policy *policy, cplat_account_id *client_out)
+{
+    memset(client_out, 0, sizeof(*client_out));
+
+    if ((policy == NULL) || (policy->mode == CPLAT_IPC_ACCESS_CURRENT_USER))
+    {
+        return CPLAT_OK;
+    }
+
+    if (policy->mode == CPLAT_IPC_ACCESS_GROUP)
+    {
+        *client_out = policy->group;
+        return CPLAT_OK;
+    }
+
+    return cplat_account_id_from_string(client_out, CPLAT_IPC_INTERNAL_AUTHENTICATED_USERS_SID,
+                                        CPLAT_ACCOUNT_KIND_GROUP);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int create_listener_pipe(const cplat_ipc_internal_transport_listener *listener, uint32_t flags, HANDLE *pipe_out,
+                                cplat_error *detail_out)
+{
+    const cplat_account_id *allowed_client =
+        (listener->allowed_client.kind != CPLAT_ACCOUNT_KIND_NONE) ? &listener->allowed_client : NULL;
+
+    return cplat_named_pipe_create(listener->address, CPLAT_NAMED_PIPE_OWNER_ONLY | flags, allowed_client, pipe_out,
+                                   detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static void retire_pipe(cplat_ipc_internal_transport_reactor *reactor, HANDLE pipe)
+{
+    if (reactor->retired_pipe != INVALID_HANDLE_VALUE)
+    {
+        CloseHandle(pipe);
+        return;
+    }
+
+    /*
+     * 作成しただけのパイプにも、ConnectNamedPipe の前からクライアントは接続できる。受け付けないパイプへの接続を
+     * 成功させないよう切断し、次のパイプを作るまでクライアントを待たせる。失敗しても、名前を保持する目的は満たす。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/namedpipeapi/nf-namedpipeapi-disconnectnamedpipe
+     */
+    (void)DisconnectNamedPipe(pipe);
+    reactor->retired_pipe = pipe;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static void close_retired_pipe(cplat_ipc_internal_transport_reactor *reactor)
+{
+    if (reactor->retired_pipe != INVALID_HANDLE_VALUE)
+    {
+        CloseHandle(reactor->retired_pipe);
+        reactor->retired_pipe = INVALID_HANDLE_VALUE;
+    }
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HANDLE existing_pipe,
                               cplat_error *detail_out)
 {
@@ -1119,8 +1233,7 @@ static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HAN
 
     if (pipe == INVALID_HANDLE_VALUE)
     {
-        const int rc =
-            cplat_named_pipe_create(reactor->listener->address, CPLAT_NAMED_PIPE_OWNER_ONLY, &pipe, detail_out);
+        const int rc = create_listener_pipe(reactor->listener, 0U, &pipe, detail_out);
 
         if (rc != CPLAT_OK)
         {
@@ -1131,7 +1244,7 @@ static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HAN
     if (CreateIoCompletionPort(pipe, reactor->iocp, CPLAT_IPC_INTERNAL_IOCP_KEY_ACCEPT, 0U) == NULL)
     {
         DWORD err = GetLastError();
-        CloseHandle(pipe);
+        retire_pipe(reactor, pipe);
         return map_win32_result(err, detail_out);
     }
 
@@ -1144,6 +1257,7 @@ static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HAN
         DWORD err = GetLastError();
         if (err == ERROR_IO_PENDING)
         {
+            close_retired_pipe(reactor);
             return CPLAT_OK;
         }
 
@@ -1156,17 +1270,20 @@ static int start_async_accept(cplat_ipc_internal_transport_reactor *reactor, HAN
         {
             if (PostQueuedCompletionStatus(reactor->iocp, 0U, CPLAT_IPC_INTERNAL_IOCP_KEY_ACCEPT, &reactor->accept_ov))
             {
+                close_retired_pipe(reactor);
                 return CPLAT_OK;
             }
 
             err = GetLastError();
         }
 
-        CloseHandle(pipe);
+        retire_pipe(reactor, pipe);
         reactor->accept_pipe = INVALID_HANDLE_VALUE;
         reactor->accept_pending = 0;
         return map_win32_result(err, detail_out);
     }
+
+    close_retired_pipe(reactor);
 
     return CPLAT_OK;
 }

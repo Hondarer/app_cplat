@@ -27,9 +27,10 @@ extern "C"
     extern int test_process_setup_child_stdio_one(const cplat_process_stdio *spec, int target_fd, int null_flags);
     extern int test_process_setup_child_stdio(const cplat_process_options *options);
     extern void test_process_exec_with_path(char *const *argv, char *const *envp);
-    extern int test_process_run_child(const cplat_process_options *options, char *const *envp);
-    extern int test_process_run_child_with_token(const cplat_process_options *options, char *const *envp,
-                                                 const cplat_account_token *token);
+    extern cplat_process_start_stage test_process_run_child(const cplat_process_options *options, char *const *envp);
+    extern cplat_process_start_stage test_process_run_child_with_token(const cplat_process_options *options,
+                                                                       char *const *envp,
+                                                                       const cplat_account_token *token);
 
 #ifdef __cplusplus
 }

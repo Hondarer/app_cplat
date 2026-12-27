@@ -17,10 +17,12 @@
 
 #include <cplat/runtime/process.h>
 #include <cplat/account/account_internal.h>
+#include <cplat/base/attribute.h>
 #include <cplat/base/error_internal.h>
 #include <cplat/base/macro.h>
 #include <cplat/crt/stdlib.h>
 #include <cplat/runtime/process_internal.h>
+#include <cplat/runtime/process_priority_internal.h>
 #include <cplat/runtime/shutdown_relay.h>
 #include <cplat/base/result_internal.h>
 #include <cplat/clock/deadline.h>
@@ -124,14 +126,8 @@ enum process_managed_event
     PROCESS_MANAGED_FAILED = 3    /* OS の関数が失敗した */
 };
 
-/** unsigned int 最大 10 桁を収める作業配列 [byte] です。 */
-#define CHILD_UINT_TEXT_SIZE 16U
-
-/** exec 失敗通知文の作業配列 [byte] です。 */
-#define CHILD_EXEC_FAILURE_MESSAGE_SIZE 512U
-
-/** exec 失敗時の終了コード (shutdown.h も参照) です。 */
-#define CHILD_EXIT_CODE_EXEC_FAILED 127
+/** プログラムを実行できなかった子の終了コードです。親は、起動の結果をパイプで受け取り、この値を利用者へ返しません。 */
+#define CHILD_EXIT_CODE_START_FAILED 127
 
 /** ワイド文字バッファーの初期の要素数 [wchar_t] (終端 NUL を含む) です。 */
 #define WIDE_BUFFER_INITIAL_WCHAR_COUNT 64U
@@ -147,9 +143,6 @@ enum process_managed_event
 
 /** ユーザーの環境変数 (HOME、USER、LOGNAME、SHELL) の数です。 */
 #define PROCESS_USER_ENV_COUNT 4U
-
-/** 子プロセスの ID 切り替えの失敗通知文の作業配列 [byte] です。 */
-#define CHILD_IDENTITY_FAILURE_MESSAGE_SIZE 256U
 
 /** 標準入出力ハンドルの添字です。 */
 enum process_stdio_index
@@ -176,6 +169,18 @@ struct cplat_process
     int exited;
     int exit_code_available;
     int exit_code;
+};
+
+/**
+ *  @brief  起動の処理の段階と、失敗した OS の関数の詳細です。
+ *
+ *  起動の処理は、段階が変わる前に `stage` を書き換えます。失敗した時点の `stage` が、失敗した段階を表します。
+ */
+struct process_start_report
+{
+    cplat_process_start_stage stage; /* 処理中の段階。起動した後は NONE */
+    int pad;                         /* 明示的アラインメント */
+    cplat_error detail;              /* 失敗した OS の関数の詳細。OS の関数が失敗していなければ空 */
 };
 
 /** @brief 出力を取り込むパイプ 1 本分の状態です。 */
@@ -205,7 +210,8 @@ struct process_managed_run
     int descendants;                                                      /* 0 以外: 子孫を管理する */
     int relay;                                                            /* 0 以外: 中継の対象である */
     cplat_internal_shutdown_relay_notice relay_result; /* cplat_internal_shutdown_relay_check() の結果 */
-    int wait_failure; /* 待機に失敗した場合の結果コード。PROCESS_MANAGED_FAILED の場合だけ有効 */
+    int wait_failure;         /* 待機に失敗した場合の結果コード。PROCESS_MANAGED_FAILED の場合だけ有効 */
+    cplat_error *wait_detail; /* 待機の失敗の詳細の格納先。NULL の場合は記録しない */
 #if defined(PLATFORM_LINUX)
     int pidfd; /* 子の pidfd。取得できない場合は -1 */
     int pad;   /* 明示的アラインメント */
@@ -214,7 +220,14 @@ struct process_managed_run
 #endif /* PLATFORM_ */
 };
 
-#if defined(PLATFORM_WINDOWS)
+#if defined(PLATFORM_LINUX)
+/** @brief 子が、プログラムを実行できなかったときに、パイプで親へ送る内容です。 */
+struct child_failure
+{
+    int stage;       /* 失敗した段階 (cplat_process_start_stage) */
+    int errno_value; /* 失敗した関数の errno */
+};
+#elif defined(PLATFORM_WINDOWS)
 /** @brief 読み込んだユーザーのプロファイルと、その解放に使うトークンです。 */
 struct process_user_profile
 {
@@ -229,6 +242,37 @@ struct process_credential_name
     wchar_t *domain; /* ドメイン名。NULL は指定なし */
 };
 #endif /* PLATFORM_WINDOWS */
+
+/**
+ *  @brief          起動の処理の記録を、引数の検査から始まる状態にします。
+ *  @param[out]     report 初期化する記録。
+ */
+static void begin_start_report(struct process_start_report *report);
+
+/**
+ *  @brief          起動の処理の結果を、呼び出し元の引数とスレッドごとの直前のエラーに記録します。
+ *  @param[in]      report     起動の処理の記録。
+ *  @param[in]      result     処理の結果コード。
+ *  @param[out]     stage_out  失敗した段階の格納先。NULL 可。
+ *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
+ *  @return         @p result を返します。
+ *
+ *  詳細の結果コードを、返す結果コードにそろえます。後始末の処理で直前のエラーが書き換わらないよう、
+ *  公開関数から戻る直前に呼びます。
+ */
+static int finish_start_report(const struct process_start_report *report, const int result,
+                               cplat_process_start_stage *stage_out, cplat_error *detail_out);
+
+/**
+ *  @brief          子プロセスを起動し、期限まで終了を待ちます。cplat_process_run_sync() の本体です。
+ *  @param[in]      options       起動オプション。`argv` は検証済みであること。
+ *  @param[in]      timeout       検証済みの待機時間。
+ *  @param[out]     exit_code_out 終了コードの格納先。呼び出し側が `EXIT_FAILURE` を設定済みであること。
+ *  @param[in,out]  report        起動の処理の記録。起動した後は、段階を NONE にします。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int run_sync_with_options(const cplat_process_options *options, const cplat_timespan timeout, int *exit_code_out,
+                                 struct process_start_report *report);
 
 /**
  *  @brief          argv が NULL でなく、先頭の要素を持つかを判定します。
@@ -318,14 +362,16 @@ static int apply_env_entries(char **envp, const size_t capacity, char *const *en
 /**
  *  @brief          現在の環境変数へ、ユーザーの環境、セッションの環境、上書きを順に適用した、
  *                  子プロセス用の環境変数の配列を作ります。
+ *  @param[out]     envp_out    作成した配列の格納先。free_envp() で解放します。失敗した場合は NULL を格納します。
  *  @param[in]      user_env    起動先のユーザーの環境変数の配列 (NULL 可)。
  *  @param[in]      session_env セッションの環境変数の配列 (NULL 可)。
  *  @param[in]      overrides   上書きする環境変数の配列 (NULL 可)。
- *  @return         作成した配列を返します。失敗した場合は NULL を返します。
+ *  @return         `CPLAT_OK`、`CPLAT_ERR_INVALID_ARGUMENT` (項目の書式の誤り)、`CPLAT_ERR_OUT_OF_MEMORY` の
+ *                  いずれかを返します。
  *
  *  同じキーは、後に適用するものが勝ちます。
  */
-static char **build_environment(char *const *user_env, char *const *session_env, char *const *overrides);
+static int build_environment(char ***envp_out, char *const *user_env, char *const *session_env, char *const *overrides);
 
 /**
  *  @brief          `KEY=VALUE` 形式の項目を作ります。
@@ -350,10 +396,11 @@ static int build_user_environment(const cplat_account_token *token, char ***entr
  *  @param[in]      launch      内部の起動指定。
  *  @param[in]      overrides   上書きする環境変数の配列 (NULL 可)。
  *  @param[out]     envp_out    作成した配列の格納先。free_envp() で解放します。
+ *  @param[in,out]  report      起動の処理の記録。ユーザーの環境を用意する間は、段階を IDENTITY にします。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
 static int build_launch_environment(const cplat_internal_process_launch *launch, char *const *overrides,
-                                    char ***envp_out);
+                                    char ***envp_out, struct process_start_report *report);
 
 /**
  *  @brief          環境変数の配列から、キーの値を探します。
@@ -368,14 +415,14 @@ static const char *find_env_value(char *const *envp, const char *key);
  *  @param[in]      spec       標準入出力の指定。
  *  @param[in]      target_fd  設定先のファイル記述子。
  *  @param[in]      null_flags NUL デバイスを開くときのフラグ。
- *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ *  @return         成功した場合は 0 を返します。失敗した場合は -1 を返し、`errno` を設定します。
  */
 static int setup_child_stdio_one(const cplat_process_stdio *spec, const int target_fd, const int null_flags);
 
 /**
  *  @brief          子プロセスの標準入力、標準出力、標準エラー出力を設定します。
  *  @param[in]      options 起動オプション。
- *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ *  @return         成功した場合は 0 を返します。失敗した場合は -1 を返し、`errno` を設定します。
  */
 static int setup_child_stdio(const cplat_process_options *options);
 
@@ -407,51 +454,13 @@ static void exec_with_path(char *const *argv, char *const *envp, char *enoexec_p
                            const size_t enoexec_path_size);
 
 /**
- *  @brief          子プロセスの中で、固定長のバッファーへ文字列を追記します。
- *  @param[in,out]  buf      追記先のバッファー。
- *  @param[in]      buf_size バッファーのサイズ [byte]。
- *  @param[in]      len      追記前の文字列の長さ [byte]。
- *  @param[in]      text     追記する文字列。
- *  @return         追記後の文字列の長さ [byte] を返します。
- *
- *  fork 後の子プロセスでは、親の他スレッドが保持していたロックが解放されないまま複製される。
- *  stdio や strerror は内部でロックやロケールを使うため、非同期シグナル安全な関数だけで組み立てる。
- *  see: https://pubs.opengroup.org/onlinepubs/9799919799/functions/fork.html
- */
-static size_t child_append_text(char *buf, const size_t buf_size, size_t len, const char *text);
-
-/**
- *  @brief          子プロセスの中で、固定長のバッファーへ符号なし整数を追記します。
- *  @param[in,out]  buf       追記先のバッファー。
- *  @param[in]      buf_size  バッファーのサイズ [byte]。
- *  @param[in]      len       追記前の文字列の長さ [byte]。
- *  @param[in]      magnitude 追記する値。
- *  @return         追記後の文字列の長さ [byte] を返します。
- */
-static size_t child_append_uint(char *buf, const size_t buf_size, size_t len, unsigned int magnitude);
-
-/**
- *  @brief          子プロセスの中で、実行の失敗を標準エラー出力へ報告します。
- *  @param[in]      program      実行するプログラム。
- *  @param[in]      error_number `errno` の値。
- */
-static void child_report_exec_failure(const char *program, const int error_number);
-
-/**
- *  @brief          子プロセスの中で、ID の切り替えの失敗を標準エラー出力へ報告します。
- *  @param[in]      function_name 失敗した関数の名前。
- *  @param[in]      error_number  `errno` の値。
- */
-static void child_report_identity_failure(const char *function_name, const int error_number);
-
-/**
  *  @brief          子プロセスの中で、補助グループ、グループ、ユーザーの順に ID を切り替えます。
  *  @param[in]      token 切り替え先のユーザーのトークン。
- *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ *  @return         成功した場合は 0 を返します。失敗した場合は -1 を返し、`errno` を設定します。
  *
  *  `setgroups()`、`setresgid()`、`setresuid()` の順に 1 回ずつ呼びます。
  *  uid を先に切り替えると、補助グループとグループを変更する権限を失うためです。
- *  失敗した場合は、後続の関数を呼ばず、errno を含む診断を標準エラー出力へ書きます。
+ *  失敗した場合は、後続の関数を呼びません。
  *  see: https://man7.org/linux/man-pages/man2/setresuid.2.html
  */
 static int switch_child_identity(const cplat_account_token *token);
@@ -468,18 +477,77 @@ static int switch_child_identity(const cplat_account_token *token);
 static char **build_shell_route_argv(char *shell_path, char *const *argv);
 
 /**
- *  @brief          子プロセスの中で、ID、標準入出力、作業ディレクトリを設定して実行ファイルを実行します。
+ *  @brief          子プロセスの中で、起動の指定を設定して実行ファイルを実行します。
  *  @param[in]      options    起動オプション。
  *  @param[in]      envp       環境変数の配列。
  *  @param[in]      token      切り替え先のユーザーのトークン。NULL は ID を切り替えません。
  *  @param[in,out]  route_argv シェルへの回送に使う引数の配列 (build_shell_route_argv() の結果)。NULL は回送しません。
- *  @return         実行に失敗した場合の終了コード (`CHILD_EXIT_CODE_EXEC_FAILED`) を返します。成功した場合は戻りません。
+ *  @return         失敗した段階を返し、`errno` を設定します。成功した場合は戻りません。
  *
- *  `termination_scope` が DESCENDANTS の場合は、最初に `setpgid(0, 0)` で新しいプロセス グループの先頭になります。
- *  `route_argv` を指定し、実行ファイルが `ENOEXEC` で失敗した場合は、`/bin/sh <パス> <引数>...` で実行します。
+ *  プロセス グループ、優先度、ID、作業ディレクトリ、標準入出力の順に設定します。優先度を ID より先に設定するのは、
+ *  ID を切り替えた後は、優先度を上げる権限を失うことがあるためです。\n
+ *  `route_argv` を指定し、実行ファイルが `ENOEXEC` で失敗した場合は、`/bin/sh <パス> <引数>...` で実行します。\n
+ *  `fork()` の後の子では、親の他スレッドが保持していたロックが解放されないまま複製されるため、
+ *  非同期シグナル安全な関数だけを使います。
+ *  see: https://pubs.opengroup.org/onlinepubs/9799919799/functions/fork.html
  */
-static int run_child_process(const cplat_process_options *options, char *const *envp, const cplat_account_token *token,
-                             char **route_argv);
+static cplat_process_start_stage run_child_process(const cplat_process_options *options, char *const *envp,
+                                                   const cplat_account_token *token, char **route_argv);
+
+/**
+ *  @brief          標準入出力に渡されたファイル記述子が、すべて開いているかを確かめます。
+ *  @param[in]      options    起動オプション。
+ *  @param[out]     detail_out 開いていない場合の詳細の格納先。NULL 可。
+ *  @return         すべて開いていれば `CPLAT_OK`、そうでなければ `CPLAT_ERR_*` を返します。
+ *
+ *  開いていない番号が、起動の結果を受け取るパイプの番号と偶然一致すると、プログラムがパイプの書き込み側を持ち、
+ *  終了するまで親が戻れなくなります。これを防ぐため、パイプを作る前に確かめます。
+ */
+static int check_stdio_descriptors(const cplat_process_options *options, cplat_error *detail_out);
+
+/**
+ *  @brief          プログラムへ引き継がず、標準入出力の番号とも重ならないパイプを作ります。
+ *  @param[out]     fds 読み取り側と書き込み側の格納先。
+ *  @return         成功した場合は 0 を返します。失敗した場合は -1 を返し、`errno` を設定します。
+ *
+ *  標準入出力の番号が閉じていると、パイプがその番号になり、子が標準入出力を設定するときに上書きします。
+ *  これを防ぐため、番号が 0 から 2 の場合は 3 以上へ移します。
+ */
+static int open_private_pipe(int fds[2]);
+
+/**
+ *  @brief          子プロセスの中で、起動の失敗をパイプで親へ送り、終了します。
+ *  @param[in]      write_fd    パイプの書き込み側。
+ *  @param[in]      stage       失敗した段階。
+ *  @param[in]      errno_value 失敗した関数の `errno`。
+ */
+static CPLAT_NO_RETURN void exit_child_with_failure(const int write_fd, const cplat_process_start_stage stage,
+                                                    const int errno_value);
+
+/**
+ *  @brief          子が実行を始めたか、失敗したかの結果を、パイプから受け取ります。
+ *  @param[in]      read_fd パイプの読み取り側。
+ *  @param[out]     received_out 0 以外: 子が失敗を送った。子は、送った直後に終了します。
+ *  @param[in,out]  report       起動の処理の記録。失敗した場合は、子が送った段階と詳細を記録します。
+ *  @return         プログラムの実行が始まった場合は `CPLAT_OK`、失敗した場合は `CPLAT_ERR_*` を返します。
+ *
+ *  書き込み側は `O_CLOEXEC` を持つため、プログラムの実行が始まると閉じます。何も届かずに閉じた場合が成功です。
+ *  see: https://man7.org/linux/man-pages/man2/execve.2.html
+ */
+static int receive_child_result(const int read_fd, int *received_out, struct process_start_report *report);
+
+/**
+ *  @brief          用意した引数と環境変数で子プロセスを作り、プログラムの実行が始まるまで待ちます。
+ *  @param[in]      options    起動オプション。
+ *  @param[in]      envp       環境変数の配列。
+ *  @param[in]      token      切り替え先のユーザーのトークン。NULL は ID を切り替えません。
+ *  @param[in,out]  route_argv シェルへの回送に使う引数の配列。NULL は回送しません。
+ *  @param[out]     pid_out    子のプロセス ID の格納先。成功した場合だけ設定します。
+ *  @param[in,out]  report     起動の処理の記録。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。失敗した場合は、子を回収済みです。
+ */
+static int fork_and_execute(const cplat_process_options *options, char *const *envp, const cplat_account_token *token,
+                            char **route_argv, pid_t *pid_out, struct process_start_report *report);
 #elif defined(PLATFORM_WINDOWS)
 typedef struct wide_buffer
 {
@@ -560,6 +628,7 @@ static int build_command_line(wchar_t **command_line_out, char *const *argv);
  *  @param[in]      options       起動オプション。
  *  @param[in]      shell_command シェルへ渡すコマンド文字列 (UTF-8)。NULL は argv を使います。
  *  @param[in,out]  res           起動のために確保する資源。`command_line` と `application_name` を設定します。
+ *  @param[out]     detail_out    エラー詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  `shell_command` を指定した場合と、`argv[0]` がバッチ ファイルの場合は、システム ディレクトリの `cmd.exe` を
@@ -567,7 +636,7 @@ static int build_command_line(wchar_t **command_line_out, char *const *argv);
  *  場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。
  */
 static int build_launch_command_line(const cplat_process_options *options, const char *shell_command,
-                                     struct process_start_resources *res);
+                                     struct process_start_resources *res, cplat_error *detail_out);
 
 /**
  *  @brief          パスの拡張子が `.bat` または `.cmd` (大文字と小文字を区別しない) かを判定します。
@@ -588,19 +657,21 @@ static int validate_batch_arguments(char *const *argv);
 
 /**
  *  @brief          システム ディレクトリの `cmd.exe` の完全なパスを作ります。
- *  @param[out]     path_out 作成したパスの格納先。cplat_free() で解放します。
+ *  @param[out]     path_out   作成したパスの格納先。cplat_free() で解放します。
+ *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  環境変数 `COMSPEC` と `PATH` には従いません。
  *  see: https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getsystemdirectoryw
  */
-static int get_system_shell_path(wchar_t **path_out);
+static int get_system_shell_path(wchar_t **path_out, cplat_error *detail_out);
 
 /**
  *  @brief          `cmd.exe` で実行するコマンド ラインを組み立てます。
  *  @param[in,out]  res           起動のために確保する資源。`command_line` と `application_name` を設定します。
  *  @param[in]      argv          バッチ ファイルのパスと引数の配列 (NULL 終端)。`shell_command` を指定する場合は NULL。
  *  @param[in]      shell_command シェルへ渡すコマンド文字列 (UTF-8)。`argv` を指定する場合は NULL。
+ *  @param[out]     detail_out    エラー詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  `"<cmd.exe のパス>" /d /s /c "<内容>"` の形にします。`/d` は AutoRun を無効にし、`/s` は最初と最後の
@@ -608,7 +679,8 @@ static int get_system_shell_path(wchar_t **path_out);
  *  囲んで空白で区切ったものです。
  *  see: https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cmd
  */
-static int build_shell_command_line(struct process_start_resources *res, char *const *argv, const char *shell_command);
+static int build_shell_command_line(struct process_start_resources *res, char *const *argv, const char *shell_command,
+                                    cplat_error *detail_out);
 
 /**
  *  @brief          ワイド文字列の環境変数の、キーの長さを返します。
@@ -660,22 +732,24 @@ static void release_base_environment(LPWCH current, const wchar_t *base_block);
  *  @param[out]     block_out  作成した環境変数ブロックの格納先。cplat_free() で解放します。
  *  @param[in]      base_block 基になる環境変数ブロック (二重 NULL 終端)。NULL の場合は、現在の環境変数を使います。
  *  @param[in]      overrides  上書きする環境変数の配列 (NULL 可。`base_block` が NULL の場合は NULL を渡せません)。
+ *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int build_environment_block(wchar_t **block_out, const wchar_t *base_block, char *const *overrides);
+static int build_environment_block(wchar_t **block_out, const wchar_t *base_block, char *const *overrides,
+                                   cplat_error *detail_out);
 
 /**
  *  @brief          ユーザーの環境変数ブロックへ上書きを適用した、Windows の環境変数ブロックを作ります。
  *  @param[in]      token      起動先のユーザーのトークン。
  *  @param[in]      overrides  上書きする環境変数の配列 (NULL 可)。
  *  @param[out]     block_out  作成した環境変数ブロックの格納先。cplat_free() で解放します。
- *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
+ *  @param[in,out]  report     起動の処理の記録。上書きの適用に進むときに、段階を PREPARE に戻します。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  `CreateEnvironmentBlock` でユーザーの環境変数を作り、`overrides` を重ねてから `DestroyEnvironmentBlock` で解放します。
  */
 static int build_user_environment_block(const cplat_account_token *token, char *const *overrides, wchar_t **block_out,
-                                        cplat_error *detail_out);
+                                        struct process_start_report *report);
 
 /**
  *  @brief          ユーザーのプロファイルを読み込みます。
@@ -702,12 +776,12 @@ static void unload_user_profile(struct process_user_profile *profile);
  *  @param[in]      launch      内部の起動指定。
  *  @param[in,out]  res         起動のために確保する資源。環境変数ブロックを設定します。
  *  @param[out]     profile_out 読み込んだプロファイルの格納先。
- *  @param[out]     detail_out  エラー詳細の格納先。NULL 可。
+ *  @param[in,out]  report      起動の処理の記録。ユーザーの環境を用意する間は、段階を IDENTITY にします。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。失敗した場合は、読み込んだプロファイルを解放済みです。
  */
 static int prepare_launch_environment(const cplat_process_options *options, const cplat_internal_process_launch *launch,
                                       struct process_start_resources *res, struct process_user_profile *profile_out,
-                                      cplat_error *detail_out);
+                                      struct process_start_report *report);
 
 /**
  *  @brief          NUL デバイスを、子プロセスへ継承可能なハンドルとして開きます。
@@ -720,9 +794,10 @@ static HANDLE open_windows_null_device(const DWORD access);
  *  @brief          ハンドルを、子プロセスへ継承可能なハンドルとして複製します。
  *  @param[in]      source         複製元のハンドル。
  *  @param[out]     duplicated_out 複製したハンドルの格納先。
- *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ *  @param[out]     detail_out     エラー詳細の格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int duplicate_inheritable_handle(const HANDLE source, HANDLE *duplicated_out);
+static int duplicate_inheritable_handle(const HANDLE source, HANDLE *duplicated_out, cplat_error *detail_out);
 
 /**
  *  @brief          子プロセスへ渡す標準入出力のハンドルを、指定に従って用意します。
@@ -730,20 +805,23 @@ static int duplicate_inheritable_handle(const HANDLE source, HANDLE *duplicated_
  *  @param[in]      std_id       標準入出力の種類 (`STD_INPUT_HANDLE` など)。
  *  @param[in]      null_access  NUL デバイスを開くときのアクセス権。
  *  @param[out]     prepared_out 用意したハンドルの格納先。
- *  @return         成功した場合は 0、失敗した場合は -1 を返します。
+ *  @param[out]     detail_out   エラー詳細の格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
 static int prepare_stdio_handle(const cplat_process_stdio *spec, const DWORD std_id, const DWORD null_access,
-                                HANDLE *prepared_out);
+                                HANDLE *prepared_out, cplat_error *detail_out);
 
 /**
  *  @brief          作業ディレクトリ、デスクトップ、標準入出力のハンドルを用意します。
  *  @param[in]      options 起動オプション。
  *  @param[in]      desktop STARTUPINFO の lpDesktop に指定する名前 (UTF-8)。NULL は指定しない。
  *  @param[in,out]  res     起動のために確保する資源。
- *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。標準入出力の失敗は `CPLAT_ERR_UNKNOWN` です。
+ *  @param[in,out]  report  起動の処理の記録。処理に合わせて、段階を WORKING_DIRECTORY と STDIO にします。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。成功した場合は、段階を PREPARE に戻します。
  */
 static int prepare_working_directory_and_stdio(const cplat_process_options *options, const char *desktop,
-                                               struct process_start_resources *res);
+                                               struct process_start_resources *res,
+                                               struct process_start_report *report);
 
 /**
  *  @brief          用意した標準入出力のハンドルを閉じます。
@@ -765,19 +843,21 @@ static void release_process_start_resources(struct process_start_resources *res)
  *  @param[in]      launch        内部の起動指定。
  *  @param[in]      shell_command シェルへ渡すコマンド文字列 (UTF-8)。NULL は argv を使います。
  *  @param[out]     process_out   起動したプロセス ハンドルの格納先。
- *  @param[out]     detail_out  エラー詳細の格納先。NULL 可。
+ *  @param[in,out]  report        起動の処理の記録。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
 static int start_windows_process(const cplat_process_options *options, const cplat_internal_process_launch *launch,
-                                 const char *shell_command, cplat_process **process_out, cplat_error *detail_out);
+                                 const char *shell_command, cplat_process **process_out,
+                                 struct process_start_report *report);
 
 /**
  *  @brief          現在のユーザーまたはトークンのユーザーで、プロセスを作成します。
  *  @param[in]      launch       内部の起動指定。
  *  @param[in]      res          起動のために確保した資源。
  *  @param[in]      startup      拡張した STARTUPINFO。
+ *  @param[in]      priority     優先度。0 は指定しません。
  *  @param[out]     info_out     作成したプロセスの情報の格納先。
- *  @param[out]     detail_out   エラー詳細の格納先。NULL 可。
+ *  @param[in,out]  report       起動の処理の記録。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  トークンがなければ `CreateProcessW`、あれば `CreateProcessAsUserW` を呼びます。
@@ -786,7 +866,56 @@ static int start_windows_process(const cplat_process_options *options, const cpl
  *  `PROC_THREAD_ATTRIBUTE_JOB_LIST` で起動と同時に入れます。
  */
 static int create_launch_process(const cplat_internal_process_launch *launch, struct process_start_resources *res,
-                                 STARTUPINFOEXW *startup, PROCESS_INFORMATION *info_out, cplat_error *detail_out);
+                                 STARTUPINFOEXW *startup, const int priority, PROCESS_INFORMATION *info_out,
+                                 struct process_start_report *report);
+
+/**
+ *  @brief          プロセスの作成の失敗を、段階と結果コードに分類して記録します。
+ *  @param[in]      error_code        `CreateProcessW()` などの失敗のエラー値。
+ *  @param[in]      working_directory 指定した作業ディレクトリ。NULL は指定なし。
+ *  @param[in,out]  report            起動の処理の記録。
+ *  @return         失敗に対応する結果コードを返します。
+ *
+ *  作業ディレクトリが存在しない場合は、OS が返したエラー値によらず、段階を WORKING_DIRECTORY とし、
+ *  `CPLAT_ERR_NOT_FOUND` を返します。詳細は、OS が返したエラー値のままです。
+ */
+static int classify_create_failure(const DWORD error_code, const wchar_t *working_directory,
+                                   struct process_start_report *report);
+
+/**
+ *  @brief          エラー値が、ユーザーの切り替えまたはログオンの失敗を表すかを判定します。
+ *  @param[in]      error_code 判定するエラー値。
+ *  @return         該当する場合は 1、そうでなければ 0 を返します。
+ */
+static int is_identity_error(const DWORD error_code);
+
+/**
+ *  @brief          優先度の指定に必要な、プロセスの作成のフラグを返します。
+ *  @param[in]      priority 優先度。0 は指定しません。
+ *  @return         指定しない場合は 0、指定する場合は、優先度クラスと `CREATE_SUSPENDED` の論理和を返します。
+ */
+static DWORD priority_creation_flags(int priority);
+
+/**
+ *  @brief          優先度を指定して止めた状態で作成したプロセスを、優先度を確かめてから動かします。
+ *  @param[in]      info     作成したプロセスの情報。
+ *  @param[in]      priority 優先度。0 の場合は何もしません。
+ *  @param[in,out]  report   起動の処理の記録。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。失敗した場合は、プロセスを終了させ、
+ *                  プロセスとスレッドのハンドルを閉じます。
+ */
+static int resume_with_priority(const PROCESS_INFORMATION *info, const int priority,
+                                struct process_start_report *report);
+
+/**
+ *  @brief          名前とパスワードで子プロセスを起動します。cplat_process_windows_start_with_logon() の本体です。
+ *  @param[in]      options     検証済みの起動オプション。
+ *  @param[out]     process_out 起動したプロセス ハンドルの格納先。
+ *  @param[in,out]  report      起動の処理の記録。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int start_windows_process_with_logon(const cplat_process_windows_logon_options *options,
+                                            cplat_process **process_out, struct process_start_report *report);
 
 /**
  *  @brief          資格情報の名前をユーザー名とドメイン名に分け、UTF-16 へ変換します。
@@ -820,7 +949,8 @@ static void free_credential_name(struct process_credential_name *parts);
 #if defined(PLATFORM_LINUX)
 /**
  *  @brief          待たずに子プロセスの終了を確かめ、終了していれば回収します。
- *  @param[in,out]  process 対象のプロセス ハンドル。
+ *  @param[in,out]  process    対象のプロセス ハンドル。
+ *  @param[out]     detail_out 失敗した OS の関数の詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  WNOHANG で対象子プロセスの終了状態を回収する。
@@ -829,55 +959,69 @@ static void free_credential_name(struct process_credential_name *parts);
  *  WNOHANG を付けない waitpid() は SIGCHLD = SIG_IGN の場合に他の子プロセス終了まで戻らないため使わない。
  *  see: https://man7.org/linux/man-pages/man2/waitpid.2.html
  */
-static int reap_child_nowait(cplat_process *process);
+static int reap_child_nowait(cplat_process *process, cplat_error *detail_out);
 
 /**
  *  @brief          pidfd を使って、子プロセスの終了を期限まで待ちます。
  *  @param[in,out]  process    対象のプロセス ハンドル。
  *  @param[in]      pidfd      子プロセスの pidfd。
  *  @param[in]      deadline   単調期限。
+ *  @param[out]     detail_out 失敗した OS の関数の詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int process_wait_with_pidfd(cplat_process *process, const int pidfd, const cplat_deadline *deadline);
+static int process_wait_with_pidfd(cplat_process *process, const int pidfd, const cplat_deadline *deadline,
+                                   cplat_error *detail_out);
 
 /**
  *  @brief          一定間隔の確認で、子プロセスの終了を期限まで待ちます。
  *  @param[in,out]  process    対象のプロセス ハンドル。
  *  @param[in]      deadline   単調期限。
+ *  @param[out]     detail_out 失敗した OS の関数の詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int process_wait_polling(cplat_process *process, const cplat_deadline *deadline);
+static int process_wait_polling(cplat_process *process, const cplat_deadline *deadline, cplat_error *detail_out);
 #elif defined(PLATFORM_WINDOWS)
 /**
  *  @brief          Windows の子プロセスの終了を 1 回待ち、終了していれば終了コードを読み取ります。
  *  @param[in,out]  process   対象のプロセス ハンドル。
  *  @param[in,out]  timer     公開関数の 1 回の呼び出しで使い回す待機のタイマー。
  *  @param[in]      remaining 待機する時間幅。無期限、または 0 以上の有限の時間幅。
+ *  @param[out]     detail_out 失敗した OS の関数の詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。終了していない場合は `CPLAT_ERR_TIMEOUT` です。
  *
  *  `CPLAT_ERR_TIMEOUT` でも期限に達したとは限らないため、呼び出し側が期限を確かめて待ち直します。
  */
 static int wait_and_read_windows_exit_code(cplat_process *process, cplat_internal_wait_timer *timer,
-                                           const cplat_timespan *remaining);
+                                           const cplat_timespan *remaining, cplat_error *detail_out);
 #endif /* PLATFORM_ */
 /**
  *  @brief          子プロセスの終了を期限まで待ち、終了コードを記録します。
  *  @param[in,out]  process    対象のプロセス ハンドル。
- *  @param[in]      timeout  0 以上の有限待機時間または無期限。
+ *  @param[in]      timeout    0 以上の有限待機時間または無期限。
+ *  @param[out]     detail_out 失敗した OS の関数の詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int process_wait_internal(cplat_process *process, const cplat_timespan timeout);
+static int process_wait_internal(cplat_process *process, const cplat_timespan timeout, cplat_error *detail_out);
 
 /**
- *  @brief          子孫の管理、シェルへの回送、出力の取り込みの項目を検証します。
+ *  @brief          子プロセス、または管理する子孫の全体を強制終了します。
+ *  @param[in]      process    対象のプロセス ハンドル。
+ *  @param[out]     detail_out 失敗した OS の関数の詳細の格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int process_terminate_internal(const cplat_process *process, cplat_error *detail_out);
+
+/**
+ *  @brief          標準入出力、子孫の管理、シェルへの回送、出力の取り込み、優先度の項目を検証します。
  *  @param[in]      options        起動オプション。
  *  @param[in]      allow_callback 0 以外: 標準出力と標準エラー出力に `CPLAT_PROCESS_STDIO_CALLBACK` を許す。
  *  @return         有効なら `CPLAT_OK`、そうでなければ `CPLAT_ERR_INVALID_ARGUMENT` を返します。
  *
  *  列挙の値が未定義、猶予時間が負または無期限、DESCENDANTS 以外で猶予時間が 0 より大きい、
- *  `stdin_spec` が CALLBACK、許さない場合の CALLBACK、CALLBACK で `output_fn` が NULL の場合を不正とします。
+ *  `stdin_spec` が CALLBACK、許さない場合の CALLBACK、CALLBACK で `output_fn` が NULL、優先度が範囲外の場合を
+ *  不正とします。
  */
-static int validate_managed_options(const cplat_process_options *options, const int allow_callback);
+static int validate_launch_options(const cplat_process_options *options, const int allow_callback);
 
 /**
  *  @brief          同期の実行に、子孫の管理または出力の取り込みが必要かを判定します。
@@ -905,10 +1049,11 @@ static uint64_t timespan_to_ceiling_ms(const cplat_timespan span);
  *  @param[in]      options       起動オプション。
  *  @param[in]      shell_command シェルへ渡すコマンド文字列 (UTF-8)。NULL は argv を使います。
  *  @param[out]     process_out   起動したプロセス ハンドルの格納先。
+ *  @param[in,out]  report        起動の処理の記録。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
 static int start_with_options(const cplat_process_options *options, const char *shell_command,
-                              cplat_process **process_out);
+                              cplat_process **process_out, struct process_start_report *report);
 
 /**
  *  @brief          内部の起動指定に従って、子プロセスを起動します。
@@ -916,13 +1061,14 @@ static int start_with_options(const cplat_process_options *options, const char *
  *  @param[in]      launch        内部の起動指定。
  *  @param[in]      shell_command シェルへ渡すコマンド文字列 (UTF-8)。NULL は argv を使います。
  *  @param[out]     process_out   起動したプロセス ハンドルの格納先。
- *  @param[out]     detail_out    エラー詳細の格納先。NULL 可。
+ *  @param[in,out]  report        起動の処理の記録。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  cplat_internal_process_start_launch() の本体です。
  */
 static int process_start_impl(const cplat_process_options *options, const cplat_internal_process_launch *launch,
-                              const char *shell_command, cplat_process **process_out, cplat_error *detail_out);
+                              const char *shell_command, cplat_process **process_out,
+                              struct process_start_report *report);
 
 /**
  *  @brief          子孫の管理、終了要求の中継、出力の取り込みを伴って、同期の実行を行います。
@@ -930,22 +1076,25 @@ static int process_start_impl(const cplat_process_options *options, const cplat_
  *  @param[in]      timeout       検証済みの待機時間。
  *  @param[out]     exit_code_out 終了コードの格納先。呼び出し側が `EXIT_FAILURE` を設定済みであること。
  *  @param[in]      shell_command シェルへ渡すコマンド文字列 (UTF-8)。NULL は argv を使います。
+ *  @param[in,out]  report        起動の処理の記録。起動した後は、段階を NONE にします。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  子孫の管理を有効にした実行は、中継の対象として登録してから起動します。期限切れと中継では、
  *  終了の依頼、猶予、強制終了、回収の順に処理します。
  */
 static int run_sync_managed(const cplat_process_options *options, const cplat_timespan timeout, int *exit_code_out,
-                            const char *shell_command);
+                            const char *shell_command, struct process_start_report *report);
 
 /**
  *  @brief          `CALLBACK` を指定した標準出力と標準エラー出力のパイプを作り、子へ渡す指定に置き換えます。
  *  @param[in,out]  run           実行の状態。
  *  @param[in,out]  child_options 子の起動に使う起動オプション。CALLBACK の指定を、パイプの書き込み側に置き換えます。
+ *  @param[out]     detail_out    エラー詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。失敗した場合も、作ったパイプは
  *                  managed_close_outputs() で閉じます。
  */
-static int managed_open_outputs(struct process_managed_run *run, cplat_process_options *child_options);
+static int managed_open_outputs(struct process_managed_run *run, cplat_process_options *child_options,
+                                cplat_error *detail_out);
 
 /**
  *  @brief          親が持つパイプの書き込み側を閉じます。
@@ -969,7 +1118,8 @@ static void managed_close_outputs(struct process_managed_run *run);
  *  @return         `PROCESS_MANAGED_EXITED`、`PROCESS_MANAGED_DEADLINE`、`PROCESS_MANAGED_RELAY`、
  *                  `PROCESS_MANAGED_FAILED` のいずれかを返します。
  *
- *  `PROCESS_MANAGED_FAILED` の場合は、失敗の結果コードを `run->wait_failure` に記録します。
+ *  `PROCESS_MANAGED_FAILED` の場合は、失敗の結果コードを `run->wait_failure` に、詳細を `run->wait_detail` の
+ *  格納先に記録します。
  */
 static enum process_managed_event managed_wait_child(struct process_managed_run *run, const cplat_deadline *deadline,
                                                      const int watch_relay);
@@ -1012,10 +1162,11 @@ static void managed_request_termination(const struct process_managed_run *run);
 
 /**
  *  @brief          グループまたはジョブの全体、または直接の子を強制終了します。
- *  @param[in]      run 実行の状態。
+ *  @param[in]      run        実行の状態。
+ *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_UNKNOWN` を返します。
  */
-static int managed_force_termination(const struct process_managed_run *run);
+static int managed_force_termination(const struct process_managed_run *run, cplat_error *detail_out);
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -1144,47 +1295,58 @@ uint32_t cplat_process_get_tid(void)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_process_start(const cplat_process_options *options, cplat_process **process_out)
+int cplat_process_start(const cplat_process_options *options, cplat_process **process_out,
+                        cplat_process_start_stage *stage_out, cplat_error *detail_out)
 {
-    if (options == NULL || process_out == NULL)
+    struct process_start_report report;
+    int ret;
+
+    begin_start_report(&report);
+
+    if (options == NULL || process_out == NULL || has_valid_argv(options->argv) == 0)
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        ret = CPLAT_ERR_INVALID_ARGUMENT;
+    }
+    else
+    {
+        ret = start_with_options(options, NULL, process_out, &report);
     }
 
-    if (has_valid_argv(options->argv) == 0)
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    return start_with_options(options, NULL, process_out);
+    return finish_start_report(&report, ret, stage_out, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_internal_process_start_launch(const cplat_process_options *options,
                                         const cplat_internal_process_launch *launch, cplat_process **process_out,
-                                        cplat_error *detail_out)
+                                        cplat_process_start_stage *stage_out, cplat_error *detail_out)
 {
-    cplat_internal_error_record_success(detail_out);
+    struct process_start_report report;
+    int ret;
 
-    if (options == NULL || launch == NULL || process_out == NULL)
+    begin_start_report(&report);
+
+    if (options == NULL || launch == NULL || process_out == NULL || has_valid_argv(options->argv) == 0)
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        ret = CPLAT_ERR_INVALID_ARGUMENT;
+    }
+    else
+    {
+        ret = validate_launch_options(options, 0);
+        if (ret == CPLAT_OK)
+        {
+            ret = process_start_impl(options, launch, NULL, process_out, &report);
+        }
     }
 
-    if (has_valid_argv(options->argv) == 0)
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    return process_start_impl(options, launch, NULL, process_out, detail_out);
+    return finish_start_report(&report, ret, stage_out, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_wait(cplat_process *process, const cplat_timespan timeout)
 {
-    return process_wait_internal(process, timeout);
+    return process_wait_internal(process, timeout, NULL);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1247,72 +1409,7 @@ int cplat_process_terminate(cplat_process *process)
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-#if defined(PLATFORM_LINUX)
-    /*
-     * 子孫を管理する場合は、直接の子が終了した後も、残った子孫を終了させるためにグループの全体へ送る。
-     * グループの先頭のプロセス ID は、グループに属するプロセスが残る間、ほかのプロセスへ割り当てられない。
-     * see: https://man7.org/linux/man-pages/man2/kill.2.html
-     * see: https://man7.org/linux/man-pages/man2/setpgid.2.html
-     */
-    if (process->group_leader != 0)
-    {
-        if (kill(-process->pid, SIGKILL) != 0 && errno != ESRCH)
-        {
-            return CPLAT_ERR_UNKNOWN;
-        }
-
-        return CPLAT_OK;
-    }
-
-    if (process->exited != 0)
-    {
-        return CPLAT_OK;
-    }
-
-    /*
-     * SIGKILL は捕捉も無視もできないため、呼び出し時点で生存している子プロセスを確実に終了させる。
-     * see: https://man7.org/linux/man-pages/man7/signal.7.html
-     */
-    if (kill(process->pid, SIGKILL) != 0)
-    {
-        return CPLAT_ERR_UNKNOWN;
-    }
-
-    return CPLAT_OK;
-#elif defined(PLATFORM_WINDOWS)
-    /*
-     * 子孫を管理する場合は、ジョブの全体を終了させる。TerminateJobObject は終了の完了を待たずに戻る。
-     * see: https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-terminatejobobject
-     */
-    if (process->job != NULL)
-    {
-        if (!TerminateJobObject(process->job, PROCESS_JOB_EXIT_CODE))
-        {
-            return CPLAT_ERR_UNKNOWN;
-        }
-
-        return CPLAT_OK;
-    }
-
-    if (process->exited != 0)
-    {
-        return CPLAT_OK;
-    }
-
-    if (!TerminateProcess(process->process, EXIT_FAILURE))
-    {
-        return CPLAT_ERR_UNKNOWN;
-    }
-
-    return CPLAT_OK;
-#else
-    if (process->exited != 0)
-    {
-        return CPLAT_OK;
-    }
-
-    return CPLAT_ERR_UNSUPPORTED;
-#endif /* PLATFORM_ */
+    return process_terminate_internal(process, NULL);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1372,50 +1469,191 @@ cplat_process *cplat_internal_process_adopt_native(const intptr_t native_handle)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_process_run_sync(const cplat_process_options *options, const cplat_timespan timeout, int *exit_code_out)
+int cplat_process_run_sync(const cplat_process_options *options, const cplat_timespan timeout, int *exit_code_out,
+                           cplat_process_start_stage *stage_out, cplat_error *detail_out)
+{
+    struct process_start_report report;
+    int ret;
+
+    begin_start_report(&report);
+
+    if (exit_code_out != NULL)
+    {
+        *exit_code_out = EXIT_FAILURE;
+    }
+
+    if (exit_code_out == NULL || !cplat_timespan_is_valid_timeout(timeout) || options == NULL ||
+        has_valid_argv(options->argv) == 0)
+    {
+        ret = CPLAT_ERR_INVALID_ARGUMENT;
+    }
+    else
+    {
+        ret = run_sync_with_options(options, timeout, exit_code_out, &report);
+    }
+
+    return finish_start_report(&report, ret, stage_out, detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_process_run_shell_sync(const char *command, const cplat_process_options *options,
+                                 const cplat_timespan timeout, int *exit_code_out, cplat_process_start_stage *stage_out,
+                                 cplat_error *detail_out)
+{
+    struct process_start_report report;
+    cplat_process_options shell_options = {0};
+    int ret;
+
+    begin_start_report(&report);
+
+    if (exit_code_out != NULL)
+    {
+        *exit_code_out = EXIT_FAILURE;
+    }
+
+    if (exit_code_out == NULL || command == NULL || command[0] == '\0' || (options != NULL && options->argv != NULL) ||
+        !cplat_timespan_is_valid_timeout(timeout))
+    {
+        return finish_start_report(&report, CPLAT_ERR_INVALID_ARGUMENT, stage_out, detail_out);
+    }
+
+    if (options != NULL)
+    {
+        shell_options = *options;
+    }
+
+    /* 文字列の入口は、指定に関係なく子孫まで終了させ、shell_route は参照しない。 */
+    shell_options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+    shell_options.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NEVER;
+
+    ret = validate_launch_options(&shell_options, 1);
+    if (ret == CPLAT_OK)
+    {
+        ret = run_sync_managed(&shell_options, timeout, exit_code_out, command, &report);
+    }
+
+    return finish_start_report(&report, ret, stage_out, detail_out);
+}
+
+#if defined(PLATFORM_WINDOWS)
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_process_windows_start_with_logon(const cplat_process_windows_logon_options *options,
+                                           cplat_process **process_out, cplat_process_start_stage *stage_out,
+                                           cplat_error *detail_out)
+{
+    static const cplat_process_identity zero_identity = {0};
+    struct process_start_report report;
+    int ret;
+
+    begin_start_report(&report);
+
+    if (options == NULL || process_out == NULL || options->name == NULL || options->name[0] == '\0' ||
+        options->password == NULL || options->pad != 0U ||
+        (options->flags & ~CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE) != 0U ||
+        has_valid_argv(options->process.argv) == 0 ||
+        memcmp(&options->process.identity, &zero_identity, sizeof(zero_identity)) != 0)
+    {
+        ret = CPLAT_ERR_INVALID_ARGUMENT;
+    }
+    else
+    {
+        ret = validate_launch_options(&options->process, 0);
+
+        /* CreateProcessWithLogonW の経路は、起動と同時にジョブへ入れられないため、子孫の管理と組み合わせない。 */
+        if (ret == CPLAT_OK && options->process.termination_scope == CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS)
+        {
+            ret = CPLAT_ERR_UNSUPPORTED;
+        }
+
+        if (ret == CPLAT_OK)
+        {
+            ret = start_windows_process_with_logon(options, process_out, &report);
+        }
+    }
+
+    return finish_start_report(&report, ret, stage_out, detail_out);
+}
+#endif /* PLATFORM_WINDOWS */
+
+/* Doxygen コメントは、宣言に記載 */
+
+static void begin_start_report(struct process_start_report *report)
+{
+    report->stage = CPLAT_PROCESS_START_STAGE_PREPARE;
+    report->pad = 0;
+    cplat_error_clear(&report->detail);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int finish_start_report(const struct process_start_report *report, const int result,
+                               cplat_process_start_stage *stage_out, cplat_error *detail_out)
+{
+    cplat_process_start_stage stage = report->stage;
+    cplat_error detail = report->detail;
+
+    if (result == CPLAT_OK)
+    {
+        stage = CPLAT_PROCESS_START_STAGE_NONE;
+        cplat_error_clear(&detail);
+    }
+    else if (cplat_error_is_set(&detail) != 0)
+    {
+        detail.result = result;
+    }
+
+    if (stage_out != NULL)
+    {
+        *stage_out = stage;
+    }
+
+    if (detail_out != NULL)
+    {
+        *detail_out = detail;
+    }
+
+    cplat_error_set_last(&detail);
+
+    return result;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int run_sync_with_options(const cplat_process_options *options, const cplat_timespan timeout, int *exit_code_out,
+                                 struct process_start_report *report)
 {
     cplat_process *process;
     int result;
 
-    if (exit_code_out == NULL)
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    *exit_code_out = EXIT_FAILURE;
-
-    if (!cplat_timespan_is_valid_timeout(timeout))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
     /* 子孫の管理と出力の取り込みは、管理された同期の実行で行う。ゼロ初期化の指定は、従来の経路のまま扱う。 */
-    if (options != NULL && has_valid_argv(options->argv) != 0)
-    {
-        result = validate_managed_options(options, 1);
-        if (result != CPLAT_OK)
-        {
-            return result;
-        }
-
-        if (needs_managed_run(options) != 0)
-        {
-            return run_sync_managed(options, timeout, exit_code_out, NULL);
-        }
-    }
-
-    process = NULL;
-    result = cplat_process_start(options, &process);
+    result = validate_launch_options(options, 1);
     if (result != CPLAT_OK)
     {
         return result;
     }
 
-    result = cplat_process_wait(process, timeout);
+    if (needs_managed_run(options) != 0)
+    {
+        return run_sync_managed(options, timeout, exit_code_out, NULL, report);
+    }
+
+    process = NULL;
+    result = start_with_options(options, NULL, &process, report);
+    if (result != CPLAT_OK)
+    {
+        return result;
+    }
+
+    report->stage = CPLAT_PROCESS_START_STAGE_NONE;
+
+    result = process_wait_internal(process, timeout, &report->detail);
     if (result != CPLAT_OK)
     {
         const int wait_result = result;
-        result = cplat_process_terminate(process);
+
+        result = process_terminate_internal(process, (wait_result == CPLAT_ERR_TIMEOUT) ? &report->detail : NULL);
         if (result != CPLAT_OK)
         {
             cplat_process_dispose(process);
@@ -1449,206 +1687,6 @@ int cplat_process_run_sync(const cplat_process_options *options, const cplat_tim
 
     return result;
 }
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_process_run_shell_sync(const char *command, const cplat_process_options *options,
-                                 const cplat_timespan timeout, int *exit_code_out)
-{
-    cplat_process_options shell_options = {0};
-    int result;
-
-    if (exit_code_out == NULL)
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    *exit_code_out = EXIT_FAILURE;
-
-    if (command == NULL || command[0] == '\0')
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    if (options != NULL)
-    {
-        if (options->argv != NULL)
-        {
-            return CPLAT_ERR_INVALID_ARGUMENT;
-        }
-
-        shell_options = *options;
-    }
-
-    if (!cplat_timespan_is_valid_timeout(timeout))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    /* 文字列の入口は、指定に関係なく子孫まで終了させ、shell_route は参照しない。 */
-    shell_options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
-    shell_options.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NEVER;
-
-    result = validate_managed_options(&shell_options, 1);
-    if (result != CPLAT_OK)
-    {
-        return result;
-    }
-
-    return run_sync_managed(&shell_options, timeout, exit_code_out, command);
-}
-
-#if defined(PLATFORM_WINDOWS)
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_process_windows_start_with_logon(const cplat_process_windows_logon_options *options,
-                                           cplat_process **process_out, cplat_error *detail_out)
-{
-    static const cplat_process_identity zero_identity = {0};
-    struct process_credential_name name_parts = {NULL, NULL};
-    struct process_start_resources res = {0};
-    wchar_t *password = NULL;
-    STARTUPINFOW startup = {0};
-    PROCESS_INFORMATION process_info = {0};
-    cplat_process *new_process;
-    DWORD logon_flags = 0U;
-    DWORD error_code;
-    int ret;
-
-    if (options == NULL || process_out == NULL || options->name == NULL || options->name[0] == '\0' ||
-        options->password == NULL || options->pad != 0U ||
-        (options->flags & ~CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE) != 0U ||
-        has_valid_argv(options->process.argv) == 0 ||
-        memcmp(&options->process.identity, &zero_identity, sizeof(zero_identity)) != 0)
-    {
-        cplat_internal_error_record_success(detail_out);
-
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    ret = validate_managed_options(&options->process, 0);
-    if (ret != CPLAT_OK)
-    {
-        cplat_internal_error_record_success(detail_out);
-
-        return ret;
-    }
-
-    /* CreateProcessWithLogonW の経路は、起動と同時にジョブへ入れられないため、子孫の管理と組み合わせない。 */
-    if (options->process.termination_scope == CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS)
-    {
-        cplat_internal_error_record_success(detail_out);
-
-        return CPLAT_ERR_UNSUPPORTED;
-    }
-
-    *process_out = NULL;
-
-    ret = split_credential_name(options->name, &name_parts);
-    if (ret != CPLAT_OK)
-    {
-        cplat_internal_error_record_success(detail_out);
-
-        return ret;
-    }
-
-    ret = cplat_utf8_to_wstr_alloc(&password, options->password);
-    if (ret != CPLAT_OK)
-    {
-        free_credential_name(&name_parts);
-        cplat_internal_error_record_success(detail_out);
-
-        return ret;
-    }
-
-    ret = build_launch_command_line(&options->process, NULL, &res);
-    if (ret != CPLAT_OK)
-    {
-        cplat_internal_error_record_success(detail_out);
-        goto out_release_resources;
-    }
-
-    if (wcslen(res.command_line) > PROCESS_LOGON_COMMAND_LINE_MAX_WCHAR_LEN)
-    {
-        cplat_internal_error_record_success(detail_out);
-        ret = CPLAT_ERR_LIMIT_EXCEEDED;
-        goto out_release_resources;
-    }
-
-    /* 環境変数の上書きがない場合は、環境に NULL を渡して親の環境を継承する。 */
-    if (options->process.env_overrides != NULL)
-    {
-        ret = build_environment_block(&res.environment_block, NULL, options->process.env_overrides);
-        if (ret != CPLAT_OK)
-        {
-            cplat_internal_error_record_success(detail_out);
-            goto out_release_resources;
-        }
-    }
-
-    ret = prepare_working_directory_and_stdio(&options->process, NULL, &res);
-    if (ret != CPLAT_OK)
-    {
-        cplat_internal_error_record_success(detail_out);
-        goto out_release_resources;
-    }
-
-    if ((options->flags & CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE) != 0U)
-    {
-        logon_flags = LOGON_WITH_PROFILE;
-    }
-
-    startup.cb = (DWORD)sizeof(startup);
-    startup.dwFlags = STARTF_USESTDHANDLES;
-    startup.hStdInput = res.stdio_handles[PROCESS_STDIO_INDEX_STDIN];
-    startup.hStdOutput = res.stdio_handles[PROCESS_STDIO_INDEX_STDOUT];
-    startup.hStdError = res.stdio_handles[PROCESS_STDIO_INDEX_STDERR];
-
-    if (!CreateProcessWithLogonW(name_parts.user, name_parts.domain, password, logon_flags, res.application_name,
-                                 res.command_line, CREATE_UNICODE_ENVIRONMENT, res.environment_block,
-                                 res.working_directory, &startup, &process_info))
-    {
-        error_code = GetLastError();
-
-        /* 資格情報の誤りは ERROR_LOGON_FAILURE で返る。cplat では PERMISSION_DENIED として扱う。 */
-        if (error_code == ERROR_LOGON_FAILURE)
-        {
-            ret = cplat_internal_error_report_windows_error_as(detail_out, error_code, CPLAT_ERR_PERMISSION_DENIED);
-        }
-        else
-        {
-            ret = cplat_internal_error_report_windows_error(detail_out, error_code);
-        }
-
-        goto out_release_resources;
-    }
-
-    /* スレッド ハンドルは使わず、閉じられなくても起動は成立しているため、戻り値は明示的に破棄する。 */
-    (void)CloseHandle(process_info.hThread);
-    new_process = (cplat_process *)cplat_calloc(1, sizeof(*new_process));
-    if (new_process == NULL)
-    {
-        (void)CloseHandle(process_info.hProcess); /* 確保の失敗を返す後始末のため、戻り値は明示的に破棄する */
-        cplat_internal_error_record_success(detail_out);
-        ret = CPLAT_ERR_UNKNOWN;
-        goto out_release_resources;
-    }
-
-    new_process->process = process_info.hProcess;
-    new_process->process_id = process_info.dwProcessId;
-    *process_out = new_process;
-    ret = cplat_internal_error_report_success(detail_out);
-
-out_release_resources:
-    /* パスワードを含む領域は、解放の前に消去する。 */
-    cplat_secure_zero(password, (wcslen(password) + 1U) * sizeof(wchar_t));
-    cplat_free(password);
-    free_credential_name(&name_parts);
-    release_process_start_resources(&res);
-
-    return ret;
-}
-#endif /* PLATFORM_WINDOWS */
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -1875,7 +1913,7 @@ static int apply_env_entries(char **envp, const size_t capacity, char *const *en
 
 /* Doxygen コメントは、宣言に記載 */
 
-static char **build_environment(char *const *user_env, char *const *session_env, char *const *overrides)
+static int build_environment(char ***envp_out, char *const *user_env, char *const *session_env, char *const *overrides)
 {
     size_t env_count;
     size_t user_count;
@@ -1884,6 +1922,8 @@ static char **build_environment(char *const *user_env, char *const *session_env,
     size_t capacity;
     size_t i;
     char **envp;
+
+    *envp_out = NULL;
 
     /* 現在の環境変数の件数を計測する。 */
     env_count = 0;
@@ -1896,14 +1936,14 @@ static char **build_environment(char *const *user_env, char *const *session_env,
     if (count_env_entries(user_env, &user_count) != 0 || count_env_entries(session_env, &session_count) != 0 ||
         count_env_entries(overrides, &override_count) != 0)
     {
-        return NULL;
+        return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
     capacity = env_count + user_count + session_count + override_count + 1;
     envp = (char **)cplat_calloc(capacity, sizeof(*envp));
     if (envp == NULL)
     {
-        return NULL;
+        return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
     /* 現在の環境変数を複製して格納する。 */
@@ -1914,7 +1954,7 @@ static char **build_environment(char *const *user_env, char *const *session_env,
         if (envp[i] == NULL)
         {
             free_envp(envp);
-            return NULL;
+            return CPLAT_ERR_OUT_OF_MEMORY;
         }
 
         i++;
@@ -1922,15 +1962,20 @@ static char **build_environment(char *const *user_env, char *const *session_env,
 
     envp[i] = NULL;
 
-    /* ユーザーの環境、セッションの環境、上書き指定の順に反映する。後に反映するものが勝つ。 */
+    /*
+     * ユーザーの環境、セッションの環境、上書き指定の順に反映する。後に反映するものが勝つ。
+     * 書式と件数は検証済みのため、失敗するのは領域を確保できない場合だけである。
+     */
     if (apply_env_entries(envp, capacity, user_env) != 0 || apply_env_entries(envp, capacity, session_env) != 0 ||
         apply_env_entries(envp, capacity, overrides) != 0)
     {
         free_envp(envp);
-        return NULL;
+        return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
-    return envp;
+    *envp_out = envp;
+
+    return CPLAT_OK;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -1994,7 +2039,7 @@ static int build_user_environment(const cplat_account_token *token, char ***entr
 /* Doxygen コメントは、宣言に記載 */
 
 static int build_launch_environment(const cplat_internal_process_launch *launch, char *const *overrides,
-                                    char ***envp_out)
+                                    char ***envp_out, struct process_start_report *report)
 {
     char **user_env;
     int ret;
@@ -2004,22 +2049,21 @@ static int build_launch_environment(const cplat_internal_process_launch *launch,
 
     if (launch->token != NULL && launch->load_user_environment != 0)
     {
+        report->stage = CPLAT_PROCESS_START_STAGE_IDENTITY;
+
         ret = build_user_environment(launch->token, &user_env);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
+
+        report->stage = CPLAT_PROCESS_START_STAGE_PREPARE;
     }
 
-    *envp_out = build_environment(user_env, launch->session_env, overrides);
+    ret = build_environment(envp_out, user_env, launch->session_env, overrides);
     free_envp(user_env);
 
-    if (*envp_out == NULL)
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    return CPLAT_OK;
+    return ret;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -2066,11 +2110,18 @@ static int setup_child_stdio_one(const cplat_process_stdio *spec, const int targ
         {
             return -1;
         }
+
+        /* 標準入出力の番号が閉じていると、開いた番号が設定先と同じになる。その場合は、複製も解放も行わない。 */
+        if (source_fd == target_fd)
+        {
+            return 0;
+        }
     }
     else if (spec->mode == CPLAT_PROCESS_STDIO_NATIVE_HANDLE)
     {
         if (spec->native_handle < 0)
         {
+            errno = EBADF;
             return -1;
         }
 
@@ -2078,6 +2129,7 @@ static int setup_child_stdio_one(const cplat_process_stdio *spec, const int targ
     }
     else
     {
+        errno = EINVAL;
         return -1;
     }
 
@@ -2085,7 +2137,10 @@ static int setup_child_stdio_one(const cplat_process_stdio *spec, const int targ
     {
         if (spec->mode == CPLAT_PROCESS_STDIO_NULL_DEVICE)
         {
+            const int errno_value = errno;
+
             (void)close(source_fd); /* dup2 の失敗を返す経路の後始末のため、戻り値は明示的に破棄する */
+            errno = errno_value;
         }
 
         return -1;
@@ -2265,85 +2320,6 @@ static void exec_with_path(char *const *argv, char *const *envp, char *enoexec_p
 
 /* Doxygen コメントは、宣言に記載 */
 
-static size_t child_append_text(char *buf, const size_t buf_size, size_t len, const char *text)
-{
-    while (*text != '\0' && len + 1 < buf_size)
-    {
-        buf[len] = *text;
-        len++;
-        text++;
-    }
-
-    return len;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-static size_t child_append_uint(char *buf, const size_t buf_size, size_t len, unsigned int magnitude)
-{
-    char digits[CHILD_UINT_TEXT_SIZE];
-    size_t count = 0;
-
-    do
-    {
-        digits[count] = (char)('0' + (int)(magnitude % 10U));
-        count++;
-        magnitude /= 10U;
-    } while (magnitude != 0U && count < sizeof(digits));
-    while (count > 0 && len + 1 < buf_size)
-    {
-        count--;
-        buf[len] = digits[count];
-        len++;
-    }
-
-    return len;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-static void child_report_exec_failure(const char *program, const int error_number)
-{
-    char message[CHILD_EXEC_FAILURE_MESSAGE_SIZE];
-    size_t len = 0;
-    ssize_t written;
-
-    len = child_append_text(message, sizeof(message), len, "エラー: exec(\"");
-    len = child_append_text(message, sizeof(message), len, program);
-    len = child_append_text(message, sizeof(message), len, "\") が失敗しました: errno=");
-
-    /* errno は正の値のため、符号なしで出力する。 */
-    len = child_append_uint(message, sizeof(message), len, (unsigned int)error_number);
-    len = child_append_text(message, sizeof(message), len, "\n");
-
-    /* 書き込みの失敗は報告先がないため無視する。glibc の warn_unused_result は (void) で抑止できない。 */
-    written = write(STDERR_FILENO, message, len);
-    (void)written;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-static void child_report_identity_failure(const char *function_name, const int error_number)
-{
-    char message[CHILD_IDENTITY_FAILURE_MESSAGE_SIZE];
-    size_t len = 0;
-    ssize_t written;
-
-    len = child_append_text(message, sizeof(message), len, "エラー: ");
-    len = child_append_text(message, sizeof(message), len, function_name);
-    len = child_append_text(message, sizeof(message), len, "() が失敗しました: errno=");
-
-    /* errno は正の値のため、符号なしで出力する。 */
-    len = child_append_uint(message, sizeof(message), len, (unsigned int)error_number);
-    len = child_append_text(message, sizeof(message), len, "\n");
-
-    /* 書き込みの失敗は報告先がないため無視する。glibc の warn_unused_result は (void) で抑止できない。 */
-    written = write(STDERR_FILENO, message, len);
-    (void)written;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
 static int switch_child_identity(const cplat_account_token *token)
 {
     /*
@@ -2353,19 +2329,16 @@ static int switch_child_identity(const cplat_account_token *token)
      */
     if (setgroups(token->group_count, token->groups) != 0)
     {
-        child_report_identity_failure("setgroups", errno);
         return -1;
     }
 
     if (setresgid(token->gid, token->gid, token->gid) != 0)
     {
-        child_report_identity_failure("setresgid", errno);
         return -1;
     }
 
     if (setresuid(token->uid, token->uid, token->uid) != 0)
     {
-        child_report_identity_failure("setresuid", errno);
         return -1;
     }
 
@@ -2407,45 +2380,53 @@ static char **build_shell_route_argv(char *shell_path, char *const *argv)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int run_child_process(const cplat_process_options *options, char *const *envp, const cplat_account_token *token,
-                             char **route_argv)
+static cplat_process_start_stage run_child_process(const cplat_process_options *options, char *const *envp,
+                                                   const cplat_account_token *token, char **route_argv)
 {
     char enoexec_path[PLATFORM_PATH_SIZE];
 
     /*
-     * 子孫の管理では、子を新しいプロセス グループの先頭にする。親も同じ呼び出しを行い、
-     * どちらが先に動いても、exec の前にグループが決まるようにする。
+     * 子孫の管理では、子を新しいプロセス グループの先頭にする。親は、子がプログラムの実行を始めるまで戻らないため、
+     * 待機やグループへの送信を始める前に、必ずグループが決まる。
      * see: https://man7.org/linux/man-pages/man2/setpgid.2.html
      */
     if (options->termination_scope == CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS && setpgid(0, 0) != 0)
     {
-        child_report_identity_failure("setpgid", errno);
-        return CHILD_EXIT_CODE_EXEC_FAILED;
+        return CPLAT_PROCESS_START_STAGE_PREPARE;
+    }
+
+    if (options->priority != CPLAT_PROCESS_PRIORITY_DEFAULT)
+    {
+        cplat_internal_sched_attr attr;
+
+        cplat_internal_process_priority_to_sched_attr(options->priority, &attr);
+
+        if (cplat_internal_sched_setattr(0, &attr) != 0)
+        {
+            return CPLAT_PROCESS_START_STAGE_PRIORITY;
+        }
     }
 
     if (token != NULL && switch_child_identity(token) != 0)
     {
-        return CHILD_EXIT_CODE_EXEC_FAILED;
+        return CPLAT_PROCESS_START_STAGE_IDENTITY;
     }
 
-    if (options->working_directory != NULL)
+    if (options->working_directory != NULL && chdir(options->working_directory) != 0)
     {
-        if (chdir(options->working_directory) != 0)
-        {
-            return CHILD_EXIT_CODE_EXEC_FAILED;
-        }
+        return CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY;
     }
 
     if (setup_child_stdio(options) != 0)
     {
-        return CHILD_EXIT_CODE_EXEC_FAILED;
+        return CPLAT_PROCESS_START_STAGE_STDIO;
     }
 
+    /* 以降の関数は、失敗した場合だけ戻り、errno を設定する。 */
     if (route_argv == NULL)
     {
         exec_with_path(options->argv, envp, NULL, 0U);
-        child_report_exec_failure(options->argv[0], errno);
-        return CHILD_EXIT_CODE_EXEC_FAILED;
+        return CPLAT_PROCESS_START_STAGE_EXECUTE;
     }
 
     exec_with_path(options->argv, envp, enoexec_path, sizeof(enoexec_path));
@@ -2459,19 +2440,231 @@ static int run_child_process(const cplat_process_options *options, char *const *
     {
         route_argv[1] = enoexec_path;
 
-        /* execve は失敗した場合だけ戻り、errno を報告するため、戻り値は明示的に破棄する。 */
+        /* execve は失敗した場合だけ戻り、errno を呼び出し元が報告するため、戻り値は明示的に破棄する。 */
         (void)execve(route_argv[0], route_argv, envp);
-        child_report_exec_failure(route_argv[0], errno);
-        return CHILD_EXIT_CODE_EXEC_FAILED;
     }
 
-    child_report_exec_failure(options->argv[0], errno);
+    return CPLAT_PROCESS_START_STAGE_EXECUTE;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int check_stdio_descriptors(const cplat_process_options *options, cplat_error *detail_out)
+{
+    const cplat_process_stdio *specs[PROCESS_STDIO_COUNT];
+    size_t i;
+
+    specs[PROCESS_STDIO_INDEX_STDIN] = &options->stdin_spec;
+    specs[PROCESS_STDIO_INDEX_STDOUT] = &options->stdout_spec;
+    specs[PROCESS_STDIO_INDEX_STDERR] = &options->stderr_spec;
+
+    for (i = 0U; i < PROCESS_STDIO_COUNT; i++)
+    {
+        if (specs[i]->mode != CPLAT_PROCESS_STDIO_NATIVE_HANDLE)
+        {
+            continue;
+        }
+
+        if (specs[i]->native_handle < 0 || specs[i]->native_handle > (intptr_t)INT_MAX)
+        {
+            return cplat_internal_error_report_errno(detail_out, EBADF);
+        }
+
+        if (fcntl((int)specs[i]->native_handle, F_GETFD) < 0)
+        {
+            return cplat_internal_error_report_errno(detail_out, errno);
+        }
+    }
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int open_private_pipe(int fds[2])
+{
+    size_t i;
 
     /*
-     * execve() が成功した場合は復帰しない。
-     * ここへ到達した場合は起動に失敗しているため、シェルの慣例に従い終了コード 127 を返す。
+     * ほかのスレッドが同時に起動した子へ引き継がれないよう、作ると同時に O_CLOEXEC を付ける。
+     * see: https://man7.org/linux/man-pages/man2/pipe.2.html
      */
-    return CHILD_EXIT_CODE_EXEC_FAILED;
+    if (pipe2(fds, O_CLOEXEC) != 0)
+    {
+        return -1;
+    }
+
+    for (i = 0U; i < 2U; i++)
+    {
+        int moved_fd;
+
+        if (fds[i] > STDERR_FILENO)
+        {
+            continue;
+        }
+
+        moved_fd = fcntl(fds[i], F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
+        if (moved_fd < 0)
+        {
+            const int errno_value = errno;
+
+            /* 失敗を返す経路の後始末のため、戻り値は明示的に破棄する。 */
+            (void)close(fds[0]);
+            (void)close(fds[1]);
+            errno = errno_value;
+
+            return -1;
+        }
+
+        (void)close(fds[i]); /* 複製した後の解放であり、失敗しても結果が変わらないため、戻り値は明示的に破棄する */
+        fds[i] = moved_fd;
+    }
+
+    return 0;
+}
+
+/* GCOVR_EXCL_START: 子プロセスの _exit() 前に gcda を安全に保存できない。 */
+
+/* Doxygen コメントは、宣言に記載 */
+
+static CPLAT_NO_RETURN void exit_child_with_failure(const int write_fd, const cplat_process_start_stage stage,
+                                                    const int errno_value)
+{
+    struct child_failure failure;
+    ssize_t written;
+
+    failure.stage = (int)stage;
+    failure.errno_value = errno_value;
+
+    /*
+     * PIPE_BUF 以下の書き込みは、途中で分かれない。書き込みの失敗は、報告先がないため無視する。
+     * glibc の warn_unused_result は (void) で抑止できない。
+     * see: https://man7.org/linux/man-pages/man7/pipe.7.html
+     */
+    do
+    {
+        written = write(write_fd, &failure, sizeof(failure));
+    } while (written < 0 && errno == EINTR);
+
+    _exit(CHILD_EXIT_CODE_START_FAILED);
+}
+
+/* GCOVR_EXCL_STOP */
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int receive_child_result(const int read_fd, int *received_out, struct process_start_report *report)
+{
+    struct child_failure failure = {0};
+    ssize_t bytes_read;
+
+    *received_out = 0;
+
+    do
+    {
+        bytes_read = read(read_fd, &failure, sizeof(failure));
+    } while (bytes_read < 0 && errno == EINTR);
+
+    if (bytes_read == 0)
+    {
+        return CPLAT_OK;
+    }
+
+    if (bytes_read < 0)
+    {
+        return cplat_internal_error_report_errno(&report->detail, errno);
+    }
+
+    if ((size_t)bytes_read != sizeof(failure))
+    {
+        return cplat_internal_error_report_errno(&report->detail, EIO);
+    }
+
+    *received_out = 1;
+    report->stage = (cplat_process_start_stage)failure.stage;
+
+    return cplat_internal_error_report_errno(&report->detail, failure.errno_value);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int fork_and_execute(const cplat_process_options *options, char *const *envp, const cplat_account_token *token,
+                            char **route_argv, pid_t *pid_out, struct process_start_report *report)
+{
+    int fds[2];
+    int received;
+    int status;
+    int ret;
+    pid_t pid;
+
+    report->stage = CPLAT_PROCESS_START_STAGE_STDIO;
+    ret = check_stdio_descriptors(options, &report->detail);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    report->stage = CPLAT_PROCESS_START_STAGE_PREPARE;
+
+    if (open_private_pipe(fds) != 0)
+    {
+        return cplat_internal_error_report_errno(&report->detail, errno);
+    }
+
+    pid = fork();
+    if (pid < 0)
+    {
+        ret = cplat_internal_error_report_errno(&report->detail, errno);
+
+        /* 失敗を返す経路の後始末のため、戻り値は明示的に破棄する。 */
+        (void)close(fds[0]);
+        (void)close(fds[1]);
+
+        return ret;
+    }
+
+    /* GCOVR_EXCL_START: 子プロセスの _exit() 前に gcda を安全に保存できない。 */
+    if (pid == 0)
+    {
+        const cplat_process_start_stage failed_stage = run_child_process(options, envp, token, route_argv);
+
+        exit_child_with_failure(fds[1], failed_stage, errno);
+    }
+
+    /* GCOVR_EXCL_STOP */
+
+    /* 親が書き込み側を持ったままだと、読み取りが終わらない。 */
+    (void)close(fds[1]); /* 失敗を返しても番号は解放されるため、戻り値は明示的に破棄する */
+    ret = receive_child_result(fds[0], &received, report);
+    (void)close(fds[0]); /* 読み取り側の解放であり、失敗しても結果が変わらないため、戻り値は明示的に破棄する */
+
+    if (ret != CPLAT_OK)
+    {
+        /*
+         * 結果を受け取れなかった場合は、プログラムが動いていることがあるため、強制終了する。子が失敗を送った場合は、
+         * 子が自分で終了する。すでに回収され、番号が別のプロセスに使われていることがあるため、シグナルを送らない。
+         * 失敗を返す経路の後始末のため、戻り値は明示的に破棄する。
+         */
+        if (received == 0)
+        {
+            (void)kill(pid, SIGKILL);
+        }
+
+        /*
+         * 起動に失敗した子を回収する。SIGCHLD を無視する設定では、カーネルが子を回収し、waitpid() は ECHILD で
+         * 失敗する。どちらの場合も、起動の失敗を返す。
+         * see: https://man7.org/linux/man-pages/man2/waitpid.2.html
+         */
+        while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
+        {
+        }
+
+        return ret;
+    }
+
+    *pid_out = pid;
+
+    return CPLAT_OK;
 }
 
 #elif defined(PLATFORM_WINDOWS)
@@ -2667,13 +2860,13 @@ static int build_command_line(wchar_t **command_line_out, char *const *argv)
 /* Doxygen コメントは、宣言に記載 */
 
 static int build_launch_command_line(const cplat_process_options *options, const char *shell_command,
-                                     struct process_start_resources *res)
+                                     struct process_start_resources *res, cplat_error *detail_out)
 {
     int ret;
 
     if (shell_command != NULL)
     {
-        return build_shell_command_line(res, NULL, shell_command);
+        return build_shell_command_line(res, NULL, shell_command, detail_out);
     }
 
     /*
@@ -2695,7 +2888,7 @@ static int build_launch_command_line(const cplat_process_options *options, const
             return ret;
         }
 
-        return build_shell_command_line(res, options->argv, NULL);
+        return build_shell_command_line(res, options->argv, NULL, detail_out);
     }
 
     return build_command_line(&res->command_line, options->argv);
@@ -2750,7 +2943,7 @@ static int validate_batch_arguments(char *const *argv)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int get_system_shell_path(wchar_t **path_out)
+static int get_system_shell_path(wchar_t **path_out, cplat_error *detail_out)
 {
     static const wchar_t shell_name[] = L"\\cmd.exe";
     wchar_t directory[PROCESS_SYSTEM_DIRECTORY_WCHAR_COUNT];
@@ -2763,7 +2956,7 @@ static int get_system_shell_path(wchar_t **path_out)
     len = GetSystemDirectoryW(directory, (UINT)PROCESS_SYSTEM_DIRECTORY_WCHAR_COUNT);
     if (len == 0U)
     {
-        return cplat_internal_result_from_windows_error(GetLastError());
+        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
     }
 
     if (len >= (UINT)PROCESS_SYSTEM_DIRECTORY_WCHAR_COUNT)
@@ -2787,14 +2980,15 @@ static int get_system_shell_path(wchar_t **path_out)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int build_shell_command_line(struct process_start_resources *res, char *const *argv, const char *shell_command)
+static int build_shell_command_line(struct process_start_resources *res, char *const *argv, const char *shell_command,
+                                    cplat_error *detail_out)
 {
     wide_buffer buf = {0};
     wchar_t *wide_text;
     size_t i;
     int ret;
 
-    ret = get_system_shell_path(&res->application_name);
+    ret = get_system_shell_path(&res->application_name, detail_out);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -2997,7 +3191,8 @@ static void release_base_environment(LPWCH current, const wchar_t *base_block)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int build_environment_block(wchar_t **block_out, const wchar_t *base_block, char *const *overrides)
+static int build_environment_block(wchar_t **block_out, const wchar_t *base_block, char *const *overrides,
+                                   cplat_error *detail_out)
 {
     LPWCH current;
     LPWCH cursor;
@@ -3031,7 +3226,7 @@ static int build_environment_block(wchar_t **block_out, const wchar_t *base_bloc
 
     if (current == NULL)
     {
-        return cplat_internal_result_from_windows_error(GetLastError());
+        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
     }
 
     /* 現在の環境変数ブロックからエントリ数を計測する。 */
@@ -3149,7 +3344,7 @@ static int build_environment_block(wchar_t **block_out, const wchar_t *base_bloc
 /* Doxygen コメントは、宣言に記載 */
 
 static int build_user_environment_block(const cplat_account_token *token, char *const *overrides, wchar_t **block_out,
-                                        cplat_error *detail_out)
+                                        struct process_start_report *report)
 {
     LPVOID user_block;
     int ret;
@@ -3157,10 +3352,11 @@ static int build_user_environment_block(const cplat_account_token *token, char *
     user_block = NULL;
     if (!CreateEnvironmentBlock(&user_block, token->handle, FALSE))
     {
-        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+        return cplat_internal_error_report_windows_error(&report->detail, GetLastError());
     }
 
-    ret = build_environment_block(block_out, (const wchar_t *)user_block, overrides);
+    report->stage = CPLAT_PROCESS_START_STAGE_PREPARE;
+    ret = build_environment_block(block_out, (const wchar_t *)user_block, overrides, &report->detail);
 
     /* 内容を複製した後の解放であり、失敗しても返す結果が変わらないため、戻り値は明示的に破棄する。 */
     (void)DestroyEnvironmentBlock(user_block);
@@ -3248,19 +3444,21 @@ static void unload_user_profile(struct process_user_profile *profile)
 
 static int prepare_launch_environment(const cplat_process_options *options, const cplat_internal_process_launch *launch,
                                       struct process_start_resources *res, struct process_user_profile *profile_out,
-                                      cplat_error *detail_out)
+                                      struct process_start_report *report)
 {
     int ret;
 
     if (launch->token != NULL && launch->load_user_environment != 0)
     {
-        ret = load_user_profile(launch->token, profile_out, detail_out);
+        report->stage = CPLAT_PROCESS_START_STAGE_IDENTITY;
+
+        ret = load_user_profile(launch->token, profile_out, &report->detail);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
 
-        ret = build_user_environment_block(launch->token, options->env_overrides, &res->environment_block, detail_out);
+        ret = build_user_environment_block(launch->token, options->env_overrides, &res->environment_block, report);
         if (ret != CPLAT_OK)
         {
             unload_user_profile(profile_out);
@@ -3271,7 +3469,7 @@ static int prepare_launch_environment(const cplat_process_options *options, cons
 
     if (options->env_overrides != NULL)
     {
-        return build_environment_block(&res->environment_block, NULL, options->env_overrides);
+        return build_environment_block(&res->environment_block, NULL, options->env_overrides, &report->detail);
     }
 
     return CPLAT_OK;
@@ -3298,7 +3496,7 @@ static HANDLE open_windows_null_device(const DWORD access)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int duplicate_inheritable_handle(const HANDLE source, HANDLE *duplicated_out)
+static int duplicate_inheritable_handle(const HANDLE source, HANDLE *duplicated_out, cplat_error *detail_out)
 {
     HANDLE current;
 
@@ -3307,80 +3505,76 @@ static int duplicate_inheritable_handle(const HANDLE source, HANDLE *duplicated_
     /* 子プロセスへ継承可能なハンドルとして複製する。 */
     if (!DuplicateHandle(current, source, current, duplicated_out, 0, TRUE, DUPLICATE_SAME_ACCESS))
     {
-        return -1;
+        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
     }
 
-    return 0;
+    return CPLAT_OK;
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
 static int prepare_stdio_handle(const cplat_process_stdio *spec, const DWORD std_id, const DWORD null_access,
-                                HANDLE *prepared_out)
+                                HANDLE *prepared_out, cplat_error *detail_out)
 {
     HANDLE source;
 
     *prepared_out = NULL;
-
-    if (spec->mode == CPLAT_PROCESS_STDIO_INHERIT)
-    {
-        source = GetStdHandle(std_id);
-        if (source == NULL || source == INVALID_HANDLE_VALUE)
-        {
-            source = open_windows_null_device(null_access);
-            if (source == INVALID_HANDLE_VALUE)
-            {
-                return -1;
-            }
-
-            *prepared_out = source;
-            return 0;
-        }
-
-        return duplicate_inheritable_handle(source, prepared_out);
-    }
-
-    if (spec->mode == CPLAT_PROCESS_STDIO_NULL_DEVICE)
-    {
-        source = open_windows_null_device(null_access);
-        if (source == INVALID_HANDLE_VALUE)
-        {
-            return -1;
-        }
-
-        *prepared_out = source;
-        return 0;
-    }
 
     if (spec->mode == CPLAT_PROCESS_STDIO_NATIVE_HANDLE)
     {
         source = (HANDLE)spec->native_handle;
         if (source == NULL || source == INVALID_HANDLE_VALUE)
         {
-            return -1;
+            return cplat_internal_error_report_windows_error(detail_out, ERROR_INVALID_HANDLE);
         }
 
-        return duplicate_inheritable_handle(source, prepared_out);
+        return duplicate_inheritable_handle(source, prepared_out, detail_out);
     }
 
-    return -1;
+    if (spec->mode == CPLAT_PROCESS_STDIO_INHERIT)
+    {
+        source = GetStdHandle(std_id);
+        if (source != NULL && source != INVALID_HANDLE_VALUE)
+        {
+            return duplicate_inheritable_handle(source, prepared_out, detail_out);
+        }
+    }
+
+    /* NUL デバイスの指定と、親が標準入出力を持たない場合は、NUL デバイスへ接続する。 */
+    source = open_windows_null_device(null_access);
+    if (source == INVALID_HANDLE_VALUE)
+    {
+        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+    }
+
+    *prepared_out = source;
+
+    return CPLAT_OK;
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
 static int prepare_working_directory_and_stdio(const cplat_process_options *options, const char *desktop,
-                                               struct process_start_resources *res)
+                                               struct process_start_resources *res, struct process_start_report *report)
 {
+    static const DWORD std_ids[PROCESS_STDIO_COUNT] = {STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE};
+    static const DWORD null_accesses[PROCESS_STDIO_COUNT] = {GENERIC_READ, GENERIC_WRITE, GENERIC_WRITE};
+    const cplat_process_stdio *specs[PROCESS_STDIO_COUNT];
+    size_t i;
     int ret;
 
     if (options->working_directory != NULL)
     {
+        report->stage = CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY;
+
         ret = cplat_utf8_to_wstr_alloc(&res->working_directory, options->working_directory);
         if (ret != CPLAT_OK)
         {
             return ret;
         }
     }
+
+    report->stage = CPLAT_PROCESS_START_STAGE_PREPARE;
 
     if (desktop != NULL)
     {
@@ -3391,15 +3585,21 @@ static int prepare_working_directory_and_stdio(const cplat_process_options *opti
         }
     }
 
-    if (prepare_stdio_handle(&options->stdin_spec, STD_INPUT_HANDLE, GENERIC_READ,
-                             &res->stdio_handles[PROCESS_STDIO_INDEX_STDIN]) != 0 ||
-        prepare_stdio_handle(&options->stdout_spec, STD_OUTPUT_HANDLE, GENERIC_WRITE,
-                             &res->stdio_handles[PROCESS_STDIO_INDEX_STDOUT]) != 0 ||
-        prepare_stdio_handle(&options->stderr_spec, STD_ERROR_HANDLE, GENERIC_WRITE,
-                             &res->stdio_handles[PROCESS_STDIO_INDEX_STDERR]) != 0)
+    report->stage = CPLAT_PROCESS_START_STAGE_STDIO;
+    specs[PROCESS_STDIO_INDEX_STDIN] = &options->stdin_spec;
+    specs[PROCESS_STDIO_INDEX_STDOUT] = &options->stdout_spec;
+    specs[PROCESS_STDIO_INDEX_STDERR] = &options->stderr_spec;
+
+    for (i = 0U; i < PROCESS_STDIO_COUNT; i++)
     {
-        return CPLAT_ERR_UNKNOWN;
+        ret = prepare_stdio_handle(specs[i], std_ids[i], null_accesses[i], &res->stdio_handles[i], &report->detail);
+        if (ret != CPLAT_OK)
+        {
+            return ret;
+        }
     }
+
+    report->stage = CPLAT_PROCESS_START_STAGE_PREPARE;
 
     return CPLAT_OK;
 }
@@ -3450,7 +3650,8 @@ static void release_process_start_resources(struct process_start_resources *res)
 /* Doxygen コメントは、宣言に記載 */
 
 static int start_windows_process(const cplat_process_options *options, const cplat_internal_process_launch *launch,
-                                 const char *shell_command, cplat_process **process_out, cplat_error *detail_out)
+                                 const char *shell_command, cplat_process **process_out,
+                                 struct process_start_report *report)
 {
     STARTUPINFOEXW startup = {0};
     PROCESS_INFORMATION process_info = {0};
@@ -3459,25 +3660,29 @@ static int start_windows_process(const cplat_process_options *options, const cpl
     struct process_start_resources res = {0};
     struct process_user_profile profile = {0};
     cplat_process *new_process;
-    HANDLE job;
     DWORD attr_count = 1U;
     int ret;
 
-    ret = build_launch_command_line(options, shell_command, &res);
-    if (ret != CPLAT_OK)
+    /* 作成したプロセスを、メモリ不足で手放さないよう、ハンドルの領域を先に確保する。 */
+    new_process = (cplat_process *)cplat_calloc(1, sizeof(*new_process));
+    if (new_process == NULL)
     {
-        release_process_start_resources(&res);
-        return ret;
+        return CPLAT_ERR_OUT_OF_MEMORY;
     }
 
-    ret = prepare_launch_environment(options, launch, &res, &profile, detail_out);
+    ret = build_launch_command_line(options, shell_command, &res, &report->detail);
     if (ret != CPLAT_OK)
     {
-        release_process_start_resources(&res);
-        return ret;
+        goto out_release_resources;
     }
 
-    ret = prepare_working_directory_and_stdio(options, launch->desktop, &res);
+    ret = prepare_launch_environment(options, launch, &res, &profile, report);
+    if (ret != CPLAT_OK)
+    {
+        goto out_release_resources;
+    }
+
+    ret = prepare_working_directory_and_stdio(options, launch->desktop, &res, report);
     if (ret != CPLAT_OK)
     {
         goto out_release_resources;
@@ -3493,7 +3698,7 @@ static int start_windows_process(const cplat_process_options *options, const cpl
         res.job = CreateJobObjectW(NULL, NULL);
         if (res.job == NULL)
         {
-            ret = cplat_internal_error_report_windows_error(detail_out, GetLastError());
+            ret = cplat_internal_error_report_windows_error(&report->detail, GetLastError());
             goto out_release_resources;
         }
 
@@ -3518,13 +3723,13 @@ static int start_windows_process(const cplat_process_options *options, const cpl
     res.attribute_list = (LPPROC_THREAD_ATTRIBUTE_LIST)cplat_calloc(1, attr_size);
     if (res.attribute_list == NULL)
     {
-        ret = CPLAT_ERR_UNKNOWN;
+        ret = CPLAT_ERR_OUT_OF_MEMORY;
         goto out_release_resources;
     }
 
     if (!InitializeProcThreadAttributeList(res.attribute_list, attr_count, 0, &attr_size))
     {
-        ret = CPLAT_ERR_UNKNOWN;
+        ret = cplat_internal_error_report_windows_error(&report->detail, GetLastError());
         goto out_release_resources;
     }
 
@@ -3542,7 +3747,7 @@ static int start_windows_process(const cplat_process_options *options, const cpl
     if (!UpdateProcThreadAttribute(startup.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherit_handles,
                                    sizeof(inherit_handles), NULL, NULL))
     {
-        ret = CPLAT_ERR_UNKNOWN;
+        ret = cplat_internal_error_report_windows_error(&report->detail, GetLastError());
         goto out_release_resources;
     }
 
@@ -3553,42 +3758,27 @@ static int start_windows_process(const cplat_process_options *options, const cpl
     if (res.job != NULL && !UpdateProcThreadAttribute(startup.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST,
                                                       &res.job, sizeof(res.job), NULL, NULL))
     {
-        ret = CPLAT_ERR_UNKNOWN;
+        ret = cplat_internal_error_report_windows_error(&report->detail, GetLastError());
         goto out_release_resources;
     }
 
-    ret = create_launch_process(launch, &res, &startup, &process_info, detail_out);
+    ret = create_launch_process(launch, &res, &startup, options->priority, &process_info, report);
     if (ret != CPLAT_OK)
     {
         goto out_release_resources;
     }
 
-    /* ジョブの所有権は、プロセス ハンドルへ移す。 */
-    job = res.job;
-    res.job = NULL;
-    release_process_start_resources(&res);
-
     /* スレッド ハンドルは使わず、閉じられなくても起動は成立しているため、戻り値は明示的に破棄する。 */
     (void)CloseHandle(process_info.hThread);
-    new_process = (cplat_process *)cplat_calloc(1, sizeof(*new_process));
-    if (new_process == NULL)
-    {
-        (void)CloseHandle(process_info.hProcess); /* 確保の失敗を返す後始末のため、戻り値は明示的に破棄する */
 
-        if (job != NULL)
-        {
-            (void)CloseHandle(job); /* 同上 */
-        }
-
-        unload_user_profile(&profile);
-        return CPLAT_ERR_UNKNOWN;
-    }
-
+    /* ジョブとプロファイルの所有権は、プロセス ハンドルへ移す。 */
     new_process->process = process_info.hProcess;
     new_process->process_id = process_info.dwProcessId;
     new_process->profile_token = profile.token;
     new_process->profile = profile.profile;
-    new_process->job = job;
+    new_process->job = res.job;
+    res.job = NULL;
+    release_process_start_resources(&res);
     *process_out = new_process;
 
     return CPLAT_OK;
@@ -3596,6 +3786,7 @@ static int start_windows_process(const cplat_process_options *options, const cpl
 out_release_resources:
     release_process_start_resources(&res);
     unload_user_profile(&profile);
+    cplat_free(new_process);
 
     return ret;
 }
@@ -3603,9 +3794,11 @@ out_release_resources:
 /* Doxygen コメントは、宣言に記載 */
 
 static int create_launch_process(const cplat_internal_process_launch *launch, struct process_start_resources *res,
-                                 STARTUPINFOEXW *startup, PROCESS_INFORMATION *info_out, cplat_error *detail_out)
+                                 STARTUPINFOEXW *startup, const int priority, PROCESS_INFORMATION *info_out,
+                                 struct process_start_report *report)
 {
-    DWORD create_flags = EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT;
+    DWORD create_flags = EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT | priority_creation_flags(priority);
+    BOOL created;
 
     /*
      * 子孫の管理では、終了の依頼 (CTRL_BREAK_EVENT) をグループへ送れるよう、新しいプロセス グループで起動する。
@@ -3622,23 +3815,264 @@ static int create_launch_process(const cplat_internal_process_launch *launch, st
      */
     if (launch->token == NULL)
     {
-        if (CreateProcessW(res->application_name, res->command_line, NULL, NULL, TRUE, create_flags,
-                           res->environment_block, res->working_directory, &startup->StartupInfo, info_out))
-        {
-            return CPLAT_OK;
-        }
-
-        return cplat_internal_error_report_windows_error_as(detail_out, GetLastError(), CPLAT_ERR_UNKNOWN);
+        created = CreateProcessW(res->application_name, res->command_line, NULL, NULL, TRUE, create_flags,
+                                 res->environment_block, res->working_directory, &startup->StartupInfo, info_out);
+    }
+    else
+    {
+        created = CreateProcessAsUserW(launch->token->handle, res->application_name, res->command_line, NULL, NULL,
+                                       TRUE, create_flags, res->environment_block, res->working_directory,
+                                       &startup->StartupInfo, info_out);
     }
 
-    if (CreateProcessAsUserW(launch->token->handle, res->application_name, res->command_line, NULL, NULL, TRUE,
-                             create_flags, res->environment_block, res->working_directory, &startup->StartupInfo,
-                             info_out))
+    if (!created)
+    {
+        return classify_create_failure(GetLastError(), res->working_directory, report);
+    }
+
+    return resume_with_priority(info_out, priority, report);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int classify_create_failure(const DWORD error_code, const wchar_t *working_directory,
+                                   struct process_start_report *report)
+{
+    if (working_directory != NULL)
+    {
+        WIN32_FILE_ATTRIBUTE_DATA attributes;
+
+        /*
+         * 作業ディレクトリの誤りを表すエラー値は、資料に記載がない。OS が返す値によって結果が変わらないよう、
+         * 存在を調べる。
+         * see: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw
+         */
+        if (!GetFileAttributesExW(working_directory, GetFileExInfoStandard, &attributes) &&
+            cplat_internal_result_from_windows_error(GetLastError()) == CPLAT_ERR_NOT_FOUND)
+        {
+            report->stage = CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY;
+
+            return cplat_internal_error_report_windows_error_as(&report->detail, error_code, CPLAT_ERR_NOT_FOUND);
+        }
+    }
+
+    if (error_code == ERROR_DIRECTORY)
+    {
+        report->stage = CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY;
+    }
+    else if (is_identity_error(error_code) != 0)
+    {
+        report->stage = CPLAT_PROCESS_START_STAGE_IDENTITY;
+    }
+    else
+    {
+        report->stage = CPLAT_PROCESS_START_STAGE_EXECUTE;
+    }
+
+    /* 資格情報の誤りは ERROR_LOGON_FAILURE で返る。cplat では PERMISSION_DENIED として扱う。 */
+    if (error_code == ERROR_LOGON_FAILURE)
+    {
+        return cplat_internal_error_report_windows_error_as(&report->detail, error_code, CPLAT_ERR_PERMISSION_DENIED);
+    }
+
+    return cplat_internal_error_report_windows_error(&report->detail, error_code);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int is_identity_error(const DWORD error_code)
+{
+    /* see: https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--1300-1699- */
+    static const DWORD identity_errors[] = {
+        ERROR_PRIVILEGE_NOT_HELD,   ERROR_LOGON_FAILURE,          ERROR_ACCOUNT_RESTRICTION, ERROR_INVALID_LOGON_HOURS,
+        ERROR_INVALID_WORKSTATION,  ERROR_PASSWORD_EXPIRED,       ERROR_ACCOUNT_DISABLED,    ERROR_NO_LOGON_SERVERS,
+        ERROR_LOGON_NOT_GRANTED,    ERROR_LOGON_TYPE_NOT_GRANTED, ERROR_NO_SUCH_DOMAIN,      ERROR_ACCOUNT_EXPIRED,
+        ERROR_PASSWORD_MUST_CHANGE, ERROR_ACCOUNT_LOCKED_OUT};
+    size_t i;
+
+    for (i = 0U; i < CPLAT_COUNTOF(identity_errors); i++)
+    {
+        if (identity_errors[i] == error_code)
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static DWORD priority_creation_flags(const int priority)
+{
+    if (priority == CPLAT_PROCESS_PRIORITY_DEFAULT)
+    {
+        return 0U;
+    }
+
+    return (DWORD)cplat_internal_process_priority_to_windows_class(priority) | CREATE_SUSPENDED;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int resume_with_priority(const PROCESS_INFORMATION *info, const int priority,
+                                struct process_start_report *report)
+{
+    DWORD desired_class;
+    DWORD actual_class;
+    int ret;
+
+    if (priority == CPLAT_PROCESS_PRIORITY_DEFAULT)
     {
         return CPLAT_OK;
     }
 
-    return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+    /*
+     * OS は、特権のないリアルタイムの指定を失敗にせず「高」に下げる。プログラムが動き始める前に確かめるため、
+     * 止めた状態で作成し、指定どおりの場合だけ動かす。
+     * see: https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags
+     */
+    desired_class = (DWORD)cplat_internal_process_priority_to_windows_class(priority);
+    actual_class = GetPriorityClass(info->hProcess);
+
+    if (actual_class == 0U)
+    {
+        report->stage = CPLAT_PROCESS_START_STAGE_PRIORITY;
+        ret = cplat_internal_error_report_windows_error(&report->detail, GetLastError());
+    }
+    else if (actual_class != desired_class)
+    {
+        report->stage = CPLAT_PROCESS_START_STAGE_PRIORITY;
+        ret = cplat_internal_error_report_windows_error(
+            &report->detail, (DWORD)cplat_internal_process_priority_mismatch_error(desired_class));
+    }
+    else if (ResumeThread(info->hThread) == (DWORD)-1)
+    {
+        report->stage = CPLAT_PROCESS_START_STAGE_EXECUTE;
+        ret = cplat_internal_error_report_windows_error(&report->detail, GetLastError());
+    }
+    else
+    {
+        return CPLAT_OK;
+    }
+
+    /* 動かしていないプロセスを残さないよう、終了させる。失敗を返す経路の後始末のため、戻り値は明示的に破棄する。 */
+    (void)TerminateProcess(info->hProcess, EXIT_FAILURE);
+    (void)WaitForSingleObject(info->hProcess, (DWORD)CPLAT_PROCESS_TERMINATE_WAIT_MS);
+    (void)CloseHandle(info->hThread);
+    (void)CloseHandle(info->hProcess);
+
+    return ret;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int start_windows_process_with_logon(const cplat_process_windows_logon_options *options,
+                                            cplat_process **process_out, struct process_start_report *report)
+{
+    struct process_credential_name name_parts = {NULL, NULL};
+    struct process_start_resources res = {0};
+    wchar_t *password = NULL;
+    STARTUPINFOW startup = {0};
+    PROCESS_INFORMATION process_info = {0};
+    cplat_process *new_process;
+    DWORD logon_flags = 0U;
+    int ret;
+
+    *process_out = NULL;
+
+    /* 作成したプロセスを、メモリ不足で手放さないよう、ハンドルの領域を先に確保する。 */
+    new_process = (cplat_process *)cplat_calloc(1, sizeof(*new_process));
+    if (new_process == NULL)
+    {
+        return CPLAT_ERR_OUT_OF_MEMORY;
+    }
+
+    ret = split_credential_name(options->name, &name_parts);
+    if (ret != CPLAT_OK)
+    {
+        cplat_free(new_process);
+        return ret;
+    }
+
+    ret = cplat_utf8_to_wstr_alloc(&password, options->password);
+    if (ret != CPLAT_OK)
+    {
+        free_credential_name(&name_parts);
+        cplat_free(new_process);
+        return ret;
+    }
+
+    ret = build_launch_command_line(&options->process, NULL, &res, &report->detail);
+    if (ret != CPLAT_OK)
+    {
+        goto out_release_resources;
+    }
+
+    if (wcslen(res.command_line) > PROCESS_LOGON_COMMAND_LINE_MAX_WCHAR_LEN)
+    {
+        ret = CPLAT_ERR_LIMIT_EXCEEDED;
+        goto out_release_resources;
+    }
+
+    /* 環境変数の上書きがない場合は、環境に NULL を渡して親の環境を継承する。 */
+    if (options->process.env_overrides != NULL)
+    {
+        ret = build_environment_block(&res.environment_block, NULL, options->process.env_overrides, &report->detail);
+        if (ret != CPLAT_OK)
+        {
+            goto out_release_resources;
+        }
+    }
+
+    ret = prepare_working_directory_and_stdio(&options->process, NULL, &res, report);
+    if (ret != CPLAT_OK)
+    {
+        goto out_release_resources;
+    }
+
+    if ((options->flags & CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE) != 0U)
+    {
+        logon_flags = LOGON_WITH_PROFILE;
+    }
+
+    startup.cb = (DWORD)sizeof(startup);
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdInput = res.stdio_handles[PROCESS_STDIO_INDEX_STDIN];
+    startup.hStdOutput = res.stdio_handles[PROCESS_STDIO_INDEX_STDOUT];
+    startup.hStdError = res.stdio_handles[PROCESS_STDIO_INDEX_STDERR];
+
+    if (!CreateProcessWithLogonW(name_parts.user, name_parts.domain, password, logon_flags, res.application_name,
+                                 res.command_line,
+                                 CREATE_UNICODE_ENVIRONMENT | priority_creation_flags(options->process.priority),
+                                 res.environment_block, res.working_directory, &startup, &process_info))
+    {
+        ret = classify_create_failure(GetLastError(), res.working_directory, report);
+        goto out_release_resources;
+    }
+
+    ret = resume_with_priority(&process_info, options->process.priority, report);
+    if (ret != CPLAT_OK)
+    {
+        goto out_release_resources;
+    }
+
+    /* スレッド ハンドルは使わず、閉じられなくても起動は成立しているため、戻り値は明示的に破棄する。 */
+    (void)CloseHandle(process_info.hThread);
+    new_process->process = process_info.hProcess;
+    new_process->process_id = process_info.dwProcessId;
+    *process_out = new_process;
+    new_process = NULL;
+
+out_release_resources:
+    /* パスワードを含む領域は、解放の前に消去する。 */
+    cplat_secure_zero(password, (wcslen(password) + 1U) * sizeof(wchar_t));
+    cplat_free(password);
+    free_credential_name(&name_parts);
+    release_process_start_resources(&res);
+    cplat_free(new_process);
+
+    return ret;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -3731,7 +4165,7 @@ static void free_credential_name(struct process_credential_name *parts)
 #if defined(PLATFORM_LINUX)
 /* Doxygen コメントは、宣言に記載 */
 
-static int reap_child_nowait(cplat_process *process)
+static int reap_child_nowait(cplat_process *process, cplat_error *detail_out)
 {
     int status;
     pid_t rc;
@@ -3763,6 +4197,7 @@ static int reap_child_nowait(cplat_process *process)
             return CPLAT_OK;
         }
 
+        cplat_error_capture_errno(detail_out, errno);
         return CPLAT_ERR_UNKNOWN;
     }
 
@@ -3771,7 +4206,8 @@ static int reap_child_nowait(cplat_process *process)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int process_wait_with_pidfd(cplat_process *process, const int pidfd, const cplat_deadline *deadline)
+static int process_wait_with_pidfd(cplat_process *process, const int pidfd, const cplat_deadline *deadline,
+                                   cplat_error *detail_out)
 {
     /* pidfd は待機結果の確定後に閉じます。close の失敗で返す結果は変わらないため、戻り値を破棄します。 */
     while (1)
@@ -3804,7 +4240,7 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd, cons
         poll_rc = poll(&pfd, 1, poll_timeout);
         if (poll_rc > 0)
         {
-            const int reap_rc = reap_child_nowait(process);
+            const int reap_rc = reap_child_nowait(process, detail_out);
             (void)close(pidfd);
             return (reap_rc == CPLAT_ERR_BUSY) ? CPLAT_ERR_UNKNOWN : reap_rc;
         }
@@ -3833,6 +4269,7 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd, cons
             continue;
         }
 
+        cplat_error_capture_errno(detail_out, errno);
         (void)close(pidfd);
         return CPLAT_ERR_UNKNOWN;
     }
@@ -3840,11 +4277,11 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd, cons
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int process_wait_polling(cplat_process *process, const cplat_deadline *deadline)
+static int process_wait_polling(cplat_process *process, const cplat_deadline *deadline, cplat_error *detail_out)
 {
     while (1)
     {
-        const int reap_rc = reap_child_nowait(process);
+        const int reap_rc = reap_child_nowait(process, detail_out);
         if (reap_rc != CPLAT_ERR_BUSY)
         {
             return reap_rc;
@@ -3873,7 +4310,7 @@ static int process_wait_polling(cplat_process *process, const cplat_deadline *de
 /* Doxygen コメントは、宣言に記載 */
 
 static int wait_and_read_windows_exit_code(cplat_process *process, cplat_internal_wait_timer *timer,
-                                           const cplat_timespan *remaining)
+                                           const cplat_timespan *remaining, cplat_error *detail_out)
 {
     DWORD wait_result;
     DWORD child_exit_code;
@@ -3886,12 +4323,16 @@ static int wait_and_read_windows_exit_code(cplat_process *process, cplat_interna
 
     if (wait_result != WAIT_OBJECT_0)
     {
-        return cplat_internal_result_from_windows_error(GetLastError());
+        const DWORD error_code = GetLastError();
+
+        cplat_error_capture_windows_error(detail_out, error_code);
+        return cplat_internal_result_from_windows_error(error_code);
     }
 
     child_exit_code = EXIT_FAILURE;
     if (!GetExitCodeProcess(process->process, &child_exit_code))
     {
+        cplat_error_capture_windows_error(detail_out, GetLastError());
         return CPLAT_ERR_UNKNOWN;
     }
 
@@ -3911,7 +4352,7 @@ static int wait_and_read_windows_exit_code(cplat_process *process, cplat_interna
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int process_wait_internal(cplat_process *process, const cplat_timespan timeout)
+static int process_wait_internal(cplat_process *process, const cplat_timespan timeout, cplat_error *detail_out)
 {
     cplat_deadline deadline;
     int result;
@@ -3935,7 +4376,7 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
 #if defined(PLATFORM_LINUX)
     if (deadline.no_wait != 0)
     {
-        const int reap_rc = reap_child_nowait(process);
+        const int reap_rc = reap_child_nowait(process, detail_out);
         return (reap_rc == CPLAT_ERR_BUSY) ? CPLAT_ERR_TIMEOUT : reap_rc;
     }
 
@@ -3949,10 +4390,10 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
         const int pidfd = (int)syscall(SYS_pidfd_open, process->pid, 0);
         if (pidfd >= 0)
         {
-            return process_wait_with_pidfd(process, pidfd, &deadline);
+            return process_wait_with_pidfd(process, pidfd, &deadline, detail_out);
         }
 
-        return process_wait_polling(process, &deadline);
+        return process_wait_polling(process, &deadline, detail_out);
     }
 #elif defined(PLATFORM_WINDOWS)
     {
@@ -3971,7 +4412,7 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
             }
 
             /* 残り時間が 0 の場合も、待たない問い合わせを 1 回行い、終了済みなら成功させる。 */
-            result = wait_and_read_windows_exit_code(process, &timer, &remaining);
+            result = wait_and_read_windows_exit_code(process, &timer, &remaining, detail_out);
             if (result != CPLAT_ERR_TIMEOUT || cplat_timespan_is_zero(remaining))
             {
                 break;
@@ -3983,17 +4424,98 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
         return result;
     }
 #else
+    (void)detail_out;
+
     return CPLAT_ERR_UNSUPPORTED;
 #endif /* PLATFORM_ */
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int validate_managed_options(const cplat_process_options *options, const int allow_callback)
+static int process_terminate_internal(const cplat_process *process, cplat_error *detail_out)
+{
+#if defined(PLATFORM_LINUX)
+    /*
+     * 子孫を管理する場合は、直接の子が終了した後も、残った子孫を終了させるためにグループの全体へ送る。
+     * グループの先頭のプロセス ID は、グループに属するプロセスが残る間、ほかのプロセスへ割り当てられない。
+     * see: https://man7.org/linux/man-pages/man2/kill.2.html
+     * see: https://man7.org/linux/man-pages/man2/setpgid.2.html
+     */
+    if (process->group_leader != 0)
+    {
+        if (kill(-process->pid, SIGKILL) != 0 && errno != ESRCH)
+        {
+            cplat_error_capture_errno(detail_out, errno);
+            return CPLAT_ERR_UNKNOWN;
+        }
+
+        return CPLAT_OK;
+    }
+
+    if (process->exited != 0)
+    {
+        return CPLAT_OK;
+    }
+
+    /*
+     * SIGKILL は捕捉も無視もできないため、呼び出し時点で生存している子プロセスを確実に終了させる。
+     * see: https://man7.org/linux/man-pages/man7/signal.7.html
+     */
+    if (kill(process->pid, SIGKILL) != 0)
+    {
+        cplat_error_capture_errno(detail_out, errno);
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    return CPLAT_OK;
+#elif defined(PLATFORM_WINDOWS)
+    /*
+     * 子孫を管理する場合は、ジョブの全体を終了させる。TerminateJobObject は終了の完了を待たずに戻る。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-terminatejobobject
+     */
+    if (process->job != NULL)
+    {
+        if (!TerminateJobObject(process->job, PROCESS_JOB_EXIT_CODE))
+        {
+            cplat_error_capture_windows_error(detail_out, GetLastError());
+            return CPLAT_ERR_UNKNOWN;
+        }
+
+        return CPLAT_OK;
+    }
+
+    if (process->exited != 0)
+    {
+        return CPLAT_OK;
+    }
+
+    if (!TerminateProcess(process->process, EXIT_FAILURE))
+    {
+        cplat_error_capture_windows_error(detail_out, GetLastError());
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    return CPLAT_OK;
+#else
+    (void)detail_out;
+
+    if (process->exited != 0)
+    {
+        return CPLAT_OK;
+    }
+
+    return CPLAT_ERR_UNSUPPORTED;
+#endif /* PLATFORM_ */
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int validate_launch_options(const cplat_process_options *options, const int allow_callback)
 {
     const cplat_timespan grace = options->termination_grace_period;
     const int scope = (int)options->termination_scope;
     const int route = (int)options->shell_route;
+    const cplat_process_stdio *specs[PROCESS_STDIO_COUNT];
     const cplat_process_stdio *outputs[PROCESS_OUTPUT_CHANNEL_COUNT];
     size_t i;
 
@@ -4017,6 +4539,27 @@ static int validate_managed_options(const cplat_process_options *options, const 
     if (timespan_is_positive(grace) != 0 && scope != (int)CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    if (options->priority != CPLAT_PROCESS_PRIORITY_DEFAULT &&
+        cplat_internal_process_priority_is_valid(options->priority) == 0)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    specs[PROCESS_STDIO_INDEX_STDIN] = &options->stdin_spec;
+    specs[PROCESS_STDIO_INDEX_STDOUT] = &options->stdout_spec;
+    specs[PROCESS_STDIO_INDEX_STDERR] = &options->stderr_spec;
+
+    for (i = 0U; i < PROCESS_STDIO_COUNT; i++)
+    {
+        const int mode = (int)specs[i]->mode;
+
+        if (mode != (int)CPLAT_PROCESS_STDIO_INHERIT && mode != (int)CPLAT_PROCESS_STDIO_NULL_DEVICE &&
+            mode != (int)CPLAT_PROCESS_STDIO_NATIVE_HANDLE && mode != (int)CPLAT_PROCESS_STDIO_CALLBACK)
+        {
+            return CPLAT_ERR_INVALID_ARGUMENT;
+        }
     }
 
     if (options->stdin_spec.mode == CPLAT_PROCESS_STDIO_CALLBACK)
@@ -4085,7 +4628,7 @@ static uint64_t timespan_to_ceiling_ms(const cplat_timespan span)
 /* Doxygen コメントは、宣言に記載 */
 
 static int start_with_options(const cplat_process_options *options, const char *shell_command,
-                              cplat_process **process_out)
+                              cplat_process **process_out, struct process_start_report *report)
 {
     cplat_internal_process_launch launch = {0};
     int ret;
@@ -4096,7 +4639,7 @@ static int start_with_options(const cplat_process_options *options, const char *
         return ret;
     }
 
-    ret = validate_managed_options(options, 0);
+    ret = validate_launch_options(options, 0);
     if (ret != CPLAT_OK)
     {
         return ret;
@@ -4107,13 +4650,14 @@ static int start_with_options(const cplat_process_options *options, const char *
     launch.token = options->identity.token;
     launch.load_user_environment = (options->identity.flags & CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT) != 0U;
 
-    return process_start_impl(options, &launch, shell_command, process_out, NULL);
+    return process_start_impl(options, &launch, shell_command, process_out, report);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
 static int process_start_impl(const cplat_process_options *options, const cplat_internal_process_launch *launch,
-                              const char *shell_command, cplat_process **process_out, cplat_error *detail_out)
+                              const char *shell_command, cplat_process **process_out,
+                              struct process_start_report *report)
 {
     *process_out = NULL;
 
@@ -4127,8 +4671,6 @@ static int process_start_impl(const cplat_process_options *options, const cplat_
         char *command_copy = NULL;
         char **route_argv = NULL;
         char **envp;
-        pid_t pid;
-        int new_group;
         int ret;
 
         /*
@@ -4151,9 +4693,7 @@ static int process_start_impl(const cplat_process_options *options, const cplat_
             exec_options.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NEVER;
         }
 
-        new_group = (exec_options.termination_scope == CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS) ? 1 : 0;
-
-        ret = build_launch_environment(launch, exec_options.env_overrides, &envp);
+        ret = build_launch_environment(launch, exec_options.env_overrides, &envp, report);
         if (ret != CPLAT_OK)
         {
             cplat_free(command_copy);
@@ -4175,70 +4715,36 @@ static int process_start_impl(const cplat_process_options *options, const cplat_
         new_process = (cplat_process *)cplat_calloc(1, sizeof(*new_process));
         if (new_process == NULL)
         {
-            cplat_free(route_argv);
-            free_envp(envp);
-            cplat_free(command_copy);
-            return CPLAT_ERR_UNKNOWN;
+            ret = CPLAT_ERR_OUT_OF_MEMORY;
         }
-
-        pid = fork();
-        if (pid < 0)
+        else
         {
-            const int fork_errno = errno;
-
-            cplat_free(route_argv);
-            free_envp(envp);
-            cplat_free(command_copy);
-            cplat_free(new_process);
-            return cplat_internal_error_report_errno_as(detail_out, fork_errno, CPLAT_ERR_UNKNOWN);
+            ret = fork_and_execute(&exec_options, envp, launch->token, route_argv, &new_process->pid, report);
         }
-
-        /* GCOVR_EXCL_START: 子プロセスの _exit() 前に gcda を安全に保存できない。 */
-        if (pid == 0)
-        {
-            _exit(run_child_process(&exec_options, envp, launch->token, route_argv));
-        }
-
-        /* GCOVR_EXCL_STOP */
 
         cplat_free(route_argv);
         free_envp(envp);
         cplat_free(command_copy);
 
-        /*
-         * 子と親の双方で setpgid() を呼び、どちらが先に動いても、親が待機やグループへの送信を始める前に
-         * グループを決める。子がすでに exec した場合の EACCES と、子がすでに終了した場合の ESRCH は、
-         * 子の側で設定済みであることを表すため、失敗としない。
-         * see: https://man7.org/linux/man-pages/man2/setpgid.2.html
-         */
-        if (new_group != 0 && setpgid(pid, pid) != 0 && errno != EACCES && errno != ESRCH)
+        if (ret != CPLAT_OK)
         {
-            const int setpgid_errno = errno;
-            int status;
-
-            /* グループに入れられなかった子を残さないよう、強制終了して回収する。後始末のため戻り値は破棄する。 */
-            (void)kill(pid, SIGKILL);
-
-            while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
-            {
-            }
-
             cplat_free(new_process);
-            return cplat_internal_error_report_errno(detail_out, setpgid_errno);
+            return ret;
         }
 
-        new_process->pid = pid;
-        new_process->group_leader = new_group;
+        new_process->group_leader =
+            (exec_options.termination_scope == CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS) ? 1 : 0;
         *process_out = new_process;
+
         return CPLAT_OK;
     }
 #elif defined(PLATFORM_WINDOWS)
-    return start_windows_process(options, launch, shell_command, process_out, detail_out);
+    return start_windows_process(options, launch, shell_command, process_out, report);
 #else
     (void)options;
     (void)launch;
     (void)shell_command;
-    (void)detail_out;
+    (void)report;
 
     return CPLAT_ERR_UNSUPPORTED;
 #endif /* PLATFORM_ */
@@ -4247,7 +4753,7 @@ static int process_start_impl(const cplat_process_options *options, const cplat_
 /* Doxygen コメントは、宣言に記載 */
 
 static int run_sync_managed(const cplat_process_options *options, const cplat_timespan timeout, int *exit_code_out,
-                            const char *shell_command)
+                            const char *shell_command, struct process_start_report *report)
 {
     struct process_managed_run run;
     cplat_process_options child_options = *options;
@@ -4298,10 +4804,12 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
         }
     }
 
-    result = managed_open_outputs(&run, &child_options);
+    report->stage = CPLAT_PROCESS_START_STAGE_STDIO;
+    result = managed_open_outputs(&run, &child_options, &report->detail);
     if (result == CPLAT_OK)
     {
-        result = start_with_options(&child_options, shell_command, &run.process);
+        report->stage = CPLAT_PROCESS_START_STAGE_PREPARE;
+        result = start_with_options(&child_options, shell_command, &run.process, report);
     }
 
     managed_close_write_ends(&run);
@@ -4318,6 +4826,8 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
         return result;
     }
 
+    report->stage = CPLAT_PROCESS_START_STAGE_NONE;
+
 #if defined(PLATFORM_LINUX)
     /*
      * pidfd を取得できない古いカーネル (5.3 未満) では、一定間隔の確認で子の終了を待つ。
@@ -4331,7 +4841,10 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
     }
 #endif /* PLATFORM_ */
 
+    /* 記録するのは、最初の待機の失敗だけとする。後の待機は後始末であり、失敗を返さない。 */
+    run.wait_detail = &report->detail;
     event = managed_wait_child(&run, &deadline, run.relay);
+    run.wait_detail = NULL;
 
     if (run.relay != 0)
     {
@@ -4348,7 +4861,7 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
         result = run.wait_failure;
 
         /* 待機に失敗した子は残さない。元の失敗を返すため、強制終了の結果は明示的に破棄する。 */
-        (void)managed_force_termination(&run);
+        (void)managed_force_termination(&run, NULL);
 
         if (cplat_deadline_from_timespan(&reap_timeout, &phase_deadline) == CPLAT_OK)
         {
@@ -4372,7 +4885,7 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
         }
 
         /* 3. 強制終了。直接の子が猶予の間に終了した場合も、残った子孫を終了させるために行う。 */
-        result = managed_force_termination(&run);
+        result = managed_force_termination(&run, &report->detail);
         if (result == CPLAT_OK)
         {
             /*
@@ -4425,7 +4938,8 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int managed_open_outputs(struct process_managed_run *run, cplat_process_options *child_options)
+static int managed_open_outputs(struct process_managed_run *run, cplat_process_options *child_options,
+                                cplat_error *detail_out)
 {
     cplat_process_stdio *specs[PROCESS_OUTPUT_CHANNEL_COUNT];
     const cplat_process_output_stream streams[PROCESS_OUTPUT_CHANNEL_COUNT] = {CPLAT_PROCESS_OUTPUT_STREAM_STDOUT,
@@ -4450,25 +4964,17 @@ static int managed_open_outputs(struct process_managed_run *run, cplat_process_o
         {
             int fds[2];
 
-            if (pipe(fds) != 0)
+            /* 子は dup2() で標準出力へ複製する。複製先には FD_CLOEXEC が付かない。
+               see: https://man7.org/linux/man-pages/man2/dup.2.html */
+            if (open_private_pipe(fds) != 0)
             {
-                return cplat_internal_result_from_errno(errno);
+                return cplat_internal_error_report_errno(detail_out, errno);
             }
 
             channel->read_fd = fds[0];
             channel->write_fd = fds[1];
             channel->open = 1;
             run->channel_count++;
-
-            /*
-             * ほかのスレッドが同時に起動した子へ引き継がれて終端の検出が遅れないよう、両側に FD_CLOEXEC を付ける。
-             * 子は dup2() で標準出力へ複製し、複製先には FD_CLOEXEC が付かない。
-             * see: https://man7.org/linux/man-pages/man2/dup.2.html
-             */
-            if (fcntl(fds[0], F_SETFD, FD_CLOEXEC) != 0 || fcntl(fds[1], F_SETFD, FD_CLOEXEC) != 0)
-            {
-                return cplat_internal_result_from_errno(errno);
-            }
 
             specs[i]->mode = CPLAT_PROCESS_STDIO_NATIVE_HANDLE;
             specs[i]->native_handle = (intptr_t)fds[1];
@@ -4484,7 +4990,7 @@ static int managed_open_outputs(struct process_managed_run *run, cplat_process_o
              */
             if (!CreatePipe(&read_handle, &write_handle, NULL, 0U))
             {
-                return cplat_internal_result_from_windows_error(GetLastError());
+                return cplat_internal_error_report_windows_error(detail_out, GetLastError());
             }
 
             channel->read_handle = read_handle;
@@ -4691,7 +5197,13 @@ static int managed_poll_once(struct process_managed_run *run, const cplat_timesp
     if (rc < 0)
     {
         /* シグナルによる中断は、事象のない待機として扱い、呼び出し元が状態を確かめ直す。 */
-        return (errno == EINTR) ? CPLAT_OK : CPLAT_ERR_UNKNOWN;
+        if (errno == EINTR)
+        {
+            return CPLAT_OK;
+        }
+
+        cplat_error_capture_errno(run->wait_detail, errno);
+        return CPLAT_ERR_UNKNOWN;
     }
 
     for (i = 0U; i < count; i++)
@@ -4709,7 +5221,7 @@ static int managed_poll_once(struct process_managed_run *run, const cplat_timesp
 
     if (watch_child != 0 && (child_index < 0 || fds[child_index].revents != 0))
     {
-        const int reap_rc = reap_child_nowait(run->process);
+        const int reap_rc = reap_child_nowait(run->process, run->wait_detail);
         if (reap_rc != CPLAT_OK && reap_rc != CPLAT_ERR_BUSY)
         {
             return CPLAT_ERR_UNKNOWN;
@@ -4758,7 +5270,10 @@ static int managed_poll_once(struct process_managed_run *run, const cplat_timesp
         wait_result = cplat_internal_wait_timer_wait(&run->timer, handles, count, remaining, interval_ms);
         if (wait_result == WAIT_FAILED)
         {
-            return cplat_internal_result_from_windows_error(GetLastError());
+            const DWORD error_code = GetLastError();
+
+            cplat_error_capture_windows_error(run->wait_detail, error_code);
+            return cplat_internal_result_from_windows_error(error_code);
         }
     }
 
@@ -4779,7 +5294,7 @@ static int managed_poll_once(struct process_managed_run *run, const cplat_timesp
     if (watch_child != 0 && wait_result != WAIT_TIMEOUT)
     {
         const cplat_timespan no_wait = cplat_timespan_zero();
-        const int exit_rc = wait_and_read_windows_exit_code(run->process, &run->timer, &no_wait);
+        const int exit_rc = wait_and_read_windows_exit_code(run->process, &run->timer, &no_wait, run->wait_detail);
         if (exit_rc != CPLAT_OK && exit_rc != CPLAT_ERR_TIMEOUT)
         {
             return exit_rc;
@@ -4891,8 +5406,8 @@ static void managed_request_termination(const struct process_managed_run *run)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int managed_force_termination(const struct process_managed_run *run)
+static int managed_force_termination(const struct process_managed_run *run, cplat_error *detail_out)
 {
     /* 子孫を管理する場合はグループまたはジョブの全体を、それ以外は終了していない直接の子だけを終了させる。 */
-    return cplat_process_terminate(run->process);
+    return process_terminate_internal(run->process, detail_out);
 }

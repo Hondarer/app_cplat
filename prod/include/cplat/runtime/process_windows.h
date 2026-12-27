@@ -73,11 +73,13 @@ extern "C"
      *  @param[in]      options     起動オプション。NULL を渡してはなりません。
      *  @param[out]     process_out 起動したプロセス ハンドルの格納先。NULL を渡してはなりません。
      *                              検証の後、処理を始める前に NULL を格納します。
+     *  @param[out]     stage_out   失敗した段階の格納先。NULL 可。成功した場合は
+     *                  @ref CPLAT_PROCESS_START_STAGE_NONE を格納します。
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時および OS の関数の失敗以外の結果では空の値を格納します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_UNSUPPORTED 、
-     *                  @ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_PERMISSION_DENIED 、
+     *                  @ref CPLAT_ERR_LIMIT_EXCEEDED 、@ref CPLAT_ERR_NOT_FOUND 、@ref CPLAT_ERR_PERMISSION_DENIED 、
      *                  @ref CPLAT_ERR_INVALID_ENCODING 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  その他の OS の失敗に対応する結果コードのいずれかを返します。
      *
@@ -87,7 +89,7 @@ extern "C"
      *  `options->name` が `ドメイン\名前` の形でドメイン名またはユーザー名が空の場合も
      *  @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
      *  `options->process` の `argv`、環境変数の上書き、作業ディレクトリ、標準入出力、シェルへの回送、
-     *  終了の猶予時間は @ref cplat_process_start と同じ規則で検査します。
+     *  終了の猶予時間、優先度は @ref cplat_process_start と同じ規則で検査します。
      *  標準入出力のコールバック指定と、0 より大きい終了の猶予時間は @ref CPLAT_ERR_INVALID_ARGUMENT です。\n
      *  `options->process.termination_scope` に @ref CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS を指定した場合は、
      *  起動せずに @ref CPLAT_ERR_UNSUPPORTED を返します。\n
@@ -99,7 +101,9 @@ extern "C"
      *  @ref CPLAT_ERR_LIMIT_EXCEEDED を返します。\n
      *  `flags` に @ref CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE を指定した場合は、`CreateProcessWithLogonW()`
      *  に `LOGON_WITH_PROFILE` を渡します。0 の場合は 0 を渡します。\n
-     *  `ERROR_LOGON_FAILURE` は @ref CPLAT_ERR_PERMISSION_DENIED と Windows のエラー詳細を返します。\n
+     *  `ERROR_LOGON_FAILURE` は @ref CPLAT_ERR_PERMISSION_DENIED と Windows のエラー詳細を返します。
+     *  ログオンの失敗の段階は @ref CPLAT_PROCESS_START_STAGE_IDENTITY です。ほかの段階と結果コードは
+     *  @ref cplat_process_start と同じです。\n
      *  UTF-16 へ変換したパスワードは、成功と失敗のいずれでも解放前に `cplat_secure_zero()` で消去します。\n
      *  OS の関数の失敗時は @p detail_out とスレッド ローカルの直前値へ同じ詳細を記録し、
      *  成功時および OS の関数の失敗以外の結果では両方をクリアします。
@@ -110,7 +114,8 @@ extern "C"
      *  他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_process_windows_start_with_logon(
-        const cplat_process_windows_logon_options *options, cplat_process **process_out, cplat_error *detail_out);
+        const cplat_process_windows_logon_options *options, cplat_process **process_out,
+        cplat_process_start_stage *stage_out, cplat_error *detail_out);
 
     #ifdef __cplusplus
 }

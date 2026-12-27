@@ -200,10 +200,13 @@ extern "C"
      *  @param[in]      options     起動オプション。NULL を渡してはなりません。
      *  @param[out]     process_out 起動したプロセス ハンドルの格納先。NULL を渡してはなりません。
      *                              検証の後、処理を始める前に NULL を格納します。
+     *  @param[out]     stage_out   失敗した段階の格納先。NULL 可。成功した場合は
+     *                  @ref CPLAT_PROCESS_START_STAGE_NONE を格納します。
      *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
-     *                  NULL 以外を指定した場合、成功時は空の値を格納します。
+     *                  NULL 以外を指定した場合、成功時および OS の関数の失敗以外の結果では空の値を格納します。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_UNSUPPORTED 、
+     *                  @ref CPLAT_ERR_NOT_FOUND 、
      *                  @ref CPLAT_ERR_PERMISSION_DENIED 、その他の OS の失敗に対応する結果コードの
      *                  いずれかを返します。
      *
@@ -211,7 +214,8 @@ extern "C"
      *  `process.identity` 全体がゼロでない、`pad` が 0 でない、`flags` に未定義のビットがある、
      *  Linux で `desktop` が NULL でない場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。\n
      *  対象のセッション向けでないトークン (`cplat_account_token_*` で得たもの、別のセッション向けのもの) の場合は
-     *  @ref CPLAT_ERR_PERMISSION_DENIED を返します。\n
+     *  @ref CPLAT_ERR_PERMISSION_DENIED を返します。段階は @ref CPLAT_PROCESS_START_STAGE_PREPARE です。\n
+     *  `process` の `identity` 以外の項目の検査、起動の失敗の戻り値と段階は、@ref cplat_process_start と同じです。\n
      *  両 OS とも @ref cplat_session_token_open_user で得たトークンを使えます。
      *  Windows では、`<cplat/session/session_windows.h>` の 3 関数で得たトークンも使えます。\n
      *
@@ -241,7 +245,9 @@ extern "C"
      *  同じトークンに対する破棄とほかの操作は、呼び出し側で直列化してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_session_process_start(const cplat_session_process_options *options,
-                                                           cplat_process **process_out, cplat_error *detail_out);
+                                                           cplat_process **process_out,
+                                                           cplat_process_start_stage *stage_out,
+                                                           cplat_error *detail_out);
 
 #ifdef __cplusplus
 }

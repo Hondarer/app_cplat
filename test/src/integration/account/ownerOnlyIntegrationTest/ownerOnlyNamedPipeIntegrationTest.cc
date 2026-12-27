@@ -76,12 +76,12 @@ class ownerOnlyNamedPipeIntegrationTest : public Test
     bool connect_pipe()
     {
         if (cplat_named_pipe_create(name_.c_str(), CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE,
-                                    &server_, nullptr) != CPLAT_OK)
+                                    nullptr, &server_, nullptr) != CPLAT_OK)
         {
             return false;
         }
 
-        client_ = CreateFileA(name_.c_str(), GENERIC_READ | GENERIC_WRITE, 0U, nullptr, OPEN_EXISTING,
+        client_ = CreateFileA(name_.c_str(), FILE_GENERIC_READ | FILE_WRITE_DATA, 0U, nullptr, OPEN_EXISTING,
                               SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr);
 
         return client_ != INVALID_HANDLE_VALUE;
@@ -118,16 +118,17 @@ class ownerOnlyNamedPipeIntegrationTest : public Test
 TEST_F(ownerOnlyNamedPipeIntegrationTest, pipe_has_exact_protection)
 {
     // Arrange
-    const std::string expected = owner_only_protection(false); // [状態] - 所有者限定の権限を期待値とする。
+    const std::string expected =
+        owner_only_protection(true); // [状態] - 所有者が実行ユーザーの、所有者限定の権限を期待値とする。
 
     // Pre-Assert
 
     // Act
     // [手順] - 所有者限定と最初のインスタンスを指定して cplat_named_pipe_create() を呼び出す。
     const int first_ret = cplat_named_pipe_create(
-        name_.c_str(), CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE, &server_, nullptr);
+        name_.c_str(), CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE, nullptr, &server_, nullptr);
     // [手順] - 同じ名前で、指定を 0 として cplat_named_pipe_create() を呼び出す。
-    const int second_ret = cplat_named_pipe_create(name_.c_str(), 0U, &second_, nullptr);
+    const int second_ret = cplat_named_pipe_create(name_.c_str(), 0U, nullptr, &second_, nullptr);
     const std::string first = protection_of_handle(server_);  // [手順] - 1 つ目のパイプの権限を、OS の関数で読む。
     const std::string second = protection_of_handle(second_); // [手順] - 2 つ目のパイプの権限を、OS の関数で読む。
 
@@ -139,6 +140,38 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, pipe_has_exact_protection)
 }
 // [サブ手順参照 名前=ownerOnlyNamedPipeIntegrationTest.TearDown]
 
+// 接続を追加で許可したアカウントに、読み書きの権利だけを与えることを、作成したパイプの権限で確認する
+// [サブ手順参照 名前=ownerOnlyNamedPipeIntegrationTest.SetUp]
+TEST_F(ownerOnlyNamedPipeIntegrationTest, allowed_client_gets_read_and_write_only)
+{
+    // Arrange
+    const std::string user = process_user_text(); // [状態] - 実行ユーザーの SID の文字列を取得する。
+    // [状態] - 所有者限定の権限に、Authenticated Users の読み書きの権利を加えた権限を期待値とする。
+    const std::string expected =
+        "owner=" + user + " protected=1" +
+        join_aces({ace_text(ACCESS_ALLOWED_ACE_TYPE, 0U, FILE_ALL_ACCESS, "S-1-5-18"),
+                   ace_text(ACCESS_ALLOWED_ACE_TYPE, 0U, FILE_ALL_ACCESS, "S-1-5-32-544"),
+                   ace_text(ACCESS_ALLOWED_ACE_TYPE, 0U, FILE_ALL_ACCESS, user),
+                   ace_text(ACCESS_ALLOWED_ACE_TYPE, 0U, FILE_GENERIC_READ | FILE_WRITE_DATA, "S-1-5-11")});
+    cplat_account_id allowed_client = {};
+    // [状態] - Authenticated Users を、接続を許すアカウントとして用意する。
+    // [状態確認] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&allowed_client, "S-1-5-11", CPLAT_ACCOUNT_KIND_GROUP));
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 接続を許すアカウントを指定して cplat_named_pipe_create() を呼び出す。
+    const int actual_ret =
+        cplat_named_pipe_create(name_.c_str(), CPLAT_NAMED_PIPE_OWNER_ONLY, &allowed_client, &server_, nullptr);
+    const std::string actual = protection_of_handle(server_); // [手順] - パイプの権限を、OS の関数で読む。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    EXPECT_EQ(expected, actual);     // [確認_正常系] - パイプの権限が期待値と完全に一致すること。
+}
+// [サブ手順参照 名前=ownerOnlyNamedPipeIntegrationTest.TearDown]
+
 // 最初のインスタンスの指定では、同じ名前のパイプがある間だけ BUSY になることの確認
 // [サブ手順参照 名前=ownerOnlyNamedPipeIntegrationTest.SetUp]
 TEST_F(ownerOnlyNamedPipeIntegrationTest, first_instance_is_exclusive)
@@ -147,17 +180,17 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, first_instance_is_exclusive)
     const uint32_t flags = CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE;
     // [状態] - 最初のインスタンスを作る。
     // [状態確認] - cplat_named_pipe_create() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK, cplat_named_pipe_create(name_.c_str(), flags, &server_, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_named_pipe_create(name_.c_str(), flags, nullptr, &server_, nullptr));
 
     // Pre-Assert
 
     // Act
     // [手順] - 同じ名前と指定で cplat_named_pipe_create() を呼び出す。
-    const int busy_ret = cplat_named_pipe_create(name_.c_str(), flags, &second_, nullptr);
+    const int busy_ret = cplat_named_pipe_create(name_.c_str(), flags, nullptr, &second_, nullptr);
     (void)CloseHandle(server_); // [手順] - 最初のインスタンスを閉じる。
     server_ = INVALID_HANDLE_VALUE;
     // [手順] - 同じ名前と指定で、もう一度 cplat_named_pipe_create() を呼び出す。
-    const int again_ret = cplat_named_pipe_create(name_.c_str(), flags, &second_, nullptr);
+    const int again_ret = cplat_named_pipe_create(name_.c_str(), flags, nullptr, &second_, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUSY, busy_ret); // [確認_異常系] - パイプがある間の戻り値が CPLAT_ERR_BUSY であること。
@@ -165,7 +198,7 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, first_instance_is_exclusive)
 }
 // [サブ手順参照 名前=ownerOnlyNamedPipeIntegrationTest.TearDown]
 
-// 接続の両側から、相手のユーザーとプライマリ グループを取得でき、スレッドの偽装が残らないことの確認
+// 接続の両側から相手のユーザーを、サーバー側だけからプライマリ グループを取得でき、スレッドの偽装が残らないことの確認
 // [サブ手順参照 名前=ownerOnlyNamedPipeIntegrationTest.SetUp]
 TEST_F(ownerOnlyNamedPipeIntegrationTest, both_ends_identify_peer)
 {
@@ -205,14 +238,13 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, both_ends_identify_peer)
     EXPECT_EQ(CPLAT_OK, server_user);  // [確認_正常系] - サーバー側の USER の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, server_group); // [確認_正常系] - サーバー側の GROUP の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, client_user);  // [確認_正常系] - クライアント側の USER の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, client_group); // [確認_正常系] - クライアント側の GROUP の戻り値が CPLAT_OK であること。
+    // [確認_異常系] - クライアント側の GROUP の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, client_group);
     EXPECT_EQ(account_text(user), account_text(ids[0])); // [確認_正常系] - サーバー側の USER が実行ユーザーであること。
     EXPECT_EQ(account_text(group),
               account_text(ids[1])); // [確認_正常系] - サーバー側の GROUP がプライマリ グループであること。
     EXPECT_EQ(account_text(user),
-              account_text(ids[2])); // [確認_正常系] - クライアント側の USER が実行ユーザーであること。
-    EXPECT_EQ(account_text(group),
-              account_text(ids[3]));       // [確認_正常系] - クライアント側の GROUP がプライマリ グループであること。
+              account_text(ids[2]));       // [確認_正常系] - クライアント側の USER が実行ユーザーであること。
     EXPECT_EQ(std::string("none"), token); // [確認_正常系] - スレッドが誰も偽装していないこと。
 }
 // [サブ手順参照 名前=ownerOnlyNamedPipeIntegrationTest.TearDown]

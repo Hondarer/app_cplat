@@ -47,10 +47,21 @@ Linux では `gethostname`、Windows では `GetComputerNameExW(ComputerNameDnsH
 - `cplat_process_start` / `cplat_process_wait` / `cplat_process_get_exit_code` / `cplat_process_get_child_pid` / `cplat_process_terminate` / `cplat_process_dispose`: 子プロセスの起動・時間幅を指定した待機・終了コード取得・PID 取得・強制終了・破棄
 - `cplat_process_run_sync`: 子プロセスを起動し、指定した時間幅で終了まで同期的に待機します。
 
+起動の関数は、起動できない場合に、結果コード、失敗した段階 (`cplat_process_start_stage`)、OS のエラーの詳細を返します。
+
 プロセス待機の時間幅は、即時、有限、無期限を指定できます。期限付き待機は単調時計を使い、UTC 時刻の補正に影響されません。
 
 `cplat_module_get_path()` は関数アドレスが属するモジュールを返すため、Windows では DLL を指す場合があります。`cplat_process_get_executable_path()` は常にプロセス本体 (`.exe`) のパスを返します。  
 典型的には、サービス登録時の `ExecStart` や SCM の `binPath` 設定に使います。
+
+### process_priority
+
+`process_priority` は、プロセスの優先度を、Linux と Windows で同じ値で扱う機能です。
+
+- `cplat_process_set_priority` / `cplat_process_get_priority`: 自プロセスの優先度を設定・取得します。
+- 子プロセスの優先度は、`cplat_process_options` の `priority` に同じ値で指定します。
+
+スレッドごとの指定や I/O の優先度などの細かい調整には、OS 別の `process_priority_linux` と `process_priority_windows` を使います。
 
 ### elevated_process
 

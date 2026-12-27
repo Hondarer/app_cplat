@@ -1304,21 +1304,6 @@ TEST_F(ipcTransportUnixLinuxTest, ListenerOpenAcceptsCurrentUserPolicy)
     EXPECT_NE(nullptr, listener_); // [確認_正常系] - リスナーを返すこと。
 }
 
-// リスナーが、作成ユーザー以外を許すアクセス権ポリシーを CPLAT_ERR_UNSUPPORTED で拒否することを確認する。
-TEST_F(ipcTransportUnixLinuxTest, ListenerOpenRejectsUnsupportedPolicy)
-{
-    // Arrange
-    cplat_ipc_access_policy policy{};
-    policy.mode = CPLAT_IPC_ACCESS_GROUP;
-
-    // Act
-    const int rc = ops_->listener_open(&resolved_, &policy, &listener_, nullptr);
-
-    // Assert
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, rc); // [確認_異常系] - 対応しないポリシーを CPLAT_ERR_UNSUPPORTED で拒否すること。
-    EXPECT_EQ(nullptr, listener_);        // [確認_異常系] - リスナーを返さないこと。
-}
-
 // listen が失敗した場合に、errno を変換した結果コードを返し、ソケットを閉じることを確認する。
 TEST_F(ipcTransportUnixLinuxTest, ListenerOpenListenFailure)
 {

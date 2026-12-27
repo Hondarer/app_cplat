@@ -58,6 +58,7 @@
 #include <cplat/cplat_export.h>
 #include <stdarg.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #ifdef DOXYGEN
     /**
@@ -358,6 +359,52 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_path_is_same_file(const char *lhs, const char *rhs, int *same_out,
                                                        cplat_error *detail_out);
+
+    /**
+     *  @brief          ディスクの容量と空き容量です。
+     *
+     *  Windows で、ユーザーごとの割り当て (クォータ) がある場合は、`total_size` が割り当ての大きさになります。
+     */
+    typedef struct cplat_disk_space
+    {
+        uint64_t total_size;     /**< 全体の容量 [byte]。 */
+        uint64_t free_size;      /**< 空き容量 [byte]。 */
+        uint64_t available_size; /**< 呼び出したユーザーが使える空き容量 [byte]。 */
+    } cplat_disk_space;
+
+    /**
+     *  @brief          パスがあるディスクの容量と空き容量を取得します。
+     *  @param[in]      path        既存のファイルまたはディレクトリのパス (UTF-8)。NULL または空文字列を渡してはなりません。
+     *  @param[out]     space_out   結果の格納先。NULL を渡してはなりません。失敗した場合は書き換えません。
+     *  @param[out]     detail_out  エラー詳細の格納先。NULL を指定した場合、本引数へは
+     *                  エラー詳細を設定せず、返却しません。
+     *                  NULL 以外を指定した場合、成功時は空の値を格納します。
+     *  @retval         CPLAT_OK                    取得しました。
+     *  @retval         CPLAT_ERR_INVALID_ARGUMENT  引数が不正です。
+     *  @retval         CPLAT_ERR_NOT_FOUND         パスが存在しません。
+     *  @retval         CPLAT_ERR_PERMISSION_DENIED パスを調べる権限がありません。
+     *  @return         上記以外の失敗時は、結果コードを返します。
+     *
+     *  書き込む前に空きを確かめる場合は、`available_size` を使用してください。
+     *  取得した後に、ほかの処理が空き容量を変えることがあります。書き込みの失敗は、別に検査してください。
+     *
+     *  Table: 空き容量の取得の方式
+     *
+     *  | 項目 | Linux | Windows |
+     *  | --- | --- | --- |
+     *  | 使う関数 | `statvfs()` | `GetDiskFreeSpaceExW()` |
+     *  | ファイルを指定した場合 | そのファイルがあるファイル システムを調べます。 | ファイルを置いたディレクトリで調べます。 |
+     *  | ファイルを指すシンボリック リンク | リンク先のファイルで調べます。 | リンクを置いたディレクトリで調べます。 |
+     *
+     *  Linux で、容量が 64 ビットに収まらない場合は `UINT64_MAX` を格納します。
+     *  see: https://man7.org/linux/man-pages/man3/statvfs.3.html
+     *  see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getdiskfreespaceexw
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_path_get_disk_space(const char *path, cplat_disk_space *space_out,
+                                                         cplat_error *detail_out);
 
     /**
      *  @brief          プラットフォームの一時ディレクトリのパスを取得します。

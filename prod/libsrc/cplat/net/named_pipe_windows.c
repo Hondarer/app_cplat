@@ -16,10 +16,13 @@
     /* Advapi32.lib は windows_sdk.h の #pragma comment(lib, "Advapi32.lib") で指定済みである。 */
     #include <cplat/base/windows_sdk.h>
 
+    #include <aclapi.h>
     #include <errno.h>
     #include <stddef.h>
     #include <stdint.h>
+    #include <string.h>
 
+    #include <cplat/account/account_internal.h>
     #include <cplat/account/security_windows.h>
     #include <cplat/base/error_internal.h>
     #include <cplat/base/result.h>
@@ -45,15 +48,14 @@ static int named_pipe_read_client(HANDLE pipe, cplat_account_kind kind, cplat_ac
                                   cplat_error *detail_out);
 
 /**
- *  @brief          クライアント側のハンドルから、サーバーのプロセスの識別子を取得します。
+ *  @brief          クライアント側のハンドルから、パイプの所有者をサーバーのユーザーの識別子として取得します。
  *  @param[in]      pipe       クライアント側のハンドル。
- *  @param[in]      kind       識別子の種別。
  *  @param[out]     id_out     識別子の格納先。
  *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
- *  @return         @ref CPLAT_OK または OS の失敗に対応する結果コードを返します。
+ *  @return         @ref CPLAT_OK 、所有者を識別子として扱えない場合は @ref CPLAT_ERR_UNKNOWN 、
+ *                  または OS の失敗に対応する結果コードを返します。
  */
-static int named_pipe_read_server(HANDLE pipe, cplat_account_kind kind, cplat_account_id *id_out,
-                                  cplat_error *detail_out);
+static int named_pipe_read_server(HANDLE pipe, cplat_account_id *id_out, cplat_error *detail_out);
 
 /**
  *  @brief          呼び出しの前からの偽装へスレッドを戻し、控えたトークンを閉じます。戻せない場合は異常終了します。
@@ -63,7 +65,8 @@ static void named_pipe_restore_thread_token(HANDLE previous);
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_named_pipe_create(const char *name, const uint32_t flags, HANDLE *pipe_out, cplat_error *detail_out)
+int cplat_named_pipe_create(const char *name, const uint32_t flags, const cplat_account_id *allowed_client,
+                            HANDLE *pipe_out, cplat_error *detail_out)
 {
     cplat_internal_security security;
     SECURITY_ATTRIBUTES *attributes = NULL;
@@ -75,6 +78,13 @@ int cplat_named_pipe_create(const char *name, const uint32_t flags, HANDLE *pipe
         return cplat_internal_error_report_errno(detail_out, EINVAL);
     }
 
+    if (allowed_client != NULL &&
+        ((flags & CPLAT_NAMED_PIPE_OWNER_ONLY) == 0U ||
+         (allowed_client->kind != CPLAT_ACCOUNT_KIND_USER && allowed_client->kind != CPLAT_ACCOUNT_KIND_GROUP)))
+    {
+        return cplat_internal_error_report_errno(detail_out, EINVAL);
+    }
+
     if ((flags & CPLAT_NAMED_PIPE_FIRST_INSTANCE) != 0U)
     {
         open_mode |= FILE_FLAG_FIRST_PIPE_INSTANCE;
@@ -82,7 +92,7 @@ int cplat_named_pipe_create(const char *name, const uint32_t flags, HANDLE *pipe
 
     if ((flags & CPLAT_NAMED_PIPE_OWNER_ONLY) != 0U)
     {
-        const int ret = cplat_internal_security_init_owner_only_pipe(&security, detail_out);
+        const int ret = cplat_internal_security_init_owner_only_pipe(&security, allowed_client, detail_out);
 
         if (ret != CPLAT_OK)
         {
@@ -144,7 +154,13 @@ int cplat_named_pipe_get_peer_account(HANDLE pipe, const cplat_account_kind kind
         return named_pipe_read_client(pipe, kind, id_out, detail_out);
     }
 
-    return named_pipe_read_server(pipe, kind, id_out, detail_out);
+    /* クライアント側から読めるのは、パイプの所有者だけである。グループは、信頼できる値を得られない。 */
+    if (kind == CPLAT_ACCOUNT_KIND_GROUP)
+    {
+        return cplat_internal_error_report_errno(detail_out, ENOTSUP);
+    }
+
+    return named_pipe_read_server(pipe, id_out, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -226,39 +242,50 @@ static int named_pipe_read_client(HANDLE pipe, const cplat_account_kind kind, cp
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int named_pipe_read_server(HANDLE pipe, const cplat_account_kind kind, cplat_account_id *id_out,
-                                  cplat_error *detail_out)
+static int named_pipe_read_server(HANDLE pipe, cplat_account_id *id_out, cplat_error *detail_out)
 {
-    ULONG process_id = 0U;
-    HANDLE process;
-    HANDLE token = NULL;
+    PSECURITY_DESCRIPTOR descriptor = NULL;
+    PSID owner = NULL;
+    cplat_account_id id;
+    DWORD result;
     int ret;
 
-    /* see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getnamedpipeserverprocessid */
-    if (GetNamedPipeServerProcessId(pipe, &process_id) == FALSE)
+    memset(&id, 0, sizeof(id));
+
+    /*
+     * サーバーのプロセスは、別のログオンで昇格した同じユーザーや LocalSystem の場合に開けない。
+     * パイプの所有者は、接続したクライアントが常に読め、特権がなければ自分以外のユーザーに偽れない。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getsecurityinfo
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-setnamedsecurityinfow
+     */
+    result = GetSecurityInfo(pipe, SE_KERNEL_OBJECT, OWNER_SECURITY_INFORMATION, &owner, NULL, NULL, NULL, &descriptor);
+    if (result != ERROR_SUCCESS)
     {
-        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
+        return cplat_internal_error_report_windows_error(detail_out, result);
     }
 
-    process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, (DWORD)process_id);
-    if (process == NULL)
+    if (owner == NULL || IsValidSid(owner) == FALSE)
     {
-        return cplat_internal_error_report_windows_error(detail_out, GetLastError());
-    }
-
-    if (OpenProcessToken(process, TOKEN_QUERY, &token) == FALSE)
-    {
-        ret = cplat_internal_error_report_windows_error(detail_out, GetLastError());
+        ret = CPLAT_ERR_UNKNOWN;
     }
     else
     {
-        ret = cplat_internal_account_id_from_token(token, kind, id_out, detail_out);
-        (void)CloseHandle(token); /* 識別子の取得を終えた後の解放で結果が変わらないため、戻り値は明示的に破棄する */
+        ret =
+            cplat_internal_account_id_from_sid_bytes(owner, (size_t)GetLengthSid(owner), CPLAT_ACCOUNT_KIND_USER, &id);
     }
 
-    (void)CloseHandle(process); /* 結果を求めた後の解放で結果が変わらないため、戻り値は明示的に破棄する */
+    (void)LocalFree(descriptor); /* 識別子の取得を終えた後の解放で結果が変わらないため、戻り値は明示的に破棄する */
 
-    return ret;
+    if (ret != CPLAT_OK)
+    {
+        cplat_internal_error_record_success(detail_out);
+
+        return ret;
+    }
+
+    *id_out = id;
+
+    return cplat_internal_error_report_success(detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */

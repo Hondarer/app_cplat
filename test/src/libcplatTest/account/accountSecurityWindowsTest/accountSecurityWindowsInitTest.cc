@@ -22,6 +22,11 @@ int init_file_with_owner(cplat_internal_security *security, cplat_error *detail_
     return cplat_internal_security_init_owner_only_file(security, 1, detail_out);
 }
 
+int init_pipe_without_allowed_client(cplat_internal_security *security, cplat_error *detail_out)
+{
+    return cplat_internal_security_init_owner_only_pipe(security, nullptr, detail_out);
+}
+
 } // namespace
 
 struct SecurityInitParam
@@ -89,8 +94,7 @@ INSTANTIATE_TEST_SUITE_P(
     , accountSecurityWindowsInitTest,
     Values(SecurityInitParam{"file_without_owner", init_file_without_owner, FILE_ALL_ACCESS, FILE_ALL_ACCESS, 0},
            SecurityInitParam{"file_with_owner", init_file_with_owner, FILE_ALL_ACCESS, FILE_ALL_ACCESS, 1},
-           SecurityInitParam{"owner_only_pipe", cplat_internal_security_init_owner_only_pipe, GENERIC_ALL, GENERIC_ALL,
-                             0},
+           SecurityInitParam{"owner_only_pipe", init_pipe_without_allowed_client, GENERIC_ALL, GENERIC_ALL, 1},
            SecurityInitParam{"elevated_output_pipe", cplat_internal_security_init_elevated_output_pipe, GENERIC_ALL,
                              FILE_GENERIC_WRITE | FILE_READ_ATTRIBUTES, 0}),
     [](const TestParamInfo<SecurityInitParam> &param_info) { return std::string(param_info.param.name); });
@@ -246,6 +250,99 @@ INSTANTIATE_TEST_SUITE_P(
            SecurityInitFailureParam{"SetSecurityDescriptorControl", FailingApi::SetSecurityDescriptorControl, 1},
            SecurityInitFailureParam{"SetSecurityDescriptorOwner", FailingApi::SetSecurityDescriptorOwner, 1}),
     [](const TestParamInfo<SecurityInitFailureParam> &param_info) { return std::string(param_info.param.name); });
+
+// 追加で許可するアカウントに読み書きの権利だけを与え、インスタンスを追加で作る権利を与えないことの確認
+TEST(accountSecurityWindowsAllowedClientTest, owner_only_pipe_allows_client_to_read_and_write_only)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;                               // [状態] - cplat の mock を用意する。
+    const std::wstring user = current_user_text();                 // [状態] - 実行ユーザーの SID の文字列を取得する。
+    const DWORD client_mask = FILE_GENERIC_READ | FILE_WRITE_DATA; // [状態] - 読み書きに要る権利を期待値とする。
+    const std::vector<std::wstring> expected_aces = {allow(GENERIC_ALL, L"S-1-5-18"),
+                                                     allow(GENERIC_ALL, L"S-1-5-32-544"), allow(GENERIC_ALL, user),
+                                                     allow(client_mask, L"S-1-5-11")};
+    cplat_account_id allowed_client = {};
+    // [状態] - Authenticated Users を、追加で許可するアカウントとして用意する。
+    // [状態確認] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&allowed_client, "S-1-5-11", CPLAT_ACCOUNT_KIND_GROUP));
+    cplat_internal_security security;
+    std::memset(&security, kFillByte, sizeof(security)); // [状態] - 組み立て先を埋めて用意する。
+
+    // Act
+    // [手順] - 追加で許可するアカウントを指定して cplat_internal_security_init_owner_only_pipe() を呼び出す。
+    const int actual_ret = cplat_internal_security_init_owner_only_pipe(&security, &allowed_client, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    // [確認_正常系] - DACL の許可が、3 つの主体と、追加で許可したアカウントの読み書きの権利に完全に一致すること。
+    EXPECT_EQ(expected_aces, aces_of(&security.dacl.acl));
+    // [確認_正常系] - 追加で許可したアカウントの権利に、インスタンスを追加で作る権利を含まないこと。
+    EXPECT_EQ(0U, client_mask & FILE_CREATE_PIPE_INSTANCE);
+}
+
+// 最も長い SID を追加で許可する場合も、DACL の領域に収まることの確認
+TEST(accountSecurityWindowsAllowedClientTest, owner_only_pipe_accepts_longest_sid)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat; // [状態] - cplat の mock を用意する。
+    cplat_account_id allowed_client = {};
+    // [状態] - 副権限が 15 個の SID を、追加で許可するアカウントとして用意する。
+    // [状態確認] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&allowed_client, "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15",
+                                                     CPLAT_ACCOUNT_KIND_GROUP));
+    cplat_internal_security security;
+    std::memset(&security, kFillByte, sizeof(security)); // [状態] - 組み立て先を埋めて用意する。
+
+    // Act
+    // [手順] - 追加で許可するアカウントを指定して cplat_internal_security_init_owner_only_pipe() を呼び出す。
+    const int actual_ret = cplat_internal_security_init_owner_only_pipe(&security, &allowed_client, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    // [確認_正常系] - DACL の許可が 4 つであること。
+    EXPECT_EQ(static_cast<size_t>(4U), aces_of(&security.dacl.acl).size());
+}
+
+// 追加の許可を設定できない場合に、失敗を返し、使える属性を残さないことの確認
+TEST(accountSecurityWindowsAllowedClientTest, owner_only_pipe_reports_failure_of_adding_client)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
+    NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
+    int calls = 0;                       // [状態] - AddAccessAllowedAce() の呼び出し回数を 0 にする。
+    // [状態] - AddAccessAllowedAce() を、4 回目だけ FALSE を返し、ほかは実物へ委譲するように設定する。
+    ON_CALL(mock_windows, AddAccessAllowedAce(_, _, _, _, _, _, _))
+        .WillByDefault(
+            [&calls](const char *file, const int line, const char *func, PACL acl, DWORD revision, DWORD mask, PSID sid)
+            {
+                calls++;
+
+                return (calls == 4) ? FALSE
+                                    : delegate_real_AddAccessAllowedAce(file, line, func, acl, revision, mask, sid);
+            });
+    cplat_account_id allowed_client = {};
+    // [状態] - Authenticated Users を、追加で許可するアカウントとして用意する。
+    // [状態確認] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&allowed_client, "S-1-5-11", CPLAT_ACCOUNT_KIND_GROUP));
+    cplat_internal_security security;
+    std::memset(&security, kFillByte, sizeof(security)); // [状態] - 組み立て先を埋めて用意する。
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
+    EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+
+    // Act
+    // [手順] - 追加で許可するアカウントを指定して cplat_internal_security_init_owner_only_pipe() を呼び出す。
+    const int actual_ret = cplat_internal_security_init_owner_only_pipe(&security, &allowed_client, nullptr);
+
+    // Assert
+    EXPECT_EQ(4, calls); // [確認_異常系] - AddAccessAllowedAce() が 4 回呼び出されること。
+    // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+    // [確認_異常系] - 属性の長さが 0 で、作成に使える形になっていないこと。
+    EXPECT_EQ(0U, security.attributes.nLength);
+}
 
 // 昇格した子プロセス向けのパイプで、Administrators にパイプの内容を読む権利がないことを、作成したパイプの DACL で確認する
 TEST(accountSecurityWindowsPipeTest, elevated_output_pipe_does_not_let_administrators_read)

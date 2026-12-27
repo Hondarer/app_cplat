@@ -1,3 +1,4 @@
+/account_id.c
 /error.c
 /named_pipe_windows.c
 /result.c

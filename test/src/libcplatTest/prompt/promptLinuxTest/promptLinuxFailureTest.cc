@@ -166,48 +166,30 @@ TEST(promptLinuxFailureTest, pending_resize_does_not_block_on_input)
     EXPECT_EQ(0, test_prompt_resize_pending());    // [確認_正常系] - 消費済み通知を残さないこと。
 }
 
-namespace
-{
-
-int g_pipe2_flags = 0;
-int g_pipe2_return = 0;
-
-int fake_pipe2_capture_or_fail(int fds[2], int flags)
-{
-    g_pipe2_flags = flags;
-    if (g_pipe2_return != 0)
-    {
-        return -1;
-    }
-
-    fds[0] = 10;
-    fds[1] = 11;
-    return 0;
-}
-
-} // namespace
-
 // 中止用パイプの原子的生成失敗時に状態を汚染しないことの確認
 TEST(promptLinuxFailureTest, init_cancelable_handles_pipe_and_fcntl_failures)
 {
     // Arrange
+    NiceMock<Mock_unistd> mock_unistd;
     prompt_platform_context context = {};
-    g_pipe2_flags = 0;
-    g_pipe2_return = -1;
-    test_prompt_set_pipe2_fn(fake_pipe2_capture_or_fail);
 
-    // Act / Assert: pipe2 失敗
-    // [確認_異常系] - pipe2 失敗時の prompt_platform_init_cancelable() の戻り値が -1 であること。
-    EXPECT_EQ(-1, prompt_platform_init_cancelable(&context));
-    // [確認_異常系] - g_pipe2_flags が O_NONBLOCK | O_CLOEXEC であること。
-    EXPECT_EQ(O_NONBLOCK | O_CLOEXEC, g_pipe2_flags);
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - pipe2() が O_NONBLOCK | O_CLOEXEC を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - pipe2() から、errno に EMFILE を設定して -1 を返す。
+    EXPECT_CALL(mock_unistd, pipe2(_, _, _, _, O_NONBLOCK | O_CLOEXEC))
+        .WillOnce(DoAll(Assign(&errno, EMFILE), Return(-1)));
+
+    // Act
+    // [手順] - pipe2() が失敗する状態で prompt_platform_init_cancelable() を呼び出す。
+    const int pipe2_failure_ret = prompt_platform_init_cancelable(&context);
+    // [手順] - NULL を指定して prompt_platform_init_cancelable() を呼び出す。
+    const int null_context_ret = prompt_platform_init_cancelable(NULL);
+
+    // Assert
+    EXPECT_EQ(-1, pipe2_failure_ret); // [確認_異常系] - pipe2() が失敗した場合の戻り値が -1 であること。
     // [確認_異常系] - context.cancel_pipe_active が 0 であること。(失敗時に状態を変更しないことの確認)
     EXPECT_EQ(0, context.cancel_pipe_active);
-    // [確認_異常系] - nullptr を指定した prompt_platform_init_cancelable() の戻り値が -1 であること。
-    EXPECT_EQ(-1, prompt_platform_init_cancelable(NULL));
-
-    // Cleanup
-    test_prompt_set_pipe2_fn(NULL);
+    EXPECT_EQ(-1, null_context_ret); // [確認_異常系] - NULL を指定した場合の戻り値が -1 であること。
 }
 
 // stop_input の引数異常・未初期化・書き込み失敗・EAGAIN 許容を確認する

@@ -11,6 +11,7 @@
 #include <cplat/crt/sys/stat.h>
 #include <cplat/crt/unistd.h>
 #include <cplat/mmap/mmap.h>
+#include <cplat/runtime/process_priority.h>
 #include <cplat/sync/sync.h>
 
 #include <errno.h>
@@ -115,7 +116,7 @@ TEST_F(errorContractTest, all_detail_out_apis_accept_null)
 {
     // Arrange
     const std::vector<detail_out_null_case> cases = {
-        // [状態] - detail_out に nullptr を指定する公開関数 60 件と公開マクロ 2 件を用意する。
+        // [状態] - detail_out に nullptr を指定する公開関数 63 件と公開マクロ 2 件を用意する。
         {"cplat_open", []() { (void)cplat_open(nullptr, 0, 0, nullptr); }, 1, 0U},
         {"cplat_open_fmt", []() { (void)cplat_open_fmt(0, 0, nullptr, nullptr); }, 1, 0U},
         {"cplat_vopen_fmt", []() { invoke_vopen_fmt_with_null_detail(nullptr); }, 1, 0U},
@@ -139,6 +140,7 @@ TEST_F(errorContractTest, all_detail_out_apis_accept_null)
         {"cplat_path_get_full", []() { (void)cplat_path_get_full(nullptr, 0U, nullptr, nullptr); }, 1, 0U},
         {"cplat_path_equal", []() { (void)cplat_path_equal(nullptr, nullptr, nullptr, nullptr); }, 1, 0U},
         {"cplat_path_is_same_file", []() { (void)cplat_path_is_same_file(nullptr, nullptr, nullptr, nullptr); }, 1, 0U},
+        {"cplat_path_get_disk_space", []() { (void)cplat_path_get_disk_space(nullptr, nullptr, nullptr); }, 1, 0U},
         {"cplat_path_get_temp_dir", []() { (void)cplat_path_get_temp_dir(nullptr, 0U, nullptr); }, 1, 0U},
         {"cplat_path_concat_n", []() { (void)cplat_path_concat_n(nullptr, 0U, nullptr, 1U, "x"); }, 1, 0U},
         {"cplat_path_concat", []() { (void)cplat_path_concat(nullptr, 0U, nullptr, "x"); }, 1, 0U},
@@ -184,6 +186,9 @@ TEST_F(errorContractTest, all_detail_out_apis_accept_null)
          []() { (void)cplat_mmap_attach(nullptr, CPLAT_MMAP_ACCESS_READ_ONLY, 0U, nullptr, nullptr); }, 1, 0U},
         {"cplat_mmap_flush", []() { (void)cplat_mmap_flush(nullptr, nullptr, 0U, nullptr); }, 1, 0U},
         {"cplat_mmap_detach", []() { (void)cplat_mmap_detach(nullptr, nullptr); }, 0, 0U},
+        {"cplat_process_set_priority",
+         []() { (void)cplat_process_set_priority(CPLAT_PROCESS_PRIORITY_DEFAULT, nullptr); }, 1, 0U},
+        {"cplat_process_get_priority", []() { (void)cplat_process_get_priority(nullptr, nullptr); }, 1, 0U},
     };
     std::vector<int> tls_set_results;
 
@@ -207,7 +212,7 @@ TEST_F(errorContractTest, all_detail_out_apis_accept_null)
     {
         if (cases[index].expected_tls_set >= 0)
         {
-            // [確認_正常系 回数=61] - tls_set_results[index] が cases[index].expected_tls_set と一致すること。(各公開 API が nullptr の detail_out を参照せず、TLS を規約どおり更新したことの確認)
+            // [確認_正常系 回数=63] - tls_set_results[index] が cases[index].expected_tls_set と一致すること。(各公開 API が nullptr の detail_out を参照せず、TLS を規約どおり更新したことの確認)
             EXPECT_EQ(cases[index].expected_tls_set, tls_set_results[index]) << cases[index].name;
         }
     }

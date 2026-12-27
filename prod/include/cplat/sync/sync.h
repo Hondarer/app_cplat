@@ -418,7 +418,7 @@ extern "C"
      *                  @ref CPLAT_ERR_PERMISSION_DENIED と @ref CPLAT_ERR_UNSUPPORTED は、
      *                  @ref CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定した場合だけ返します。
      *                  ファイルへのアクセスが拒否された場合と、ファイルが所有者限定でない場合は
-     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、ファイル システムが権限を保持できない場合は
+     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、ファイル システムが所有者または権限を保持できない場合は
      *                  @ref CPLAT_ERR_UNSUPPORTED です。
      *
      *  `identity` はファイル パスになります。ファイルが存在しない場合は、その位置に作成します。
@@ -433,7 +433,7 @@ extern "C"
      *                  @ref CPLAT_ERR_PERMISSION_DENIED になることがあります。作成したプロセスが、作成に続けて
      *                  権限を 0600 にそろえるため、開き直すと成功します。
      *
-     *  @note           権限を保持できないファイル システムでは、最初に作成した呼び出しが
+     *  @note           所有者または権限を保持できないファイル システムでは、最初に作成した呼び出しが
      *                  @ref CPLAT_ERR_UNSUPPORTED になり、ファイルが残ります。Linux では、2 回目以降の呼び出しは、
      *                  既存のファイルが所有者限定でないため @ref CPLAT_ERR_PERMISSION_DENIED になります。
      *
@@ -536,7 +536,7 @@ extern "C"
      *                  @ref CPLAT_ERR_PERMISSION_DENIED と @ref CPLAT_ERR_UNSUPPORTED は、
      *                  @ref CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定した場合だけ返します。
      *                  ファイルへのアクセスが拒否された場合と、ファイルが所有者限定でない場合は
-     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、ファイル システムが権限を保持できない場合は
+     *                  @ref CPLAT_ERR_PERMISSION_DENIED 、ファイル システムが所有者または権限を保持できない場合は
      *                  @ref CPLAT_ERR_UNSUPPORTED です。
      *
      *  `identity` はファイル パスになります。ファイルが存在しない場合は、その位置に作成します。
@@ -551,7 +551,7 @@ extern "C"
      *                  @ref CPLAT_ERR_PERMISSION_DENIED になることがあります。作成したプロセスが、作成に続けて
      *                  権限を 0600 にそろえるため、開き直すと成功します。
      *
-     *  @note           権限を保持できないファイル システムでは、最初に作成した呼び出しが
+     *  @note           所有者または権限を保持できないファイル システムでは、最初に作成した呼び出しが
      *                  @ref CPLAT_ERR_UNSUPPORTED になり、ファイルが残ります。Linux では、2 回目以降の呼び出しは、
      *                  既存のファイルが所有者限定でないため @ref CPLAT_ERR_PERMISSION_DENIED になります。
      *

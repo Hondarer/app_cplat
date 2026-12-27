@@ -116,7 +116,7 @@ TEST(bench_tracerTest, returns_failure_when_filtered_write_fails)
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
     EXPECT_CALL(mock_stdio, printf(_, _, _, _))
         .Times(0); // [Pre-Assert確認_異常系] - printf() が呼び出されないこと。(測定値を出力しないことの確認)
-    EXPECT_CALL(mock_cplat, cplat_process_start(_, _))
+    EXPECT_CALL(mock_cplat, cplat_process_start(_, _, _, _))
         .Times(
             0); // [Pre-Assert確認_異常系] - cplat_process_start() が呼び出されないこと。(後続の測定へ進まないことの確認)
 
@@ -134,7 +134,7 @@ TEST(bench_tracerTest, main_returns_failure_when_final_flush_fails)
     NiceMock<Mock_stdio> mock_stdio;
     NiceMock<Mock_cplat> mock_cplat;
     cplat_process *child = reinterpret_cast<cplat_process *>(static_cast<uintptr_t>(0x1234));
-    ON_CALL(mock_cplat, cplat_process_start(_, _))
+    ON_CALL(mock_cplat, cplat_process_start(_, _, _, _))
         .WillByDefault(
             DoAll(SetArgPointee<1>(child),
                   Return(CPLAT_OK))); // [状態] - cplat_process_start() から偽の子プロセスを格納して CPLAT_OK を返す。
@@ -174,7 +174,7 @@ TEST(bench_tracerTest, main_returns_failure_when_final_stream_has_error)
     NiceMock<Mock_stdio> mock_stdio;
     NiceMock<Mock_cplat> mock_cplat;
     cplat_process *child = reinterpret_cast<cplat_process *>(static_cast<uintptr_t>(0x1234));
-    ON_CALL(mock_cplat, cplat_process_start(_, _))
+    ON_CALL(mock_cplat, cplat_process_start(_, _, _, _))
         .WillByDefault(
             DoAll(SetArgPointee<1>(child),
                   Return(CPLAT_OK))); // [状態] - cplat_process_start() から偽の子プロセスを格納して CPLAT_OK を返す。

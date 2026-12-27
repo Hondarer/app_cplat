@@ -1,11 +1,13 @@
 #ifndef NAMED_PIPE_WINDOWS_TEST_SUPPORT_H
 #define NAMED_PIPE_WINDOWS_TEST_SUPPORT_H
 
+#define _HAS_STD_BYTE 0
 #include <cplat/base/platform.h>
 
 #if defined(PLATFORM_WINDOWS)
 
     // testfw.h が using namespace std; を行う前に Windows SDK を取り込み、byte のあいまいさを避ける。
+    #include <mock_aclapi.h>
     #include <cplat/base/windows_sdk.h>
 
     #include <testfw.h>
@@ -36,12 +38,6 @@ inline const HANDLE kPeerToken = fake_handle(0x6002U);
 
 /** 呼び出しの前からスレッドが偽装しているトークンのハンドル (偽の値)。 */
 inline const HANDLE kPreviousToken = fake_handle(0x6003U);
-
-/** サーバーのプロセスのハンドル (偽の値)。 */
-inline const HANDLE kServerProcess = fake_handle(0x6004U);
-
-/** サーバーのプロセス ID (偽の値)。 */
-constexpr ULONG kServerProcessId = 4321U;
 
 /** パイプ名。mock が受け取るだけで、実体は作らない。 */
 constexpr char kPipeName[] = "\\\\.\\pipe\\namedPipeWindowsTest";

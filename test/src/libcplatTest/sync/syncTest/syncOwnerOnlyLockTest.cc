@@ -195,15 +195,19 @@ struct stat make_stat(uid_t uid, mode_t mode)
     return st;
 }
 
-/** 所有者限定の処理が使う OS の関数の mock。実効ユーザーは kUserId とする。 */
+/**
+ * 所有者限定の処理が使う関数の mock。実効ユーザーは kUserId とする。
+ * 作成したファイルの保護は crt/ownerOnlyFileTest が確かめるため、ここでは内部関数の mock で結果を与える。
+ */
 struct OwnerOnlyOsMocks : InterprocessOsMocks
 {
     NiceMock<Mock_sys_stat> sys_stat;
+    NiceMock<Mock_cplat> cplat;
 
     OwnerOnlyOsMocks()
     {
         ON_CALL(unistd, geteuid(_, _, _)).WillByDefault(Return(kUserId));
-        ON_CALL(sys_stat, fchmod(_, _, _, _, _)).WillByDefault(Return(0));
+        ON_CALL(cplat, cplat_internal_owner_only_file_protect(_)).WillByDefault(Return(0));
     }
 };
 
@@ -213,7 +217,7 @@ class syncOwnerOnlyLockLinuxTest : public TestWithParam<LockApiParam>
 {
 };
 
-// ファイルがない場合に、排他的に作成して 0600 にそろえ、開くことの確認
+// ファイルがない場合に、排他的に作成して所有者限定にし、開くことの確認
 TEST_P(syncOwnerOnlyLockLinuxTest, open_creates_file_exclusively_with_owner_only_mode)
 {
     // Arrange
@@ -224,13 +228,9 @@ TEST_P(syncOwnerOnlyLockLinuxTest, open_creates_file_exclusively_with_owner_only
     // [Pre-Assert確認_正常系 回数=PARAM] - open() が、kIdentity と等しい文字列、O_EXCL を含む作成の指定、0600 を指定して 1 回だけ呼び出されること。
     // [Pre-Assert手順] - open() からセンチネル記述子 7 を返す。
     EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(kIdentity), kCreateFlags, 0600)).WillOnce(Return(kFakeFd));
-    // [Pre-Assert確認_正常系 回数=PARAM] - fchmod() が、センチネル記述子 7 と 0600 を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - fchmod() から 0 を返す。
-    EXPECT_CALL(os.sys_stat, fchmod(_, _, _, kFakeFd, 0600)).WillOnce(Return(0));
-    // [Pre-Assert確認_正常系 回数=PARAM] - fstat() が、センチネル記述子 7 を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - fstat() から、実効ユーザーが所有する 0600 の通常のファイルを設定して 0 を返す。
-    EXPECT_CALL(os.sys_stat, fstat(_, _, _, kFakeFd, _))
-        .WillOnce(DoAll(SetArgPointee<4>(make_stat(kUserId, S_IFREG | 0600)), Return(0)));
+    // [Pre-Assert確認_正常系 回数=PARAM] - cplat_internal_owner_only_file_protect() が、センチネル記述子 7 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_owner_only_file_protect() から 0 を返す。
+    EXPECT_CALL(os.cplat, cplat_internal_owner_only_file_protect(kFakeFd)).WillOnce(Return(0));
 
     // Act
     // [手順] - CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定して、ロックを開く関数を呼び出す。
@@ -263,10 +263,9 @@ TEST_P(syncOwnerOnlyLockLinuxTest, import_verifies_file_of_owner_only_descriptor
     // [Pre-Assert確認_異常系 回数=PARAM] - open() が、作成しない指定で 1 回呼び出されること。
     // [Pre-Assert手順] - open() からセンチネル記述子 8 を返す。
     EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(kIdentity), kExistingFlags, _)).WillOnce(Return(kFakeFd2));
-    // [Pre-Assert確認_異常系 回数=PARAM] - fstat() が、センチネル記述子 7 を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - fstat() から、実効ユーザーが所有する 0600 の通常のファイルを設定して 0 を返す。
-    EXPECT_CALL(os.sys_stat, fstat(_, _, _, kFakeFd, _))
-        .WillOnce(DoAll(SetArgPointee<4>(make_stat(kUserId, S_IFREG | 0600)), Return(0)));
+    // [Pre-Assert確認_異常系 回数=PARAM] - cplat_internal_owner_only_file_protect() が、作成したセンチネル記述子 7 だけを指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_owner_only_file_protect() から 0 を返す。
+    EXPECT_CALL(os.cplat, cplat_internal_owner_only_file_protect(kFakeFd)).WillOnce(Return(0));
     // [Pre-Assert確認_異常系 回数=PARAM] - fstat() が、センチネル記述子 8 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fstat() から、実効ユーザーが所有する 0644 の通常のファイルを設定して 0 を返す。
     EXPECT_CALL(os.sys_stat, fstat(_, _, _, kFakeFd2, _))
@@ -336,6 +335,8 @@ TEST_P(syncOwnerOnlyLockExistingFileTest, open_verifies_existing_file_without_ch
         .WillOnce(DoAll(SetArgPointee<4>(make_stat(GetParam().uid, GetParam().mode)), Return(0)));
     EXPECT_CALL(os.sys_stat, fchmod(_, _, _, _, _))
         .Times(0); // [Pre-Assert確認_正常系 回数=PARAM] - fchmod() が呼び出されないこと。
+    // [Pre-Assert確認_正常系 回数=PARAM] - cplat_internal_owner_only_file_protect() が呼び出されないこと。
+    EXPECT_CALL(os.cplat, cplat_internal_owner_only_file_protect(_)).Times(0);
     EXPECT_CALL(os.unistd, unlink(_, _, _, _))
         .Times(0); // [Pre-Assert確認_正常系 回数=PARAM] - unlink() が呼び出されないこと。
     // [Pre-Assert確認_正常系 回数=PARAM] - close() が、センチネル記述子 7 を指定して 1 回呼び出されること。(拒否した場合にも記述子を閉じることの確認)
@@ -372,22 +373,50 @@ INSTANTIATE_TEST_SUITE_P(
            ExistingFileParam{"character_device", kUserId, S_IFCHR | 0600, CPLAT_ERR_PERMISSION_DENIED}),
     [](const TestParamInfo<ExistingFileParam> &param_info) { return std::string(param_info.param.name); });
 
+// 既存のファイルの所有者と権限を読めない場合に、ファイルを残したまま、開かずに失敗を返すことの確認
+TEST(syncOwnerOnlyLockExistingFileFailureTest, open_fails_when_existing_file_cannot_be_verified)
+{
+    // Arrange
+    OwnerOnlyOsMocks os;               // [状態] - OS の関数の mock を用意する。
+    AnyLock lock = {nullptr, nullptr}; // [状態] - ロックの格納先を用意する。
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - open() が、O_EXCL を含む作成の指定で 1 回呼び出されること。
+    // [Pre-Assert手順] - open() から、errno に EEXIST を設定して -1 を返す。
+    EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(kIdentity), kCreateFlags, 0600))
+        .WillOnce(DoAll(Assign(&errno, EEXIST), Return(-1)));
+    // [Pre-Assert確認_異常系] - open() が、作成しない指定で 1 回呼び出されること。
+    // [Pre-Assert手順] - open() からセンチネル記述子 7 を返す。
+    EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(kIdentity), kExistingFlags, _)).WillOnce(Return(kFakeFd));
+    // [Pre-Assert確認_異常系] - fstat() が、センチネル記述子 7 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - fstat() から、所有者限定の値を設定し、errno に EIO を設定して -1 を返す。
+    EXPECT_CALL(os.sys_stat, fstat(_, _, _, kFakeFd, _))
+        .WillOnce(DoAll(SetArgPointee<4>(make_stat(kUserId, S_IFREG | 0600)), Assign(&errno, EIO), Return(-1)));
+    EXPECT_CALL(os.unistd, unlink(_, _, _, _)).Times(0); // [Pre-Assert確認_異常系] - unlink() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - close() が、センチネル記述子 7 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - close() から 0 を返す。
+    EXPECT_CALL(os.unistd, close(_, _, _, kFakeFd)).WillOnce(Return(0));
+
+    // Act
+    // [手順] - CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定して cplat_interprocess_lock_open() を呼び出す。
+    const int actual_ret = cplat_interprocess_lock_open(kIdentity, CPLAT_INTERPROCESS_LOCK_OWNER_ONLY, &lock.lock);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_TRUE(has_no_lock(lock));           // [確認_異常系] - ロックの格納先が書き換えられていないこと。
+}
+
 struct CreatedFileParam
 {
     const char *name;
-    int fchmod_ret;
-    int fstat_ret;
-    uid_t uid;
-    mode_t mode;
+    int protect_errno; /**< 作成したファイルの保護の失敗を表す errno の値。 */
     int expected;
-    int pad = 0; /**< 明示的アラインメントです。 */
 };
 
 void PrintTo(const CreatedFileParam &, std::ostream *);
 void PrintTo(const CreatedFileParam &p, std::ostream *os)
 {
-    *os << "name: \"" << p.name << "\", fchmod_ret: " << p.fchmod_ret << ", fstat_ret: " << p.fstat_ret
-        << ", uid: " << p.uid << ", mode: " << p.mode << ", expected: " << p.expected;
+    *os << "name: \"" << p.name << "\", protect_errno: " << p.protect_errno << ", expected: " << p.expected;
 }
 
 class syncOwnerOnlyLockCreatedFileTest : public TestWithParam<CreatedFileParam>
@@ -405,13 +434,9 @@ TEST_P(syncOwnerOnlyLockCreatedFileTest, open_fails_when_created_file_is_not_pro
     // [Pre-Assert確認_異常系 回数=PARAM] - open() が 1 回だけ呼び出されること。
     // [Pre-Assert手順] - open() からセンチネル記述子 7 を返す。
     EXPECT_CALL(os.fcntl, open(_, _, _, _, _, _)).WillOnce(Return(kFakeFd));
-    // [Pre-Assert確認_異常系 回数=PARAM] - fchmod() が 1 回呼び出されること。
-    // [Pre-Assert手順] - fchmod() から、指定の戻り値を返す。
-    EXPECT_CALL(os.sys_stat, fchmod(_, _, _, kFakeFd, 0600)).WillOnce(Return(GetParam().fchmod_ret));
-    // [Pre-Assert確認_異常系 回数=PARAM] - fstat() が 1 回呼び出されること。
-    // [Pre-Assert手順] - fstat() から、指定の所有者とモードを設定して、指定の戻り値を返す。
-    EXPECT_CALL(os.sys_stat, fstat(_, _, _, kFakeFd, _))
-        .WillOnce(DoAll(SetArgPointee<4>(make_stat(GetParam().uid, GetParam().mode)), Return(GetParam().fstat_ret)));
+    // [Pre-Assert確認_異常系 回数=PARAM] - cplat_internal_owner_only_file_protect() が、センチネル記述子 7 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_owner_only_file_protect() から、指定の errno の値を返す。
+    EXPECT_CALL(os.cplat, cplat_internal_owner_only_file_protect(kFakeFd)).WillOnce(Return(GetParam().protect_errno));
     EXPECT_CALL(os.unistd, unlink(_, _, _, _))
         .Times(0); // [Pre-Assert確認_異常系 回数=PARAM] - unlink() が呼び出されないこと。
     // [Pre-Assert確認_異常系 回数=PARAM] - close() が、センチネル記述子 7 を指定して 1 回呼び出されること。
@@ -427,14 +452,12 @@ TEST_P(syncOwnerOnlyLockCreatedFileTest, open_fails_when_created_file_is_not_pro
     EXPECT_TRUE(has_no_lock(lock));             // [確認_異常系 回数=PARAM] - ロックの格納先が書き換えられていないこと。
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    , syncOwnerOnlyLockCreatedFileTest,
-    Values(CreatedFileParam{"mode_not_kept", 0, 0, kUserId, S_IFREG | 0777, CPLAT_ERR_UNSUPPORTED},
-           CreatedFileParam{"mode_not_kept_and_fchmod_fails", -1, 0, kUserId, S_IFREG | 0755, CPLAT_ERR_UNSUPPORTED},
-           CreatedFileParam{"narrowed_mode_and_fchmod_fails", -1, 0, kUserId, S_IFREG | 0400, CPLAT_ERR_UNSUPPORTED},
-           CreatedFileParam{"owner_is_other_user", 0, 0, kUserId + 1U, S_IFREG | 0600, CPLAT_ERR_PERMISSION_DENIED},
-           CreatedFileParam{"fstat_fails", 0, -1, kUserId, S_IFREG | 0600, CPLAT_ERR_UNKNOWN}),
-    [](const TestParamInfo<CreatedFileParam> &param_info) { return std::string(param_info.param.name); });
+INSTANTIATE_TEST_SUITE_P(, syncOwnerOnlyLockCreatedFileTest,
+                         Values(CreatedFileParam{"owner_or_mode_not_kept", ENOTSUP, CPLAT_ERR_UNSUPPORTED},
+                                CreatedFileParam{"access_denied", EACCES, CPLAT_ERR_PERMISSION_DENIED},
+                                CreatedFileParam{"io_error", EIO, CPLAT_ERR_UNKNOWN}),
+                         [](const TestParamInfo<CreatedFileParam> &param_info)
+                         { return std::string(param_info.param.name); });
 
 struct OpenErrorParam
 {

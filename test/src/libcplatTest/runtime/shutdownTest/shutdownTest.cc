@@ -1413,6 +1413,78 @@ TEST_F(shutdownTest, test_forked_child_exit_skips_parent_callbacks_and_internal_
     test_shutdown_internal_cleanup_reset();
 }
 // [サブ手順参照 名前=shutdownTest.TearDown]
+
+// fork() した子が cplat_exit() で終了しても、親が登録した終了コールバックと内部の後始末が呼ばれないことの確認
+// [サブ手順参照 名前=shutdownTest.SetUp]
+TEST_F(shutdownTest, test_forked_child_cplat_exit_skips_parent_callbacks_and_internal_cleanup)
+{
+    // Arrange
+    int fds[2];
+    char observed[16] = {};
+    size_t received = 0U;
+    int status = 0;
+
+    test_shutdown_internal_cleanup_reset();
+    // 子プロセスが cplat_exit(0) で終わるため、テスト フィクスチャが持つ mock_stdlib_ は破棄されない。
+    testing::Mock::AllowLeak(&mock_stdlib_);
+    // [状態] - 子の cplat_exit() で実際に atexit() の登録が動くよう、atexit() の委譲を実関数へ切り替える。
+    ON_CALL(mock_stdlib_, atexit(_, _, _, _)).WillByDefault(Invoke(delegate_real_atexit));
+    // [状態確認] - 観測用のパイプを作成できること。
+    ASSERT_EQ(0, pipe(fds));
+    g_exit_notify_fd = fds[1];
+    // [状態] - cplat の atexit() の登録より先に登録し、LIFO 順で後に実行される目印で、atexit() の登録が動いたことを確かめる。ほかのテストが登録した目印が残る場合は、複数回届く。
+    // [状態確認] - delegate_real_atexit() の戻り値が 0 であること。
+    ASSERT_EQ(0, delegate_real_atexit(__FILE__, __LINE__, __func__, notify_exit_atexit_marker));
+    // [状態] - 親で終了コールバックと内部の後始末を登録する。
+    // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_shutdown_register(notify_exit_shutdown_callback, nullptr));
+    // [状態確認] - cplat_internal_cleanup_register() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_internal_cleanup_register(notify_exit_internal_cleanup));
+
+    // Pre-Assert
+
+    // Act
+    pid_t pid = fork(); // [手順] - fork() した子で cplat_exit(0) を呼び出す。
+    ASSERT_GE(pid, 0);  // [確認_正常系] - fork() が成功すること。
+    if (pid == 0)
+    {
+        close(fds[0]);
+        cplat_exit(0);
+    }
+
+    close(fds[1]);
+    while (received < sizeof(observed))
+    {
+        ssize_t n = read(fds[0], observed + received, sizeof(observed) - received);
+        if (n < 0 && errno == EINTR)
+        {
+            continue;
+        }
+        if (n <= 0)
+        {
+            break;
+        }
+        received += static_cast<size_t>(n);
+    }
+    close(fds[0]);
+    while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
+    {
+    }
+    std::string observed_text(observed, received);
+
+    // Assert
+    EXPECT_TRUE(WIFEXITED(status));    // [確認_正常系] - 子が通常終了したこと。
+    EXPECT_EQ(0, WEXITSTATUS(status)); // [確認_正常系] - 子の終了コードが 0 であること。
+    // [確認_正常系] - 子の cplat_exit() で、atexit() で登録した目印 ('A') が届くこと。(終了処理が動いたことの確認)
+    EXPECT_NE(std::string::npos, observed_text.find('A'));
+    // [確認_正常系] - 目印 ('A') 以外が届かず、親の終了コールバック ('S') と内部の後始末 ('I') が呼ばれないこと。
+    EXPECT_EQ(std::string::npos, observed_text.find_first_not_of('A'));
+
+    // Cleanup
+    g_exit_notify_fd = -1;
+    test_shutdown_internal_cleanup_reset();
+}
+// [サブ手順参照 名前=shutdownTest.TearDown]
 #elif defined(PLATFORM_WINDOWS)
 // コンソール イベントが終了要求 callback へ報告されることの確認
 // [サブ手順参照 名前=shutdownTest.SetUp]

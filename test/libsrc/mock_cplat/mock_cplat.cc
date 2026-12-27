@@ -2,6 +2,8 @@
 #include <testfw.h>
 #include <mock_cplat.h>
 
+#include <errno.h>
+
 Mock_cplat *_mock_cplat = nullptr;
 
 Mock_cplat::Mock_cplat()
@@ -457,6 +459,7 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_path_get_full(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_path_get_full));
     ON_CALL(*this, cplat_path_equal(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_path_equal));
     ON_CALL(*this, cplat_path_is_same_file(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_path_is_same_file));
+    ON_CALL(*this, cplat_path_get_disk_space(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_path_get_disk_space));
     ON_CALL(*this, cplat_path_get_temp_dir(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_path_get_temp_dir));
     ON_CALL(*this, cplat_path_concat_n(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_vpath_concat_n));
     ON_CALL(*this, cplat_vpath_concat_n(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_vpath_concat_n));
@@ -815,11 +818,15 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_process_get_executable_path));
     ON_CALL(*this, cplat_process_get_pid()).WillByDefault(Invoke(delegate_real_cplat_process_get_pid));
     ON_CALL(*this, cplat_process_get_tid()).WillByDefault(Invoke(delegate_real_cplat_process_get_tid));
-    ON_CALL(*this, cplat_process_start(_, _)).WillByDefault(Invoke(delegate_real_cplat_process_start));
+    ON_CALL(*this, cplat_process_start(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_process_start));
     ON_CALL(*this, cplat_process_get_exit_code(_, _)).WillByDefault(Invoke(delegate_real_cplat_process_get_exit_code));
     ON_CALL(*this, cplat_process_get_child_pid(_, _)).WillByDefault(Invoke(delegate_real_cplat_process_get_child_pid));
     ON_CALL(*this, cplat_process_terminate(_)).WillByDefault(Invoke(delegate_real_cplat_process_terminate));
     ON_CALL(*this, cplat_process_dispose(_)).WillByDefault(Invoke(delegate_real_cplat_process_dispose));
+
+    // cplat/runtime/process_priority.h
+    ON_CALL(*this, cplat_process_set_priority(_, _)).WillByDefault(Invoke(delegate_real_cplat_process_set_priority));
+    ON_CALL(*this, cplat_process_get_priority(_, _)).WillByDefault(Invoke(delegate_real_cplat_process_get_priority));
     // cplat/runtime/shutdown.h
     ON_CALL(*this, cplat_shutdown_register(_, _)).WillByDefault(Invoke(delegate_real_cplat_shutdown_register));
     ON_CALL(*this, cplat_shutdown_request_register(_, _))
@@ -866,7 +873,7 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_session_get_active_console));
     ON_CALL(*this, cplat_session_token_open_user(_, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_session_token_open_user));
-    ON_CALL(*this, cplat_session_process_start(_, _, _))
+    ON_CALL(*this, cplat_session_process_start(_, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_session_process_start));
 
     // cplat/string_catalog/string_catalog.h
@@ -1038,7 +1045,7 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_internal_account_id_from_token(_, _, _, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
     ON_CALL(*this, cplat_internal_account_id_from_process(_, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
     ON_CALL(*this, cplat_internal_security_init_owner_only_file(_, _, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
-    ON_CALL(*this, cplat_internal_security_init_owner_only_pipe(_, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
+    ON_CALL(*this, cplat_internal_security_init_owner_only_pipe(_, _, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
     ON_CALL(*this, cplat_internal_security_init_elevated_output_pipe(_, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
     ON_CALL(*this, cplat_internal_security_verify_owner_only(_, _, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
 
@@ -1058,7 +1065,7 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_error_get_windows_error(_)).WillByDefault(Invoke(delegate_real_cplat_error_get_windows_error));
 
     // cplat/net/named_pipe_windows.h
-    ON_CALL(*this, cplat_named_pipe_create(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_named_pipe_create));
+    ON_CALL(*this, cplat_named_pipe_create(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_named_pipe_create));
     ON_CALL(*this, cplat_named_pipe_get_peer_account(_, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_named_pipe_get_peer_account));
 
@@ -1089,7 +1096,7 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_process_priority_windows_get_thread_priority));
 
     // cplat/runtime/process_windows.h
-    ON_CALL(*this, cplat_process_windows_start_with_logon(_, _, _))
+    ON_CALL(*this, cplat_process_windows_start_with_logon(_, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_process_windows_start_with_logon));
 
     // cplat/session/session_windows.h
@@ -1144,6 +1151,10 @@ Mock_cplat::Mock_cplat()
     // cplat/account/account_internal.h (内部関数)
     // 実関数へ委譲できない。int の mock は動作を設定しないと 0 (CPLAT_OK) を返すため、失敗を既定にする。
     ON_CALL(*this, cplat_internal_account_id_from_number(_, _, _)).WillByDefault(Return(CPLAT_ERR_UNKNOWN));
+
+    // cplat/crt/owner_only_file_linux.h (内部関数)
+    // 実関数へ委譲できない。errno の値を返す関数のため、保持できないことを表す ENOTSUP を既定にする。
+    ON_CALL(*this, cplat_internal_owner_only_file_protect(_)).WillByDefault(Return(ENOTSUP));
 
     // cplat/net/socket_linux.h
     ON_CALL(*this, cplat_socket_linux_get_peer_account(_, _, _, _))
@@ -1200,8 +1211,8 @@ Mock_cplat::Mock_cplat()
         .WillByDefault(Invoke(delegate_real_cplat_interprocess_rwlock_lock_exclusive));
     ON_CALL(*this, cplat_sleep(_)).WillByDefault(Invoke(delegate_real_cplat_sleep));
     ON_CALL(*this, cplat_process_wait(_, _)).WillByDefault(Invoke(delegate_real_cplat_process_wait));
-    ON_CALL(*this, cplat_process_run_sync(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_process_run_sync));
-    ON_CALL(*this, cplat_process_run_shell_sync(_, _, _, _))
+    ON_CALL(*this, cplat_process_run_sync(_, _, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_process_run_sync));
+    ON_CALL(*this, cplat_process_run_shell_sync(_, _, _, _, _, _))
         .WillByDefault(Invoke(delegate_real_cplat_process_run_shell_sync));
     ON_CALL(*this, cplat_socket_wait_readable(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_wait_readable));
     ON_CALL(*this, cplat_socket_wait_writable(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_wait_writable));

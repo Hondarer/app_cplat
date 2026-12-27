@@ -28,6 +28,7 @@
     #include <unistd.h>
 #endif
 
+#include "../../../libcplat_ipcTest/cplat_ipc_test_endpoint_name.h"
 #include "ipcIntegrationTestSupport.h"
 
 std::atomic<uint32_t> g_seq{1U};
@@ -35,16 +36,23 @@ std::atomic<uint32_t> g_seq{1U};
 namespace
 {
 
-// 未対応の空間スコープの拒否と、Linux の抽象名前空間の名前の長さの上限を確認する。
+// 共通サービス空間の宛先の長さの上限と、Linux の抽象名前空間の名前の長さの上限を確認する。
 // cplat-req: id=CPLAT-IPC-CONS-002; uuid=08b7ed11-7030-4e96-ace2-d58e1e66da12
 TEST(ipcIntegrationTest, ScopeAndAddressLimit)
 {
-    // Arrange & Act & Assert (SYSTEM スコープは未サポート)
+    // Arrange & Act & Assert (SYSTEM スコープの宛先は、Linux で 107 バイト、Windows で 256 文字まで)
+    const std::string long_target(256U, 'a');
     cplat_ipc_endpoint sys_ep{};
     sys_ep.scope = CPLAT_IPC_SCOPE_SYSTEM;
-    sys_ep.target_name = "parent";
-    // [確認_異常系] - CPLAT_IPC_SCOPE_SYSTEM が CPLAT_ERR_UNSUPPORTED を返すこと。
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED,
+    sys_ep.target_name = long_target.c_str();
+    // [確認_異常系] - SYSTEM スコープの宛先が長すぎる場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              cplat_ipc_call(&sys_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr));
+
+    const std::string missing_target = "missing-" + std::to_string(cplat_process_get_pid());
+    sys_ep.target_name = missing_target.c_str();
+    // [確認_異常系] - SYSTEM スコープのサーバーがない場合に CPLAT_ERR_NOT_FOUND を返すこと。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND,
               cplat_ipc_call(&sys_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr));
 
 #if defined(PLATFORM_LINUX)
@@ -60,8 +68,8 @@ TEST(ipcIntegrationTest, ScopeAndAddressLimit)
               cplat_ipc_call(&long_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(100), nullptr));
 
     // 上限ちょうどの長さの名前は受け付ける (サーバーが存在しないため CPLAT_ERR_NOT_FOUND になる)
-    const std::string prefix = "cplat-ipc-u" + std::to_string(geteuid()) + "-cplat-ipc-";
-    const size_t fixed_len = prefix.size() + std::string("-target").size();
+    const size_t fixed_len =
+        join_endpoint_name({"cplat-ipc", "u" + std::to_string(geteuid()), "cplat-ipc", "", "target"}).size();
     ASSERT_LT(fixed_len, 107U); // [状態確認] - fixed_len が 107 より小さいこと。
     const std::string exact_instance(107U - fixed_len, 'b');
     long_ep.instance_name = exact_instance.c_str();

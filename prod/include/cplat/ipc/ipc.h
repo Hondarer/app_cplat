@@ -19,17 +19,20 @@
  *
  *  | OS      | 通信方式                             | 保護 |
  *  | ------- | ------------------------------------ | ---- |
- *  | Linux   | 抽象名前空間の Unix ドメイン ソケット | 接続の両側が、相手の実効ユーザーを確認します。 |
- *  | Windows | 名前付きパイプ                       | 作成ユーザー、LocalSystem、Administrators だけがパイプを開けます。リモートからは接続できません。接続の両側が、相手のユーザーを確認します。 |
+ *  | Linux   | 抽象名前空間の Unix ドメイン ソケット。@ref CPLAT_IPC_SCOPE_SYSTEM では `/run` の下のソケット ファイル | 接続の両側が、相手の実効ユーザーを確認します。ソケット ファイルには、接続を許す範囲に応じた権限を設定します。 |
+ *  | Windows | 名前付きパイプ                       | サーバーのユーザー、LocalSystem、Administrators と、接続を許したアカウントだけがパイプを開けます。リモートからは接続できません。接続の両側が、相手のユーザーを確認します。 |
  *
- *  どちらの OS も、同じユーザーのプロセスだけと通信します。Linux の root、Windows の LocalSystem と Administrators も
- *  例外ではありません。\n
+ *  @ref CPLAT_IPC_SCOPE_USER と @ref CPLAT_IPC_SCOPE_CUSTOM では、同じユーザーのプロセスだけと通信します。Linux の root、
+ *  Windows の LocalSystem と Administrators も例外ではありません。\n
+ *  @ref CPLAT_IPC_SCOPE_SYSTEM では、OS のサービスと一般ユーザーのコマンドのように、異なるユーザーの間で通信します。
+ *  接続を許すユーザーは、@ref cplat_ipc_access_policy で指定します。\n
  *  クライアントは、サーバーのユーザーを確認できるまで要求を送りません。サーバーは、クライアントのユーザーを確認できるまで
  *  要求を解釈せず、確認できない相手には、応答を返さずに切断します。\n
- *  Windows のサーバーは、最初の 1 [byte] を受け取るまで相手のユーザーを識別できません。何も送らない相手は、
- *  @ref cplat_ipc_server_options の `idle_timeout` が経過するまで、同時接続数を 1 つ使います。\n
+ *  Windows のサーバーは、最初の 1 [byte] を受け取るまで相手のユーザーを識別できません。何も送らない相手は、期限が経過するまで、
+ *  同時接続数を 1 つ使います。期限は @ref cplat_ipc_server_options で説明します。\n
  *  ほかのユーザーが同じ宛先の名前を先に作ると、サーバーは `CPLAT_ERR_BUSY` で起動できません。この場合も、両側が相手の
- *  ユーザーを確認するため、要求がほかのユーザーへ渡ることはありません。\n
+ *  ユーザーを確認するため、要求がほかのユーザーへ渡ることはありません。Linux の @ref CPLAT_IPC_SCOPE_SYSTEM では、
+ *  ほかのユーザーは宛先を作れません。\n
  *  Linux の抽象名前空間は、ネットワーク名前空間ごとに分かれます。ネットワーク名前空間が異なる環境とは通信できません。
  *
  *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
@@ -42,6 +45,7 @@
 #ifndef CPLAT_IPC_IPC_H
 #define CPLAT_IPC_IPC_H
 
+#include <cplat/account/account.h>
 #include <cplat/base/error.h>
 #include <cplat/base/result.h>
 #include <cplat/clock/timespan.h>
@@ -79,21 +83,34 @@ extern "C"
 {
 #endif /* __cplusplus */
 
-    /** @brief エンドポイントの空間スコープ。 */
+    /**
+     *  @brief          エンドポイントの空間スコープ。
+     *
+     *  @warning        @ref CPLAT_IPC_SCOPE_USER では、Windows の昇格の有無とログオンを区別しません。
+     *                  昇格したサーバーが提供する操作は、昇格していない同じユーザーのプログラムも、昇格の確認を経ずに
+     *                  使えます。管理者だけに許す操作は、サービスが @ref CPLAT_IPC_SCOPE_SYSTEM の宛先を
+     *                  @ref CPLAT_IPC_ACCESS_CURRENT_USER で待ち受けて提供してください。
+     */
     typedef enum cplat_ipc_scope
     {
         CPLAT_IPC_SCOPE_USER = 0,   /**< 同一ユーザー空間。 */
-        CPLAT_IPC_SCOPE_SYSTEM = 1, /**< 共通サービス空間 (daemon / Windows Service。未対応)。 */
+        CPLAT_IPC_SCOPE_SYSTEM = 1, /**< 共通サービス空間。サービスと、異なるユーザーのプロセスが通信する。 */
         CPLAT_IPC_SCOPE_CUSTOM = 2  /**< 呼び出し側指定の任意ベース ディレクトリ (テスト隔離向け)。 */
     } cplat_ipc_scope;
     static_assert(sizeof(cplat_ipc_scope) == sizeof(int), "cplat_ipc_scope must be int-sized");
 
-    /** @brief サーバー側エンドポイントのアクセス権ポリシー種別。 */
+    /**
+     *  @brief          サーバー側エンドポイントのアクセス権ポリシー種別。
+     *
+     *  @ref CPLAT_IPC_SCOPE_SYSTEM では、Linux の root、Windows の LocalSystem と昇格した管理者は、どの種別でも接続できます。\n
+     *  範囲の外のユーザーの接続は、OS が拒否します。グループの所属も、OS が判定します。
+     */
     typedef enum cplat_ipc_access_mode
     {
-        CPLAT_IPC_ACCESS_CURRENT_USER = 0,       /**< 作成ユーザーのみ許可 (USER / CUSTOM 既定)。 */
-        CPLAT_IPC_ACCESS_GROUP = 1,              /**< 指定グループへ許可 (SYSTEM スコープ向け予約)。 */
-        CPLAT_IPC_ACCESS_AUTHENTICATED_USERS = 2 /**< 認証済みローカル ユーザーへ許可 (SYSTEM スコープ向け予約)。 */
+        CPLAT_IPC_ACCESS_CURRENT_USER = 0, /**< サーバーと同じユーザーに許可 (既定)。 */
+        CPLAT_IPC_ACCESS_GROUP = 1, /**< サーバーと同じユーザーと、指定したグループに許可 (SYSTEM スコープ専用)。 */
+        CPLAT_IPC_ACCESS_AUTHENTICATED_USERS =
+            2 /**< その PC の全ユーザーに許可。Windows は Authenticated Users (SYSTEM スコープ専用)。 */
     } cplat_ipc_access_mode;
     static_assert(sizeof(cplat_ipc_access_mode) == sizeof(int), "cplat_ipc_access_mode must be int-sized");
 
@@ -101,8 +118,7 @@ extern "C"
     typedef struct cplat_ipc_access_policy
     {
         cplat_ipc_access_mode mode; /**< アクセス権ポリシー種別。 */
-        uint32_t pad;               /**< 明示的アラインメント。 */
-        const char *group_name;     /**< CPLAT_IPC_ACCESS_GROUP 指定時のグループ名 (NULL 可)。 */
+        cplat_account_id group;     /**< CPLAT_IPC_ACCESS_GROUP で許可するグループ。ほかの種別では未設定にする。 */
     } cplat_ipc_access_policy;
 
     /**
@@ -113,15 +129,28 @@ extern "C"
      *  である必要があります。超える場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。\n
      *  `custom_dir` は、宛先の名前の算出にだけ使います。ディレクトリの有無は確かめず、ファイルも作りません。\n
      *  Windows では、`custom_dir` のバックスラッシュと `/` を同じ文字として扱います。大文字と小文字の違いと、末尾の区切り文字の有無は、
-     *  別の宛先として扱います。
+     *  別の宛先として扱います。\n
+     *  Windows では、パイプの名前 (USER は `\\.\pipe\<namespace>-u-<SID>-<instance>-<target>`、
+     *  SYSTEM は `\\.\pipe\<namespace>-s-<instance>-<target>`) が 256 文字以下である必要があります。
+     *  超える場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+     *
+     *  @ref CPLAT_IPC_SCOPE_SYSTEM では、Linux は `/run/<namespace>/<instance>/<target>/socket` のソケット ファイルを使います。
+     *  このパスは 107 バイト以下である必要があります。\n
+     *  サーバーは、ディレクトリの所有者が root かサーバーのユーザーで、ほかのユーザーが書けないことを確かめます。
+     *  root のサーバーは、ディレクトリがなければ作ります。専用のユーザーのサーバーでは、管理者が systemd の
+     *  `RuntimeDirectory=<namespace>/<instance>/<target>` で用意します。
+     *
+     *  `server_user` は、@ref CPLAT_IPC_SCOPE_SYSTEM のサーバーを専用のユーザーで動かす場合に、サーバーとクライアントの
+     *  両方で指定します。種別が @ref CPLAT_ACCOUNT_KIND_NONE の場合は、Linux の root、Windows の LocalSystem を
+     *  サーバーのユーザーとみなします。ほかの空間スコープでは指定できず、`CPLAT_ERR_INVALID_ARGUMENT` を返します。
      */
     typedef struct cplat_ipc_endpoint
     {
-        cplat_ipc_scope scope;      /**< 空間スコープ。 */
-        uint32_t pad;               /**< 明示的アラインメント。 */
-        const char *namespace_name; /**< 名前空間 (NULL または空文字列時は既定 "cplat-ipc")。 */
-        const char *instance_name;  /**< インスタンス識別子 (NULL または空文字列時は既定 "default")。 */
-        const char *target_name;    /**< 宛先プロセス識別名 (NULL・空文字列不可)。 */
+        cplat_ipc_scope scope;        /**< 空間スコープ。 */
+        cplat_account_id server_user; /**< CPLAT_IPC_SCOPE_SYSTEM で期待するサーバーのユーザー (未設定時は既定)。 */
+        const char *namespace_name;   /**< 名前空間 (NULL または空文字列時は既定 "cplat-ipc")。 */
+        const char *instance_name;    /**< インスタンス識別子 (NULL または空文字列時は既定 "default")。 */
+        const char *target_name;      /**< 宛先プロセス識別名 (NULL・空文字列不可)。 */
         const char *custom_dir; /**< CPLAT_IPC_SCOPE_CUSTOM 時のベース ディレクトリ (UTF-8。NULL と空文字列は不可)。 */
     } cplat_ipc_endpoint;
 
@@ -134,6 +163,8 @@ extern "C"
     /**
      *  @brief          サーバー側メソッド ハンドラー関数型。
      *  @param[in]      method_id         呼び出されたメソッド ID。
+     *  @param[in]      peer_user         要求を送ったユーザーの識別子。NULL にはならず、種別は常に
+     *                                    @ref CPLAT_ACCOUNT_KIND_USER です。ハンドラーが戻るまで有効です。
      *  @param[in]      request_data      要求ペイロード。`request_size == 0` の場合は NULL 可。
      *  @param[in]      request_size      要求ペイロード長 [byte]。
      *  @param[out]     response_buffer   応答ペイロードの格納先。
@@ -146,12 +177,14 @@ extern "C"
      *  ハンドラーは、有限の時間で戻る必要があります。戻らないハンドラーは、サーバーの停止 (@ref cplat_ipc_server_stop) を
      *  `CPLAT_ERR_TIMEOUT` にします。
      *
+     *  @ref CPLAT_IPC_SCOPE_USER と @ref CPLAT_IPC_SCOPE_CUSTOM の @p peer_user は、サーバーと同じユーザーです。
+     *
      *  @par            スレッド セーフ
      *  ハンドラーは複数のワーカー スレッドから同時に呼び出されるため、共有状態は呼び出し側で同期してください。
      */
-    typedef int (*cplat_ipc_handler_fn)(uint32_t method_id, const void *request_data, size_t request_size,
-                                        void *response_buffer, size_t response_size, size_t *response_size_out,
-                                        void *user_context);
+    typedef int (*cplat_ipc_handler_fn)(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data,
+                                        size_t request_size, void *response_buffer, size_t response_size,
+                                        size_t *response_size_out, void *user_context);
 
     /**
      *  @brief          サーバー生成オプション。整数の項目は 0 の場合に、時間の項目はゼロ初期化の場合に、既定値を適用します。
@@ -161,14 +194,20 @@ extern "C"
      *  必要に応じて、これらのオプションで調整してください。
      *  idle_timeout と io_timeout は、制御種別が `CPLAT_TIMESPAN_CONTROL_VALUE` の場合に、正規形の正の有限時間を指定します。
      *  時間幅 0、負値、無期限、および制御種別の `CPLAT_TIMESPAN_CONTROL_DISABLED` は指定できません。ゼロ初期化した項目には既定値を適用します。
+     *
+     *  @ref CPLAT_IPC_SCOPE_SYSTEM では、1 人のユーザーが使い切ってほかのユーザーが接続できなくなるのを防ぐため、次の動作が加わります。\n
+     *  `max_connections_per_user` を超えた接続は、応答を返さずに切断します。`max_connections` より大きい値も指定できますが、
+     *  その場合は `max_connections` が先に働きます。\n
+     *  接続してから最初のデータが届くまでの期限は、`idle_timeout` ではなく `io_timeout` です。最初の要求の後は `idle_timeout` に戻ります。\n
+     *  ほかの空間スコープでは、`max_connections_per_user` を使わず、最初のデータが届くまでの期限も `idle_timeout` です。
      */
     typedef struct cplat_ipc_server_options
     {
         cplat_ipc_access_policy access_policy; /**< アクセス権ポリシー。 */
         uint32_t worker_count;                 /**< 固定ワーカー スレッド数 (0 時は既定値)。 */
         uint32_t max_connections;              /**< 最大同時接続数上限 (0 時は既定値)。 */
+        uint32_t max_connections_per_user;     /**< 1 人のユーザーの最大同時接続数 (0 時は全体の 1/4。最小 1)。 */
         uint32_t max_payload_size;             /**< 最大ペイロード長 [byte] (0 時は既定値)。 */
-        uint32_t pad;                          /**< 明示的アラインメント。 */
         cplat_timespan_setting idle_timeout;   /**< 持続接続アイドル切断期限 (既定 30 [s])。 */
         cplat_timespan_setting io_timeout;     /**< 1 要求の送受信タイムアウト (既定 5 [s])。 */
     } cplat_ipc_server_options;
@@ -201,8 +240,10 @@ extern "C"
      *  送信せずに `CPLAT_ERR_LIMIT_EXCEEDED` を返します。上限を超える応答は不正なフレームとして扱い、
      *  `CPLAT_ERR_CORRUPT_DATA` を返します。
      *
-     *  接続したサーバーのユーザーが自身と異なる場合と、サーバーのユーザーを取得できない場合は、要求を送らずに接続を閉じ、
-     *  `CPLAT_ERR_PERMISSION_DENIED` を返します。
+     *  接続したサーバーのユーザーが期待するユーザーと異なる場合と、サーバーのユーザーを取得できない場合は、要求を送らずに
+     *  接続を閉じ、`CPLAT_ERR_PERMISSION_DENIED` を返します。期待するユーザーは、@ref CPLAT_IPC_SCOPE_SYSTEM では
+     *  @ref cplat_ipc_endpoint の `server_user`、ほかの空間スコープでは自身と同じユーザーです。\n
+     *  サーバーが接続を許していないユーザーから呼び出した場合も、`CPLAT_ERR_PERMISSION_DENIED` を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -223,8 +264,10 @@ extern "C"
      *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。タイムアウトが負値または非正規形の場合は
      *                  `CPLAT_ERR_INVALID_ARGUMENT` を返します。
      *
-     *  接続したサーバーのユーザーが自身と異なる場合と、サーバーのユーザーを取得できない場合は、要求を送らずに接続を閉じ、
-     *  `CPLAT_ERR_PERMISSION_DENIED` を返します。
+     *  接続したサーバーのユーザーが期待するユーザーと異なる場合と、サーバーのユーザーを取得できない場合は、要求を送らずに
+     *  接続を閉じ、`CPLAT_ERR_PERMISSION_DENIED` を返します。期待するユーザーは、@ref CPLAT_IPC_SCOPE_SYSTEM では
+     *  @ref cplat_ipc_endpoint の `server_user`、ほかの空間スコープでは自身と同じユーザーです。\n
+     *  サーバーが接続を許していないユーザーから呼び出した場合も、`CPLAT_ERR_PERMISSION_DENIED` を返します。
      *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
@@ -294,6 +337,11 @@ extern "C"
      *                  無期限、または制御種別が無効 (`CPLAT_TIMESPAN_CONTROL_DISABLED` 等) の場合は
      *                  `CPLAT_ERR_INVALID_ARGUMENT` を返します。
      *
+     *  次の指定も `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+     *  - @ref CPLAT_IPC_SCOPE_SYSTEM 以外で、@ref CPLAT_IPC_ACCESS_GROUP か @ref CPLAT_IPC_ACCESS_AUTHENTICATED_USERS を指定した。
+     *  - @ref CPLAT_IPC_ACCESS_GROUP で、`group` の種別が @ref CPLAT_ACCOUNT_KIND_GROUP ではない。
+     *  - @ref CPLAT_IPC_ACCESS_GROUP 以外で、`group` を設定した。
+     *
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
@@ -324,6 +372,19 @@ extern "C"
      *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
      *                  すでに起動済みのサーバー、または同一エンドポイントで別サーバーが稼働中の場合は
      *                  `CPLAT_ERR_BUSY` を返します。
+     *
+     *  @ref CPLAT_IPC_SCOPE_SYSTEM では、次の場合にも失敗します。
+     *  - 自身のユーザーが、期待するサーバーのユーザーと異なる場合は `CPLAT_ERR_PERMISSION_DENIED` を返します。
+     *  - Linux で、宛先のディレクトリの所有者か権限が安全ではない場合は `CPLAT_ERR_PERMISSION_DENIED` を返します。
+     *  - Linux で、root 以外のユーザーのサーバーに、宛先のディレクトリが用意されていない場合は `CPLAT_ERR_NOT_FOUND` を返します。
+     *
+     *  Windows では、スレッドが別のユーザーを偽装している間は起動できません。
+     *
+     *  @warning        Windows の @ref CPLAT_IPC_SCOPE_USER では、昇格の有無とログオンを区別しません。
+     *                  昇格したサーバーが提供する操作は、昇格していない同じユーザーのプログラムも、昇格の確認を経ずに
+     *                  使えます。管理者だけに許す操作は、サービスが @ref CPLAT_IPC_SCOPE_SYSTEM の宛先を
+     *                  @ref CPLAT_IPC_ACCESS_CURRENT_USER で待ち受けて提供してください。接続できるのは、Windows では
+     *                  LocalSystem と昇格した管理者、Linux では root だけになります。
      *
      *  @par            スレッド セーフ
      *  同一サーバーに対する操作は呼び出し側で直列化してください。

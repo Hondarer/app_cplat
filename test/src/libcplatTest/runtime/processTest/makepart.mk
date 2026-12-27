@@ -10,10 +10,14 @@ TEST_SRCS := \
 # 起動ユーザーの指定のため、識別子の変換 (OS の関数を呼ばない) を取り込む
 # 終了要求の中継のため、内部の通知 (cplat_internal_shutdown_relay_*) を持つ終了処理を取り込む
 # (shutdown.c 自体の試験は runtime/shutdownTest で行う)
+# 子の優先度の設定のため、優先度の値の検査と変換 (cplat_internal_process_priority_*) を取り込む
+# (process_priority.c 自体の試験は runtime/processPriorityTest で行う)
+# Linux の sched_setattr() の呼び出し (cplat_internal_sched_*) は、失敗を注入するため、テスト コードで代役を定義する
 ADD_SRCS := \
 	$(MYAPP_DIR)/prod/libsrc/cplat/account/account_id.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat/base/error.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat/base/result.c \
+	$(MYAPP_DIR)/prod/libsrc/cplat/runtime/process_priority.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat/runtime/shutdown.c
 
 # 期限の計算 (cplat_deadline_*) が呼ぶ cplat_monotonic_time_now() へ、テストから失敗と時刻を注入するため、実装を取り込む

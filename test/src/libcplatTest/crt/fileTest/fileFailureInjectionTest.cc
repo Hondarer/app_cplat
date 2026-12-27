@@ -524,24 +524,22 @@ TEST_F(fileFailureInjectionTest, close_reports_os_failure)
  * cplat_file_open (CPLAT_FILE_OPEN_OWNER_ONLY)
  */
 
-// OWNER_ONLY の fchmod 失敗時にファイルが削除され、エラーが通知されることの確認
-TEST_F(fileFailureInjectionTest, open_owner_only_reports_fchmod_failure)
+// OWNER_ONLY で作成したファイルが所有者と権限を保持できない場合に、ファイルを削除して非対応を返すことの確認
+TEST_F(fileFailureInjectionTest, open_owner_only_removes_file_when_protection_is_unsupported)
 {
     // Arrange
-    NiceMock<Mock_sys_stat> mock_sys_stat;
+    NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_unistd> mock_unistd;
     cplat_file file;
     cplat_error detail;
     cplat_file_init(&file);
 
     // Pre-Assert
-    // [Pre-Assert確認_異常系] - fchmod() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - fchmod() から 1 回目は errno に EPERM を設定して -1 を返し、以降は libc の処理へ委譲する。
-    EXPECT_CALL(mock_sys_stat, fchmod(_, _, _, _, _))
-        .WillOnce(DoAll(Assign(&errno, EPERM), Return(-1)))
-        .WillRepeatedly(DoDefault());
-    // [Pre-Assert確認_異常系] - unlink() が 1 回呼び出されること。(失敗時にファイルが削除されることの確認)
-    EXPECT_CALL(mock_unistd, unlink(_, _, _, _)).Times(1).WillRepeatedly(DoDefault());
+    // [Pre-Assert確認_異常系] - cplat_internal_owner_only_file_protect() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_owner_only_file_protect() から ENOTSUP を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_owner_only_file_protect(_)).WillOnce(Return(ENOTSUP));
+    // [Pre-Assert確認_異常系] - unlink() が、作成したファイルを指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_unistd, unlink(_, _, _, StrEq(kPath))).Times(1);
 
     // Act
     int actual_ret =
@@ -549,31 +547,29 @@ TEST_F(fileFailureInjectionTest, open_owner_only_reports_fchmod_failure)
                         &detail); // [手順] - OWNER_ONLY で cplat_file_open() を呼び出す。
 
     // Assert
-    EXPECT_NE(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_file_open() の戻り値が CPLAT_OK 以外であること。
-    // [確認_異常系] - cplat_error_get_errno() の戻り値が EPERM であること。
-    EXPECT_EQ(EPERM, cplat_error_get_errno(&detail));
+    // [確認_異常系] - cplat_file_open() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret);
+    // [確認_異常系] - cplat_error_get_errno() の戻り値が ENOTSUP であること。
+    EXPECT_EQ(ENOTSUP, cplat_error_get_errno(&detail));
+    EXPECT_EQ(-1, file.handle); // [確認_異常系] - ファイルが開いていない状態であること。
 }
 
-// OWNER_ONLY の fstat 失敗時にファイルが削除され、エラーが通知されることの確認
-TEST_F(fileFailureInjectionTest, open_owner_only_reports_fstat_failure)
+// OWNER_ONLY で作成したファイルの保護が OS のエラーで失敗した場合に、ファイルを削除して原因を返すことの確認
+TEST_F(fileFailureInjectionTest, open_owner_only_removes_file_when_protection_fails)
 {
     // Arrange
-    NiceMock<Mock_sys_stat> mock_sys_stat;
+    NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_unistd> mock_unistd;
     cplat_file file;
     cplat_error detail;
     cplat_file_init(&file);
 
     // Pre-Assert
-    // fchmod は成功させる
-    ON_CALL(mock_sys_stat, fchmod(_, _, _, _, _)).WillByDefault(Return(0));
-    // [Pre-Assert確認_異常系] - fstat() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - fstat() から 1 回目は errno に EIO を設定して -1 を返し、以降は libc の処理へ委譲する。
-    EXPECT_CALL(mock_sys_stat, fstat(_, _, _, _, _))
-        .WillOnce(DoAll(Assign(&errno, EIO), Return(-1)))
-        .WillRepeatedly(DoDefault());
-    // [Pre-Assert確認_異常系] - unlink() が 1 回呼び出されること。(失敗時にファイルが削除されることの確認)
-    EXPECT_CALL(mock_unistd, unlink(_, _, _, _)).Times(1).WillRepeatedly(DoDefault());
+    // [Pre-Assert確認_異常系] - cplat_internal_owner_only_file_protect() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_owner_only_file_protect() から EIO を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_owner_only_file_protect(_)).WillOnce(Return(EIO));
+    // [Pre-Assert確認_異常系] - unlink() が、作成したファイルを指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_unistd, unlink(_, _, _, StrEq(kPath))).Times(1);
 
     // Act
     int actual_ret =
@@ -581,87 +577,10 @@ TEST_F(fileFailureInjectionTest, open_owner_only_reports_fstat_failure)
                         &detail); // [手順] - OWNER_ONLY で cplat_file_open() を呼び出す。
 
     // Assert
-    EXPECT_NE(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_file_open() の戻り値が CPLAT_OK 以外であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EIO であること。
     EXPECT_EQ(EIO, cplat_error_get_errno(&detail));
-}
-
-// OWNER_ONLY で権限が 0600 以外だった場合にファイルが削除されることの確認
-TEST_F(fileFailureInjectionTest, open_owner_only_rejects_wrong_permission)
-{
-    // Arrange
-    NiceMock<Mock_sys_stat> mock_sys_stat;
-    NiceMock<Mock_unistd> mock_unistd;
-    cplat_file file;
-    cplat_error detail;
-    cplat_file_init(&file);
-
-    // Pre-Assert
-    // fchmod は成功させる
-    ON_CALL(mock_sys_stat, fchmod(_, _, _, _, _)).WillByDefault(Return(0));
-    // fstat は成功するが、権限を 0644 (期待する 0600 ではない) として返す
-    // [Pre-Assert確認_異常系] - fstat() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - fstat() から 1 回目は st_mode を 0644、st_uid を geteuid() として 0 を返す。
-    EXPECT_CALL(mock_sys_stat, fstat(_, _, _, _, _))
-        .WillOnce(
-            [](const char *, const int, const char *, int, struct stat *buf)
-            {
-                buf->st_mode = S_IFREG | 0644; // 0644 は期待される 0600 と異なる
-                buf->st_uid = geteuid();
-                return 0;
-            })
-        .WillRepeatedly(DoDefault());
-    // [Pre-Assert確認_異常系] - unlink() が 1 回呼び出されること。(失敗時にファイルが削除されることの確認)
-    EXPECT_CALL(mock_unistd, unlink(_, _, _, _)).Times(1).WillRepeatedly(DoDefault());
-
-    // Act
-    int actual_ret =
-        cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_CREATE_NEW | CPLAT_FILE_OPEN_OWNER_ONLY,
-                        &detail); // [手順] - OWNER_ONLY で cplat_file_open() を呼び出す。
-
-    // Assert
-    EXPECT_NE(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_file_open() の戻り値が CPLAT_OK 以外であること。
-    // [確認_異常系] - cplat_error_get_errno() の戻り値が ENOTSUP であること。
-    EXPECT_EQ(ENOTSUP, cplat_error_get_errno(&detail));
-}
-
-// OWNER_ONLY で所有者が実効ユーザーでない場合にファイルが削除されることの確認
-TEST_F(fileFailureInjectionTest, open_owner_only_rejects_wrong_owner)
-{
-    // Arrange
-    NiceMock<Mock_sys_stat> mock_sys_stat;
-    NiceMock<Mock_unistd> mock_unistd;
-    cplat_file file;
-    cplat_error detail;
-    cplat_file_init(&file);
-
-    // Pre-Assert
-    // fchmod は成功させる
-    ON_CALL(mock_sys_stat, fchmod(_, _, _, _, _)).WillByDefault(Return(0));
-    // fstat は成功するが、所有者を別のユーザーとして返す
-    // [Pre-Assert確認_異常系] - fstat() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - fstat() から 1 回目は st_mode を 0600、st_uid を geteuid()+1 として 0 を返す。
-    EXPECT_CALL(mock_sys_stat, fstat(_, _, _, _, _))
-        .WillOnce(
-            [](const char *, const int, const char *, int, struct stat *buf)
-            {
-                buf->st_mode = S_IFREG | 0600;
-                buf->st_uid = geteuid() + 1; // 別のユーザー
-                return 0;
-            })
-        .WillRepeatedly(DoDefault());
-    // [Pre-Assert確認_異常系] - unlink() が 1 回呼び出されること。(失敗時にファイルが削除されることの確認)
-    EXPECT_CALL(mock_unistd, unlink(_, _, _, _)).Times(1).WillRepeatedly(DoDefault());
-
-    // Act
-    int actual_ret =
-        cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_CREATE_NEW | CPLAT_FILE_OPEN_OWNER_ONLY,
-                        &detail); // [手順] - OWNER_ONLY で cplat_file_open() を呼び出す。
-
-    // Assert
-    EXPECT_NE(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_file_open() の戻り値が CPLAT_OK 以外であること。
-    // [確認_異常系] - cplat_error_get_errno() の戻り値が ENOTSUP であること。
-    EXPECT_EQ(ENOTSUP, cplat_error_get_errno(&detail));
+    EXPECT_EQ(-1, file.handle); // [確認_異常系] - ファイルが開いていない状態であること。
 }
 
 /*
@@ -802,17 +721,24 @@ TEST_F(fileFailureInjectionTest, copy_security_rejects_null_dst_path)
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
 
-// OWNER_ONLY は umask によらず 0600 で、所有者を実効ユーザーとして作成することの確認
-TEST_F(fileFailureInjectionTest, open_owner_only_creates_mode_0600_regardless_of_umask)
+// OWNER_ONLY は 0600 で作成し、作成したファイルを保護することの確認
+// 保護の内容 (umask で狭まった権限と所有者) は ownerOnlyFileTest が確かめる
+TEST_F(fileFailureInjectionTest, open_owner_only_creates_with_mode_0600_and_protects_file)
 {
     // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
     cplat_file file;
     struct stat st = {};
-    (void)unlink(kPath);              // [状態] - 前回の実行のファイルを削除する。
-    const mode_t saved = umask(0277); // [状態] - 所有者の書き込みも落とす umask (0277) にする。
+    int protected_fd = -1;
+    (void)unlink(kPath);           // [状態] - 前回の実行のファイルを削除する。
+    const mode_t saved = umask(0); // [状態] - umask() で、権限を狭めない値 (0) にする。
     cplat_file_init(&file);
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_internal_owner_only_file_protect() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_internal_owner_only_file_protect() で、渡された記述子を控えて 0 を返す。
+    EXPECT_CALL(mock_cplat, cplat_internal_owner_only_file_protect(_))
+        .WillOnce(DoAll(testing::SaveArg<0>(&protected_fd), Return(0)));
 
     // Act
     int actual_ret = cplat_file_open(&file, kPath,
@@ -821,6 +747,7 @@ TEST_F(fileFailureInjectionTest, open_owner_only_creates_mode_0600_regardless_of
                                      nullptr); // [手順] - OWNER_ONLY で cplat_file_open() を呼び出す。
     (void)umask(saved);
     int actual_ret_stat = stat(kPath, &st); // [手順] - 作成したファイルを stat() で調べる。
+    const int opened_fd = file.handle;
     cplat_file_close(&file, nullptr);
     (void)unlink(kPath);
 
@@ -828,7 +755,7 @@ TEST_F(fileFailureInjectionTest, open_owner_only_creates_mode_0600_regardless_of
     EXPECT_EQ(CPLAT_OK, actual_ret);       // [確認_正常系] - cplat_file_open() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, actual_ret_stat);         // [確認_正常系] - stat() の戻り値が 0 であること。
     EXPECT_EQ(0600U, st.st_mode & 07777U); // [確認_正常系] - 権限ビットが 0600 であること。
-    EXPECT_EQ(geteuid(), st.st_uid);       // [確認_正常系] - 所有者が実効ユーザーであること。
+    EXPECT_EQ(opened_fd, protected_fd);    // [確認_正常系] - 開いたファイルの記述子を保護していること。
 }
 
 // OWNER_ONLY に CREATE_NEW がない場合は CPLAT_ERR_INVALID_ARGUMENT を返し、ファイルを作らないことの確認

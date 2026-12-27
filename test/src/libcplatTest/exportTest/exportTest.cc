@@ -618,6 +618,8 @@
                  int(CPLAT_API *)(const char *lhs, const char *rhs, int *equal_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_path_is_same_file, \
                  int(CPLAT_API *)(const char *lhs, const char *rhs, int *same_out, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_path_get_disk_space, \
+                 int(CPLAT_API *)(const char *path, cplat_disk_space *space_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_path_get_temp_dir, int(CPLAT_API *)(char *path_out, size_t path_size, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_path_concat_n, \
                  int(CPLAT_API *)(char *path_out, size_t path_size, cplat_error *detail_out, size_t part_count, ...)) \
@@ -1027,15 +1029,23 @@
     EXPORT_ENTRY(cplat_process_get_executable_path, int(CPLAT_API *)(char *path_out, size_t path_size)) \
     EXPORT_ENTRY(cplat_process_get_pid, uint32_t(CPLAT_API *)(void)) \
     EXPORT_ENTRY(cplat_process_get_tid, uint32_t(CPLAT_API *)(void)) \
-    EXPORT_ENTRY(cplat_process_start, int(CPLAT_API *)(const cplat_process_options *options, cplat_process **process)) \
+    EXPORT_ENTRY(cplat_process_start, \
+                 int(CPLAT_API *)(const cplat_process_options *options, cplat_process **process_out, \
+                                  cplat_process_start_stage *stage_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_process_wait, int(CPLAT_API *)(cplat_process *, cplat_timespan)) \
     EXPORT_ENTRY(cplat_process_get_exit_code, int(CPLAT_API *)(cplat_process * process, int *exit_code)) \
     EXPORT_ENTRY(cplat_process_get_child_pid, int(CPLAT_API *)(cplat_process * process, uint32_t *pid)) \
     EXPORT_ENTRY(cplat_process_terminate, int(CPLAT_API *)(cplat_process * process)) \
     EXPORT_ENTRY(cplat_process_dispose, void(CPLAT_API *)(cplat_process * process)) \
-    EXPORT_ENTRY(cplat_process_run_sync, int(CPLAT_API *)(const cplat_process_options *, cplat_timespan, int *)) \
+    EXPORT_ENTRY(cplat_process_run_sync, \
+                 int(CPLAT_API *)(const cplat_process_options *, cplat_timespan, int *, cplat_process_start_stage *, \
+                                  cplat_error *)) \
     EXPORT_ENTRY(cplat_process_run_shell_sync, \
-                 int(CPLAT_API *)(const char *, const cplat_process_options *, cplat_timespan, int *)) \
+                 int(CPLAT_API *)(const char *, const cplat_process_options *, cplat_timespan, int *, \
+                                  cplat_process_start_stage *, cplat_error *)) \
+    /* cplat/runtime/process_priority.h */ \
+    EXPORT_ENTRY(cplat_process_set_priority, int(CPLAT_API *)(int priority, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_process_get_priority, int(CPLAT_API *)(int *priority_out, cplat_error *detail_out)) \
     /* cplat/runtime/shutdown.h */ \
     EXPORT_ENTRY(cplat_shutdown_register, int(CPLAT_API *)(cplat_shutdown_fn callback, void *context)) \
     EXPORT_ENTRY(cplat_shutdown_request_register, int(CPLAT_API *)(cplat_shutdown_fn callback, void *context)) \
@@ -1085,7 +1095,9 @@
                  int(CPLAT_API *)(const cplat_session_id *session_id, cplat_account_token **token_out, \
                                   cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_session_process_start, int(CPLAT_API *)(const cplat_session_process_options *options, \
-                                                               cplat_process **process_out, cplat_error *detail_out)) \
+                                                               cplat_process **process_out, \
+                                                               cplat_process_start_stage *stage_out, \
+                                                               cplat_error *detail_out)) \
     /* cplat/string_catalog/string_catalog.h */ \
     EXPORT_ENTRY(cplat_string_catalog_set_language, int(CPLAT_API *)(cplat_string_catalog_language language)) \
     EXPORT_ENTRY(cplat_string_catalog_get_language, cplat_string_catalog_language(CPLAT_API *)(void)) \
@@ -1304,7 +1316,8 @@
         EXPORT_ENTRY(cplat_error_get_windows_error, unsigned long(CPLAT_API *)(const cplat_error *error)) \
         /* cplat/net/named_pipe_windows.h */ \
         EXPORT_ENTRY(cplat_named_pipe_create, \
-                     int(CPLAT_API *)(const char *name, uint32_t flags, HANDLE *pipe_out, cplat_error *detail_out)) \
+                     int(CPLAT_API *)(const char *name, uint32_t flags, const cplat_account_id *allowed_client, \
+                                      HANDLE *pipe_out, cplat_error *detail_out)) \
         EXPORT_ENTRY(cplat_named_pipe_get_peer_account, \
                      int(CPLAT_API *)(HANDLE pipe, cplat_account_kind kind, cplat_account_id * id_out, \
                                       cplat_error * detail_out)) \
@@ -1348,7 +1361,7 @@
         /* cplat/runtime/process_windows.h */ \
         EXPORT_ENTRY(cplat_process_windows_start_with_logon, \
                      int(CPLAT_API *)(const cplat_process_windows_logon_options *options, cplat_process **process_out, \
-                                      cplat_error *detail_out)) \
+                                      cplat_process_start_stage *stage_out, cplat_error *detail_out)) \
         /* cplat/session/session_windows.h */ \
         EXPORT_ENTRY(cplat_session_windows_token_logon, \
                      int(CPLAT_API *)(const cplat_session_id *session_id, const char *name, const char *password, \

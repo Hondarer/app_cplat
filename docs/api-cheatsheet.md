@@ -258,7 +258,7 @@ Table: ファイル システム操作 API と cplat 代替ラッパーの差異
 
 所有者だけが読み書きできる権限でファイルを作成するには、`cplat_file_open` のフラグに `CPLAT_FILE_OPEN_OWNER_ONLY | CPLAT_FILE_OPEN_CREATE_NEW | CPLAT_FILE_OPEN_CREATE` を指定します。  
 Linux ではモード 0600 で作成し、umask によらず 0600 にそろえて確かめます。Windows では継承しない DACL で、実行ユーザー、Administrators、SYSTEM だけを許可して作成し、作成後に確かめます。  
-権限を設定できない場合と確かめられない場合は、作成したファイルを削除して失敗を返します。ファイル システムが権限を保持できない場合は `CPLAT_ERR_UNSUPPORTED` を返します。  
+権限を設定できない場合と確かめられない場合は、作成したファイルを削除して失敗を返します。ファイル システムが所有者または権限を保持できない場合は `CPLAT_ERR_UNSUPPORTED` を返します。  
 プロセス横断のロックを所有者限定にする指定は、「スレッドと同期プリミティブ」の節の `CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` を参照してください。
 
 別のファイルの所有者、グループ、権限を引き継ぐには `cplat_file_copy_security(src_path, dst_path, detail_out)` を使用します。  
@@ -287,6 +287,7 @@ Table: パスの操作 API と cplat 代替ラッパーの差異
 | `realpath` (POSIX) / `GetFullPathNameW` (Win32) | `cplat_path_get_full(path_out, path_size, detail_out, path)` | 絶対パスにし、区切りを `/` にする。Linux はシンボリック リンクを可能な範囲で解決し、できない場合は `.` と `..` を解消した文字列を返す |
 | (絶対パスにしてからの文字列の比較) | `cplat_path_equal(lhs, rhs, equal_out, detail_out)` | 両方を `cplat_path_get_full` で絶対パスにして文字列として比較する。Windows は UTF-16 へ変換し OS の大文字の表で Unicode の大文字と小文字を区別せず、シンボリック リンクを解決しない。Linux は `realpath()` が成功した場合にリンクを解決した文字列を、失敗した場合は正規化済みの絶対パスをバイト列で比較する。両 OS ともハード リンクによる同一性は判定しない。実体の同一性は `cplat_path_is_same_file` で判定する |
 | `stat` の `st_dev`・`st_ino` の比較 (POSIX) / `GetFileInformationByHandleEx(FileIdInfo)` の比較 (Win32) | `cplat_path_is_same_file(lhs, rhs, same_out, detail_out)` | 2 つのパスが同じファイル システムの実体を指すかを、ファイルの識別子で判定する。ハード リンク、シンボリック リンク (リンク先で比べる)、相対パスと絶対パス、Windows の大文字と小文字の違いを同じ実体とみなす。ディレクトリも比べられる。どちらかが存在しない場合は `CPLAT_OK` と `*same_out = 0` を返す。Windows は 128 ビットのファイル識別子とボリュームのシリアル番号で比べ、アクセス権 0 と全共有モードで開く |
+| `statvfs` (POSIX) / `GetDiskFreeSpaceExW` (Win32) | `cplat_path_get_disk_space(path, space_out, detail_out)` | パスがあるディスクの全体の容量、空き容量、呼び出したユーザーが使える空き容量を、バイト数で取得する。既存のファイルとディレクトリのどちらも指定できる。存在しないパスは `CPLAT_ERR_NOT_FOUND`。書き込めるかの判断には、空き容量ではなく、使える空き容量 (`available_size`) を使う |
 | `getenv("TMPDIR")` (POSIX) / `GetTempPath2W`・`GetTempPathW` (Win32) | `cplat_path_get_temp_dir(path_out, path_size, detail_out)` | 一時ディレクトリの絶対パス。末尾の区切りは付かない。Linux は `TMPDIR` が未設定または空なら `/tmp`。Windows は `GetTempPath2W` を優先し、SYSTEM は `SystemTemp`、未設定なら既定の場所 (`C:\\Windows\\SystemTemp`)、機能がない場合と SYSTEM 以外は `GetTempPathW` の規則を使う。`TMP` (未設定または空なら `TEMP`) の完全なパスが末尾の区切りを含めて 262 文字以上の場合は、OS の関数を呼ばずにそのパスを使う (長いパスを宣言したプロセスで OS の関数が戻らないため。SYSTEM でも `SystemTemp` にならない) |
 | `basename` (GNU) | `cplat_path_basename(path)` | 最後の区切りの次を指すポインターを返す。入力を変更せず、複製もしない |
 | `dirname` (POSIX) | `cplat_path_dirname(path_out, path_size, detail_out, path)` | 親ディレクトリを `path_out` へ格納する。入力を変更しない。区切りがなければ `"."` |
@@ -531,8 +532,8 @@ Table: ローカル接続の相手の識別と名前付きパイプの API と c
 | 生 API | cplat 代替 | 差異の要点 |
 |---|---|---|
 | `getsockopt(SO_PEERCRED)` (Linux) | `cplat_socket_linux_get_peer_account(sock, kind, id_out, detail_out)` | 接続済みの `AF_UNIX` のソケットの相手の実効 uid または実効 gid を `cplat_account_id` で返します。`SO_PEERCRED` が成功を返す、接続していないソケットと待ち受けのソケットも、失敗 (詳細は `ENOTCONN`) にします。`AF_UNIX` 以外は `CPLAT_ERR_UNSUPPORTED` です |
-| `ImpersonateNamedPipeClient()` + `OpenThreadToken()` + `RevertToSelf()` / `GetNamedPipeServerProcessId()` + `OpenProcess()` (Win32) | `cplat_named_pipe_get_peer_account(pipe, kind, id_out, detail_out)` | サーバー側とクライアント側のどちらのハンドルも渡せます。サーバー側では 1 [byte] 以上を読んだ後に呼び出します (読む前は `CPLAT_ERR_WOULD_BLOCK` で失敗する場合があります)。偽装を解除できない場合は、戻らずにプロセスを異常終了させます。クライアント側では PID の再利用の可能性が残ります |
-| `CreateNamedPipeW()` (Win32) | `cplat_named_pipe_create(name, flags, pipe_out, detail_out)` | 双方向のバイト ストリームを、重ね合わせ入出力で作成します。リモートからの接続は常に拒否し、ハンドルは継承しません。`CPLAT_NAMED_PIPE_OWNER_ONLY` は実行ユーザー、LocalSystem、Administrators だけに接続を許可し、`CPLAT_NAMED_PIPE_FIRST_INSTANCE` は同じ名前のパイプがあれば `CPLAT_ERR_BUSY` を返します |
+| `ImpersonateNamedPipeClient()` + `OpenThreadToken()` + `RevertToSelf()` / `GetSecurityInfo(OWNER_SECURITY_INFORMATION)` (Win32) | `cplat_named_pipe_get_peer_account(pipe, kind, id_out, detail_out)` | サーバー側とクライアント側のどちらのハンドルも渡せます。サーバー側では 1 [byte] 以上を読んだ後に呼び出します (読む前は `CPLAT_ERR_WOULD_BLOCK` で失敗する場合があります)。偽装を解除できない場合は、戻らずにプロセスを異常終了させます。クライアント側では、パイプの所有者をサーバーのユーザーとして返します。クライアント側でグループを指定すると `CPLAT_ERR_UNSUPPORTED` です |
+| `CreateNamedPipeW()` (Win32) | `cplat_named_pipe_create(name, flags, allowed_client, pipe_out, detail_out)` | 双方向のバイト ストリームを、重ね合わせ入出力で作成します。リモートからの接続は常に拒否し、ハンドルは継承しません。`CPLAT_NAMED_PIPE_OWNER_ONLY` は実行ユーザー、LocalSystem、Administrators だけに接続を許可し、所有者をプロセスのユーザーに設定します。`allowed_client` にユーザーまたはグループを指定すると、読み書きの接続を追加で許可します (不要な場合は `NULL`)。`CPLAT_NAMED_PIPE_FIRST_INSTANCE` は同じ名前のパイプがあれば `CPLAT_ERR_BUSY` を返します |
 
 相手が自身と同じユーザーかは、`cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, ...)` の結果と `cplat_account_id_equals` で比べます。  
 比べる前に、両方の取得が `CPLAT_OK` であることを確かめてください。ゼロ初期化した識別子どうしは等しいと判定されます。
@@ -589,13 +590,45 @@ Table: モジュール・プロセス情報取得 API と cplat 代替ラッパ�
 | `readlink("/proc/self/exe")` (Linux) / `GetModuleFileName(NULL, ...)` (Win32) | `cplat_process_get_executable_path(...)` | Windows は拡張パス上限 (32767 文字) まで取得でき、確保失敗時は `CPLAT_ERR_OUT_OF_MEMORY`、不正な UTF-16 は `CPLAT_ERR_INVALID_ENCODING` を返す |
 | `getpid()` (POSIX) / `GetCurrentProcessId()` (Win32) | `cplat_process_get_pid()` | - |
 | `gettid()` (Linux) / `GetCurrentThreadId()` (Win32) | `cplat_process_get_tid()` | 同時に存在するスレッドの間で一意な識別子です。Linux では `syscall(SYS_gettid)` を使用します。C ランタイムの前提は [cplat の前提](prerequisites.md) を参照してください |
-| `fork()` +`execve()` (POSIX) / `CreateProcess()` (Win32) | `cplat_process_start(...)` | stdio リダイレクト、環境変数上書き、作業ディレクトリ指定、起動ユーザーの指定 (`identity`。[アカウントと起動用のトークン](#アカウントと起動用のトークン-account) 参照) を共通オプション構造体 `cplat_process_options` に集約。Linux では子プロセスの PATH を glibc `execvp` に準じた規則 (空文字列の PATH は既定値 `"/bin:/usr/bin"`、`shell_route` が `CPLAT_PROCESS_SHELL_ROUTE_NEVER` のときは `ENOEXEC` で `/bin/sh` を起動しない) で探索する。Windows では UTF-8 入力を厳密に変換し、不正な UTF-8 は `CPLAT_ERR_INVALID_ENCODING` を返す |
+| `fork()` +`execve()` (POSIX) / `CreateProcess()` (Win32) | `cplat_process_start(...)` | stdio リダイレクト、環境変数上書き、作業ディレクトリ指定、起動ユーザーの指定 (`identity`。[アカウントと起動用のトークン](#アカウントと起動用のトークン-account) 参照) を共通オプション構造体 `cplat_process_options` に集約。Linux では子プロセスの PATH を glibc `execvp` に準じた規則 (空文字列の PATH は既定値 `"/bin:/usr/bin"`、`shell_route` が `CPLAT_PROCESS_SHELL_ROUTE_NEVER` のときは `ENOEXEC` で `/bin/sh` を起動しない) で探索する。プログラムがないなど、起動できない場合は、両 OS とも失敗を返す ([起動の失敗と段階](#起動の失敗と段階) 参照)。Windows では UTF-8 入力を厳密に変換し、不正な UTF-8 は `CPLAT_ERR_INVALID_ENCODING` を返す |
 | `waitpid()` (POSIX) / `WaitForSingleObject()` (Win32) | `cplat_process_wait(process, timeout)` | `cplat_timespan` で待機時間を指定します。ゼロは即時確認、有限値は期限付き、無期限値は期限なしの待機です。 |
 | `WEXITSTATUS(status)` (POSIX) / `GetExitCodeProcess()` (Win32) | `cplat_process_get_exit_code(...)` | - |
 | `fork()` の戻り値 (POSIX) / `PROCESS_INFORMATION.dwProcessId` (Win32) | `cplat_process_get_child_pid(...)` | `cplat_process_start` で起動した子プロセスの PID を返す。子の終了後も、ハンドルの破棄までは起動時の PID を返す |
 | `kill(SIGKILL)` (POSIX) / `TerminateProcess()` (Win32) | `cplat_process_terminate(...)` | 子孫の管理を有効にして起動したプロセスでは、プロセス グループ (Linux) またはジョブ (Windows) の全体を終了させます。それ以外は直接の子だけを終了させます。終了の完了は待ちません。 |
 | `system()` | `cplat_process_run_shell_sync(...)` | コマンド文字列を解析せず、常にシェルへ渡します。Linux は `/bin/sh -c`、Windows はシステム ディレクトリの `cmd.exe` を `/d /s /c` で起動します。環境変数 `COMSPEC` と `PATH` には従いません。`termination_scope` の指定に関係なく子孫まで終了させ、`shell_route` は参照しません。`options` は NULL を渡せます (ゼロ初期化と同じです)。`options` を渡す場合、`argv` は NULL でなければなりません。期限、終了コード、戻り値は `cplat_process_run_sync` と同じです |
 | `popen()` | 同期の実行 (`cplat_process_run_sync` / `cplat_process_run_shell_sync`) の `CPLAT_PROCESS_STDIO_CALLBACK` と `output_fn` / `output_context` | 標準出力または標準エラー出力の `mode` に `CPLAT_PROCESS_STDIO_CALLBACK` を指定すると、実行中の出力を `output_fn` へ渡します。非同期の起動 (`cplat_process_start`) では使えません。非同期で出力を受け取る場合は `CPLAT_PROCESS_STDIO_NATIVE_HANDLE` を使います。`cplat_process_start` や標準入力への `CALLBACK`、`output_fn` が NULL のままの `CALLBACK` は `CPLAT_ERR_INVALID_ARGUMENT` です |
+
+#### 起動の失敗と段階
+
+起動の関数 (`cplat_process_start`、`cplat_process_run_sync`、`cplat_process_run_shell_sync`、`cplat_process_windows_start_with_logon`、`cplat_session_process_start`) は、末尾の引数 `stage_out` と `detail_out` に、失敗した段階と OS のエラーの詳細を格納します。どちらも NULL を渡せます。
+
+```c
+cplat_process_start_stage stage;
+cplat_error detail;
+int ret = cplat_process_start(&options, &process, &stage, &detail);
+
+if (ret == CPLAT_ERR_NOT_FOUND && stage == CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY)
+{
+    fprintf(stderr, "作業ディレクトリがありません: %s\n", options.working_directory);
+}
+```
+
+Table: 起動の失敗の例
+
+| 原因 | 戻り値 | 段階 (`CPLAT_PROCESS_START_STAGE_` を省略) |
+|---|---|---|
+| プログラムがない | `CPLAT_ERR_NOT_FOUND` | `EXECUTE` |
+| 実行する権限がない | `CPLAT_ERR_PERMISSION_DENIED` | `EXECUTE` |
+| 作業ディレクトリがない | `CPLAT_ERR_NOT_FOUND` | `WORKING_DIRECTORY` |
+| ユーザーを切り替える権限がない | `CPLAT_ERR_PERMISSION_DENIED` | `IDENTITY` |
+| 標準入出力に渡した番号が開いていない | `CPLAT_ERR_UNKNOWN` | `STDIO` |
+| 指定した優先度にする権限がない | `CPLAT_ERR_PERMISSION_DENIED` | `PRIORITY` |
+| 引数の誤り、メモリの不足、終了要求による取りやめ | 原因に応じた結果コード | `PREPARE` |
+
+戻り値が失敗で、段階が `NONE` の場合は、起動した後の失敗 (期限切れなど) です。  
+シェルに渡したコマンド文字列の中でコマンドが見つからない場合は、起動の失敗ではなく、シェルが決めた終了コードになります。
+
+#### 終了と待機
 
 `cplat_process_dispose` はハンドルを閉じますが、その失敗を通知しません。`cplat_process_run_sync` は子プロセスを起動して指定した時間幅で終了を待ちます。子孫の管理が有効でない場合、期限切れでは直接の子だけを直ちに強制終了し、`CPLAT_ERR_TIMEOUT` を返します。
 
@@ -611,7 +644,7 @@ Linux で、自分でプロセス グループを抜けた子孫 (`setsid()` や
 
 Windows で、`argv[0]` の拡張子が `.bat` または `.cmd` (大文字と小文字を区別しない) のバッチ ファイルを `cplat_process_start` または `cplat_process_run_sync` に渡した場合、ゼロ初期化の指定 (`shell_route` が `CPLAT_PROCESS_SHELL_ROUTE_NEVER`) では起動せずに `CPLAT_ERR_UNSUPPORTED` を返します。`CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE` を指定すると、システム ディレクトリの `cmd.exe` を `/d /s /c` で起動して実行します。環境変数 `COMSPEC` には従いません。パスまたは引数が拒否する文字 (二重引用符 (`"`)、`%`、`!`、`^`、`&`、`|`、`<`、`>`、`(`、`)`、復帰、改行) を含む場合は、起動せずに `CPLAT_ERR_INVALID_ARGUMENT` を返します。拡張子のない名前には `.exe` だけを補い、バッチ ファイルは拡張子を明示した場合だけ対象になります。
 
-主な型と定数: `cplat_process_termination_scope` (`CPLAT_PROCESS_TERMINATION_SCOPE_CHILD` / `_DESCENDANTS`)、`cplat_process_shell_route` (`CPLAT_PROCESS_SHELL_ROUTE_NEVER` / `_NON_EXECUTABLE_FILE`)、`cplat_process_output_stream` (`CPLAT_PROCESS_OUTPUT_STREAM_STDOUT` / `_STDERR`)、`cplat_process_output_fn` (取り込んだ出力を受け取るコールバック)、`CPLAT_PROCESS_STDIO_CALLBACK` (`cplat_process_stdio_mode`。同期の実行の標準出力と標準エラー出力だけで使えます)。
+主な型と定数: `cplat_process_start_stage` (`CPLAT_PROCESS_START_STAGE_NONE` / `_PREPARE` / `_IDENTITY` / `_WORKING_DIRECTORY` / `_STDIO` / `_EXECUTE` / `_PRIORITY`)、`cplat_process_termination_scope` (`CPLAT_PROCESS_TERMINATION_SCOPE_CHILD` / `_DESCENDANTS`)、`cplat_process_shell_route` (`CPLAT_PROCESS_SHELL_ROUTE_NEVER` / `_NON_EXECUTABLE_FILE`)、`cplat_process_output_stream` (`CPLAT_PROCESS_OUTPUT_STREAM_STDOUT` / `_STDERR`)、`cplat_process_output_fn` (取り込んだ出力を受け取るコールバック)、`CPLAT_PROCESS_STDIO_CALLBACK` (`cplat_process_stdio_mode`。同期の実行の標準出力と標準エラー出力だけで使えます)。
 
 ゼロ初期化した `cplat_process_options` は、Windows のバッチ ファイルを除き、子孫の管理、シェルへの回送、出力の取り込みを行いません。
 
@@ -624,8 +657,27 @@ Table: `cplat_process_options` に加えた項目
 | `shell_route` | `cplat_process_shell_route` | シェルへ回さない (`CPLAT_PROCESS_SHELL_ROUTE_NEVER`) | `CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE` を指定すると、OS が直接実行できないファイルをシェル経由で実行します。 |
 | `output_fn` | `cplat_process_output_fn` | NULL (取り込まない) | `stdout_spec` または `stderr_spec` の `mode` が `CPLAT_PROCESS_STDIO_CALLBACK` の場合に、出力を受け取るコールバックです。NULL のまま `CALLBACK` を指定すると `CPLAT_ERR_INVALID_ARGUMENT` です。 |
 | `output_context` | `void *` | NULL | `output_fn` へ渡す任意のポインターです。 |
+| `priority` | `int` | 指定しない (`CPLAT_PROCESS_PRIORITY_DEFAULT`) | 子の優先度です。値は [実行優先度 (両 OS 共通)](#実行優先度-両-os-共通) と同じです。指定した優先度にできない場合は、プログラムを実行せずに `CPLAT_ERR_PERMISSION_DENIED` を返します。 |
 
 `cplat_process_run_shell_sync` は `termination_scope` の指定に関係なく子孫まで終了させます。そのため、呼び出し側の `termination_scope` が `CPLAT_PROCESS_TERMINATION_SCOPE_CHILD` のままでも、猶予時間を指定できます。
+
+### 実行優先度 (両 OS 共通)
+
+対象ヘッダー: `cplat/runtime/process_priority.h`
+
+プロセス全体の優先度を上げ下げする場合は、この API を使います。スレッドの指定、ほかのプロセスの指定、I/O の優先度などの細かい調整には、[Linux 専用](#実行優先度-linux-専用) と [Windows 専用](#実行優先度-windows-専用) の API を使います。
+
+Table: 両 OS に共通する実行優先度 API と cplat 代替ラッパーの差異
+
+| 生 API | cplat 代替 | 差異の要点 |
+|---|---|---|
+| 全スレッドへの `sched_setattr()` (Linux) / `SetPriorityClass()` (Win32) | `cplat_process_set_priority(priority, detail_out)` | 自プロセスの全体に設定します。権限が不足する場合は、元の優先度のまま `CPLAT_ERR_PERMISSION_DENIED` を返します。Linux でスレッドが作られ続けて設定し終えられない場合は `CPLAT_ERR_BUSY` を返します |
+| `sched_getattr()` (Linux) / `GetPriorityClass()` (Win32) | `cplat_process_get_priority(priority_out, detail_out)` | Linux はメイン スレッドの値、Windows は優先度クラスに対応する名前付きの値を返します |
+| 起動した子への `setpriority()` (Linux) / `CreateProcess()` の優先度クラス (Win32) | `cplat_process_options` の `priority` | プログラムの実行を始める前に設定します |
+
+値は `int` で、大きいほど優先します。名前付きの値は `CPLAT_PROCESS_PRIORITY_IDLE` (1)、`_BELOW_NORMAL` (10)、`_NORMAL` (20)、`_ABOVE_NORMAL` (27)、`_HIGH` (34)、`_MAX` (40)、`_REALTIME` (101)、`_REALTIME_MAX` (199) です。1 から 40 と 101 から 199 の間の値も指定できます。  
+Linux の一般ユーザーは、既定の設定では、下げた優先度を元に戻せません。  
+リアルタイムの優先度は、待たずに動き続ける処理に使うと、ほかの処理が進まなくなります。危険の詳細はヘッダーのコメントを参照してください。
 
 ### 実行優先度 (Linux 専用)
 
@@ -1027,7 +1079,7 @@ Table: スレッドおよび同期プリミティブと cplat API の対応
 
 プロセス横断のロックを所有者限定にするには、`cplat_interprocess_lock_open(identity, flags, lock)` と `cplat_interprocess_rwlock_open(identity, flags, lock)` の `flags` に `CPLAT_INTERPROCESS_LOCK_OWNER_ONLY` を指定します。  
 ロック ファイルを、Linux ではモード 0600、Windows では所有者を実行ユーザーにした、継承しない DACL で作成し、作成したファイルと既存のファイルの両方を、開いた後に確かめます。  
-所有者限定でない場合とアクセスが拒否された場合は `CPLAT_ERR_PERMISSION_DENIED`、ファイル システムが権限を保持できない場合は `CPLAT_ERR_UNSUPPORTED` を返します。確認を満たさないファイルは、権限を直さず、削除もしません。  
+所有者限定でない場合とアクセスが拒否された場合は `CPLAT_ERR_PERMISSION_DENIED`、ファイル システムが所有者または権限を保持できない場合は `CPLAT_ERR_UNSUPPORTED` を返します。確認を満たさないファイルは、権限を直さず、削除もしません。  
 `flags` に定義していないビットがある場合は、ファイルを開かずに `CPLAT_ERR_INVALID_ARGUMENT` を返します。  
 `flags` はディスクリプターに記録され、`_import_descriptor` は同じ指定で開きます。形式の版が異なるディスクリプターは `CPLAT_ERR_VERSION_MISMATCH` です。
 
@@ -1221,7 +1273,7 @@ Table: アカウントと起動用のトークンにおける用途別 cplat API
 | トークンのユーザーの識別子を取得する | `cplat_account_token_get_id(token, id_out, detail_out)` |
 | トークンを破棄する (NULL は何もしない) | `cplat_account_token_dispose(token)` |
 | 別ユーザーとして子プロセスを起動する (両 OS 共通。トークンで指定) | `cplat_process_start()` の `cplat_process_options` の `identity` |
-| 名前とパスワードを指定して子プロセスを起動する (Windows 専用。`cplat/runtime/process_windows.h`) | `cplat_process_windows_start_with_logon(options, process_out, detail_out)` |
+| 名前とパスワードを指定して子プロセスを起動する (Windows 専用。`cplat/runtime/process_windows.h`) | `cplat_process_windows_start_with_logon(options, process_out, stage_out, detail_out)` |
 
 主な型と定数: `cplat_account_id` (値型。`kind`、`size`、`value`)、`cplat_account_kind` (`CPLAT_ACCOUNT_KIND_NONE` / `_USER` / `_GROUP`)、`cplat_account_current` (`CPLAT_ACCOUNT_CURRENT_REAL` / `_EFFECTIVE`)、`CPLAT_ACCOUNT_ID_VALUE_SIZE`、`CPLAT_ACCOUNT_ID_TEXT_SIZE`、`CPLAT_ACCOUNT_NAME_SIZE`、`cplat_account_token` (内容は非公開)、`cplat_process_identity` (`token`、`flags`、`pad`)、`CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT`、`cplat_process_windows_logon_options` (`name`、`password`、`flags`、`pad`、`process`)、`CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE` (Windows 専用)。
 
@@ -1266,7 +1318,7 @@ Table: ログイン セッションにおける用途別 cplat API
 | セッションにログイン中のユーザーの昇格したトークンを取得する (Windows 専用。`cplat/session/session_windows.h`) | `cplat_session_windows_token_open_elevated(session_id, token_out, detail_out)` |
 | 名前とパスワードで、セッション向けのトークンを取得する (Windows 専用。`cplat/session/session_windows.h`) | `cplat_session_windows_token_logon(session_id, name, password, token_out, detail_out)` |
 | 識別子から、セッション向けのトークンを S4U ログオンで取得する (Windows 専用。`cplat/session/session_windows.h`) | `cplat_session_windows_token_from_id(session_id, id, token_out, detail_out)` |
-| セッションの画面上でプロセスを起動する | `cplat_session_process_start(options, process_out, detail_out)` |
+| セッションの画面上でプロセスを起動する | `cplat_session_process_start(options, process_out, stage_out, detail_out)` |
 
 トークンの破棄は、[アカウントと起動用のトークン (account)](#アカウントと起動用のトークン-account) の `cplat_account_token_dispose` を使います。起動したプロセスの待機、終了状態の取得、破棄は、`cplat_process_start()` で起動した場合と同じです。
 
@@ -1339,8 +1391,18 @@ Table: サービス基盤における用途別 cplat API
 実行時の配置の選択: `app/cplat/prod/runtime-bundle.mk` を取り込む前に `CPLAT_RUNTIME_BUNDLE_IPC := 1` を設定した場合だけ、実行ファイルのディレクトリへ複製します。
 
 同一ホスト上のプロセス間で同期的に要求を送り、応答を受け取る汎用ローカル IPC 基盤です。  
-Linux は抽象名前空間の Unix ドメイン ソケット、Windows は名前付きパイプを使用します。通信方式の指定はありません。  
-接続の両側が、相手のユーザーが自身と同じであることを確かめます。異なる場合と確かめられない場合、クライアントの関数は要求を送らずに `CPLAT_ERR_PERMISSION_DENIED` を返し、サーバーは応答を返さずに切断します。
+Linux は Unix ドメイン ソケット、Windows は名前付きパイプを使用します。通信方式の指定はありません。
+
+Table: 空間スコープの使い分け
+
+| 空間スコープ | 用途 | 相手の確認 |
+|---|---|---|
+| `CPLAT_IPC_SCOPE_USER` | 同じユーザーのプロセスの間の通信 | 両側が、相手のユーザーが自身と同じであることを確かめる |
+| `CPLAT_IPC_SCOPE_SYSTEM` | サービスと、異なるユーザーのプロセスの間の通信 | クライアントが、サーバーのユーザーが `server_user` (未設定時は Linux の root、Windows の LocalSystem) であることを確かめる。サーバーが接続を許す範囲は、`access_policy` で指定する |
+| `CPLAT_IPC_SCOPE_CUSTOM` | 自動テストなどの隔離 | `CPLAT_IPC_SCOPE_USER` と同じ |
+
+相手が異なる場合と確かめられない場合、クライアントの関数は要求を送らずに `CPLAT_ERR_PERMISSION_DENIED` を返し、サーバーは応答を返さずに切断します。  
+処理側の関数は、要求したユーザーの識別子を引数 `peer_user` で受け取ります。
 
 Table: プロセス間通信における用途別 cplat API
 
@@ -1357,6 +1419,48 @@ Table: プロセス間通信における用途別 cplat API
 | サーバー ハンドルを破棄する (稼働中は期限なしで停止を待つ) | `cplat_ipc_server_dispose(server)` |
 
 主な型と定数: `cplat_ipc_endpoint`、`cplat_ipc_scope` (`CPLAT_IPC_SCOPE_USER` / `_SYSTEM` / `_CUSTOM`)、`cplat_ipc_access_mode` (`CPLAT_IPC_ACCESS_CURRENT_USER` / `_GROUP` / `_AUTHENTICATED_USERS`)、`cplat_ipc_access_policy`、`cplat_ipc_client`、`cplat_ipc_server`、`cplat_ipc_handler_fn`、`cplat_ipc_server_options`、`CPLAT_IPC_DEFAULT_MAX_PAYLOAD_SIZE`、`CPLAT_IPC_DEFAULT_WORKER_COUNT`、`CPLAT_IPC_DEFAULT_MAX_CONNECTIONS`、`CPLAT_IPC_DEFAULT_IDLE_TIMEOUT_SECONDS`、`CPLAT_IPC_DEFAULT_IO_TIMEOUT_SECONDS`、`CPLAT_IPC_DEFAULT_STOP_TIMEOUT_SECONDS`、`CPLAT_IPC_MAX_HANDLERS`。
+
+**サービスと、一般ユーザーのコマンドが通信する**: サーバーは、接続を許す範囲を指定します。
+
+```c
+cplat_ipc_endpoint endpoint = {0};
+cplat_ipc_server_options options = {0};
+
+endpoint.scope = CPLAT_IPC_SCOPE_SYSTEM;
+endpoint.namespace_name = "backup";
+endpoint.target_name = "control";
+options.access_policy.mode = CPLAT_IPC_ACCESS_AUTHENTICATED_USERS;
+
+ret = cplat_ipc_server_create(&endpoint, &options, &server, &error);
+```
+
+クライアントは、同じ `endpoint` を `cplat_ipc_call` または `cplat_ipc_client_open` に渡します。
+
+グループに許可する場合は、グループの識別子を設定します。
+
+```c
+options.access_policy.mode = CPLAT_IPC_ACCESS_GROUP;
+ret = cplat_account_lookup_name("backup-operators", CPLAT_ACCOUNT_KIND_GROUP, &options.access_policy.group, &error);
+```
+
+サービスを専用のユーザーで動かす場合は、サーバーとクライアントの両方で、そのユーザーを指定します。
+
+```c
+ret = cplat_account_lookup_name("backup-svc", CPLAT_ACCOUNT_KIND_USER, &endpoint.server_user, &error);
+```
+
+**管理者だけに許す操作を提供する**: root または LocalSystem のサービスが、`CPLAT_IPC_SCOPE_SYSTEM` の宛先を `CPLAT_IPC_ACCESS_CURRENT_USER` で待ち受けます。接続できるのは、Linux では root、Windows では LocalSystem と昇格した管理者だけです。
+
+```c
+endpoint.scope = CPLAT_IPC_SCOPE_SYSTEM;
+endpoint.namespace_name = "backup";
+endpoint.target_name = "admin";
+options.access_policy.mode = CPLAT_IPC_ACCESS_CURRENT_USER;
+```
+
+> [!WARNING]
+> `CPLAT_IPC_SCOPE_USER` では、Windows の昇格の有無とログオンを区別しません。  
+> 昇格したサーバーが提供する操作は、昇格していない同じユーザーのプログラムも、昇格の確認を経ずに使えます。
 
 ### 共有ライブラリのロード/アンロード フック
 
@@ -1391,7 +1495,7 @@ Table: 文字符号定数の一覧
 - UTC 時刻: `cplat_utc_time_from_parts`、`cplat_utc_time_normalize`、`cplat_utc_time_now`、`cplat_utc_time_add_timespan`、`cplat_utc_time_subtract_timespan`、`cplat_utc_time_difference`、`cplat_utc_time_compare`、`cplat_utc_time_equals`、`cplat_utc_time_format_rfc3339`
 - ローカル日時と暦: `cplat_local_time_from_civil`、`cplat_local_time_from_civil_with_ambiguous`、`cplat_local_time_from_utc`、`cplat_local_time_now`、`cplat_local_time_get_year`、`cplat_local_time_get_month`、`cplat_local_time_get_day`、`cplat_local_time_get_hour`、`cplat_local_time_get_minute`、`cplat_local_time_get_second`、`cplat_local_time_get_nanosecond`、`cplat_local_time_get_offset_seconds`、`cplat_local_time_get_is_dst`、`cplat_local_time_get_ambiguous`、`cplat_local_time_get_weekday`、`cplat_local_time_get_day_of_year`、`cplat_local_time_get_utc`、`cplat_local_time_get_civil`、`cplat_local_time_complete`、`cplat_local_time_set_ambiguous`、`cplat_local_time_add_timespan`、`cplat_local_time_subtract_timespan`、`cplat_local_time_add_days`、`cplat_local_time_add_months`、`cplat_local_time_add_years`、`cplat_local_time_difference`、`cplat_local_time_compare`、`cplat_local_time_equals`、`cplat_local_time_format_rfc3339`、`cplat_calendar_days_in_month`、`cplat_calendar_is_leap_year`
 - ファイル: `cplat_file_init`、`cplat_file_open`、`cplat_file_write`、`cplat_file_read`、`cplat_file_get_size`、`cplat_file_set_size`、`cplat_file_get_id`、`cplat_file_get_path_id`、`cplat_file_id_equals`、`cplat_file_get_modified_timestamp`、`cplat_file_set_modified_timestamp`、`cplat_file_get_path_modified_timestamp`、`cplat_file_set_path_modified_timestamp`、`cplat_file_flush`、`cplat_file_copy_security`、`cplat_file_close`
-- パス: `cplat_path_normalize_sep`、`cplat_path_get_full`、`cplat_path_equal`、`cplat_path_is_same_file`、`cplat_path_get_temp_dir`、`cplat_path_concat`、`cplat_path_concat_n`、`cplat_vpath_concat_n`、`cplat_path_basename`、`cplat_path_dirname`、`cplat_path_extension`、`cplat_path_strip_extension`、`cplat_path_join`、`cplat_path_join_n`、`cplat_vpath_join_n`
+- パス: `cplat_path_normalize_sep`、`cplat_path_get_full`、`cplat_path_equal`、`cplat_path_is_same_file`、`cplat_path_get_disk_space`、`cplat_path_get_temp_dir`、`cplat_path_concat`、`cplat_path_concat_n`、`cplat_vpath_concat_n`、`cplat_path_basename`、`cplat_path_dirname`、`cplat_path_extension`、`cplat_path_strip_extension`、`cplat_path_join`、`cplat_path_join_n`、`cplat_vpath_join_n`
 - 文字列: `cplat_strcasecmp`、`cplat_strncasecmp`
 - 文字列カタログ: `cplat_string_catalog_set_language`、`cplat_string_catalog_get_language`、`cplat_string_catalog_language_from_tag`、`cplat_string_catalog_format`、`cplat_string_catalog_vformat`、`cplat_string_catalog_verify`、`cplat_string_catalog_get_entry`、`cplat_string_catalog_get_category`、`cplat_string_catalog_get_key`、`cplat_string_catalog_get_note`
 - 書式入力: `cplat_vsscanf`

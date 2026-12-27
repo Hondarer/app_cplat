@@ -7,6 +7,7 @@
     #include <mock_cplat.h>
 
     #include <aclapi.h>
+    #include <cplat/account/account.h>
     #include <cplat/base/result.h>
     #include <cplat/clock/timespan.h>
     #include <cplat/net/named_pipe_windows.h>
@@ -16,6 +17,7 @@
     #include <atomic>
     #include <cstdio>
     #include <mutex>
+    #include <string>
     #include <vector>
 
     #pragma comment(lib, "advapi32.lib")
@@ -204,17 +206,18 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAreCreatedByOwnerOnlyFunction
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 解決済みのアドレスを指定した cplat_named_pipe_create() が 2 回以上呼び出されること。
     // [Pre-Assert手順] - 指定されたフラグを記録し、実体へ委ねる。
-    EXPECT_CALL(mock_cplat, cplat_named_pipe_create(StrEq(resolved_.address), _, _, _))
+    EXPECT_CALL(mock_cplat, cplat_named_pipe_create(StrEq(resolved_.address), _, _, _, _))
         .Times(AtLeast(2))
         .WillRepeatedly(Invoke(
-            [&flags_mutex, &create_flags](const char *name, uint32_t flags, HANDLE *pipe_out, cplat_error *detail_out)
+            [&flags_mutex, &create_flags](const char *name, uint32_t flags, const cplat_account_id *allowed_client,
+                                          HANDLE *pipe_out, cplat_error *detail_out)
             {
                 {
                     std::lock_guard<std::mutex> lock(flags_mutex);
                     create_flags.push_back(flags);
                 }
 
-                return delegate_real_cplat_named_pipe_create(name, flags, pipe_out, detail_out);
+                return delegate_real_cplat_named_pipe_create(name, flags, allowed_client, pipe_out, detail_out);
             }));
 
     // [Pre-Assert確認_異常系] - トランスポートが、CreateNamedPipeU() を直接呼び出さないこと。
@@ -252,6 +255,96 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAreCreatedByOwnerOnlyFunction
     {
         // [確認_正常系] - 2 つ目以降のインスタンスに、所有者限定だけを指定すること。
         EXPECT_EQ(CPLAT_NAMED_PIPE_OWNER_ONLY, create_flags[i]);
+    }
+}
+
+// 接続を許す範囲に応じたアカウントを、最初のインスタンスと次のインスタンスの両方に指定することを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-011; uuid=aee9c254-650f-431c-9aa9-fe205460fe53
+TEST_F(ipcTransportPipeProtectionTest, AllInstancesAllowClientsOfPolicy)
+{
+    // Arrange
+    cplat_account_id users_group{};
+    // [状態確認] - BUILTIN\Users の識別子を作れること。
+    ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&users_group, "S-1-5-32-545", CPLAT_ACCOUNT_KIND_GROUP));
+    cplat_ipc_access_policy policies[3]{};
+    policies[0].mode = CPLAT_IPC_ACCESS_CURRENT_USER; // [状態] - 1 つ目は、自身だけに許す。
+    policies[1].mode = CPLAT_IPC_ACCESS_GROUP;        // [状態] - 2 つ目は、BUILTIN\Users に許す。
+    policies[1].group = users_group;
+    policies[2].mode = CPLAT_IPC_ACCESS_AUTHENTICATED_USERS; // [状態] - 3 つ目は、全ユーザーに許す。
+    const std::string expected[3] = {"", "S-1-5-32-545", "S-1-5-11"};
+    cplat_timespan span{};
+    // [状態確認] - 待ち時間として 2000 ミリ秒を用意できること。
+    ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(2000, &span));
+
+    for (size_t i = 0U; i < 3U; ++i)
+    {
+        cplat_deadline deadline{};
+        // [状態確認] - 期限を用意できること。
+        ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&span, &deadline));
+        NiceMock<Mock_cplat> mock_cplat;
+        std::vector<std::string> allowed;
+
+        // Pre-Assert
+        // [Pre-Assert確認_正常系] - 解決済みのアドレスを指定した cplat_named_pipe_create() が 2 回以上呼び出されること。
+        // [Pre-Assert手順] - 許可を加えるアカウントを文字列で記録し、実体へ委ねる。
+        EXPECT_CALL(mock_cplat, cplat_named_pipe_create(StrEq(resolved_.address), _, _, _, _))
+            .Times(AtLeast(2))
+            .WillRepeatedly(Invoke(
+                [&allowed](const char *name, uint32_t flags, const cplat_account_id *allowed_client, HANDLE *pipe_out,
+                           cplat_error *detail_out)
+                {
+                    char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = "";
+                    if (allowed_client != nullptr)
+                    {
+                        EXPECT_EQ(CPLAT_OK, cplat_account_id_to_string(text, sizeof(text), allowed_client));
+                    }
+
+                    allowed.push_back(text);
+                    return delegate_real_cplat_named_pipe_create(name, flags, allowed_client, pipe_out, detail_out);
+                }));
+
+        // Act
+        cplat_ipc_internal_transport_conn *client = nullptr;
+        cplat_ipc_internal_transport_conn *accepted = nullptr;
+        cplat_ipc_internal_reactor_event events[4];
+        size_t count = 0U;
+        const int listen_rc = ops_->listener_open(&resolved_, &policies[i], &listener_, nullptr);
+        const int reactor_rc = ops_->reactor_create(listener_, 8U, &reactor_, nullptr);
+        const int connect_rc = ops_->client_connect(&resolved_, deadline, &client, nullptr);
+        const int wait_rc = ops_->reactor_wait(reactor_, span, events, 4U, &count, nullptr);
+        if ((wait_rc == CPLAT_OK) && (count == 1U) && (events[0].kind == CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT))
+        {
+            accepted = events[0].accepted_conn;
+        }
+
+        if (accepted != nullptr)
+        {
+            ops_->conn_close(accepted); // [手順] - 受け付けた接続を閉じる。
+        }
+
+        if (client != nullptr)
+        {
+            ops_->conn_close(client); // [手順] - クライアントの接続を閉じる。
+        }
+
+        const int drain_rc = ops_->reactor_drain(reactor_, deadline, nullptr);
+        ops_->reactor_destroy(reactor_);
+        reactor_ = nullptr;
+        ops_->listener_close(listener_);
+        listener_ = nullptr; // [手順] - リアクターとリスナーを閉じる。
+
+        // Assert
+        EXPECT_EQ(CPLAT_OK, listen_rc);  // [確認_正常系] - リスナーを開けること。
+        EXPECT_EQ(CPLAT_OK, reactor_rc); // [確認_正常系] - リアクターを作れること。
+        EXPECT_EQ(CPLAT_OK, connect_rc); // [確認_正常系] - クライアントが接続できること。
+        EXPECT_NE(nullptr, accepted);    // [確認_正常系] - 接続を受け付けること。
+        EXPECT_EQ(CPLAT_OK, drain_rc);   // [確認_正常系] - リアクターを止められること。
+        ASSERT_GE(allowed.size(), 2U);   // [確認_正常系] - 最初のインスタンスと、次のインスタンスを作ること。
+
+        for (const std::string &text : allowed)
+        {
+            EXPECT_EQ(expected[i], text); // [確認_正常系] - どのインスタンスにも、同じアカウントを指定すること。
+        }
     }
 }
 

@@ -313,6 +313,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_path_normalize_sep)
 MOCK_CPLAT_LINK_IMPL(cplat_path_get_full)
 MOCK_CPLAT_LINK_IMPL(cplat_path_equal)
 MOCK_CPLAT_LINK_IMPL(cplat_path_is_same_file)
+MOCK_CPLAT_LINK_IMPL(cplat_path_get_disk_space)
 MOCK_CPLAT_LINK_IMPL(cplat_path_get_temp_dir)
 MOCK_CPLAT_LINK_IMPL(cplat_path_concat_n)
 MOCK_CPLAT_LINK_IMPL(cplat_vpath_concat_n)
@@ -630,6 +631,10 @@ MOCK_CPLAT_LINK_IMPL(cplat_process_dispose)
 MOCK_CPLAT_LINK_IMPL(cplat_process_run_sync)
 MOCK_CPLAT_LINK_IMPL(cplat_process_run_shell_sync)
 
+// cplat/runtime/process_priority.h
+MOCK_CPLAT_LINK_IMPL(cplat_process_set_priority)
+MOCK_CPLAT_LINK_IMPL(cplat_process_get_priority)
+
 // cplat/runtime/shutdown.h
 MOCK_CPLAT_LINK_IMPL(cplat_shutdown_register)
 MOCK_CPLAT_LINK_IMPL(cplat_shutdown_request_register)
@@ -905,6 +910,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_sleep)
 #include <cplat/runtime/memory_lock.h>
 #include <cplat/runtime/module.h>
 #include <cplat/runtime/process.h>
+#include <cplat/runtime/process_priority.h>
 #include <cplat/runtime/shutdown.h>
 #include <cplat/runtime/sym_loader.h>
 #include <cplat/service/service.h>
@@ -966,9 +972,11 @@ extern int delegate_real_cplat_interprocess_rwlock_lock_exclusive(cplat_interpro
 extern int delegate_real_cplat_sleep(cplat_timespan duration);
 extern int delegate_real_cplat_process_wait(cplat_process *process, cplat_timespan timeout);
 extern int delegate_real_cplat_process_run_sync(const cplat_process_options *options, cplat_timespan timeout,
-                                                int *exit_code_out);
+                                                int *exit_code_out, cplat_process_start_stage *stage_out,
+                                                cplat_error *detail_out);
 extern int delegate_real_cplat_process_run_shell_sync(const char *command, const cplat_process_options *options,
-                                                      cplat_timespan timeout, int *exit_code_out);
+                                                      cplat_timespan timeout, int *exit_code_out,
+                                                      cplat_process_start_stage *stage_out, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_wait_readable(cplat_socket sock, cplat_timespan timeout, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_wait_writable(cplat_socket sock, cplat_timespan timeout, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_wait_readable_multi(const cplat_socket *socks, size_t count,
@@ -1504,6 +1512,8 @@ extern int delegate_real_cplat_path_get_full(char *path_out, size_t path_size, c
 extern int delegate_real_cplat_path_equal(const char *lhs, const char *rhs, int *equal_out, cplat_error *detail_out);
 extern int delegate_real_cplat_path_is_same_file(const char *lhs, const char *rhs, int *same_out,
                                                  cplat_error *detail_out);
+extern int delegate_real_cplat_path_get_disk_space(const char *path, cplat_disk_space *space_out,
+                                                   cplat_error *detail_out);
 extern int delegate_real_cplat_path_get_temp_dir(char *path_out, size_t path_size, cplat_error *detail_out);
 extern int delegate_real_cplat_path_concat_n(char *path_out, size_t path_size, cplat_error *detail_out,
                                              size_t part_count, ...);
@@ -1894,11 +1904,16 @@ extern int delegate_real_cplat_module_get_basename(char *basename_out, size_t ba
 extern int delegate_real_cplat_process_get_executable_path(char *path_out, size_t path_size);
 extern uint32_t delegate_real_cplat_process_get_pid(void);
 extern uint32_t delegate_real_cplat_process_get_tid(void);
-extern int delegate_real_cplat_process_start(const cplat_process_options *options, cplat_process **process_out);
+extern int delegate_real_cplat_process_start(const cplat_process_options *options, cplat_process **process_out,
+                                             cplat_process_start_stage *stage_out, cplat_error *detail_out);
 extern int delegate_real_cplat_process_get_exit_code(cplat_process *process, int *exit_code_out);
 extern int delegate_real_cplat_process_get_child_pid(cplat_process *process, uint32_t *pid_out);
 extern int delegate_real_cplat_process_terminate(cplat_process *process);
 extern void delegate_real_cplat_process_dispose(cplat_process *process);
+
+// cplat/runtime/process_priority.h
+extern int delegate_real_cplat_process_set_priority(int priority, cplat_error *detail_out);
+extern int delegate_real_cplat_process_get_priority(int *priority_out, cplat_error *detail_out);
 // cplat/runtime/shutdown.h
 extern int delegate_real_cplat_shutdown_register(cplat_shutdown_fn callback, void *context);
 extern int delegate_real_cplat_shutdown_request_register(cplat_shutdown_fn callback, void *context);
@@ -1942,7 +1957,8 @@ extern int delegate_real_cplat_session_get_active_console(cplat_session_id *sess
 extern int delegate_real_cplat_session_token_open_user(const cplat_session_id *session_id,
                                                        cplat_account_token **token_out, cplat_error *detail_out);
 extern int delegate_real_cplat_session_process_start(const cplat_session_process_options *options,
-                                                     cplat_process **process_out, cplat_error *detail_out);
+                                                     cplat_process **process_out, cplat_process_start_stage *stage_out,
+                                                     cplat_error *detail_out);
 
 // cplat/string_catalog/string_catalog.h
 extern int delegate_real_cplat_string_catalog_set_language(cplat_string_catalog_language language);
@@ -2138,7 +2154,8 @@ extern void delegate_real_cplat_error_capture_current_windows_error(cplat_error 
 extern unsigned long delegate_real_cplat_error_get_windows_error(const cplat_error *error);
 
 // cplat/net/named_pipe_windows.h
-extern int delegate_real_cplat_named_pipe_create(const char *name, uint32_t flags, HANDLE *pipe_out,
+extern int delegate_real_cplat_named_pipe_create(const char *name, uint32_t flags,
+                                                 const cplat_account_id *allowed_client, HANDLE *pipe_out,
                                                  cplat_error *detail_out);
 extern int delegate_real_cplat_named_pipe_get_peer_account(HANDLE pipe, cplat_account_kind kind,
                                                            cplat_account_id *id_out, cplat_error *detail_out);
@@ -2171,7 +2188,9 @@ extern int delegate_real_cplat_process_priority_windows_get_thread_priority(
 
 // cplat/runtime/process_windows.h
 extern int delegate_real_cplat_process_windows_start_with_logon(const cplat_process_windows_logon_options *options,
-                                                                cplat_process **process_out, cplat_error *detail_out);
+                                                                cplat_process **process_out,
+                                                                cplat_process_start_stage *stage_out,
+                                                                cplat_error *detail_out);
 
 // cplat/session/session_windows.h
 extern int delegate_real_cplat_session_windows_token_logon(const cplat_session_id *session_id, const char *name,
@@ -2692,6 +2711,7 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_path_get_full, (char *, size_t, cplat_error *, const char *));
     MOCK_METHOD(int, cplat_path_equal, (const char *, const char *, int *, cplat_error *));
     MOCK_METHOD(int, cplat_path_is_same_file, (const char *, const char *, int *, cplat_error *));
+    MOCK_METHOD(int, cplat_path_get_disk_space, (const char *, cplat_disk_space *, cplat_error *));
     MOCK_METHOD(int, cplat_path_get_temp_dir, (char *, size_t, cplat_error *));
     MOCK_METHOD(int, cplat_path_concat_n, (char *, size_t, cplat_error *, size_t, va_list));
     MOCK_METHOD(int, cplat_vpath_concat_n, (char *, size_t, cplat_error *, size_t, va_list));
@@ -3039,12 +3059,17 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_process_get_executable_path, (char *, size_t));
     MOCK_METHOD(uint32_t, cplat_process_get_pid, ());
     MOCK_METHOD(uint32_t, cplat_process_get_tid, ());
-    MOCK_METHOD(int, cplat_process_start, (const cplat_process_options *, cplat_process **));
+    MOCK_METHOD(int, cplat_process_start,
+                (const cplat_process_options *, cplat_process **, cplat_process_start_stage *, cplat_error *));
 
     MOCK_METHOD(int, cplat_process_get_exit_code, (cplat_process *, int *));
     MOCK_METHOD(int, cplat_process_get_child_pid, (cplat_process *, uint32_t *));
     MOCK_METHOD(int, cplat_process_terminate, (cplat_process *));
     MOCK_METHOD(void, cplat_process_dispose, (cplat_process *));
+
+    // cplat/runtime/process_priority.h
+    MOCK_METHOD(int, cplat_process_set_priority, (int, cplat_error *));
+    MOCK_METHOD(int, cplat_process_get_priority, (int *, cplat_error *));
 
     // cplat/runtime/shutdown.h
     MOCK_METHOD(int, cplat_shutdown_register, (cplat_shutdown_fn, void *));
@@ -3086,7 +3111,7 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_session_get_active_console, (cplat_session_id *, cplat_error *));
     MOCK_METHOD(int, cplat_session_token_open_user, (const cplat_session_id *, cplat_account_token **, cplat_error *));
     MOCK_METHOD(int, cplat_session_process_start,
-                (const cplat_session_process_options *, cplat_process **, cplat_error *));
+                (const cplat_session_process_options *, cplat_process **, cplat_process_start_stage *, cplat_error *));
 
     // cplat/string_catalog/string_catalog.h
     MOCK_METHOD(int, cplat_string_catalog_set_language, (cplat_string_catalog_language));
@@ -3244,7 +3269,8 @@ class Mock_cplat
                 (HANDLE, cplat_account_kind, cplat_account_id *, cplat_error *));
     MOCK_METHOD(int, cplat_internal_account_id_from_process, (cplat_account_id *, cplat_error *));
     MOCK_METHOD(int, cplat_internal_security_init_owner_only_file, (cplat_internal_security *, int, cplat_error *));
-    MOCK_METHOD(int, cplat_internal_security_init_owner_only_pipe, (cplat_internal_security *, cplat_error *));
+    MOCK_METHOD(int, cplat_internal_security_init_owner_only_pipe,
+                (cplat_internal_security *, const cplat_account_id *, cplat_error *));
     MOCK_METHOD(int, cplat_internal_security_init_elevated_output_pipe, (cplat_internal_security *, cplat_error *));
     MOCK_METHOD(int, cplat_internal_security_verify_owner_only, (HANDLE, int, cplat_error *));
 
@@ -3262,7 +3288,8 @@ class Mock_cplat
     MOCK_METHOD(unsigned long, cplat_error_get_windows_error, (const cplat_error *));
 
     // cplat/net/named_pipe_windows.h
-    MOCK_METHOD(int, cplat_named_pipe_create, (const char *, uint32_t, HANDLE *, cplat_error *));
+    MOCK_METHOD(int, cplat_named_pipe_create,
+                (const char *, uint32_t, const cplat_account_id *, HANDLE *, cplat_error *));
     MOCK_METHOD(int, cplat_named_pipe_get_peer_account,
                 (HANDLE, cplat_account_kind, cplat_account_id *, cplat_error *));
 
@@ -3290,7 +3317,8 @@ class Mock_cplat
 
     // cplat/runtime/process_windows.h
     MOCK_METHOD(int, cplat_process_windows_start_with_logon,
-                (const cplat_process_windows_logon_options *, cplat_process **, cplat_error *));
+                (const cplat_process_windows_logon_options *, cplat_process **, cplat_process_start_stage *,
+                 cplat_error *));
 
     // cplat/session/session_windows.h
     MOCK_METHOD(int, cplat_session_windows_token_logon,
@@ -3345,6 +3373,10 @@ class Mock_cplat
     // 相手の識別の漏れが成功に見えないよう、動作を設定しない場合は失敗を返す)
     MOCK_METHOD(int, cplat_internal_account_id_from_number, (uint32_t, cplat_account_kind, cplat_account_id *));
 
+    // cplat/crt/owner_only_file_linux.h (内部関数・hidden 可視性のため実関数への既定委譲なし。
+    // 保護の漏れが成功に見えないよう、動作を設定しない場合は失敗を返す)
+    MOCK_METHOD(int, cplat_internal_owner_only_file_protect, (int));
+
     // cplat/net/socket_linux.h
     MOCK_METHOD(int, cplat_socket_linux_get_peer_account,
                 (cplat_socket, cplat_account_kind, cplat_account_id *, cplat_error *));
@@ -3392,9 +3424,11 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_interprocess_rwlock_lock_exclusive, (cplat_interprocess_rwlock *, cplat_timespan));
     MOCK_METHOD(int, cplat_sleep, (cplat_timespan));
     MOCK_METHOD(int, cplat_process_wait, (cplat_process *, cplat_timespan));
-    MOCK_METHOD(int, cplat_process_run_sync, (const cplat_process_options *, cplat_timespan, int *));
+    MOCK_METHOD(int, cplat_process_run_sync,
+                (const cplat_process_options *, cplat_timespan, int *, cplat_process_start_stage *, cplat_error *));
     MOCK_METHOD(int, cplat_process_run_shell_sync,
-                (const char *, const cplat_process_options *, cplat_timespan, int *));
+                (const char *, const cplat_process_options *, cplat_timespan, int *, cplat_process_start_stage *,
+                 cplat_error *));
     MOCK_METHOD(int, cplat_socket_wait_readable, (cplat_socket, cplat_timespan, cplat_error *));
     MOCK_METHOD(int, cplat_socket_wait_writable, (cplat_socket, cplat_timespan, cplat_error *));
     MOCK_METHOD(int, cplat_socket_wait_readable_multi,

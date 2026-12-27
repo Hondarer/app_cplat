@@ -48,7 +48,7 @@ static int validate_call_args(const void *request_data, size_t request_size, voi
                               size_t response_size);
 
 /**
- *  @brief          サーバーへ接続し、相手が自身と同じユーザーであることを確かめます。
+ *  @brief          サーバーへ接続し、相手が期待するユーザーで動いていることを確かめます。
  *  @param[in]      ops        トランスポートの操作テーブル。
  *  @param[in]      resolved   解決済みのエンドポイント。
  *  @param[in]      deadline   単調時計の期限。期限なしの場合は `deadline.infinite` が 1。
@@ -367,7 +367,7 @@ static int connect_to_peer(const cplat_ipc_internal_transport_ops *ops,
         return rc;
     }
 
-    rc = cplat_ipc_internal_verify_peer(ops, conn, detail_out);
+    rc = cplat_ipc_internal_verify_server(ops, conn, resolved, detail_out);
     if (rc != CPLAT_OK)
     {
         ops->conn_close(conn);

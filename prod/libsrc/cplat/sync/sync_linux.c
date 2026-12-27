@@ -23,6 +23,8 @@
     #include <unistd.h>
     #include <dlfcn.h>
 
+    #include <cplat/base/result_internal.h>
+    #include <cplat/crt/owner_only_file_linux.h>
     #include <cplat/runtime/abort.h>
     #include <cplat/clock/deadline.h>
     #include <cplat/sync/sync.h>
@@ -31,12 +33,6 @@
 
     /** umask 適用前のロック ファイル作成権限です。 */
     #define INTERPROCESS_LOCK_FILE_MODE 0666
-
-    /** 所有者限定のロック ファイルの権限です。 */
-    #define INTERPROCESS_LOCK_OWNER_ONLY_FILE_MODE 0600
-
-    /** ファイルのモードのうち、権限を表す部分です。 */
-    #define INTERPROCESS_LOCK_PERMISSION_BITS 07777
 
     /** 再試行の待機間隔 1 [ms] の [ns] 値です。 */
     #define RETRY_INTERVAL_NS 1000000L
@@ -113,7 +109,7 @@ static int map_wait_rc(int rc);
 static void *thread_start_proc(void *opaque);
 static void *thread_start_proc_holding_module(void *opaque);
 static int open_owner_only_lock_file(const char *identity, int *fd_out);
-static int verify_owner_only_lock_file(int fd, int created);
+static int verify_existing_owner_only_lock_file(int fd);
 static int open_lock_file(const char *identity, unsigned int flags, int *fd_out, char **identity_out);
 static int app_lock_open_identity(const char *identity, unsigned int flags, cplat_interprocess_rwlock **lock);
 static int interprocess_lock_open_identity(const char *identity, unsigned int flags, cplat_interprocess_lock **lock);
@@ -1164,10 +1160,10 @@ static int open_owner_only_lock_file(const char *identity, int *fd_out)
     int ret;
 
     /*
-     * 作成したファイルだけに fchmod() を行うため、O_EXCL で、作成したのか既存なのかを見分ける。
+     * 作成したファイルだけの権限をそろえるため、O_EXCL で、作成したのか既存なのかを見分ける。
      * see: https://man7.org/linux/man-pages/man2/open.2.html
      */
-    fd = open(identity, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, INTERPROCESS_LOCK_OWNER_ONLY_FILE_MODE);
+    fd = open(identity, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, CPLAT_INTERNAL_OWNER_ONLY_FILE_MODE);
     if (fd < 0 && errno == EEXIST)
     {
         created = 0;
@@ -1184,7 +1180,18 @@ static int open_owner_only_lock_file(const char *identity, int *fd_out)
         return CPLAT_ERR_UNKNOWN;
     }
 
-    ret = verify_owner_only_lock_file(fd, created);
+    if (created != 0)
+    {
+        const int errno_value = cplat_internal_owner_only_file_protect(fd);
+
+        /* 結果コードへの変換は 0 を成功として扱わないため、失敗した場合だけ変換する */
+        ret = (errno_value == 0) ? CPLAT_OK : cplat_internal_result_from_errno(errno_value);
+    }
+    else
+    {
+        ret = verify_existing_owner_only_lock_file(fd);
+    }
+
     if (ret != CPLAT_OK)
     {
         (void)close(fd); /* 確認の失敗を返す経路の後始末のため、戻り値は明示的に破棄する */
@@ -1197,33 +1204,17 @@ static int open_owner_only_lock_file(const char *identity, int *fd_out)
 }
 
 /*
- * 開いたロック ファイルが所有者限定であることを、記述子で確かめる。
+ * 既存のロック ファイルが所有者限定であることを、記述子で確かめる。
  * パスで確かめると、確かめた後にファイルを差し替えられるおそれがある。
- * created には、この呼び出しで作成した場合に 0 以外を指定する。
  * see: https://man7.org/linux/man-pages/man2/stat.2.html
  */
-static int verify_owner_only_lock_file(const int fd, const int created)
+static int verify_existing_owner_only_lock_file(const int fd)
 {
     struct stat st;
-
-    if (created != 0)
-    {
-        /*
-         * open() のモードは umask で狭まるため、作成後に 0600 へそろえる。
-         * 失敗と、権限を保持できないファイル システムは、続く fstat() のモードで見分けるため、戻り値は明示的に破棄する。
-         * see: https://man7.org/linux/man-pages/man2/open.2.html
-         */
-        (void)fchmod(fd, INTERPROCESS_LOCK_OWNER_ONLY_FILE_MODE);
-    }
 
     if (fstat(fd, &st) != 0)
     {
         return CPLAT_ERR_UNKNOWN;
-    }
-
-    if (created != 0 && (st.st_mode & INTERPROCESS_LOCK_PERMISSION_BITS) != INTERPROCESS_LOCK_OWNER_ONLY_FILE_MODE)
-    {
-        return CPLAT_ERR_UNSUPPORTED;
     }
 
     if (!S_ISREG(st.st_mode) || st.st_uid != geteuid() || (st.st_mode & (S_IRWXG | S_IRWXO)) != 0)

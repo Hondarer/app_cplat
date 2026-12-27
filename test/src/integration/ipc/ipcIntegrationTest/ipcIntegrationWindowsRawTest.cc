@@ -7,6 +7,7 @@
     #include <windows.h>
 #endif
 
+#include <cplat/account/account.h>
 #include <cplat/base/result.h>
 #include <cplat/clock/timespan.h>
 #include <cplat/runtime/process.h>
@@ -200,6 +201,74 @@ TEST_F(ipcIntegrationWindowsRawTest, VersionMismatchIsReported)
     EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, status);
 
     cplat_ipc_server_dispose(server);
+}
+
+// 要求を送ったユーザーの識別子を、応答として返す。
+int whoami_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data, size_t request_size,
+                   void *response_buffer, size_t response_size, size_t *response_size_out, void *user_context)
+{
+    (void)method_id;
+    (void)request_data;
+    (void)request_size;
+    (void)user_context;
+
+    if (response_size < sizeof(*peer_user))
+    {
+        return CPLAT_ERR_BUFFER_TOO_SMALL;
+    }
+
+    std::memcpy(response_buffer, peer_user, sizeof(*peer_user));
+    *response_size_out = sizeof(*peer_user);
+
+    return CPLAT_OK;
+}
+
+// 共通サービス空間で、サーバーのユーザーを指定した通信が成功し、指定と異なるサーバーには要求を送らないことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-011; uuid=aee9c254-650f-431c-9aa9-fe205460fe53
+// cplat-req: id=CPLAT-IPC-FUNC-012; uuid=4b39c31c-4bfa-4576-be41-219b48316923
+// cplat-req: id=CPLAT-IPC-FUNC-013; uuid=5b0b03c6-b0c5-480b-81cf-2847ce232849
+TEST_F(ipcIntegrationWindowsRawTest, SystemScopeCommunicatesWithSpecifiedServerUser)
+{
+    // Arrange
+    const std::string target = "system-" + std::to_string(cplat_process_get_pid());
+    cplat_account_id self{};
+    // [状態確認] - 自身のユーザーを取得できること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &self, nullptr));
+    cplat_ipc_endpoint ep{};
+    ep.scope = CPLAT_IPC_SCOPE_SYSTEM;
+    ep.server_user = self; // [状態] - サーバーのユーザーに、自身を指定する。
+    ep.instance_name = instance_.c_str();
+    ep.target_name = target.c_str();
+    cplat_ipc_endpoint other_ep = ep;
+    // [状態] - 2 つ目の宛先には、識別子の最後のバイトだけが自身と異なるユーザーを指定する。
+    other_ep.server_user.value[other_ep.server_user.size - 1U] ^= 1U;
+    cplat_ipc_server_options options{};
+    options.access_policy.mode = CPLAT_IPC_ACCESS_AUTHENTICATED_USERS;
+    cplat_ipc_server *server = nullptr;
+    // [状態確認] - サーバー生成が成功すること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, &options, &server, nullptr));
+    // [状態確認] - ハンドラーを登録できること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, whoami_handler, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr)); // [状態確認] - サーバー起動が成功すること。
+
+    // Act
+    cplat_account_id peer{};
+    size_t response_len = 0U;
+    int status = CPLAT_ERR_UNKNOWN;
+    const int rc = cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, &peer, sizeof(peer), &response_len, &status,
+                                  span_ms(2000), nullptr);
+    const int other_rc =
+        cplat_ipc_call(&other_ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(2000), nullptr);
+    cplat_ipc_server_dispose(server); // [手順] - サーバーを停止して破棄する。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, rc);               // [確認_正常系] - 指定したユーザーのサーバーと通信できること。
+    EXPECT_EQ(CPLAT_OK, status);           // [確認_正常系] - 処理側の結果が CPLAT_OK であること。
+    EXPECT_EQ(sizeof(peer), response_len); // [確認_正常系] - ユーザーの識別子を受け取ること。
+    // [確認_正常系] - 処理側が、自身を、要求を送ったユーザーとして受け取ること。
+    EXPECT_NE(0, cplat_account_id_equals(&self, &peer));
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, other_rc); // [確認_異常系] - 指定と異なるユーザーのサーバーを拒否すること。
 }
 
 #endif // PLATFORM_WINDOWS

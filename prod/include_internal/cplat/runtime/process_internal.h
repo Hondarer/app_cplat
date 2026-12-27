@@ -64,6 +64,7 @@ extern "C"
      *  @param[in]      launch       内部の起動指定。NULL を渡してはなりません。
      *  @param[out]     process_out  起動したプロセス ハンドルの格納先。NULL を渡してはなりません。
      *                               検証の後に NULL を格納してから処理を始め、成功した場合だけ書き換えます。
+     *  @param[out]     stage_out    失敗した段階の格納先。NULL 可。
      *  @param[out]     detail_out   エラー詳細の格納先。NULL 可。
      *  @return         @ref CPLAT_OK または失敗に対応する結果コードを返します。
      *
@@ -72,12 +73,11 @@ extern "C"
      *  ID を切り替えます。\n
      *  Windows で `launch->token` を指定した場合は、`CreateProcessAsUserW` で起動します。
      *  呼び出し元に必要な特権がない場合は、@ref CPLAT_ERR_PERMISSION_DENIED を返します。\n
-     *  結果コードと詳細の対応は、トークンを指定した経路の OS の呼び出しの失敗では OS のエラーの既定の対応に
-     *  従います。トークンを指定しない経路の失敗の結果コードは、変更の前と同じです。
+     *  `identity` 以外の項目の検査、結果コード、段階、詳細は、cplat_process_start() と同じです。
      */
     int cplat_internal_process_start_launch(const cplat_process_options *options,
                                             const cplat_internal_process_launch *launch, cplat_process **process_out,
-                                            cplat_error *detail_out);
+                                            cplat_process_start_stage *stage_out, cplat_error *detail_out);
 
 #ifdef __cplusplus
 }

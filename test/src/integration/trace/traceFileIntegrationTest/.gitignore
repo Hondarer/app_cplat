@@ -5,7 +5,10 @@
 /file_id.c
 /mock_cplat_eventlog_sink_dispose_on_unload.cc
 /native_path.c
+/owner_only_file_linux.c
 /process.c
+/process_priority.c
+/process_priority_linux.c
 /result.c
 /shutdown.c
 /stdio.c

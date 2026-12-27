@@ -1,6 +1,8 @@
 # テスト対象のソース ファイル
-# プラットフォーム別実装のため 2 本を指定する。実際にコンパイルされるのは実行環境側だけ
+# process_priority.c は両 OS で共通の API の実装である
+# ほかの 2 本はプラットフォーム別実装であり、実際にコンパイルされるのは実行環境側だけ
 TEST_SRCS := \
+	$(MYAPP_DIR)/prod/libsrc/cplat/runtime/process_priority.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat/runtime/process_priority_linux.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat/runtime/process_priority_windows.c
 

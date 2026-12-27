@@ -140,6 +140,15 @@ std::unique_ptr<HandlerGate> g_gate;
 // echo_handler と blocking_echo_handler の呼び出し回数。
 std::atomic<int> g_handler_calls{0};
 
+// echo_handler へ渡された、要求を送ったユーザーの記録。
+struct PeerRecord
+{
+    std::mutex mutex;
+    std::vector<cplat_account_id> users;
+};
+
+PeerRecord g_peer_record;
+
 cplat_ipc_internal_transport_conn *fake_conn(size_t index)
 {
     return reinterpret_cast<cplat_ipc_internal_transport_conn *>(&g_fake_conn_tokens[index]);
@@ -153,11 +162,17 @@ cplat_timespan span_ms(int64_t milliseconds)
     return value;
 }
 
-int echo_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                 size_t response_size, size_t *response_size_out, void *user_context)
+int echo_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data, size_t request_size,
+                 void *response_buffer, size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
     (void)user_context;
+
+    {
+        std::lock_guard<std::mutex> lock(g_peer_record.mutex);
+        g_peer_record.users.push_back(*peer_user);
+    }
+
     g_handler_calls.fetch_add(1);
 
     if (request_size > response_size)
@@ -177,8 +192,9 @@ int echo_handler(uint32_t method_id, const void *request_data, size_t request_si
 }
 
 // 門が開くまで (最長 5 秒) 止まってから、echo_handler へ委ねる。
-int blocking_echo_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                          size_t response_size, size_t *response_size_out, void *user_context)
+int blocking_echo_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data,
+                          size_t request_size, void *response_buffer, size_t response_size, size_t *response_size_out,
+                          void *user_context)
 {
     {
         std::unique_lock<std::mutex> lock(g_gate->mutex);
@@ -187,8 +203,8 @@ int blocking_echo_handler(uint32_t method_id, const void *request_data, size_t r
         (void)g_gate->cv.wait_for(lock, std::chrono::seconds(5), [] { return g_gate->released != 0; });
     }
 
-    return echo_handler(method_id, request_data, request_size, response_buffer, response_size, response_size_out,
-                        user_context);
+    return echo_handler(method_id, peer_user, request_data, request_size, response_buffer, response_size,
+                        response_size_out, user_context);
 }
 
 int fake_client_connect(const cplat_ipc_internal_resolved_endpoint *resolved, cplat_deadline deadline,
@@ -714,6 +730,44 @@ size_t sent_size(size_t index)
     return read_fake([index](FakeTransport &fake) { return fake.sent[fake_conn(index)].size(); });
 }
 
+// 自身のユーザーの識別子を返す。
+cplat_account_id self_user()
+{
+    cplat_account_id id{};
+    EXPECT_EQ(CPLAT_OK,
+              cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id, nullptr));
+
+    return id;
+}
+
+// PeerReply::kOtherUser で返すユーザーの識別子を返す。
+cplat_account_id other_user()
+{
+    cplat_account_id id = self_user();
+    id.value[id.size - 1U] = static_cast<uint8_t>(id.value[id.size - 1U] ^ 1U);
+
+    return id;
+}
+
+// 接続に要求を受信させ、応答の後に監視対象へ戻るまで待つ。戻った場合は true を返す。
+bool exchange_request(size_t index, void *slot)
+{
+    const int calls = add_calls();
+
+    add_rx(index, {CPLAT_OK, 0, make_request(kMethodEcho, "abc")});
+    push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, slot, nullptr)});
+
+    return wait_fake([calls](FakeTransport &fake) { return fake.add_calls > calls; });
+}
+
+// 接続を切断させ、サーバーが処理し終えるまで待つ。処理し終えた場合は true を返す。
+bool disconnect(void *slot)
+{
+    push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_CLOSED, slot, nullptr)});
+
+    return wait_events_processed();
+}
+
 class ipcServerEventTest : public ::testing::Test
 {
   protected:
@@ -724,6 +778,9 @@ class ipcServerEventTest : public ::testing::Test
         g_fake = std::make_unique<FakeTransport>();
         g_gate = std::make_unique<HandlerGate>();
         g_handler_calls.store(0);
+
+        std::lock_guard<std::mutex> lock(g_peer_record.mutex);
+        g_peer_record.users.clear();
     }
 
     void TearDown() override
@@ -745,12 +802,19 @@ class ipcServerEventTest : public ::testing::Test
     int create_fake_server(const cplat_ipc_server_options *options)
     {
         cplat_ipc_endpoint ep{};
-        ep.scope = CPLAT_IPC_SCOPE_USER;
+        ep.scope = scope_;
         ep.namespace_name = "cplat-ipc";
         ep.instance_name = instance_.c_str();
         ep.target_name = "fake";
 
-        int rc = cplat_ipc_server_create(&ep, options, &server_, nullptr);
+        int rc = CPLAT_OK;
+        if (scope_ == CPLAT_IPC_SCOPE_SYSTEM)
+        {
+            /* テストを実行するユーザーでも起動できるよう、サーバーのユーザーに自身を指定する。 */
+            ep.server_user = self_user();
+        }
+
+        rc = cplat_ipc_server_create(&ep, options, &server_, nullptr);
         if (rc == CPLAT_OK)
         {
             rc = cplat_ipc_server_register_handler(server_, kMethodEcho, echo_handler, nullptr);
@@ -783,6 +847,8 @@ class ipcServerEventTest : public ::testing::Test
 
     std::string instance_;
     cplat_ipc_server *server_ = nullptr;
+    cplat_ipc_scope scope_ = CPLAT_IPC_SCOPE_USER;
+    int pad_ = 0; // 明示的なアラインメント。
 };
 
 } // namespace
@@ -1113,6 +1179,261 @@ TEST_F(ipcServerEventTest, SilentUnverifiedConnectionIsClosedByIdleTimeoutAndSto
     EXPECT_EQ(2U, closed_count());   // [確認_正常系] - 停止で、2 つ目の接続を閉じること。
     EXPECT_EQ(0U, sent_size(0U));    // [確認_異常系] - 1 つ目の接続へ、何も送らないこと。
     EXPECT_EQ(0U, sent_size(1U));    // [確認_異常系] - 2 つ目の接続へ、何も送らないこと。
+}
+
+// 処理側の関数が、受け付けの時点と受信の時点のどちらで確かめた相手も、要求を送ったユーザーとして受け取り、
+// 接続のスロットを使い回しても前の相手を受け取らないことを、2 つの空間スコープで確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-013; uuid=5b0b03c6-b0c5-480b-81cf-2847ce232849
+TEST_F(ipcServerEventTest, HandlerReceivesVerifiedPeerUserOfEachConnection)
+{
+    // Arrange
+    scope_ = CPLAT_IPC_SCOPE_SYSTEM; // [状態] - 空間スコープを、共通サービス空間にする。
+    cplat_ipc_server_options options{};
+    options.max_connections = 1U; // [状態] - 最大接続数を 1 にし、すべての接続に同じスロットを使わせる。
+    options.access_policy.mode = CPLAT_IPC_ACCESS_AUTHENTICATED_USERS;
+
+    // [状態] - 偽のトランスポートでサーバーを起動する。
+    // [状態確認] - start_fake_server() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, start_fake_server(&options));
+
+    set_peer(0U, {PeerReply::kSameUser});  // [状態] - 1 つ目の接続の相手を、自身にする。
+    set_peer(1U, {PeerReply::kOtherUser}); // [状態] - 2 つ目の接続の相手を、異なるユーザーにする。
+    set_peer(2U, {PeerReply::kWouldBlock, PeerReply::kSameUser}); // [状態] - 3 つ目は、受信の時点で自身と分かる。
+
+    // Act
+    void *first_slot = accept_conn(0U);
+    const bool first_done = exchange_request(0U, first_slot) && disconnect(first_slot);
+    void *second_slot = accept_conn(1U);
+    const bool second_done = exchange_request(1U, second_slot) && disconnect(second_slot);
+    void *third_slot = accept_conn(2U);
+    const bool third_done = exchange_request(2U, third_slot);
+
+    // Assert
+    ASSERT_TRUE(first_done);            // [確認_正常系] - 1 つ目の接続の要求を処理すること。
+    ASSERT_TRUE(second_done);           // [確認_正常系] - 2 つ目の接続の要求を処理すること。
+    ASSERT_TRUE(third_done);            // [確認_正常系] - 3 つ目の接続の要求を処理すること。
+    EXPECT_EQ(first_slot, second_slot); // [確認_正常系] - 2 つ目の接続が、同じスロットを使うこと。
+    EXPECT_EQ(first_slot, third_slot);  // [確認_正常系] - 3 つ目の接続が、同じスロットを使うこと。
+
+    const cplat_account_id self = self_user();
+    const cplat_account_id other = other_user();
+    std::lock_guard<std::mutex> lock(g_peer_record.mutex);
+    ASSERT_EQ(3U, g_peer_record.users.size()); // [確認_正常系] - 処理側の関数を、3 回呼ぶこと。
+    // [確認_正常系] - 1 回目に、受け付けの時点で確かめた自身を渡すこと。
+    EXPECT_NE(0, cplat_account_id_equals(&self, &g_peer_record.users[0]));
+    // [確認_正常系] - 2 回目に、前の相手ではなく、2 つ目の接続の相手を渡すこと。
+    EXPECT_NE(0, cplat_account_id_equals(&other, &g_peer_record.users[1]));
+    // [確認_正常系] - 3 回目に、受信の時点で確かめた自身を渡すこと。
+    EXPECT_NE(0, cplat_account_id_equals(&self, &g_peer_record.users[2]));
+}
+
+// 同一ユーザー空間でも、処理側の関数へ、要求を送ったユーザーを渡すことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-013; uuid=5b0b03c6-b0c5-480b-81cf-2847ce232849
+TEST_F(ipcServerEventTest, HandlerReceivesPeerUserInUserScope)
+{
+    // Arrange
+    // [状態] - 偽のトランスポートでサーバーを起動する。
+    // [状態確認] - start_fake_server() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, start_fake_server(nullptr));
+
+    void *slot = accept_conn(0U); // [状態] - 接続を受け付けさせる。
+
+    // Act
+    const bool done = exchange_request(0U, slot);
+
+    // Assert
+    ASSERT_TRUE(done); // [確認_正常系] - 要求を処理すること。
+    const cplat_account_id self = self_user();
+    std::lock_guard<std::mutex> lock(g_peer_record.mutex);
+    ASSERT_EQ(1U, g_peer_record.users.size()); // [確認_正常系] - 処理側の関数を、1 回呼ぶこと。
+    // [確認_正常系] - 自身を、要求を送ったユーザーとして渡すこと。
+    EXPECT_NE(0, cplat_account_id_equals(&self, &g_peer_record.users[0]));
+}
+
+// 共通サービス空間で、ユーザーごとの上限を超えた接続だけを何も送らずに閉じ、切断した後は再び受け付けることを確認する。
+// cplat-req: id=CPLAT-IPC-QUAL-005; uuid=4f3ea710-0be9-4e3e-987c-500614ba5983
+TEST_F(ipcServerEventTest, UserLimitClosesOnlyExcessConnectionOfSameUser)
+{
+    // Arrange
+    scope_ = CPLAT_IPC_SCOPE_SYSTEM; // [状態] - 空間スコープを、共通サービス空間にする。
+    cplat_ipc_server_options options{};
+    options.max_connections = 8U;
+    options.max_connections_per_user = 1U; // [状態] - ユーザーごとの最大接続数を 1 にする。
+    options.access_policy.mode = CPLAT_IPC_ACCESS_AUTHENTICATED_USERS;
+
+    // [状態] - 偽のトランスポートでサーバーを起動する。
+    // [状態確認] - start_fake_server() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, start_fake_server(&options));
+
+    set_peer(2U, {PeerReply::kOtherUser}); // [状態] - 3 つ目の接続の相手だけを、異なるユーザーにする。
+
+    // Act
+    void *first_slot = accept_conn(0U);        // [手順] - 上限ちょうどの接続を受け付けさせる。
+    const void *excess_slot = accept_conn(1U); // [手順] - 同じユーザーの、上限を超える接続を受け付けさせる。
+    const std::vector<cplat_ipc_internal_transport_conn *> closed =
+        read_fake([](FakeTransport &fake) { return fake.closed; });
+    const void *other_slot = accept_conn(2U); // [手順] - 異なるユーザーの接続を受け付けさせる。
+    const bool disconnected = disconnect(first_slot);
+    const void *next_slot = accept_conn(3U); // [手順] - 切断の後に、同じユーザーの接続を受け付けさせる。
+
+    // Assert
+    EXPECT_NE(nullptr, first_slot);  // [確認_正常系] - 上限ちょうどの接続を受け付けること。
+    EXPECT_EQ(nullptr, excess_slot); // [確認_異常系] - 上限を超える接続を、監視対象へ登録しないこと。
+    // [確認_異常系] - 上限を超える接続だけを閉じること。
+    EXPECT_EQ((std::vector<cplat_ipc_internal_transport_conn *>{fake_conn(1U)}), closed);
+    EXPECT_EQ(0U, sent_size(1U));   // [確認_異常系] - 上限を超える接続へ、何も送らないこと。
+    EXPECT_NE(nullptr, other_slot); // [確認_正常系] - 上限に達していないほかのユーザーの接続を受け付けること。
+    EXPECT_TRUE(disconnected);      // [確認_正常系] - 切断のイベントを処理し終えること。
+    EXPECT_NE(nullptr, next_slot);  // [確認_正常系] - 切断した後の空きで、同じユーザーの接続を受け付けること。
+}
+
+// 受信の時点で相手が分かった接続も、ユーザーごとの上限を超えていれば、要求を読み取らずに閉じることを確認する。
+// cplat-req: id=CPLAT-IPC-QUAL-005; uuid=4f3ea710-0be9-4e3e-987c-500614ba5983
+TEST_F(ipcServerEventTest, UserLimitAppliesToPeerVerifiedOnReceive)
+{
+    // Arrange
+    scope_ = CPLAT_IPC_SCOPE_SYSTEM; // [状態] - 空間スコープを、共通サービス空間にする。
+    cplat_ipc_server_options options{};
+    options.max_connections = 8U;
+    options.max_connections_per_user = 1U; // [状態] - ユーザーごとの最大接続数を 1 にする。
+
+    // [状態] - 偽のトランスポートでサーバーを起動する。
+    // [状態確認] - start_fake_server() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, start_fake_server(&options));
+
+    // [状態] - 2 つの接続の相手を、受信の時点で自身と分かるようにする。
+    set_peer(0U, {PeerReply::kWouldBlock, PeerReply::kSameUser});
+    set_peer(1U, {PeerReply::kWouldBlock, PeerReply::kSameUser});
+    void *first_slot = accept_conn(0U);
+    void *second_slot = accept_conn(1U);
+    ASSERT_NE(nullptr, first_slot);  // [状態確認] - 1 つ目の接続のスロットが記録されること。
+    ASSERT_NE(nullptr, second_slot); // [状態確認] - 2 つ目の接続のスロットが記録されること。
+
+    // Act
+    const bool first_done = exchange_request(0U, first_slot); // [手順] - 1 つ目の接続の要求を渡す。
+    add_rx(1U, {CPLAT_OK, 0, make_request(kMethodEcho, "abc")});
+    // [手順] - 2 つ目の接続の要求を渡す。
+    push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, second_slot, nullptr)});
+    const bool processed = wait_events_processed();
+
+    // Assert
+    EXPECT_TRUE(first_done); // [確認_正常系] - 上限ちょうどの接続の要求を処理すること。
+    EXPECT_TRUE(processed);  // [確認_異常系] - I/O スレッドがイベントを処理し終えること。
+    // [確認_異常系] - 上限を超えた 2 つ目の接続だけを閉じること。
+    EXPECT_EQ((std::vector<cplat_ipc_internal_transport_conn *>{fake_conn(1U)}),
+              read_fake([](FakeTransport &fake) { return fake.closed; }));
+    EXPECT_EQ(0, recv_calls(1U));         // [確認_異常系] - 2 つ目の接続の要求を読み取らないこと。
+    EXPECT_EQ(0U, sent_size(1U));         // [確認_異常系] - 2 つ目の接続へ、何も送らないこと。
+    EXPECT_EQ(1, g_handler_calls.load()); // [確認_異常系] - 処理側の関数を、1 つ目の接続だけで呼ぶこと。
+}
+
+// ユーザーごとの上限を指定しない場合は、最大接続数の 1/4 (0 になる場合は 1) を使うことを確認する。
+// cplat-req: id=CPLAT-IPC-QUAL-005; uuid=4f3ea710-0be9-4e3e-987c-500614ba5983
+TEST_F(ipcServerEventTest, UserLimitDefaultsToQuarterOfMaxConnections)
+{
+    // Arrange
+    scope_ = CPLAT_IPC_SCOPE_SYSTEM; // [状態] - 空間スコープを、共通サービス空間にする。
+    const uint32_t max_connections[2] = {8U, 3U};
+    int accepted[2] = {0, 0};
+
+    // Act
+    for (size_t i = 0U; i < 2U; ++i)
+    {
+        g_fake = std::make_unique<FakeTransport>();
+        cplat_ipc_server_options options{};
+        options.max_connections = max_connections[i];
+        // [状態確認] - 偽のトランスポートでサーバーを起動できること。
+        ASSERT_EQ(CPLAT_OK, start_fake_server(&options));
+
+        for (size_t index = 0U; index < 3U; ++index)
+        {
+            accepted[i] += (accept_conn(index) != nullptr) ? 1 : 0; // [手順] - 同じユーザーの接続を受け付けさせる。
+        }
+
+        cplat_ipc_server_dispose(server_);
+        server_ = nullptr; // [手順] - サーバーを破棄する。
+    }
+
+    // Assert
+    EXPECT_EQ(2, accepted[0]); // [確認_正常系] - 最大接続数が 8 の場合は、2 つまで受け付けること。
+    EXPECT_EQ(1, accepted[1]); // [確認_正常系] - 最大接続数が 3 の場合は、1 つまで受け付けること。
+}
+
+// 共通サービス空間以外では、ユーザーごとの上限の指定が働かないことを確認する。
+// cplat-req: id=CPLAT-IPC-QUAL-005; uuid=4f3ea710-0be9-4e3e-987c-500614ba5983
+TEST_F(ipcServerEventTest, UserLimitIsIgnoredOutsideSystemScope)
+{
+    // Arrange
+    cplat_ipc_server_options options{};
+    options.max_connections = 8U;
+    options.max_connections_per_user = 1U; // [状態] - ユーザーごとの最大接続数を 1 にする。
+
+    // [状態] - 偽のトランスポートでサーバーを起動する。
+    // [状態確認] - start_fake_server() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, start_fake_server(&options));
+
+    // Act
+    const void *first_slot = accept_conn(0U);
+    const void *second_slot = accept_conn(1U);
+
+    // Assert
+    EXPECT_NE(nullptr, first_slot);  // [確認_正常系] - 1 つ目の接続を受け付けること。
+    EXPECT_NE(nullptr, second_slot); // [確認_正常系] - 指定した数を超える接続も受け付けること。
+}
+
+// 共通サービス空間では、何も受け取っていない接続を io_timeout で閉じ、最初の要求の後は idle_timeout まで
+// 閉じないことを確認する。
+// cplat-req: id=CPLAT-IPC-QUAL-002; uuid=9d696de9-3968-43ce-b0ed-472c47515827
+TEST_F(ipcServerEventTest, FirstDataDeadlineIsIoTimeoutInSystemScope)
+{
+    // Arrange
+    scope_ = CPLAT_IPC_SCOPE_SYSTEM; // [状態] - 空間スコープを、共通サービス空間にする。
+    cplat_ipc_server_options options{};
+    options.max_connections = 8U;
+    options.io_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    options.io_timeout.value = span_ms(300); // [状態] - io_timeout を 300 ミリ秒、idle_timeout を既定の 30 秒にする。
+
+    // [状態] - 偽のトランスポートでサーバーを起動する。
+    // [状態確認] - start_fake_server() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, start_fake_server(&options));
+
+    // Act
+    void *active_slot = accept_conn(0U);
+    const bool exchanged = exchange_request(0U, active_slot); // [手順] - 1 つ目の接続で、要求を 1 回送らせる。
+    const void *silent_slot = accept_conn(1U);                // [手順] - 2 つ目の接続には、何も送らせない。
+    const bool silent_closed = wait_fake([](FakeTransport &fake) { return !fake.closed.empty(); });
+    // [手順] - 1 つ目の接続も io_timeout を超えて待機させる。
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+
+    // Assert
+    EXPECT_TRUE(exchanged);          // [確認_正常系] - 1 つ目の接続の要求を処理すること。
+    EXPECT_NE(nullptr, silent_slot); // [確認_異常系] - 2 つ目の接続を受け付けること。
+    EXPECT_TRUE(silent_closed);      // [確認_異常系] - 何も送らない接続を、io_timeout の経過で閉じること。
+    // [確認_正常系] - 要求を送った接続は、io_timeout の経過では閉じないこと。
+    EXPECT_EQ((std::vector<cplat_ipc_internal_transport_conn *>{fake_conn(1U)}),
+              read_fake([](FakeTransport &fake) { return fake.closed; }));
+}
+
+// 共通サービス空間以外では、何も受け取っていない接続を io_timeout では閉じないことを確認する。
+// cplat-req: id=CPLAT-IPC-QUAL-002; uuid=9d696de9-3968-43ce-b0ed-472c47515827
+TEST_F(ipcServerEventTest, FirstDataDeadlineIsIdleTimeoutOutsideSystemScope)
+{
+    // Arrange
+    cplat_ipc_server_options options{};
+    options.io_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+    options.io_timeout.value = span_ms(200); // [状態] - io_timeout を 200 ミリ秒、idle_timeout を既定の 30 秒にする。
+
+    // [状態] - 偽のトランスポートでサーバーを起動する。
+    // [状態確認] - start_fake_server() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, start_fake_server(&options));
+
+    // Act
+    const void *slot = accept_conn(0U); // [手順] - 接続を受け付けさせ、io_timeout を超えて何も送らせない。
+    std::this_thread::sleep_for(std::chrono::milliseconds(600));
+
+    // Assert
+    EXPECT_NE(nullptr, slot);      // [確認_正常系] - 接続を受け付けること。
+    EXPECT_EQ(0U, closed_count()); // [確認_正常系] - io_timeout の経過では閉じないこと。
 }
 
 // ワーカーが処理中の接続への切断と読み取り可能のイベントを読み飛ばし、応答の後に監視対象へ戻すことを確認する。

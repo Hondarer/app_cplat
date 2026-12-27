@@ -73,6 +73,9 @@ Table: 実行ファイル同梱対象の共有ライブラリ一覧
 | Linux | `libcplat.so` / `libcjson_app.so` / `libzlib_app.so` / `libcrypto_app.so.3` |
 | Windows | `libcplat.dll` / `libcjson_app.dll` / `libzlib_app.dll` |
 
+プロセス間通信を使用する `process-orchestration-sample` と `service-sample` は、`libcplat_ipc.so` または `libcplat_ipc.dll` も同梱します。  
+app の `prod/makelocal.mk` で、`runtime-bundle.mk` を取り込む前に `CPLAT_RUNTIME_BUNDLE_IPC := 1` を設定します。
+
 Linux の対象実行ファイルと `libcplat.so` は、`$ORIGIN` の実行時探索パス (RPATH または RUNPATH) で同じディレクトリを探索します。
 
 Windows は実行ファイルと同じディレクトリの DLL を標準の探索順序で解決します。

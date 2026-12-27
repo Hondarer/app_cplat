@@ -488,31 +488,24 @@ TEST_F(promptLinuxTest, columns_use_winsize_and_fallback)
     EXPECT_EQ(80U, zero);     // [確認_異常系] - 幅 0 では 80 桁であること。
 }
 
-namespace
-{
-
-int g_linux_test_pipe2_flags = 0;
-
-int fake_linux_test_pipe2(int fds[2], const int flags)
-{
-    g_linux_test_pipe2_flags = flags;
-    fds[0] = 40;
-    fds[1] = 41;
-    return 0;
-}
-
-} // namespace
-
 // 中止用パイプの原子的生成・書き込み・解放で stdin を閉じないことの確認
 TEST_F(promptLinuxTest, cancel_pipe_init_stop_and_dispose_never_closes_stdin)
 {
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
-    g_linux_test_pipe2_flags = 0;
-    test_prompt_set_pipe2_fn(fake_linux_test_pipe2);
 
     // Pre-Assert
     // pipe2(O_NONBLOCK|O_CLOEXEC)、stop で 1 回 write、dispose で 2 FD のみ close
+    // [Pre-Assert確認_正常系] - pipe2() が O_NONBLOCK | O_CLOEXEC を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - pipe2() から、記述子に 40 と 41 を設定して 0 を返す。
+    EXPECT_CALL(mock_unistd, pipe2(_, _, _, _, O_NONBLOCK | O_CLOEXEC))
+        .WillOnce(
+            [](const char *, const int, const char *, int fds[2], int)
+            {
+                fds[0] = 40;
+                fds[1] = 41;
+                return 0;
+            });
     // [Pre-Assert確認_正常系] - write() が 41 と 1 を指定して 1 回呼び出されること。(stop で 1 回書き込むことの確認)
     // [Pre-Assert手順] - write() から 1 を返す。
     EXPECT_CALL(mock_unistd, write(_, _, _, 41, _, 1U)).WillOnce(Return(1));
@@ -534,12 +527,9 @@ TEST_F(promptLinuxTest, cancel_pipe_init_stop_and_dispose_never_closes_stdin)
     prompt_platform_dispose(&handle_);
     prompt_platform_dispose(&handle_);
     prompt_platform_dispose(NULL);
-    test_prompt_set_pipe2_fn(NULL);
 
     // Assert
     EXPECT_EQ(0, init_ret); // [確認_正常系] - prompt_platform_init_cancelable() の戻り値が 0 であること。
-    // [確認_正常系] - g_linux_test_pipe2_flags が O_NONBLOCK | O_CLOEXEC であること。
-    EXPECT_EQ(O_NONBLOCK | O_CLOEXEC, g_linux_test_pipe2_flags);
     // [確認_正常系] - 停止要求前の prompt_platform_is_input_canceled() の戻り値が 0 であること。
     EXPECT_EQ(0, before_stop);
     EXPECT_EQ(CPLAT_OK, stop_ret); // [確認_正常系] - prompt_platform_stop_input() の戻り値が CPLAT_OK であること。

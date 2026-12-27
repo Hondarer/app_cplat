@@ -76,10 +76,12 @@ constexpr uint32_t kMethodUnknown = 0x1FFFU;
 constexpr int kHandlerStatus = 7;
 
 // 呼び出し回数を数え、要求をそのまま返す処理側の関数。
-int counting_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                     size_t response_size, size_t *response_size_out, void *user_context)
+int counting_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data,
+                     size_t request_size, void *response_buffer, size_t response_size, size_t *response_size_out,
+                     void *user_context)
 {
     (void)method_id;
+    (void)peer_user;
     (void)user_context;
     g_handler_calls.fetch_add(1);
 
@@ -100,10 +102,11 @@ int counting_handler(uint32_t method_id, const void *request_data, size_t reques
 }
 
 // 呼び出し回数を数え、ペイロードなしで kHandlerStatus を返す処理側の関数。
-int status_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                   size_t response_size, size_t *response_size_out, void *user_context)
+int status_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data, size_t request_size,
+                   void *response_buffer, size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
+    (void)peer_user;
     (void)request_data;
     (void)request_size;
     (void)response_buffer;
@@ -116,10 +119,12 @@ int status_handler(uint32_t method_id, const void *request_data, size_t request_
 }
 
 // 呼び出し回数を数え、g_release_blocked が true になるまで (最長 5 秒) 応答しない処理側の関数。
-int blocking_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                     size_t response_size, size_t *response_size_out, void *user_context)
+int blocking_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data,
+                     size_t request_size, void *response_buffer, size_t response_size, size_t *response_size_out,
+                     void *user_context)
 {
     (void)method_id;
+    (void)peer_user;
     (void)request_data;
     (void)request_size;
     (void)response_buffer;
@@ -662,21 +667,22 @@ TEST_F(ipcClientTest, CallReportsDeadlineOverflow)
     EXPECT_EQ(0, g_handler_calls.load()); // [確認_異常系] - g_handler_calls.load() の戻り値が 0 であること。
 }
 
-// 共通サービス空間のエンドポイントを指定した場合に、CPLAT_ERR_UNSUPPORTED を返すことを確認する。
-// cplat-req: id=CPLAT-IPC-FUNC-005; uuid=4f07dbd8-c67d-4468-9dde-802d4bfb9e1f
-TEST_F(ipcClientTest, CallRejectsSystemScope)
+// 共通サービス空間以外で、サーバーのユーザーを指定した場合に、CPLAT_ERR_INVALID_ARGUMENT を返すことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-012; uuid=4b39c31c-4bfa-4576-be41-219b48316923
+TEST_F(ipcClientTest, CallRejectsServerUserOutsideSystemScope)
 {
     // Arrange
     cplat_ipc_endpoint ep = endpoint_;
-    ep.scope = CPLAT_IPC_SCOPE_SYSTEM; // [状態] - エンドポイントの空間を共通サービス空間にする。
+    ep.server_user = self_user_id(); // [状態] - 隔離ディレクトリ空間のエンドポイントに、サーバーのユーザーを指定する。
 
     // Act
     const int rc = cplat_ipc_call(&ep, kMethodEcho, nullptr, 0U, nullptr, 0U, nullptr, nullptr, span_ms(2000),
-                                  nullptr); // [手順] - 共通サービス空間のエンドポイントで cplat_ipc_call() を呼び出す。
+                                  nullptr); // [手順] - サーバーのユーザーを指定して cplat_ipc_call() を呼び出す。
 
     // Assert
-    // [確認_異常系] - cplat_ipc_call() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, rc);
+    // [確認_異常系] - cplat_ipc_call() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc);
+    EXPECT_EQ(0, g_handler_calls.load()); // [確認_異常系] - g_handler_calls.load() の戻り値が 0 であること。
 }
 
 // 待ち受けるサーバーがないエンドポイントを指定した場合に、接続の失敗を返すことを確認する。
@@ -825,12 +831,11 @@ TEST_F(ipcClientTest, ClientOpenReportsDeadlineOverflow)
 }
 
 // エンドポイントの解決に失敗した場合に、確保したクライアントの領域を解放して失敗を返すことを確認する。
-// cplat-req: id=CPLAT-IPC-FUNC-005; uuid=4f07dbd8-c67d-4468-9dde-802d4bfb9e1f
 TEST_F(ipcClientTest, ClientOpenReleasesClientWhenResolveFails)
 {
     // Arrange
     cplat_ipc_endpoint ep = endpoint_;
-    ep.scope = CPLAT_IPC_SCOPE_SYSTEM; // [状態] - エンドポイントの空間を共通サービス空間にする。
+    ep.target_name = ""; // [状態] - エンドポイントの宛先名を空にする。
     cplat_ipc_client *client = nullptr;
     stop_server(); // [状態] - サーバーを停止して破棄し、クライアントだけが mock を使うようにする。
     NiceMock<Mock_cplat> mock_cplat;
@@ -844,8 +849,8 @@ TEST_F(ipcClientTest, ClientOpenReleasesClientWhenResolveFails)
         cplat_ipc_client_open(&ep, span_ms(2000), &client, nullptr); // [手順] - cplat_ipc_client_open() を呼び出す。
 
     // Assert
-    // [確認_異常系] - cplat_ipc_client_open() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, rc);
+    // [確認_異常系] - cplat_ipc_client_open() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc);
     EXPECT_EQ(nullptr, client); // [確認_異常系] - client が nullptr であること。
 }
 

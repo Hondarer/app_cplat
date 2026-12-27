@@ -1,3 +1,5 @@
+#include <cplat/account/account.h>
+#include <cplat/base/error.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/clock/timespan.h>
@@ -10,6 +12,7 @@
 #include <testfw.h>
 
 #include <atomic>
+#include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -38,10 +41,11 @@ cplat_timespan span_ms(int64_t milliseconds)
     return value;
 }
 
-int echo_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                 size_t response_size, size_t *response_size_out, void *user_context)
+int echo_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data, size_t request_size,
+                 void *response_buffer, size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
+    (void)peer_user;
     (void)user_context;
 
     if (request_size > response_size)
@@ -61,10 +65,12 @@ int echo_handler(uint32_t method_id, const void *request_data, size_t request_si
 }
 
 // 要求によらず、1 バイトの "C" を返す。
-int constant_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                     size_t response_size, size_t *response_size_out, void *user_context)
+int constant_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data,
+                     size_t request_size, void *response_buffer, size_t response_size, size_t *response_size_out,
+                     void *user_context)
 {
     (void)method_id;
+    (void)peer_user;
     (void)request_data;
     (void)request_size;
     (void)response_size;
@@ -77,10 +83,12 @@ int constant_handler(uint32_t method_id, const void *request_data, size_t reques
 }
 
 // 応答の領域の容量より 1 バイト大きい応答長を返す。
-int oversized_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                      size_t response_size, size_t *response_size_out, void *user_context)
+int oversized_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data,
+                      size_t request_size, void *response_buffer, size_t response_size, size_t *response_size_out,
+                      void *user_context)
 {
     (void)method_id;
+    (void)peer_user;
     (void)request_data;
     (void)request_size;
     (void)response_buffer;
@@ -150,20 +158,123 @@ TEST_F(ipcServerApiTest, CreateRejectsNullServerOutAndEndpoint)
     EXPECT_EQ(nullptr, server_); // [確認_異常系] - サーバーを返さないこと。
 }
 
-// 共通サービス空間のエンドポイントを指定した場合に、CPLAT_ERR_UNSUPPORTED を返すことを確認する。
-// cplat-req: id=CPLAT-IPC-FUNC-005; uuid=4f07dbd8-c67d-4468-9dde-802d4bfb9e1f
-TEST_F(ipcServerApiTest, CreateReturnsUnsupportedForSystemScope)
+// 共通サービス空間ではないエンドポイントでサーバーのユーザーを指定した場合に、引数不正を返すことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-012; uuid=4b39c31c-4bfa-4576-be41-219b48316923
+TEST_F(ipcServerApiTest, CreateRejectsServerUserOutsideSystemScope)
 {
     // Arrange
-    cplat_ipc_endpoint ep = make_endpoint("system");
-    ep.scope = CPLAT_IPC_SCOPE_SYSTEM; // [状態] - 空間スコープを共通サービス空間にする。
+    cplat_ipc_endpoint ep = make_endpoint("server_user");
+    // [状態確認] - サーバーのユーザーに、自身のユーザーを設定できること。
+    ASSERT_EQ(CPLAT_OK, cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE,
+                                                  &ep.server_user, nullptr));
 
     // Act
     const int rc = cplat_ipc_server_create(&ep, nullptr, &server_, nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, rc); // [確認_異常系] - 未対応エラーを返すこと。
-    EXPECT_EQ(nullptr, server_);          // [確認_異常系] - サーバーを返さないこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc); // [確認_異常系] - 引数不正を返すこと。
+    EXPECT_EQ(nullptr, server_);               // [確認_異常系] - サーバーを返さないこと。
+}
+
+// 接続を許す範囲の指定を、空間スコープとグループの指定との組み合わせで検査することを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-011; uuid=aee9c254-650f-431c-9aa9-fe205460fe53
+TEST_F(ipcServerApiTest, CreateChecksAccessPolicyAgainstScope)
+{
+    // Arrange
+    cplat_account_id group{};
+    // [状態確認] - グループの識別子を取得できること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_account_get_current(CPLAT_ACCOUNT_KIND_GROUP, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &group, nullptr));
+    cplat_account_id user{};
+    // [状態確認] - ユーザーの識別子を取得できること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &user, nullptr));
+    const cplat_account_id none{};
+    const struct
+    {
+        cplat_ipc_scope scope;
+        cplat_ipc_access_mode mode;
+        cplat_account_id group;
+        int expected;
+        const char *description;
+    } cases[] = {
+        {CPLAT_IPC_SCOPE_CUSTOM, CPLAT_IPC_ACCESS_CURRENT_USER, none, CPLAT_OK, "custom current_user"},
+        {CPLAT_IPC_SCOPE_CUSTOM, CPLAT_IPC_ACCESS_CURRENT_USER, group, CPLAT_ERR_INVALID_ARGUMENT,
+         "custom current_user with group"},
+        {CPLAT_IPC_SCOPE_CUSTOM, CPLAT_IPC_ACCESS_GROUP, group, CPLAT_ERR_INVALID_ARGUMENT, "custom group"},
+        {CPLAT_IPC_SCOPE_CUSTOM, CPLAT_IPC_ACCESS_AUTHENTICATED_USERS, none, CPLAT_ERR_INVALID_ARGUMENT,
+         "custom authenticated_users"},
+        {CPLAT_IPC_SCOPE_USER, CPLAT_IPC_ACCESS_GROUP, group, CPLAT_ERR_INVALID_ARGUMENT, "user group"},
+        {CPLAT_IPC_SCOPE_USER, CPLAT_IPC_ACCESS_AUTHENTICATED_USERS, none, CPLAT_ERR_INVALID_ARGUMENT,
+         "user authenticated_users"},
+        {CPLAT_IPC_SCOPE_SYSTEM, CPLAT_IPC_ACCESS_CURRENT_USER, none, CPLAT_OK, "system current_user"},
+        {CPLAT_IPC_SCOPE_SYSTEM, CPLAT_IPC_ACCESS_CURRENT_USER, group, CPLAT_ERR_INVALID_ARGUMENT,
+         "system current_user with group"},
+        {CPLAT_IPC_SCOPE_SYSTEM, CPLAT_IPC_ACCESS_GROUP, group, CPLAT_OK, "system group"},
+        {CPLAT_IPC_SCOPE_SYSTEM, CPLAT_IPC_ACCESS_GROUP, user, CPLAT_ERR_INVALID_ARGUMENT, "system group with user"},
+        {CPLAT_IPC_SCOPE_SYSTEM, CPLAT_IPC_ACCESS_GROUP, none, CPLAT_ERR_INVALID_ARGUMENT,
+         "system group without group"},
+        {CPLAT_IPC_SCOPE_SYSTEM, CPLAT_IPC_ACCESS_AUTHENTICATED_USERS, none, CPLAT_OK, "system authenticated_users"},
+        {CPLAT_IPC_SCOPE_SYSTEM, CPLAT_IPC_ACCESS_AUTHENTICATED_USERS, group, CPLAT_ERR_INVALID_ARGUMENT,
+         "system authenticated_users with group"},
+        {CPLAT_IPC_SCOPE_SYSTEM, static_cast<cplat_ipc_access_mode>(3), none, CPLAT_ERR_INVALID_ARGUMENT,
+         "system unknown mode"},
+    };
+
+    for (const auto &test_case : cases)
+    {
+        SCOPED_TRACE(test_case.description);
+        cplat_ipc_endpoint ep = make_endpoint("policy");
+        ep.scope = test_case.scope;
+        cplat_ipc_server_options options{};
+        options.access_policy.mode = test_case.mode;
+        options.access_policy.group = test_case.group;
+        cplat_ipc_server *server = nullptr;
+        cplat_error detail{};
+
+        // Act
+        const int rc = cplat_ipc_server_create(&ep, &options, &server, &detail);
+        const bool has_server = (server != nullptr);
+        cplat_ipc_server_dispose(server); // [手順] - 生成したサーバーを破棄する。
+
+        // Assert
+        EXPECT_EQ(test_case.expected, rc);                     // [確認_正常系] - 組み合わせごとの結果コードになること。
+        EXPECT_EQ(test_case.expected == CPLAT_OK, has_server); // [確認_正常系] - 成功した場合だけサーバーを返すこと。
+
+        if (test_case.expected != CPLAT_OK)
+        {
+            // [確認_異常系] - 詳細エラーに EINVAL を記録すること。
+            EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
+            EXPECT_EQ(static_cast<unsigned long>(EINVAL),
+                      detail.code); // [確認_異常系] - 詳細の値が EINVAL であること。
+        }
+    }
+}
+
+// 共通サービス空間で、サーバーのユーザーが server_user の指定と異なる場合に、起動が CPLAT_ERR_PERMISSION_DENIED を
+// 返すことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-012; uuid=4b39c31c-4bfa-4576-be41-219b48316923
+TEST_F(ipcServerApiTest, StartRejectsUserDifferentFromServerUser)
+{
+    // Arrange
+    cplat_ipc_endpoint ep = make_endpoint("server-user");
+    ep.scope = CPLAT_IPC_SCOPE_SYSTEM;
+    // [状態確認] - 自身のユーザーを取得できること。
+    ASSERT_EQ(CPLAT_OK, cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE,
+                                                  &ep.server_user, nullptr));
+    // [状態] - サーバーのユーザーに、識別子の最後のバイトだけが自身と異なるユーザーを指定する。
+    ep.server_user.value[ep.server_user.size - 1U] ^= 1U;
+    // [状態確認] - サーバー生成が成功すること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server_, nullptr));
+    cplat_error detail{};
+
+    // Act
+    const int rc = cplat_ipc_server_start(server_, &detail);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc);                 // [確認_異常系] - 権限のエラーを返すこと。
+    EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);         // [確認_異常系] - 詳細エラーに errno を記録すること。
+    EXPECT_EQ(static_cast<unsigned long>(EACCES), detail.code); // [確認_異常系] - 詳細の値が EACCES であること。
 }
 
 // 受理できない時間の設定項目を指定した場合に、CPLAT_ERR_INVALID_ARGUMENT を返すことを確認する。

@@ -13,10 +13,11 @@
 #include <cplat_ipc/ipc_transport.h>
 
 #include <cplat/account/account.h>
+#include <cplat/base/error.h>
 #include <cplat/base/platform.h>
-#include <cplat/crt/path.h>
 #include <cplat/crt/stdio.h>
 #include <cplat/crt/string.h>
+#include <errno.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -24,6 +25,25 @@
 
 #define CPLAT_IPC_INTERNAL_DEFAULT_NAMESPACE "cplat-ipc"
 #define CPLAT_IPC_INTERNAL_DEFAULT_INSTANCE  "default"
+
+/** 抽象名前空間の名前とパイプの名前の、要素の区切り文字。書式文字列に連結するため、`%` は使えない。 */
+#define CPLAT_IPC_INTERNAL_NAME_SEPARATOR "-"
+
+/** 共通サービス空間で、指定がない場合に期待するサーバーのユーザーの文字列表現。 */
+#if defined(PLATFORM_WINDOWS)
+    /* LocalSystem。see: https://learn.microsoft.com/en-us/windows/win32/secauthz/well-known-sids */
+    #define CPLAT_IPC_INTERNAL_DEFAULT_SERVER_USER "S-1-5-18"
+#else
+    /* root */
+    #define CPLAT_IPC_INTERNAL_DEFAULT_SERVER_USER "0"
+#endif /* PLATFORM_WINDOWS */
+
+/**
+ *  @brief          引数の誤りを詳細エラーへ記録します。
+ *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+ *  @return         `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+ */
+static int report_invalid_argument(cplat_error *detail_out);
 
 /**
  *  @brief          識別子が空でなく、`[A-Za-z0-9_-]` だけで構成されているかを判定します。
@@ -42,7 +62,58 @@ static int is_valid_token(const char *value);
  */
 static uint64_t hash_dir(const char *dir);
 
+/**
+ *  @brief          期待するサーバーのユーザーを求めます。
+ *  @param[in]      endpoint        論理エンドポイント。
+ *  @param[out]     server_user_out 期待するユーザーの格納先。`CPLAT_IPC_SCOPE_SYSTEM` 以外では、未設定にします。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int resolve_server_user(const cplat_ipc_endpoint *endpoint, cplat_account_id *server_user_out);
+
+/**
+ *  @brief          自身の実効ユーザーの識別子を文字列で取得します。
+ *  @param[out]     text_out   文字列の格納先。
+ *  @param[in]      text_size  @p text_out の容量 [byte]。
+ *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int own_user_text(char *text_out, size_t text_size, cplat_error *detail_out);
+
+/**
+ *  @brief          自身の実効ユーザーの識別子を取得します。
+ *  @param[out]     id_out     識別子の格納先。
+ *  @param[out]     detail_out 詳細エラーの格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ */
+static int own_user(cplat_account_id *id_out, cplat_error *detail_out);
+
+/**
+ *  @brief          接続相手の確認で、ユーザーの取得の失敗を、呼び出し元へ返す結果コードに置き換えます。
+ *  @param[in]      result ユーザーの取得の結果コード。
+ *  @return         `CPLAT_ERR_WOULD_BLOCK` と `CPLAT_ERR_OUT_OF_MEMORY` はそのまま、ほかは `CPLAT_ERR_PERMISSION_DENIED` を返します。
+ *
+ *  @details        ユーザーを取得できない場合は、許してよい相手と確かめられないため、異なるユーザーと同じく拒否します。
+ */
+static int unidentified_result(int result);
+
 #if defined(PLATFORM_LINUX)
+/**
+ *  @brief          Linux の共通サービス空間の、ソケット ファイルのパスを解決します。
+ *  @param[in]      endpoint     論理エンドポイント。
+ *  @param[in]      ns           名前空間。
+ *  @param[in]      inst         インスタンス名。
+ *  @param[out]     resolved_out 解決したエンドポイントの格納先。
+ *  @param[out]     detail_out   詳細エラーの格納先。NULL 可。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
+ *
+ *  @details        パスは /run/\<ns\>/\<inst\>/\<target\>/socket です。
+ *                  抽象名前空間のソケットには権限を設定できず、だれでも名前を先に使えるため、ソケット ファイルを使います。
+ *                  上限 (終端の NUL を除く 107 [byte]) を超える場合は、`CPLAT_ERR_INVALID_ARGUMENT` で失敗します。
+ *  @see            https://man7.org/linux/man-pages/man7/unix.7.html
+ */
+static int resolve_socket_path(const cplat_ipc_endpoint *endpoint, const char *ns, const char *inst,
+                               cplat_ipc_internal_resolved_endpoint *resolved_out, cplat_error *detail_out);
+
 /**
  *  @brief          Linux の抽象名前空間の名前を解決します。長すぎる場合は CPLAT_ERR_INVALID_ARGUMENT を返します。
  *  @param[in]      endpoint     論理エンドポイント。
@@ -70,9 +141,12 @@ static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char 
  *  @param[out]     detail_out   詳細エラーの格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
- *  @details        USER: \<ns\>-u-\<hash\>-\<inst\>-\<target\>、CUSTOM: \<ns\>-c-\<hash\>-\<target\> です。
- *                  USER のハッシュは、呼び出し側のユーザーの一時ディレクトリのパスから求めます。
- *                  名前が格納先に収まらない場合は、`CPLAT_ERR_BUFFER_TOO_SMALL` で失敗します。
+ *  @details        USER: \<ns\>-u-\<SID\>-\<inst\>-\<target\>、CUSTOM: \<ns\>-c-\<hash\>-\<target\>、
+ *                  SYSTEM: \<ns\>-s-\<inst\>-\<target\> です。
+ *                  USER の SID は、呼び出し側の実効ユーザーです。環境変数とログオンによらず、ユーザーだけで名前が決まります。
+ *                  名前が上限 (先頭の `\\.\pipe\` を含む 256 文字) を超える場合は、`CPLAT_ERR_INVALID_ARGUMENT` で失敗します。
+ *                  USER の実効ユーザーの取得に失敗した場合は、その結果コードを返します。
+ *  @see            https://learn.microsoft.com/en-us/windows/win32/ipc/pipe-names
  */
 static int resolve_pipe_name(const cplat_ipc_endpoint *endpoint, const char *ns, const char *inst,
                              cplat_ipc_internal_resolved_endpoint *resolved_out, cplat_error *detail_out);
@@ -85,25 +159,21 @@ int cplat_ipc_internal_endpoint_resolve(const cplat_ipc_endpoint *endpoint,
 {
     const char *ns;
     const char *inst;
+    int rc;
 
     cplat_error_clear(detail_out);
 
     if ((endpoint == NULL) || (resolved_out == NULL))
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        return report_invalid_argument(detail_out);
     }
 
     memset(resolved_out, 0, sizeof(*resolved_out));
 
-    if (endpoint->scope == CPLAT_IPC_SCOPE_SYSTEM)
+    if ((endpoint->scope != CPLAT_IPC_SCOPE_USER) && (endpoint->scope != CPLAT_IPC_SCOPE_SYSTEM) &&
+        (endpoint->scope != CPLAT_IPC_SCOPE_CUSTOM))
     {
-        /* 共通サービス空間の異ユーザー権限実装は次フェーズ対象のため未サポートとする。 */
-        return CPLAT_ERR_UNSUPPORTED;
-    }
-
-    if ((endpoint->scope != CPLAT_IPC_SCOPE_USER) && (endpoint->scope != CPLAT_IPC_SCOPE_CUSTOM))
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        return report_invalid_argument(detail_out);
     }
 
     ns = ((endpoint->namespace_name != NULL) && (endpoint->namespace_name[0] != '\0'))
@@ -115,18 +185,29 @@ int cplat_ipc_internal_endpoint_resolve(const cplat_ipc_endpoint *endpoint,
 
     if (!is_valid_token(ns) || !is_valid_token(inst) || !is_valid_token(endpoint->target_name))
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        return report_invalid_argument(detail_out);
     }
 
     if ((endpoint->scope == CPLAT_IPC_SCOPE_CUSTOM) &&
         ((endpoint->custom_dir == NULL) || (endpoint->custom_dir[0] == '\0')))
     {
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        return report_invalid_argument(detail_out);
+    }
+
+    rc = resolve_server_user(endpoint, &resolved_out->server_user);
+    if (rc != CPLAT_OK)
+    {
+        return report_invalid_argument(detail_out);
     }
 
     resolved_out->scope = endpoint->scope;
 
 #if defined(PLATFORM_LINUX)
+    if (endpoint->scope == CPLAT_IPC_SCOPE_SYSTEM)
+    {
+        return resolve_socket_path(endpoint, ns, inst, resolved_out, detail_out);
+    }
+
     return resolve_abstract_name(endpoint, ns, inst, resolved_out, detail_out);
 #elif defined(PLATFORM_WINDOWS)
     return resolve_pipe_name(endpoint, ns, inst, resolved_out, detail_out);
@@ -163,38 +244,110 @@ int cplat_ipc_internal_transport_get_ops(const cplat_ipc_internal_transport_ops 
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_ipc_internal_verify_peer(const cplat_ipc_internal_transport_ops *ops, cplat_ipc_internal_transport_conn *conn,
-                                   cplat_error *detail_out)
+int cplat_ipc_internal_verify_own_user(const cplat_ipc_internal_resolved_endpoint *resolved, cplat_error *detail_out)
 {
     cplat_account_id self;
-    cplat_account_id peer;
     int rc;
 
-    /*
-     * 0 で初期化した識別子どうしは等しいと判定されるため、両方の取得が成功した場合だけ比べる。
-     * どちらかを取得できない場合は、同じユーザーと確かめられないため、異なるユーザーと同じく拒否する。
-     */
-    rc = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &self, detail_out);
-    if (rc == CPLAT_OK)
+    cplat_error_clear(detail_out);
+
+    if (resolved->scope != CPLAT_IPC_SCOPE_SYSTEM)
     {
-        rc = ops->conn_get_peer_user(conn, &peer, detail_out);
-        if (rc == CPLAT_ERR_WOULD_BLOCK)
-        {
-            return rc;
-        }
+        return CPLAT_OK;
     }
 
-    if (rc == CPLAT_ERR_OUT_OF_MEMORY)
+    rc = own_user(&self, detail_out);
+    if (rc != CPLAT_OK)
     {
         return rc;
     }
 
-    if ((rc != CPLAT_OK) || (cplat_account_id_equals(&self, &peer) == 0))
+    if (cplat_account_id_equals(&self, &resolved->server_user) == 0)
     {
+        cplat_error_capture_errno(detail_out, EACCES);
         return CPLAT_ERR_PERMISSION_DENIED;
     }
 
     return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_ipc_internal_verify_server(const cplat_ipc_internal_transport_ops *ops,
+                                     cplat_ipc_internal_transport_conn *conn,
+                                     const cplat_ipc_internal_resolved_endpoint *resolved, cplat_error *detail_out)
+{
+    cplat_account_id expected = resolved->server_user;
+    cplat_account_id peer;
+    int rc = CPLAT_OK;
+
+    /* 0 で初期化した識別子どうしは等しいと判定されるため、両方の取得が成功した場合だけ比べる。 */
+    if (resolved->scope != CPLAT_IPC_SCOPE_SYSTEM)
+    {
+        rc = own_user(&expected, detail_out);
+    }
+
+    if (rc == CPLAT_OK)
+    {
+        rc = ops->conn_get_peer_user(conn, &peer, detail_out);
+    }
+
+    if (rc != CPLAT_OK)
+    {
+        return unidentified_result(rc);
+    }
+
+    return (cplat_account_id_equals(&expected, &peer) != 0) ? CPLAT_OK : CPLAT_ERR_PERMISSION_DENIED;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_ipc_internal_verify_client(const cplat_ipc_internal_transport_ops *ops,
+                                     cplat_ipc_internal_transport_conn *conn,
+                                     const cplat_ipc_internal_resolved_endpoint *resolved, cplat_account_id *peer_out,
+                                     cplat_error *detail_out)
+{
+    cplat_account_id self;
+    cplat_account_id peer;
+    int rc = CPLAT_OK;
+
+    memset(&self, 0, sizeof(self));
+    memset(&peer, 0, sizeof(peer));
+
+    /* 0 で初期化した識別子どうしは等しいと判定されるため、両方の取得が成功した場合だけ比べる。 */
+    if (resolved->scope != CPLAT_IPC_SCOPE_SYSTEM)
+    {
+        rc = own_user(&self, detail_out);
+    }
+
+    if (rc == CPLAT_OK)
+    {
+        rc = ops->conn_get_peer_user(conn, &peer, detail_out);
+    }
+
+    if (rc != CPLAT_OK)
+    {
+        return unidentified_result(rc);
+    }
+
+    /* 共通サービス空間では、接続を許すかを、OS がソケット ファイルまたはパイプの権限で判定済みである。 */
+    if ((resolved->scope != CPLAT_IPC_SCOPE_SYSTEM) && (cplat_account_id_equals(&self, &peer) == 0))
+    {
+        return CPLAT_ERR_PERMISSION_DENIED;
+    }
+
+    *peer_out = peer;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int report_invalid_argument(cplat_error *detail_out)
+{
+    cplat_error_capture_errno(detail_out, EINVAL);
+
+    return CPLAT_ERR_INVALID_ARGUMENT;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -250,7 +403,84 @@ static uint64_t hash_dir(const char *dir)
     return hash;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
+static int resolve_server_user(const cplat_ipc_endpoint *endpoint, cplat_account_id *server_user_out)
+{
+    if (endpoint->scope != CPLAT_IPC_SCOPE_SYSTEM)
+    {
+        return (endpoint->server_user.kind == CPLAT_ACCOUNT_KIND_NONE) ? CPLAT_OK : CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    if (endpoint->server_user.kind == CPLAT_ACCOUNT_KIND_NONE)
+    {
+        return cplat_account_id_from_string(server_user_out, CPLAT_IPC_INTERNAL_DEFAULT_SERVER_USER,
+                                            CPLAT_ACCOUNT_KIND_USER);
+    }
+
+    if (endpoint->server_user.kind != CPLAT_ACCOUNT_KIND_USER)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    *server_user_out = endpoint->server_user;
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int own_user_text(char *text_out, size_t text_size, cplat_error *detail_out)
+{
+    cplat_account_id user;
+    int rc;
+
+    rc = own_user(&user, detail_out);
+    if (rc != CPLAT_OK)
+    {
+        return rc;
+    }
+
+    return cplat_account_id_to_string(text_out, text_size, &user);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int own_user(cplat_account_id *id_out, cplat_error *detail_out)
+{
+    return cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, id_out, detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int unidentified_result(int result)
+{
+    if ((result == CPLAT_ERR_WOULD_BLOCK) || (result == CPLAT_ERR_OUT_OF_MEMORY))
+    {
+        return result;
+    }
+
+    return CPLAT_ERR_PERMISSION_DENIED;
+}
+
 #if defined(PLATFORM_LINUX)
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int resolve_socket_path(const cplat_ipc_endpoint *endpoint, const char *ns, const char *inst,
+                               cplat_ipc_internal_resolved_endpoint *resolved_out, cplat_error *detail_out)
+{
+    const int rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "/run/%s/%s/%s/socket", ns,
+                                  inst, endpoint->target_name);
+
+    if ((rc != CPLAT_OK) || (strlen(resolved_out->address) > CPLAT_IPC_INTERNAL_SOCKET_PATH_MAX_LEN))
+    {
+        resolved_out->address[0] = '\0';
+        return report_invalid_argument(detail_out);
+    }
+
+    return CPLAT_OK;
+}
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -261,34 +491,31 @@ static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char 
 
     if (endpoint->scope == CPLAT_IPC_SCOPE_CUSTOM)
     {
-        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "cplat-ipc-c-%016llx-%s-%s",
+        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address),
+                            "cplat-ipc" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "c" CPLAT_IPC_INTERNAL_NAME_SEPARATOR
+                            "%016llx" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s",
                             (unsigned long long)hash_dir(endpoint->custom_dir), ns, endpoint->target_name);
     }
     else
     {
-        cplat_account_id user_id;
         char user_text[CPLAT_ACCOUNT_ID_TEXT_SIZE];
 
-        rc = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &user_id, detail_out);
+        rc = own_user_text(user_text, sizeof(user_text), detail_out);
         if (rc != CPLAT_OK)
         {
             return rc;
         }
 
-        rc = cplat_account_id_to_string(user_text, sizeof(user_text), &user_id);
-        if (rc != CPLAT_OK)
-        {
-            return rc;
-        }
-
-        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "cplat-ipc-u%s-%s-%s-%s", user_text,
-                            ns, inst, endpoint->target_name);
+        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address),
+                            "cplat-ipc" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "u%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR
+                            "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s",
+                            user_text, ns, inst, endpoint->target_name);
     }
 
     if ((rc != CPLAT_OK) || (strlen(resolved_out->address) > CPLAT_IPC_INTERNAL_ABSTRACT_NAME_MAX_LEN))
     {
         resolved_out->address[0] = '\0';
-        return CPLAT_ERR_INVALID_ARGUMENT;
+        return report_invalid_argument(detail_out);
     }
 
     return CPLAT_OK;
@@ -305,24 +532,42 @@ static int resolve_pipe_name(const cplat_ipc_endpoint *endpoint, const char *ns,
 
     if (endpoint->scope == CPLAT_IPC_SCOPE_CUSTOM)
     {
-        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "\\\\.\\pipe\\%s-c-%016llx-%s", ns,
-                            (unsigned long long)hash_dir(endpoint->custom_dir), endpoint->target_name);
+        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address),
+                            "\\\\.\\pipe\\%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "c" CPLAT_IPC_INTERNAL_NAME_SEPARATOR
+                            "%016llx" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s",
+                            ns, (unsigned long long)hash_dir(endpoint->custom_dir), endpoint->target_name);
+    }
+    else if (endpoint->scope == CPLAT_IPC_SCOPE_SYSTEM)
+    {
+        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address),
+                            "\\\\.\\pipe\\%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR
+                            "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s",
+                            ns, inst, endpoint->target_name);
     }
     else
     {
-        char temp_dir[CPLAT_IPC_INTERNAL_RESOLVED_ADDR_SIZE];
+        char user_text[CPLAT_ACCOUNT_ID_TEXT_SIZE];
 
-        rc = cplat_path_get_temp_dir(temp_dir, sizeof(temp_dir), detail_out);
+        rc = own_user_text(user_text, sizeof(user_text), detail_out);
         if (rc != CPLAT_OK)
         {
             return rc;
         }
 
-        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address), "\\\\.\\pipe\\%s-u-%016llx-%s-%s", ns,
-                            (unsigned long long)hash_dir(temp_dir), inst, endpoint->target_name);
+        rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address),
+                            "\\\\.\\pipe\\%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "u" CPLAT_IPC_INTERNAL_NAME_SEPARATOR
+                            "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s",
+                            ns, user_text, inst, endpoint->target_name);
     }
 
-    return (rc == CPLAT_OK) ? CPLAT_OK : CPLAT_ERR_BUFFER_TOO_SMALL;
+    /* 名前に使えるのは ASCII だけのため、バイト数は文字数と等しい。 */
+    if ((rc != CPLAT_OK) || (strlen(resolved_out->address) > CPLAT_IPC_INTERNAL_PIPE_NAME_MAX_LEN))
+    {
+        resolved_out->address[0] = '\0';
+        return report_invalid_argument(detail_out);
+    }
+
+    return CPLAT_OK;
 }
 
 #endif /* PLATFORM_ */

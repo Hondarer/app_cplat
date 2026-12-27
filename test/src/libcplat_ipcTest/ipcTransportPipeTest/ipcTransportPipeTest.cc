@@ -23,6 +23,7 @@
     #include <cstdio>
     #include <memory>
     #include <mutex>
+    #include <string>
     #include <vector>
 
 using testing::_;
@@ -550,7 +551,7 @@ TEST_F(ipcTransportPipeTest, ListenerOpenReturnsPipeCreationFailure)
     // [Pre-Assert手順] - 1 回目は CPLAT_ERR_BUSY、2 回目は CPLAT_ERR_OUT_OF_MEMORY を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_named_pipe_create(StrEq(resolved_.address),
-                                        CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE, _, _))
+                                        CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE, _, _, _))
         .WillOnce(Return(CPLAT_ERR_BUSY))
         .WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY));
 
@@ -773,7 +774,7 @@ TEST_F(ipcTransportPipeTest, AcceptResumesAfterPipeInstanceCreationFailure)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - 所有者限定だけを指定した cplat_named_pipe_create() が 2 回以上呼び出されること。
     // [Pre-Assert手順] - 1 回目は CPLAT_ERR_OUT_OF_MEMORY を返し、以後は実体へ委ねる。
-    EXPECT_CALL(mock_cplat, cplat_named_pipe_create(StrEq(resolved_.address), CPLAT_NAMED_PIPE_OWNER_ONLY, _, _))
+    EXPECT_CALL(mock_cplat, cplat_named_pipe_create(StrEq(resolved_.address), CPLAT_NAMED_PIPE_OWNER_ONLY, _, _, _))
         .Times(AtLeast(2))
         .WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY))
         .WillRepeatedly(Invoke(delegate_real_cplat_named_pipe_create));
@@ -836,6 +837,91 @@ TEST_F(ipcTransportPipeTest, AcceptResumesAfterCompletionPostFailure)
     EXPECT_EQ('p', result.received);               // [確認_正常系] - 送ったデータを受け取ること。
 }
 
+// 受け付けに失敗したパイプを、次のパイプを作り終えるまで開いたままにし、宛先の名前を空けないこと、
+// リアクターの破棄で閉じることを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-008; uuid=3f0d903c-7626-491c-9006-faf69ac805ec
+TEST_F(ipcTransportPipeTest, AcceptFailureKeepsNameUntilNextPipeIsCreated)
+{
+    // Arrange
+    open_listener(); // [サブ手順参照 名前=ipcTransportPipeTest.open_listener]
+
+    // [状態確認] - クライアントが接続できること。
+    ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_ms(2000), &client_, nullptr));
+    ops_->conn_close(client_);
+    client_ = nullptr; // [状態] - クライアントを閉じ、名前を保つハンドルを、受け付け中のパイプだけにする。
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    AllocationRecord record;
+    std::vector<int> probe_rcs;
+    const std::string address = resolved_.address;
+
+    // 宛先の名前で、最初のインスタンスを作れるかを確かめる。名前が空いていれば CPLAT_OK になる。
+    const auto probe_name = [&address]()
+    {
+        HANDLE pipe = INVALID_HANDLE_VALUE;
+        const int rc = delegate_real_cplat_named_pipe_create(
+            address.c_str(), CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE, nullptr, &pipe, nullptr);
+
+        if (rc == CPLAT_OK)
+        {
+            CloseHandle(pipe);
+        }
+
+        return rc;
+    };
+
+    // Pre-Assert
+    fail_nth_calloc(mock_cplat, "pipe_win_reactor_wait", 1, record);
+    // [Pre-Assert確認_異常系] - pipe_win_reactor_wait() の中の cplat_calloc() が呼び出されること。
+    // [Pre-Assert手順] - 1 回目の cplat_calloc() は NULL を返す (受け付けの完了が失敗した場合は、呼び出されない)。
+
+    // [Pre-Assert確認_異常系] - cplat_named_pipe_create() が 2 回呼び出されること。
+    // [Pre-Assert手順] - どちらも、呼び出された時点で名前が空いているかを記録する。1 回目は CPLAT_ERR_OUT_OF_MEMORY を返し、2 回目は実体へ委ねる。
+    EXPECT_CALL(mock_cplat, cplat_named_pipe_create(StrEq(resolved_.address), CPLAT_NAMED_PIPE_OWNER_ONLY, _, _, _))
+        .WillOnce(
+            [&probe_rcs, &probe_name](const char *, uint32_t, const cplat_account_id *, HANDLE *, cplat_error *)
+            {
+                probe_rcs.push_back(probe_name());
+                return CPLAT_ERR_OUT_OF_MEMORY;
+            })
+        .WillOnce(
+            [&probe_rcs, &probe_name](const char *name, uint32_t flags, const cplat_account_id *allowed_client,
+                                      HANDLE *pipe_out, cplat_error *detail_out)
+            {
+                probe_rcs.push_back(probe_name());
+                return delegate_real_cplat_named_pipe_create(name, flags, allowed_client, pipe_out, detail_out);
+            });
+
+    // [Pre-Assert確認_異常系] - 受け付けに失敗したパイプを、DisconnectNamedPipe() で 1 回切断すること。
+    // [Pre-Assert手順] - 実際に切断する。
+    EXPECT_CALL(mock_windows, DisconnectNamedPipe(_, _, _, _)).WillOnce(Invoke(delegate_real_DisconnectNamedPipe));
+
+    // Act
+    cplat_ipc_internal_reactor_event events[4];
+    size_t failed_count = 99U;
+    size_t resumed_count = 99U;
+    const int failed_rc = ops_->reactor_wait(reactor_, span_ms(1000), events, 4U, &failed_count, nullptr);
+    const int stalled_probe_rc = probe_name(); // [手順] - 次のパイプを作れない間に、名前が空いているかを確かめる。
+    const int resumed_rc = ops_->reactor_wait(reactor_, span_ms(10), events, 4U, &resumed_count, nullptr);
+    const int drain_rc = ops_->reactor_drain(reactor_, deadline_after_ms(2000), nullptr);
+    ops_->reactor_destroy(reactor_);
+    reactor_ = nullptr;
+    ops_->listener_close(listener_);
+    listener_ = nullptr;                      // [手順] - リアクターとリスナーを閉じる。
+    const int closed_probe_rc = probe_name(); // [手順] - 閉じ終えた後に、名前が空いているかを確かめる。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, failed_rc);  // [確認_異常系] - 受け付けに失敗しても、リアクターの待機は成功すること。
+    EXPECT_EQ(0U, failed_count);     // [確認_異常系] - 受け付けのイベントを返さないこと。
+    EXPECT_EQ(CPLAT_OK, resumed_rc); // [確認_正常系] - 受け付けを再開する待機が成功すること。
+    EXPECT_EQ(0U, resumed_count);    // [確認_正常系] - 再開する待機はイベントを返さないこと。
+    EXPECT_EQ(CPLAT_OK, drain_rc);   // [確認_正常系] - リアクターを止められること。
+    // [確認_異常系] - 次のパイプを作る 2 回とも、名前が空いていないこと。
+    EXPECT_EQ((std::vector<int>{CPLAT_ERR_BUSY, CPLAT_ERR_BUSY}), probe_rcs);
+    EXPECT_EQ(CPLAT_ERR_BUSY, stalled_probe_rc); // [確認_異常系] - 次のパイプを作れない間も、名前が空かないこと。
+    EXPECT_EQ(CPLAT_OK, closed_probe_rc);        // [確認_正常系] - 閉じ終えた後は、名前が空くこと。
+}
+
 // 受け付けが止まっている状態で reactor_drain を開始すると、受け付けを再開せずに期限内に完了することを確認する。
 // cplat-req: id=CPLAT-IPC-FUNC-006; uuid=248f27f6-5d9d-42a1-98dd-ae29cff1d1e2
 TEST_F(ipcTransportPipeTest, DrainDoesNotResumeStalledAccept)
@@ -850,7 +936,7 @@ TEST_F(ipcTransportPipeTest, DrainDoesNotResumeStalledAccept)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_named_pipe_create() が 1 回だけ呼び出されること。
     // [Pre-Assert手順] - CPLAT_ERR_OUT_OF_MEMORY を返す。
-    EXPECT_CALL(mock_cplat, cplat_named_pipe_create(_, _, _, _)).WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY));
+    EXPECT_CALL(mock_cplat, cplat_named_pipe_create(_, _, _, _, _)).WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY));
 
     // Act
     cplat_ipc_internal_reactor_event events[4];

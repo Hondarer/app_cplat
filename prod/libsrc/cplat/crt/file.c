@@ -19,15 +19,13 @@
 #include <string.h>
 
 #if defined(PLATFORM_LINUX)
+    #include <cplat/crt/owner_only_file_linux.h>
     #include <fcntl.h>
     #include <sys/stat.h>
     #include <unistd.h>
 
     /* 新規ファイル作成時のパーミッション 8 進モード (rw-r--r--)。変更時は作成ファイルの既定権限だけが変わる。 */
     #define CRT_FILE_CREATE_MODE (0644)
-
-    /* 所有者だけの読み書きのパーミッション 8 進モード (rw-------)。 */
-    #define CRT_FILE_OWNER_ONLY_MODE (0600)
 #elif defined(PLATFORM_WINDOWS)
     #include <cplat/account/security_windows.h>
     #include <cplat/crt/native_path.h>
@@ -101,7 +99,7 @@ int cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *
         int has_read = (flags & CPLAT_FILE_OPEN_READ) != 0;
         int has_write = (flags & CPLAT_FILE_OPEN_WRITE) != 0;
         int owner_only = (flags & CPLAT_FILE_OPEN_OWNER_ONLY) != 0;
-        int create_mode = owner_only ? CRT_FILE_OWNER_ONLY_MODE : CRT_FILE_CREATE_MODE;
+        int create_mode = owner_only ? CPLAT_INTERNAL_OWNER_ONLY_FILE_MODE : CRT_FILE_CREATE_MODE;
 
         if (!has_read && !has_write)
         {
@@ -154,35 +152,17 @@ int cplat_file_open(cplat_file *file, const char *path, int flags, cplat_error *
 
         if (file_is_open(file))
         {
-            /* OWNER_ONLY の場合は、作成後の権限が実際に設定されたことを確かめる */
+            /* OWNER_ONLY の場合は、作成したファイルの所有者と権限が実際に設定されたことを確かめる */
             if (owner_only)
             {
-                struct stat st;
+                const int errno_value = cplat_internal_owner_only_file_protect(file->handle);
 
-                /*
-                 * open() の mode は umask で狭まるため、作成後に 0600 へそろえる。
-                 * see: https://man7.org/linux/man-pages/man2/open.2.html
-                 */
-                if (fchmod(file->handle, CRT_FILE_OWNER_ONLY_MODE) != 0 || fstat(file->handle, &st) != 0)
+                if (errno_value != 0)
                 {
-                    const int errno_value = errno;
-
                     (void)close(file->handle);
                     file->handle = -1;
                     (void)unlink(path);
                     return cplat_internal_error_report_errno(detail_out, errno_value);
-                }
-
-                /*
-                 * 権限ビットが 0600 で、所有者が実効ユーザーであることを確かめる。
-                 * see: https://man7.org/linux/man-pages/man2/stat.2.html
-                 */
-                if ((st.st_mode & 07777) != CRT_FILE_OWNER_ONLY_MODE || st.st_uid != geteuid())
-                {
-                    (void)close(file->handle);
-                    file->handle = -1;
-                    (void)unlink(path);
-                    return cplat_internal_error_report_errno(detail_out, ENOTSUP);
                 }
             }
 

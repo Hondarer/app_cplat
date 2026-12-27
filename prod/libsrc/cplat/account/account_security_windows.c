@@ -19,6 +19,7 @@
 
     #include <aclapi.h>
     #include <errno.h>
+    #include <stdint.h>
     #include <string.h>
 
     #include <cplat/account/account_internal.h>
@@ -144,9 +145,32 @@ int cplat_internal_security_init_owner_only_file(cplat_internal_security *securi
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_internal_security_init_owner_only_pipe(cplat_internal_security *security, cplat_error *detail_out)
+int cplat_internal_security_init_owner_only_pipe(cplat_internal_security *security,
+                                                 const cplat_account_id *allowed_client, cplat_error *detail_out)
 {
-    return security_init(security, GENERIC_ALL, GENERIC_ALL, 0, detail_out);
+    const int ret = security_init(security, GENERIC_ALL, GENERIC_ALL, 1, detail_out);
+
+    if (ret != CPLAT_OK || allowed_client == NULL)
+    {
+        return ret;
+    }
+
+    /*
+     * FILE_GENERIC_WRITE は、パイプのインスタンスを追加で作る権利 (FILE_CREATE_PIPE_INSTANCE) を含む。
+     * 許可した相手が偽のサーバーを作れないよう、読み書きに要る権利だけを許可する。
+     * see: https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights
+     */
+    if (AddAccessAllowedAce(&security->dacl.acl, ACL_REVISION, FILE_GENERIC_READ | FILE_WRITE_DATA,
+                            (PSID)(uintptr_t)allowed_client->value) == FALSE)
+    {
+        const DWORD error_code = GetLastError();
+
+        memset(&security->attributes, 0, sizeof(security->attributes));
+
+        return cplat_internal_error_report_windows_error(detail_out, error_code);
+    }
+
+    return cplat_internal_error_report_success(detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */

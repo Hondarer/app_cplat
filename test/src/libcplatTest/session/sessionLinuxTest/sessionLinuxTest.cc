@@ -394,7 +394,8 @@ extern "C" int cplat_internal_account_token_create_from_uid(uid_t uid, cplat_acc
 /** 代役: 子プロセスを起動する内部関数。受け取った引数を記録し、g_launch.result を返す。 */
 extern "C" int cplat_internal_process_start_launch(const cplat_process_options *options,
                                                    const cplat_internal_process_launch *launch,
-                                                   cplat_process **process_out, cplat_error *detail_out)
+                                                   cplat_process **process_out, cplat_process_start_stage *stage_out,
+                                                   cplat_error *detail_out)
 {
     g_launch.calls++;
     g_launch.options = options;
@@ -404,6 +405,11 @@ extern "C" int cplat_internal_process_start_launch(const cplat_process_options *
         g_launch.launch = *launch;
     }
     g_launch.process_out_on_entry = *process_out;
+
+    if (stage_out != nullptr)
+    {
+        *stage_out = (g_launch.result == CPLAT_OK) ? CPLAT_PROCESS_START_STAGE_NONE : CPLAT_PROCESS_START_STAGE_EXECUTE;
+    }
 
     if (detail_out != nullptr)
     {
@@ -1136,8 +1142,8 @@ TEST(sessionLinuxTest, process_start_passes_launch_and_returns_process_when_succ
     cplat_error detail = make_dirty_detail();   // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret =
-        cplat_session_process_start(&options, &process, &detail); // [手順] - cplat_session_process_start() を呼び出す。
+    // [手順] - cplat_session_process_start() を呼び出す。
+    int actual_ret = cplat_session_process_start(&options, &process, nullptr, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);               // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1171,9 +1177,8 @@ TEST(sessionLinuxTest, process_start_disables_user_environment_when_flag_is_set)
     cplat_process *process = nullptr;                                   // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_session_process_start(
-        &options, &process,
-        nullptr); // [手順] - detail_out に NULL を指定して cplat_session_process_start() を呼び出す。
+    // [手順] - detail_out に NULL を指定して cplat_session_process_start() を呼び出す。
+    int actual_ret = cplat_session_process_start(&options, &process, nullptr, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1196,8 +1201,8 @@ TEST(sessionLinuxTest, process_start_passes_null_session_env_when_token_has_none
     cplat_process *process = nullptr;                                   // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret =
-        cplat_session_process_start(&options, &process, nullptr); // [手順] - cplat_session_process_start() を呼び出す。
+    // [手順] - cplat_session_process_start() を呼び出す。
+    int actual_ret = cplat_session_process_start(&options, &process, nullptr, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                 // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1215,14 +1220,18 @@ TEST(sessionLinuxTest, process_start_propagates_failure_of_launch)
     cplat_session_process_options options = make_valid_options(&token); // [状態] - 検証を通る起動オプションを用意する。
     cplat_process *process = kDirtyProcess;   // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    // [状態] - 段階へ、書き換わったことが分かる値を入れる。
+    cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
 
     // Act
-    int actual_ret =
-        cplat_session_process_start(&options, &process, &detail); // [手順] - cplat_session_process_start() を呼び出す。
+    // [手順] - cplat_session_process_start() を呼び出す。
+    int actual_ret = cplat_session_process_start(&options, &process, &stage, &detail);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);    // [確認_異常系] - 戻り値が代役の結果コードであること。
-    EXPECT_EQ(1, g_launch.calls);                      // [確認_異常系] - 代役が 1 回呼び出されること。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret); // [確認_異常系] - 戻り値が代役の結果コードであること。
+    EXPECT_EQ(1, g_launch.calls);                   // [確認_異常系] - 代役が 1 回呼び出されること。
+    // [確認_異常系] - 段階が代役の設定した値であること。
+    EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, stage);
     EXPECT_EQ(nullptr, process);                       // [確認_異常系] - 出力先が NULL であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, detail.result); // [確認_異常系] - 詳細の結果コードが代役の設定した値であること。
 }
@@ -1252,37 +1261,34 @@ TEST(sessionLinuxTest, process_start_returns_invalid_argument_when_arguments_are
         valid; // [状態] - process.identity.pad を非ゼロにした起動オプションを用意する。
     has_identity_pad.process.identity.pad = 1U;
     cplat_process *process = kDirtyProcess; // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
+    // [状態] - 段階へ、書き換わったことが分かる値を入れる。
+    cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
 
     // Act
-    int null_options_ret = cplat_session_process_start(
-        nullptr, &process, nullptr); // [手順] - options に NULL を指定して cplat_session_process_start() を呼び出す。
-    int null_process_ret = cplat_session_process_start(
-        &valid, nullptr, nullptr); // [手順] - process_out に NULL を指定して cplat_session_process_start() を呼び出す。
-    int null_token_ret = cplat_session_process_start(
-        &null_token, &process,
-        nullptr); // [手順] - token が NULL の起動オプションで cplat_session_process_start() を呼び出す。
-    int bad_pad_ret = cplat_session_process_start(
-        &bad_pad, &process,
-        nullptr); // [手順] - pad が 0 でない起動オプションで cplat_session_process_start() を呼び出す。
-    int bad_flags_ret = cplat_session_process_start(
-        &bad_flags, &process,
-        nullptr); // [手順] - 未定義のビットがある起動オプションで cplat_session_process_start() を呼び出す。
-    int has_desktop_ret = cplat_session_process_start(
-        &has_desktop, &process,
-        nullptr); // [手順] - desktop が NULL でない起動オプションで cplat_session_process_start() を呼び出す。
-    int has_identity_token_ret = cplat_session_process_start(
-        &has_identity_token, &process,
-        nullptr); // [手順] - process.identity.token が非 NULL の起動オプションで呼び出す。
-    int has_identity_flags_ret = cplat_session_process_start(
-        &has_identity_flags, &process,
-        nullptr); // [手順] - process.identity.flags が非ゼロの起動オプションで呼び出す。
-    int has_identity_pad_ret = cplat_session_process_start(
-        &has_identity_pad, &process,
-        nullptr); // [手順] - process.identity.pad が非ゼロの起動オプションで呼び出す。
+    // [手順] - options に NULL を指定して cplat_session_process_start() を呼び出す。
+    int null_options_ret = cplat_session_process_start(nullptr, &process, &stage, nullptr);
+    // [手順] - process_out に NULL を指定して cplat_session_process_start() を呼び出す。
+    int null_process_ret = cplat_session_process_start(&valid, nullptr, nullptr, nullptr);
+    // [手順] - token が NULL の起動オプションで cplat_session_process_start() を呼び出す。
+    int null_token_ret = cplat_session_process_start(&null_token, &process, nullptr, nullptr);
+    // [手順] - pad が 0 でない起動オプションで cplat_session_process_start() を呼び出す。
+    int bad_pad_ret = cplat_session_process_start(&bad_pad, &process, nullptr, nullptr);
+    // [手順] - 未定義のビットがある起動オプションで cplat_session_process_start() を呼び出す。
+    int bad_flags_ret = cplat_session_process_start(&bad_flags, &process, nullptr, nullptr);
+    // [手順] - desktop が NULL でない起動オプションで cplat_session_process_start() を呼び出す。
+    int has_desktop_ret = cplat_session_process_start(&has_desktop, &process, nullptr, nullptr);
+    // [手順] - process.identity.token が非 NULL の起動オプションで呼び出す。
+    int has_identity_token_ret = cplat_session_process_start(&has_identity_token, &process, nullptr, nullptr);
+    // [手順] - process.identity.flags が非ゼロの起動オプションで呼び出す。
+    int has_identity_flags_ret = cplat_session_process_start(&has_identity_flags, &process, nullptr, nullptr);
+    // [手順] - process.identity.pad が非ゼロの起動オプションで呼び出す。
+    int has_identity_pad_ret = cplat_session_process_start(&has_identity_pad, &process, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - options が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_options_ret);
+    // [確認_異常系] - options が NULL の場合の段階が PREPARE であること。
+    EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, stage);
     // [確認_異常系] - process_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_process_ret);
     // [確認_異常系] - token が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1318,19 +1324,22 @@ TEST(sessionLinuxTest, process_start_returns_permission_denied_when_token_is_not
         &other_token); // [状態] - セッション "2" へ、セッション "3" 向けのトークンを指定した起動オプションを用意する。
     cplat_process *process = kDirtyProcess;   // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    // [状態] - 段階へ、書き換わったことが分かる値を入れる。
+    cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
 
     // Act
-    int unbound_ret = cplat_session_process_start(
-        &unbound, &process, &detail); // [手順] - 印のないトークンで cplat_session_process_start() を呼び出す。
+    // [手順] - 印のないトークンで cplat_session_process_start() を呼び出す。
+    int unbound_ret = cplat_session_process_start(&unbound, &process, &stage, &detail);
     cplat_error unbound_detail = detail;
     detail = make_dirty_detail();
-    int other_ret = cplat_session_process_start(
-        &other, &process,
-        &detail); // [手順] - 別のセッション向けのトークンで cplat_session_process_start() を呼び出す。
+    // [手順] - 別のセッション向けのトークンで cplat_session_process_start() を呼び出す。
+    int other_ret = cplat_session_process_start(&other, &process, nullptr, &detail);
 
     // Assert
     // [確認_異常系] - 印のないトークンの場合の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, unbound_ret);
+    // [確認_異常系] - 印のないトークンの場合の段階が PREPARE であること。
+    EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, stage);
     // [確認_異常系] - 印のないトークンの場合の詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, unbound_detail.domain);
     // [確認_異常系] - 別のセッション向けのトークンの場合の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。

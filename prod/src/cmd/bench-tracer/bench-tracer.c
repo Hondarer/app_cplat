@@ -308,7 +308,7 @@ static int measure_files(char *executable, char *path, int processes, int messag
         options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
         options.stderr_spec.mode = CPLAT_PROCESS_STDIO_INHERIT;
 
-        if (cplat_process_start(&options, &children[index]) != CPLAT_OK)
+        if (cplat_process_start(&options, &children[index], NULL, NULL) != CPLAT_OK)
         {
             failed = 1;
             break;

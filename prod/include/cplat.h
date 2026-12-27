@@ -265,6 +265,7 @@
 #include <cplat/runtime/module.h>
 #include <cplat/runtime/memory_lock.h>
 #include <cplat/runtime/process.h>
+#include <cplat/runtime/process_priority.h>
 #include <cplat/runtime/shutdown.h>
 #include <cplat/runtime/sym_loader.h>
 

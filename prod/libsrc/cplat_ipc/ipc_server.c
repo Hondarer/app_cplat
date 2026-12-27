@@ -14,9 +14,12 @@
 #include <cplat_ipc/ipc_protocol.h>
 #include <cplat_ipc/ipc_transport.h>
 
+#include <cplat/account/account.h>
+#include <cplat/base/error.h>
 #include <cplat/clock/monotonic_time.h>
 #include <cplat/crt/stdlib.h>
 #include <cplat/sync/sync.h>
+#include <errno.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -25,6 +28,9 @@
 
 /* 拒否した要求のペイロードを読み捨てるときに、1 回で受け取る上限 (バイト)。 */
 #define CPLAT_IPC_INTERNAL_DISCARD_CHUNK_SIZE 256U
+
+/* ユーザーごとの最大同時接続数の既定値を求めるときに、最大同時接続数を割る値。 */
+#define CPLAT_IPC_INTERNAL_DEFAULT_USER_SHARE 4U
 
 static const cplat_timespan k_idle_sweep_slice = {0, 100000000};
 
@@ -54,7 +60,9 @@ typedef struct cplat_ipc_internal_conn_slot
     int in_worker;
     int reject_status; /* 受信中の要求へ返す IPC 層の判定。CPLAT_OK 以外の間は、ペイロードを読み捨てる。 */
     int discarding;    /* 版の不一致の応答を送り、送信側を閉じた後は 1。相手が閉じるまで受信を読み捨てる。 */
-    int peer_verified; /* 相手が自身と同じユーザーであることを確かめた後は 1。0 の間は、受信したデータを解釈しない。 */
+    int peer_verified; /* 相手が通信してよいユーザーであることを確かめた後は 1。0 の間は、受信したデータを解釈しない。 */
+    int has_received;  /* 接続してから 1 [byte] 以上を受け取った後は 1。 */
+    cplat_account_id peer_user; /* 確かめた相手のユーザー。peer_verified が 0 の間は未設定。 */
 } cplat_ipc_internal_conn_slot;
 
 typedef struct cplat_ipc_internal_worker_ctx
@@ -111,7 +119,7 @@ static void worker_thread(void *arg);
  *  @param[in,out]  server        対象のサーバー。
  *  @param[in]      accepted_conn 受け付けた接続。
  *
- *  @details        相手が異なるユーザーの接続と、相手を確かめられない接続は、スロットを使わずに閉じます。
+ *  @details        通信できないユーザーの接続、相手を確かめられない接続、ユーザーごとの上限を超えた接続は、スロットを使わずに閉じます。
  *                  データを受け取るまで相手を識別できない接続は、確かめる前の接続として登録します。
  */
 static void handle_accept_event(cplat_ipc_server *server, cplat_ipc_internal_transport_conn *accepted_conn);
@@ -123,9 +131,21 @@ static void handle_accept_event(cplat_ipc_server *server, cplat_ipc_internal_tra
  *
  *  @details        I/O スレッドが、非ブロッキングでフレームを組み立てます。
  *                  フレームがそろわない場合は、監視対象へ戻します。
- *                  確かめる前の接続は、受信したデータを解釈する前に相手を確かめ、確かめられなければ何も送らずに閉じます。
+ *                  確かめる前の接続は、受信したデータを解釈する前に相手を確かめます。確かめられない接続と、
+ *                  ユーザーごとの上限を超えた接続は、何も送らずに閉じます。
  */
 static void handle_readable_event(cplat_ipc_server *server, cplat_ipc_internal_conn_slot *slot);
+
+/**
+ *  @brief          あるユーザーの接続が、ユーザーごとの上限に達しているかを判定します (ロック保持中に呼びます)。
+ *  @param[in]      server    対象のサーバー。
+ *  @param[in]      peer_user 判定するユーザー。
+ *  @return         上限に達している場合は 1、それ以外は 0 を返します。
+ *
+ *  @details        `CPLAT_IPC_SCOPE_SYSTEM` だけで判定し、ほかのスコープでは常に 0 を返します。
+ *                  数えるのは、相手を確かめた接続だけです。
+ */
+static int user_limit_reached_locked(const cplat_ipc_server *server, const cplat_account_id *peer_user);
 
 /**
  *  @brief          受信できる分だけフレームを受信し、そろったかを返します。
@@ -212,6 +232,7 @@ static void release_slot_locked(cplat_ipc_server *server, cplat_ipc_internal_con
  *
  *  @details        受信中でない接続は `idle_timeout`、受信が始まったのにフレームがそろわない接続は `io_timeout` で、I/O スレッドが閉じます。
  *                  版の不一致の応答の後に読み捨て中の接続も、受信の開始から `io_timeout` で閉じます。
+ *                  `CPLAT_IPC_SCOPE_SYSTEM` では、まだ何も受け取っていない接続も、`io_timeout` で閉じます。
  *                  ワーカーが処理中の接続は対象外です。
  */
 static void sweep_idle_connections(cplat_ipc_server *server);
@@ -255,6 +276,14 @@ static int find_handler_locked(const cplat_ipc_server *server, uint32_t method_i
  */
 static cplat_monotonic_time monotonic_now(void);
 static int interval_elapsed(cplat_monotonic_time now, cplat_monotonic_time start, cplat_timespan interval);
+
+/**
+ *  @brief          接続を許す範囲の指定が、宛先の空間スコープと矛盾しないことを検査します。
+ *  @param[in]      scope  宛先の空間スコープ。
+ *  @param[in]      policy アクセス権ポリシー。
+ *  @return         `CPLAT_OK` または `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+ */
+static int validate_access_policy(cplat_ipc_scope scope, const cplat_ipc_access_policy *policy);
 
 /**
  *  @brief          時間の設定項目を解決し、検査します。
@@ -302,6 +331,12 @@ int CPLAT_IPC_API cplat_ipc_server_create(const cplat_ipc_endpoint *endpoint, co
         return rc;
     }
 
+    if ((options != NULL) && (validate_access_policy(endpoint->scope, &options->access_policy) != CPLAT_OK))
+    {
+        cplat_error_capture_errno(detail_out, EINVAL);
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
     server = (cplat_ipc_server *)cplat_calloc(1U, sizeof(*server));
     if (server == NULL)
     {
@@ -324,6 +359,13 @@ int CPLAT_IPC_API cplat_ipc_server_create(const cplat_ipc_endpoint *endpoint, co
     if (server->options.max_connections == 0U)
     {
         server->options.max_connections = CPLAT_IPC_DEFAULT_MAX_CONNECTIONS;
+    }
+
+    if (server->options.max_connections_per_user == 0U)
+    {
+        const uint32_t quarter = server->options.max_connections / CPLAT_IPC_INTERNAL_DEFAULT_USER_SHARE;
+
+        server->options.max_connections_per_user = (quarter > 0U) ? quarter : 1U;
     }
 
     if (server->options.max_payload_size == 0U)
@@ -451,6 +493,13 @@ int CPLAT_IPC_API cplat_ipc_server_start(cplat_ipc_server *server, cplat_error *
 
     server->stopping = 0;
     cplat_local_lock_unlock(server->lock);
+
+    /* クライアントに拒否される設定の誤りに早く気付けるよう、待ち受ける前に、自身のユーザーを同じ指定と比べる。 */
+    rc = cplat_ipc_internal_verify_own_user(&server->resolved, detail_out);
+    if (rc != CPLAT_OK)
+    {
+        return rc;
+    }
 
     /* ワーカーの作業用バッファーは、起動時に確保し、失敗を戻り値で返す。 */
     for (i = 0U; i < server->options.worker_count; ++i)
@@ -724,6 +773,7 @@ static void handle_accept_event(cplat_ipc_server *server, cplat_ipc_internal_tra
 {
     uint32_t i;
     cplat_ipc_internal_conn_slot *free_slot = NULL;
+    cplat_account_id peer_user = {CPLAT_ACCOUNT_KIND_NONE, 0U, {0U}};
     int verify_rc;
 
     if (accepted_conn == NULL)
@@ -732,7 +782,7 @@ static void handle_accept_event(cplat_ipc_server *server, cplat_ipc_internal_tra
     }
 
     /* 相手の確認は OS への問い合わせを含むため、ロックの外で行う。 */
-    verify_rc = cplat_ipc_internal_verify_peer(server->ops, accepted_conn, NULL);
+    verify_rc = cplat_ipc_internal_verify_client(server->ops, accepted_conn, &server->resolved, &peer_user, NULL);
     if ((verify_rc != CPLAT_OK) && (verify_rc != CPLAT_ERR_WOULD_BLOCK))
     {
         server->ops->conn_close(accepted_conn);
@@ -741,7 +791,8 @@ static void handle_accept_event(cplat_ipc_server *server, cplat_ipc_internal_tra
 
     cplat_local_lock_lock(server->lock, cplat_timespan_infinity());
 
-    if ((server->stopping != 0) || (server->active_connections >= server->options.max_connections))
+    if ((server->stopping != 0) || (server->active_connections >= server->options.max_connections) ||
+        ((verify_rc == CPLAT_OK) && (user_limit_reached_locked(server, &peer_user) != 0)))
     {
         cplat_local_lock_unlock(server->lock);
         server->ops->conn_close(accepted_conn);
@@ -774,6 +825,8 @@ static void handle_accept_event(cplat_ipc_server *server, cplat_ipc_internal_tra
     free_slot->in_use = 1;
     free_slot->in_worker = 0;
     free_slot->peer_verified = (verify_rc == CPLAT_OK) ? 1 : 0;
+    free_slot->has_received = 0;
+    free_slot->peer_user = peer_user;
     server->active_connections++;
 
     if (server->ops->reactor_add_conn(server->reactor, accepted_conn, free_slot, NULL) != CPLAT_OK)
@@ -807,8 +860,26 @@ static void handle_readable_event(cplat_ipc_server *server, cplat_ipc_internal_c
      */
     if (slot->peer_verified == 0)
     {
-        rc = cplat_ipc_internal_verify_peer(server->ops, slot->conn, NULL);
-        slot->peer_verified = (rc == CPLAT_OK) ? 1 : 0;
+        cplat_account_id peer_user;
+
+        rc = cplat_ipc_internal_verify_client(server->ops, slot->conn, &server->resolved, &peer_user, NULL);
+        if (rc == CPLAT_OK)
+        {
+            cplat_local_lock_lock(server->lock, cplat_timespan_infinity());
+
+            /* 自身はまだ相手を確かめた接続に含まれないため、受け付けの時点の判定と同じ条件になる。 */
+            if (user_limit_reached_locked(server, &peer_user) != 0)
+            {
+                rc = CPLAT_ERR_LIMIT_EXCEEDED;
+            }
+            else
+            {
+                slot->peer_user = peer_user;
+                slot->peer_verified = 1;
+            }
+
+            cplat_local_lock_unlock(server->lock);
+        }
     }
 
     if (rc == CPLAT_OK)
@@ -833,6 +904,32 @@ static void handle_readable_event(cplat_ipc_server *server, cplat_ipc_internal_c
     }
 
     cplat_local_lock_unlock(server->lock);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int user_limit_reached_locked(const cplat_ipc_server *server, const cplat_account_id *peer_user)
+{
+    uint32_t count = 0U;
+    uint32_t i;
+
+    if (server->resolved.scope != CPLAT_IPC_SCOPE_SYSTEM)
+    {
+        return 0;
+    }
+
+    for (i = 0U; i < server->options.max_connections; ++i)
+    {
+        const cplat_ipc_internal_conn_slot *slot = &server->slots[i];
+
+        if ((slot->in_use != 0) && (slot->peer_verified != 0) &&
+            (cplat_account_id_equals(&slot->peer_user, peer_user) != 0))
+        {
+            count++;
+        }
+    }
+
+    return (count >= server->options.max_connections_per_user) ? 1 : 0;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -868,6 +965,8 @@ static int receive_frame_step(cplat_ipc_server *server, cplat_ipc_internal_conn_
             {
                 return CPLAT_OK;
             }
+
+            slot->has_received = 1;
 
             if (slot->header_got == 0U)
             {
@@ -1053,8 +1152,8 @@ static void process_request(cplat_ipc_server *server, cplat_ipc_internal_worker_
     else
     {
         const void *req_ptr = (slot->header.payload_size > 0U) ? slot->payload : NULL;
-        handler_rc = handler(slot->header.method_id, req_ptr, (size_t)slot->header.payload_size, ctx->response_buffer,
-                             buf_size, &resp_size, user_ctx);
+        handler_rc = handler(slot->header.method_id, &slot->peer_user, req_ptr, (size_t)slot->header.payload_size,
+                             ctx->response_buffer, buf_size, &resp_size, user_ctx);
 
         if (resp_size > buf_size)
         {
@@ -1159,6 +1258,9 @@ static void release_slot_locked(cplat_ipc_server *server, cplat_ipc_internal_con
     reset_rx_state(slot);
     slot->in_use = 0;
     slot->in_worker = 0;
+    slot->peer_verified = 0;
+    slot->has_received = 0;
+    memset(&slot->peer_user, 0, sizeof(slot->peer_user));
 
     /*
      * 使用中のスロットは active_connections に数えられているため、0 にはならない。破れた場合に符号なしの値が下回り、
@@ -1192,6 +1294,11 @@ static void sweep_idle_connections(cplat_ipc_server *server)
         if (slot->rx_started != 0)
         {
             expired = interval_elapsed(now, slot->rx_start_time, server->io_timeout);
+        }
+        else if ((server->resolved.scope == CPLAT_IPC_SCOPE_SYSTEM) && (slot->has_received == 0))
+        {
+            /* 何も送らない接続で、異なるユーザーが接続の数を占有し続けないよう、短い期限を使う。 */
+            expired = interval_elapsed(now, slot->last_activity_time, server->io_timeout);
         }
         else
         {
@@ -1320,6 +1427,30 @@ static int interval_elapsed(cplat_monotonic_time now, cplat_monotonic_time start
     }
 
     return (order >= 0) ? 1 : 0;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int validate_access_policy(cplat_ipc_scope scope, const cplat_ipc_access_policy *policy)
+{
+    switch (policy->mode)
+    {
+    case CPLAT_IPC_ACCESS_CURRENT_USER:
+        return (policy->group.kind == CPLAT_ACCOUNT_KIND_NONE) ? CPLAT_OK : CPLAT_ERR_INVALID_ARGUMENT;
+
+    case CPLAT_IPC_ACCESS_GROUP:
+        return ((scope == CPLAT_IPC_SCOPE_SYSTEM) && (policy->group.kind == CPLAT_ACCOUNT_KIND_GROUP))
+                   ? CPLAT_OK
+                   : CPLAT_ERR_INVALID_ARGUMENT;
+
+    case CPLAT_IPC_ACCESS_AUTHENTICATED_USERS:
+        return ((scope == CPLAT_IPC_SCOPE_SYSTEM) && (policy->group.kind == CPLAT_ACCOUNT_KIND_NONE))
+                   ? CPLAT_OK
+                   : CPLAT_ERR_INVALID_ARGUMENT;
+
+    default:
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
 }
 
 /* Doxygen コメントは、宣言に記載 */

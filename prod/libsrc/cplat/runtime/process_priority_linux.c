@@ -7,8 +7,8 @@
  *
  *  `sched_setattr()`、`sched_getattr()`、`ioprio_set()`、`ioprio_get()` は glibc 2.28 に
  *  ラッパー関数がないため、`syscall()` で呼び出します。\n
- *  構造体 `sched_attr` と `IOPRIO_*` の定数は、glibc とカーネル ヘッダーの版に依存しないよう
- *  本ファイルで定義します。
+ *  構造体 `sched_attr` と `IOPRIO_*` の定数は、glibc とカーネル ヘッダーの版に依存しないよう、
+ *  process_priority_internal.h と本ファイルで定義します。
  *
  *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
  *
@@ -30,18 +30,10 @@
     #include <unistd.h>
 
     #include <cplat/base/error_internal.h>
+    #include <cplat/runtime/process_priority_internal.h>
     #include <cplat/runtime/process_priority_linux.h>
 
     /* see: https://man7.org/linux/man-pages/man7/sched.7.html */
-    #ifndef SCHED_BATCH
-        #define SCHED_BATCH 3
-    #endif
-    #ifndef SCHED_IDLE
-        #define SCHED_IDLE 5
-    #endif
-    #ifndef SCHED_DEADLINE
-        #define SCHED_DEADLINE 6
-    #endif
     #ifndef SCHED_RESET_ON_FORK
         #define SCHED_RESET_ON_FORK 0x40000000
     #endif
@@ -50,18 +42,10 @@
      * sched_attr.sched_flags の値
      * see: https://man7.org/linux/man-pages/man2/sched_setattr.2.html
      */
-    #define PROCESS_PRIORITY_SCHED_FLAG_RESET_ON_FORK  0x01ULL
     #define PROCESS_PRIORITY_SCHED_FLAG_KEEP_POLICY    0x08ULL
     #define PROCESS_PRIORITY_SCHED_FLAG_KEEP_PARAMS    0x10ULL
     #define PROCESS_PRIORITY_SCHED_FLAG_UTIL_CLAMP_MIN 0x20ULL
     #define PROCESS_PRIORITY_SCHED_FLAG_UTIL_CLAMP_MAX 0x40ULL
-
-    /*
-     * sched_attr の版ごとの大きさ [byte] である。最初の版はデッド ラインまで、
-     * 2 番目の版 (Linux 5.3 以降) は CPU 使用率クランプまでを持つ。
-     */
-    #define PROCESS_PRIORITY_SCHED_ATTR_SIZE_VERSION0 48U /* [byte] */
-    #define PROCESS_PRIORITY_SCHED_ATTR_SIZE_VERSION1 56U /* [byte] */
 
     /* CPU 使用率クランプの上限値 (SCHED_CAPACITY_SCALE) */
     #define PROCESS_PRIORITY_UTILIZATION_SCALE 1024U
@@ -90,32 +74,10 @@ static_assert(PROCESS_PRIORITY_IOPRIO_LEVEL_MAX <= PROCESS_PRIORITY_IOPRIO_LEVEL
      */
     #define PROCESS_PRIORITY_UTILIZATION_CLAMP_SYSCTL "/proc/sys/kernel/sched_util_clamp_min"
 
-/* カーネルの struct sched_attr (2 番目の版) と同じ配置である。 */
-typedef struct process_priority_sched_attr
-{
-    uint32_t size;
-    uint32_t sched_policy;
-    uint64_t sched_flags;
-    int32_t sched_nice;
-    uint32_t sched_priority;
-    uint64_t sched_runtime;
-    uint64_t sched_deadline;
-    uint64_t sched_period;
-    uint32_t sched_util_min;
-    uint32_t sched_util_max;
-} process_priority_sched_attr;
-
-static_assert(offsetof(process_priority_sched_attr, sched_util_min) == PROCESS_PRIORITY_SCHED_ATTR_SIZE_VERSION0,
-              "sched_attr の最初の版の配置が一致すること");
-static_assert(sizeof(process_priority_sched_attr) == PROCESS_PRIORITY_SCHED_ATTR_SIZE_VERSION1,
-              "sched_attr の 2 番目の版の大きさが一致すること");
-
 static int to_os_thread_id(const uint32_t thread_id, pid_t *os_thread_id);
 static int to_os_policy(const cplat_process_priority_linux_policy policy, int *os_policy);
 static int from_os_policy(const int os_policy, cplat_process_priority_linux_policy *policy);
 static int is_valid_static_priority(const cplat_process_priority_linux_policy policy, const int static_priority);
-static long sched_setattr_call(const pid_t os_thread_id, process_priority_sched_attr *attr);
-static long sched_getattr_call(const pid_t os_thread_id, process_priority_sched_attr *attr, const unsigned int size);
 static int is_utilization_clamp_available(void);
 
 /* Doxygen コメントは、宣言に記載 */
@@ -195,7 +157,7 @@ int cplat_process_priority_linux_set_deadline(const uint32_t thread_id,
                                               const int reset_on_fork, cplat_error *detail_out)
 {
     pid_t os_thread_id;
-    process_priority_sched_attr attr = {0};
+    cplat_internal_sched_attr attr = {0};
 
     if (!to_os_thread_id(thread_id, &os_thread_id) || (deadline == NULL) ||
         ((reset_on_fork != 0) && (reset_on_fork != 1)))
@@ -204,14 +166,14 @@ int cplat_process_priority_linux_set_deadline(const uint32_t thread_id,
     }
 
     /* デッドライン スケジューリング用の最初の版の構造体サイズを設定する。 */
-    attr.size = PROCESS_PRIORITY_SCHED_ATTR_SIZE_VERSION0;
+    attr.size = CPLAT_INTERNAL_SCHED_ATTR_SIZE_VERSION0;
     attr.sched_policy = SCHED_DEADLINE;
-    attr.sched_flags = (reset_on_fork != 0) ? PROCESS_PRIORITY_SCHED_FLAG_RESET_ON_FORK : 0U;
+    attr.sched_flags = (reset_on_fork != 0) ? CPLAT_INTERNAL_SCHED_FLAG_RESET_ON_FORK : 0U;
     attr.sched_runtime = deadline->runtime_nanoseconds;
     attr.sched_deadline = deadline->deadline_nanoseconds;
     attr.sched_period = deadline->period_nanoseconds;
 
-    if (sched_setattr_call(os_thread_id, &attr) != 0)
+    if (cplat_internal_sched_setattr(os_thread_id, &attr) != 0)
     {
         return cplat_internal_error_report_errno(detail_out, errno);
     }
@@ -226,14 +188,14 @@ int cplat_process_priority_linux_get_deadline(const uint32_t thread_id,
                                               cplat_error *detail_out)
 {
     pid_t os_thread_id;
-    process_priority_sched_attr attr = {0};
+    cplat_internal_sched_attr attr = {0};
 
     if (!to_os_thread_id(thread_id, &os_thread_id) || (deadline_out == NULL))
     {
         return cplat_internal_error_report_errno(detail_out, EINVAL);
     }
 
-    if (sched_getattr_call(os_thread_id, &attr, PROCESS_PRIORITY_SCHED_ATTR_SIZE_VERSION0) != 0)
+    if (cplat_internal_sched_getattr(os_thread_id, &attr, CPLAT_INTERNAL_SCHED_ATTR_SIZE_VERSION0) != 0)
     {
         return cplat_internal_error_report_errno(detail_out, errno);
     }
@@ -387,7 +349,7 @@ int cplat_process_priority_linux_set_utilization_clamp(const uint32_t thread_id,
                                                        const uint32_t maximum, cplat_error *detail_out)
 {
     pid_t os_thread_id;
-    process_priority_sched_attr attr = {0};
+    cplat_internal_sched_attr attr = {0};
 
     if (!to_os_thread_id(thread_id, &os_thread_id) || (maximum > PROCESS_PRIORITY_UTILIZATION_SCALE) ||
         (minimum > maximum))
@@ -396,13 +358,13 @@ int cplat_process_priority_linux_set_utilization_clamp(const uint32_t thread_id,
     }
 
     /* KEEP_POLICY と KEEP_PARAMS で、ポリシーと優先度を変えずにクランプだけを変更する。 */
-    attr.size = PROCESS_PRIORITY_SCHED_ATTR_SIZE_VERSION1;
+    attr.size = CPLAT_INTERNAL_SCHED_ATTR_SIZE_VERSION1;
     attr.sched_flags = PROCESS_PRIORITY_SCHED_FLAG_KEEP_POLICY | PROCESS_PRIORITY_SCHED_FLAG_KEEP_PARAMS |
                        PROCESS_PRIORITY_SCHED_FLAG_UTIL_CLAMP_MIN | PROCESS_PRIORITY_SCHED_FLAG_UTIL_CLAMP_MAX;
     attr.sched_util_min = minimum;
     attr.sched_util_max = maximum;
 
-    if (sched_setattr_call(os_thread_id, &attr) != 0)
+    if (cplat_internal_sched_setattr(os_thread_id, &attr) != 0)
     {
         const int errno_value = errno;
 
@@ -428,7 +390,7 @@ int cplat_process_priority_linux_get_utilization_clamp(const uint32_t thread_id,
                                                        uint32_t *maximum_out, cplat_error *detail_out)
 {
     pid_t os_thread_id;
-    process_priority_sched_attr attr = {0};
+    cplat_internal_sched_attr attr = {0};
 
     if (!to_os_thread_id(thread_id, &os_thread_id) || (minimum_out == NULL) || (maximum_out == NULL))
     {
@@ -440,13 +402,13 @@ int cplat_process_priority_linux_get_utilization_clamp(const uint32_t thread_id,
         return cplat_internal_error_report_errno(detail_out, EOPNOTSUPP);
     }
 
-    if (sched_getattr_call(os_thread_id, &attr, PROCESS_PRIORITY_SCHED_ATTR_SIZE_VERSION1) != 0)
+    if (cplat_internal_sched_getattr(os_thread_id, &attr, CPLAT_INTERNAL_SCHED_ATTR_SIZE_VERSION1) != 0)
     {
         return cplat_internal_error_report_errno(detail_out, errno);
     }
 
     /* カーネルは自身が知る版の大きさを size に返す。2 番目の版に満たなければクランプを持たない。 */
-    if (attr.size < PROCESS_PRIORITY_SCHED_ATTR_SIZE_VERSION1)
+    if (attr.size < CPLAT_INTERNAL_SCHED_ATTR_SIZE_VERSION1)
     {
         return cplat_internal_error_report_errno(detail_out, EOPNOTSUPP);
     }
@@ -455,6 +417,37 @@ int cplat_process_priority_linux_get_utilization_clamp(const uint32_t thread_id,
     *maximum_out = attr.sched_util_max;
 
     return cplat_internal_error_report_success(detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+long cplat_internal_sched_setattr(const pid_t os_thread_id, cplat_internal_sched_attr *attr)
+{
+    #if defined(SYS_sched_setattr)
+    return syscall(SYS_sched_setattr, os_thread_id, attr, 0U);
+    #else
+    (void)os_thread_id;
+    (void)attr;
+    errno = ENOSYS;
+
+    return -1;
+    #endif
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+long cplat_internal_sched_getattr(const pid_t os_thread_id, cplat_internal_sched_attr *attr, const unsigned int size)
+{
+    #if defined(SYS_sched_getattr)
+    return syscall(SYS_sched_getattr, os_thread_id, attr, size, 0U);
+    #else
+    (void)os_thread_id;
+    (void)attr;
+    (void)size;
+    errno = ENOSYS;
+
+    return -1;
+    #endif
 }
 
 /*
@@ -550,39 +543,6 @@ static int is_valid_static_priority(const cplat_process_priority_linux_policy po
     }
 
     return static_priority == 0;
-}
-
-/*
- * システム コール経由で sched_setattr() を呼び出す。
- */
-static long sched_setattr_call(const pid_t os_thread_id, process_priority_sched_attr *attr)
-{
-    #if defined(SYS_sched_setattr)
-    return syscall(SYS_sched_setattr, os_thread_id, attr, 0U);
-    #else
-    (void)os_thread_id;
-    (void)attr;
-    errno = ENOSYS;
-
-    return -1;
-    #endif
-}
-
-/*
- * システム コール経由で sched_getattr() を呼び出す。
- */
-static long sched_getattr_call(const pid_t os_thread_id, process_priority_sched_attr *attr, const unsigned int size)
-{
-    #if defined(SYS_sched_getattr)
-    return syscall(SYS_sched_getattr, os_thread_id, attr, size, 0U);
-    #else
-    (void)os_thread_id;
-    (void)attr;
-    (void)size;
-    errno = ENOSYS;
-
-    return -1;
-    #endif
 }
 
 /*

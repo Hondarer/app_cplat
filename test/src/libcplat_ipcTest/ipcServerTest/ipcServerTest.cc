@@ -72,10 +72,11 @@ cplat_timespan span_ms(int64_t milliseconds)
     return value;
 }
 
-int echo_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                 size_t response_size, size_t *response_size_out, void *user_context)
+int echo_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data, size_t request_size,
+                 void *response_buffer, size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
+    (void)peer_user;
     (void)user_context;
 
     if (request_size > response_size)
@@ -95,13 +96,14 @@ int echo_handler(uint32_t method_id, const void *request_data, size_t request_si
 }
 
 // 呼び出し回数を数えてから、echo_handler へ委ねる。
-int counting_echo_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                          size_t response_size, size_t *response_size_out, void *user_context)
+int counting_echo_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data,
+                          size_t request_size, void *response_buffer, size_t response_size, size_t *response_size_out,
+                          void *user_context)
 {
     g_handler_calls.fetch_add(1);
 
-    return echo_handler(method_id, request_data, request_size, response_buffer, response_size, response_size_out,
-                        user_context);
+    return echo_handler(method_id, peer_user, request_data, request_size, response_buffer, response_size,
+                        response_size_out, user_context);
 }
 
 // 経過時間 [ms] を返す。

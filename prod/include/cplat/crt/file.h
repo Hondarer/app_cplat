@@ -62,7 +62,7 @@
                   @ref CPLAT_FILE_OPEN_CREATE_NEW と @ref CPLAT_FILE_OPEN_CREATE の両方の指定が必須であり、\
                   いずれかが欠ける場合は @ref CPLAT_ERR_INVALID_ARGUMENT で失敗させる。\
                   権限を設定できない場合と確かめられない場合は、作成したファイルを削除して失敗を返す。\
-                  ファイル システムが権限を保持できない場合は @ref CPLAT_ERR_UNSUPPORTED を返す。 */
+                  ファイル システムが所有者または権限を保持できない場合は @ref CPLAT_ERR_UNSUPPORTED を返す。 */
 
 /**
  *  @brief  ファイル ハンドルの抽象化構造体 (Linux の fd、Windows の HANDLE を保持) です。

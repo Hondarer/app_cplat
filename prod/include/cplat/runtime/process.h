@@ -28,10 +28,12 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <cplat/account/account_token.h>
+#include <cplat/base/error.h>
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/clock/timespan.h>
 #include <cplat/cplat_export.h>
+#include <cplat/runtime/process_priority.h>
 
 /**
  *  @ingroup        CPLAT_RUNTIME
@@ -135,6 +137,26 @@ extern "C"
     } cplat_process_shell_route;
     static_assert(sizeof(cplat_process_shell_route) == sizeof(int), "cplat_process_shell_route must be int-sized");
 
+    /**
+     *  @brief  子プロセスの起動に失敗した段階。
+     *
+     *  起動する関数が失敗した場合に、どの処理で失敗したかを表します。値の大きさは、段階が進む順を表しません。\n
+     *  完了を待つ関数が起動の後に失敗した場合 (期限切れや待機の失敗) は、@ref CPLAT_PROCESS_START_STAGE_NONE です。
+     *  戻り値が失敗で段階が NONE の場合は、子プロセスは起動しています。
+     */
+    typedef enum cplat_process_start_stage
+    {
+        CPLAT_PROCESS_START_STAGE_NONE = 0, /**< 子プロセスを起動できた。 */
+        CPLAT_PROCESS_START_STAGE_PREPARE =
+            1, /**< 引数の検査、メモリの確保、プロセスの複製、プロセス グループやジョブの用意。 */
+        CPLAT_PROCESS_START_STAGE_IDENTITY = 2,          /**< ユーザーの切り替え、ログオン、ユーザーの環境の用意。 */
+        CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY = 3, /**< 作業ディレクトリの変更。 */
+        CPLAT_PROCESS_START_STAGE_STDIO = 4,             /**< 標準入出力の設定。 */
+        CPLAT_PROCESS_START_STAGE_EXECUTE = 5,           /**< プログラムの実行。 */
+        CPLAT_PROCESS_START_STAGE_PRIORITY = 6           /**< 優先度の設定。 */
+    } cplat_process_start_stage;
+    static_assert(sizeof(cplat_process_start_stage) == sizeof(int), "cplat_process_start_stage must be int-sized");
+
     /** @brief 取り込んだ出力の出力元。 */
     typedef enum cplat_process_output_stream
     {
@@ -194,10 +216,10 @@ extern "C"
     /**
      *  @brief          子プロセス起動オプションです。
      *
-     *  ゼロ初期化の指定は、Windows のバッチ ファイルの扱いを除き、子孫の管理、シェルへの回送、出力の取り込みを
-     *  行わない起動を表します。
+     *  ゼロ初期化の指定は、Windows のバッチ ファイルの扱いを除き、子孫の管理、シェルへの回送、出力の取り込み、
+     *  優先度の指定を行わない起動を表します。
      *
-     *  Table: 子孫の管理、シェルへの回送、出力の取り込みの項目
+     *  Table: 子孫の管理、シェルへの回送、出力の取り込み、優先度の項目
      *
      *  | 項目 | ゼロ初期化の意味 | 内容 |
      *  | --- | --- | --- |
@@ -206,6 +228,7 @@ extern "C"
      *  | `shell_route` | シェルへ回さない | @ref CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE を指定すると、OS が直接実行できないファイルをシェル経由で実行します。 |
      *  | `output_fn` | NULL (取り込まない) | `stdout_spec` または `stderr_spec` の `mode` が @ref CPLAT_PROCESS_STDIO_CALLBACK の場合に、出力を受け取るコールバックです。 |
      *  | `output_context` | NULL | `output_fn` へ渡す任意のポインターです。 |
+     *  | `priority` | 指定しない | 子プロセスの優先度です。0、1 から 40、101 から 199 を指定します。値の意味は `<cplat/runtime/process_priority.h>` を参照してください。 |
      *
      *  構造体の大きさは版により変わるため、利用側は cplat の版に合わせて再コンパイルします。
      */
@@ -227,6 +250,8 @@ extern "C"
         cplat_timespan termination_grace_period;           /**< 終了の依頼から強制終了までの猶予時間。 */
         cplat_process_output_fn output_fn;                 /**< 出力を受け取るコールバック。NULL 可。 */
         void *output_context;                              /**< `output_fn` へ渡す任意のポインター。NULL 可。 */
+        int priority;                                      /**< 優先度 (`CPLAT_PROCESS_PRIORITY_*`)。0 は指定しない。 */
+        int pad;                                           /**< 明示的なパディング。値は参照しません。 */
     } cplat_process_options;
 
     typedef struct cplat_process cplat_process; /**< 子プロセス ハンドル。 */
@@ -235,17 +260,52 @@ extern "C"
      *  @brief          子プロセスを起動します。
      *  @param[in]      options      起動オプション。NULL を渡してはなりません。
      *  @param[out]     process_out  起動したプロセス ハンドルの格納先。NULL を渡してはなりません。
-     *  @retval         CPLAT_OK                    子プロセスを起動しました。
-     *  @retval         CPLAT_ERR_INVALID_ARGUMENT  引数または @p options の `identity` が不正です。
+     *  @param[out]     stage_out    失敗した段階の格納先。NULL 可。成功した場合は
+     *                  @ref CPLAT_PROCESS_START_STAGE_NONE を格納します。
+     *  @param[out]     detail_out   エラー詳細の格納先。NULL を指定した場合、本引数へは
+     *                  エラー詳細を設定せず、返却しません。
+     *                  NULL 以外を指定した場合、成功時および OS の関数の失敗以外の結果では空の値を格納します。
+     *  @retval         CPLAT_OK                    子プロセスを起動しました。プログラムの実行が始まっています。
+     *  @retval         CPLAT_ERR_INVALID_ARGUMENT  引数または @p options の `identity` 、`priority` が不正です。
      *                                              標準入出力のいずれかに @ref CPLAT_PROCESS_STDIO_CALLBACK を
      *                                              指定しました。子孫の管理とシェルへの回送の項目が不正です。
      *                                              Windows で、バッチ ファイルへ渡すパスまたは引数が、拒否する文字を
      *                                              含みます。
      *  @retval         CPLAT_ERR_UNSUPPORTED       Windows で、`shell_route` が NEVER のままバッチ ファイルを
      *                                              指定しました。
-     *  @retval         CPLAT_ERR_PERMISSION_DENIED Windows で、`identity.token` を指定した起動に必要な特権が、
-     *                                              呼び出し元にありません。プログラムは起動しません。
-     *  @return         上記以外の失敗時は、結果コードを返します。
+     *  @retval         CPLAT_ERR_NOT_FOUND         プログラムまたは作業ディレクトリがありません。
+     *                                              どちらかは @p stage_out で分かります。
+     *  @retval         CPLAT_ERR_PERMISSION_DENIED プログラムを実行する権限、`identity.token` のユーザーで起動する
+     *                                              権限、または `priority` の優先度にする権限がありません。
+     *                                              どれかは @p stage_out で分かります。プログラムは起動しません。
+     *  @retval         CPLAT_ERR_OUT_OF_MEMORY     メモリの確保に失敗しました。
+     *  @return         上記以外の失敗時は、OS の失敗に対応する結果コードを返します。
+     *
+     *  @par            起動の失敗
+     *  @parblock
+     *  プログラムを実行できなかった場合は、失敗を返します。失敗した子プロセスは残りません。
+     *  診断は標準エラー出力に出しません。\n
+     *  OS の関数が失敗した場合は、@p detail_out とスレッド ローカルの直前値 (cplat_error_get_last()) に同じ詳細を
+     *  記録し、成功時および OS の関数の失敗以外の結果では両方をクリアします。
+     *
+     *  Table: 主な失敗と段階
+     *
+     *  | 状況 | 戻り値 | 段階 |
+     *  | --- | --- | --- |
+     *  | プログラムがない | @ref CPLAT_ERR_NOT_FOUND | @ref CPLAT_PROCESS_START_STAGE_EXECUTE |
+     *  | 実行する権限がない | @ref CPLAT_ERR_PERMISSION_DENIED | @ref CPLAT_PROCESS_START_STAGE_EXECUTE |
+     *  | 作業ディレクトリがない | @ref CPLAT_ERR_NOT_FOUND | @ref CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY |
+     *  | ユーザーを切り替える権限がない | @ref CPLAT_ERR_PERMISSION_DENIED | @ref CPLAT_PROCESS_START_STAGE_IDENTITY |
+     *  | 標準入出力に渡したハンドルが開いていない | @ref CPLAT_ERR_UNKNOWN | @ref CPLAT_PROCESS_START_STAGE_STDIO |
+     *  | 指定した優先度にする権限がない | @ref CPLAT_ERR_PERMISSION_DENIED | @ref CPLAT_PROCESS_START_STAGE_PRIORITY |
+     *  @endparblock
+     *
+     *  @par            Linux で戻るまでの時間
+     *  Linux の本関数は、プログラムの実行が始まるまで戻りません。次の場合に、長くなることがあります。
+     *  - 応答のないネットワーク上のプログラムを実行する場合など。cplat_process_run_sync() の期限では
+     *    打ち切れません。
+     *  - cplat を使わない処理が、同時に `fork()` だけをしてプログラムを実行しない場合。その子プロセスも、
+     *    本関数が結果を受け取るパイプを持つため、その子プロセスが終わるまで戻らないことがあります。
      *
      *  Windows では @p options 内の引数、環境変数上書き、作業ディレクトリを UTF-16 へ厳密に変換します。
      *  UTF-8 として不正な入力は置換せず @ref CPLAT_ERR_INVALID_ENCODING を返します。
@@ -260,7 +320,7 @@ extern "C"
      *  | 指定 | Linux | Windows |
      *  | --- | --- | --- |
      *  | `token` が NULL (ゼロ初期化の既定) | 現在のユーザーで起動します。 | 現在のユーザーで `CreateProcessW` により起動します。 |
-     *  | `token` が NULL 以外 | 子プロセスが `setgroups()`、`setresgid()`、`setresuid()` の順に ID を切り替えてから、作業ディレクトリの変更、標準入出力の設定、`execve()` を行います。切り替えに失敗した子プロセスは、標準エラー出力に失敗した関数名と errno を含む診断を書き、終了コード 127 で終了します。この場合も親の本関数は @ref CPLAT_OK を返します。親は起動時に root、または `CAP_SETUID` と `CAP_SETGID` の両方を持つ必要があります。 | `CreateProcessAsUserW` で起動します。呼び出し元に「プロセス レベル トークンの置き換え」(`SeAssignPrimaryTokenPrivilege`) の特権が必要です。必要な特権がない場合は @ref CPLAT_ERR_PERMISSION_DENIED を返します。 |
+     *  | `token` が NULL 以外 | 子プロセスが `setgroups()`、`setresgid()`、`setresuid()` の順に ID を切り替えてから、作業ディレクトリの変更、標準入出力の設定、`execve()` を行います。切り替えに失敗した場合は、プログラムを実行せずに失敗を返します。親は起動時に root、または `CAP_SETUID` と `CAP_SETGID` の両方を持つ必要があります。 | `CreateProcessAsUserW` で起動します。呼び出し元に「プロセス レベル トークンの置き換え」(`SeAssignPrimaryTokenPrivilege`) の特権が必要です。必要な特権がない場合は @ref CPLAT_ERR_PERMISSION_DENIED を返します。 |
      *  | フラグ LOAD_USER_ENVIRONMENT | 環境変数 `HOME`、`USER`、`LOGNAME`、`SHELL` を、トークンのユーザーの値にします。 | `LoadUserProfileW` でプロファイルを読み込み、`CreateEnvironmentBlock` でユーザーの環境変数を作ります。 |
      *
      *  環境変数は、基になる環境 (フラグありはユーザーの環境、なしは親の環境)、@p options の `env_overrides` の順に、
@@ -284,8 +344,8 @@ extern "C"
      *    (`execvp` はカレント ディレクトリを探索します)。
      *  - 実行の形式が不正 (`ENOEXEC`) の場合に、`shell_route` が NEVER であれば `/bin/sh` で実行し直さず、
      *    失敗として報告します。\n
-     *  起動に失敗した子プロセスは、errno を含む診断を標準エラー出力へ書き、終了コード 127 で終了します。
-     *  権限のない候補があった場合は、ほかの候補が見つからなくても `EACCES` を報告します。
+     *  権限のない候補があった場合は、ほかの候補が見つからなくても `EACCES` の失敗として
+     *  @ref CPLAT_ERR_PERMISSION_DENIED を返します。
      *  see: https://man7.org/linux/man-pages/man3/exec.3.html
      *
      *  @par            シェルへの回送
@@ -314,6 +374,26 @@ extern "C"
      *  - 子が別のグループに入るため、端末の Ctrl-C は子へ直接届きません。
      *  - 正常に終了した子が残した子孫は、終了させません。
      *
+     *  @par            優先度の指定
+     *  @parblock
+     *  `priority` に 0 以外を指定すると、子プロセスのプログラムが動き始める前に優先度を設定します。
+     *  指定した優先度にする権限がない場合は、プログラムを実行せずに @ref CPLAT_ERR_PERMISSION_DENIED を返します。\n
+     *  必要な権限とリアルタイムの危険は、`<cplat/runtime/process_priority.h>` を参照してください。
+     *
+     *  Table: 0 を指定した場合の子プロセスの優先度
+     *
+     *  | OS | 子プロセスの優先度 |
+     *  | --- | --- |
+     *  | Linux | 本関数を呼び出したスレッドの優先度を引き継ぎます。リアルタイムも引き継ぎます。 |
+     *  | Windows | 「通常」です。親が「アイドル」か「通常以下」の場合は、親と同じです。リアルタイムは引き継ぎません。 |
+     *
+     *  リアルタイムの親が、通常の優先度の子を起動する場合は、@ref CPLAT_PROCESS_PRIORITY_NORMAL を指定してください。
+     *  両 OS で同じ結果になります。\n
+     *  子プロセスがさらに起動するプロセスには、OS の引き継ぎの規則が適用されます。\n
+     *  Linux では、ユーザーを切り替える前に設定します。切り替えた後は、権限を失うことがあるためです。
+     *  see: https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags
+     *  @endparblock
+     *
      *  @par            出力の取り込み
      *  本関数は @ref CPLAT_PROCESS_STDIO_CALLBACK を受け付けません。非同期の起動で出力を受け取る場合は、
      *  @ref CPLAT_PROCESS_STDIO_NATIVE_HANDLE を使います。
@@ -324,7 +404,8 @@ extern "C"
      *  他スレッドが環境変数を同時に変更しない場合は、同時に実行できます。\n
      *  他スレッドが同時に環境変数を変更する場合は、呼び出し側で同期してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_process_start(const cplat_process_options *options, cplat_process **process_out);
+    CPLAT_EXPORT int CPLAT_API cplat_process_start(const cplat_process_options *options, cplat_process **process_out,
+                                                   cplat_process_start_stage *stage_out, cplat_error *detail_out);
 
     /**
      *  @brief          子プロセスの終了を指定時間内で待機します。
@@ -431,19 +512,29 @@ extern "C"
      *  @param[in]      options        起動オプション。NULL を渡してはなりません。
      *  @param[in]      timeout        0 以上の有限待機時間、または無期限。
      *  @param[out]     exit_code_out  終了コードの格納先。NULL を渡してはなりません。
+     *  @param[out]     stage_out      起動に失敗した段階の格納先。NULL 可。起動した後の失敗と成功では
+     *                  @ref CPLAT_PROCESS_START_STAGE_NONE を格納します。
+     *  @param[out]     detail_out     エラー詳細の格納先。NULL を指定した場合、本引数へは
+     *                  エラー詳細を設定せず、返却しません。
+     *                  NULL 以外を指定した場合、成功時および OS の関数の失敗以外の結果では空の値を格納します。
      *  @return         正常終了時は終了コードを格納して @ref CPLAT_OK 、期限切れ時は @ref CPLAT_ERR_TIMEOUT を返します。
      *                  子孫の管理を有効にした実行で、終了要求コールバックを登録していない親が終了要求を受けた後に
      *                  呼び出した場合は、起動せずに @ref CPLAT_ERR_CANCELED を返します。
      *                  子孫の管理を有効にした実行を Linux で `exec` しない `fork()` の子から呼び出した場合は、
      *                  子プロセスを起動せずに @ref CPLAT_ERR_UNSUPPORTED を返します。
      *                  範囲外の期限、引数不正、Windows の不正な UTF-8 入力には対応する結果コードを返します。
+     *                  プログラムを起動できなかった場合は、cplat_process_start() と同じ結果コードを返します。
      *                  OS の待機に失敗した場合は、子プロセスを強制終了し、OS の失敗に対応する結果コードを返します。
      *
      *  @details        待機が期限切れとなった場合は子プロセスを強制終了し、終了回収を試みてから
      *                  @ref CPLAT_ERR_TIMEOUT を返します。Linux の PATH 探索は @ref cplat_process_start() に準じます。\n
      *                  @p options の `identity` による起動ユーザーの指定、シェルへの回送も、
      *                  @ref cplat_process_start() と同じです。\n
-     *                  期限切れまたは起動の失敗のとき、@p exit_code_out は `EXIT_FAILURE` のままです。
+     *                  期限切れまたは起動の失敗のとき、@p exit_code_out は `EXIT_FAILURE` のままです。\n
+     *                  戻り値が失敗で段階が @ref CPLAT_PROCESS_START_STAGE_NONE の場合は、子プロセスを
+     *                  起動した後の失敗です。@ref CPLAT_ERR_CANCELED と、`fork()` の子から呼び出した場合の
+     *                  @ref CPLAT_ERR_UNSUPPORTED の段階は、@ref CPLAT_PROCESS_START_STAGE_PREPARE です。\n
+     *                  Linux では、プログラムの実行が始まるまでの時間を、期限で打ち切れません。
      *
      *  @par            子孫の管理と段階的な終了
      *  `termination_scope` が DESCENDANTS の場合は、期限切れで次の順に処理します。
@@ -474,7 +565,8 @@ extern "C"
      *  他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_process_run_sync(const cplat_process_options *options, cplat_timespan timeout,
-                                                      int *exit_code_out);
+                                                      int *exit_code_out, cplat_process_start_stage *stage_out,
+                                                      cplat_error *detail_out);
 
     /**
      *  @brief          1 本のコマンド文字列をシェルで実行し、指定時間内に終了を待機して終了コードを取得します。
@@ -482,6 +574,8 @@ extern "C"
      *  @param[in]      options        起動オプション。NULL 可 (ゼロ初期化と同じ)。`argv` は NULL でなければなりません。
      *  @param[in]      timeout        0 以上の有限待機時間、または無期限。
      *  @param[out]     exit_code_out  終了コードの格納先。NULL を渡してはなりません。
+     *  @param[out]     stage_out      起動に失敗した段階の格納先。NULL 可。cplat_process_run_sync() と同じです。
+     *  @param[out]     detail_out     エラー詳細の格納先。NULL 可。cplat_process_run_sync() と同じです。
      *  @return         戻り値は cplat_process_run_sync() と同じです。
      *  @retval         CPLAT_ERR_INVALID_ARGUMENT  @p command が NULL または空文字列、`options->argv` が NULL でない、
      *                                              またはほかの引数が不正です。
@@ -497,6 +591,8 @@ extern "C"
      *                  `termination_scope` の指定に関係なく、子孫まで終了させます。`shell_route` は参照しません。
      *                  期限切れ、終了要求の中継、出力の取り込みは、子孫の管理を有効にした
      *                  cplat_process_run_sync() と同じです。\n
+     *                  @p command の中のコマンドが見つからない場合は、シェルを起動できているため
+     *                  @ref CPLAT_OK を返します。終了コードは、シェルが決めた値 (Linux では 127) です。\n
      *                  @c system() と異なり、待機中にシグナルの設定は変更しません。シグナル ハンドラーの設置は
      *                  `app/cplat/docs/prerequisites.md` (cplat の前提) を参照してください。
      *
@@ -506,7 +602,9 @@ extern "C"
      *  他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_process_run_shell_sync(const char *command, const cplat_process_options *options,
-                                                            cplat_timespan timeout, int *exit_code_out);
+                                                            cplat_timespan timeout, int *exit_code_out,
+                                                            cplat_process_start_stage *stage_out,
+                                                            cplat_error *detail_out);
 
 #ifdef __cplusplus
 }

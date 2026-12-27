@@ -40,10 +40,11 @@ constexpr uint32_t kMethodUnregistered = 0x1999U;
 constexpr uint32_t kMethodHandlerTimeout = 0x1003U;
 constexpr uint32_t kMethodBlock = 0x1004U;
 
-int slow_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                 size_t response_size, size_t *response_size_out, void *user_context)
+int slow_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data, size_t request_size,
+                 void *response_buffer, size_t response_size, size_t *response_size_out, void *user_context)
 {
     (void)method_id;
+    (void)peer_user;
     (void)request_data;
     (void)request_size;
     (void)response_buffer;
@@ -56,10 +57,12 @@ int slow_handler(uint32_t method_id, const void *request_data, size_t request_si
 }
 
 // 処理側の関数が、IPC 層と同じ値の結果コード (CPLAT_ERR_TIMEOUT) を返す。
-int handler_timeout_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                            size_t response_size, size_t *response_size_out, void *user_context)
+int handler_timeout_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data,
+                            size_t request_size, void *response_buffer, size_t response_size, size_t *response_size_out,
+                            void *user_context)
 {
     (void)method_id;
+    (void)peer_user;
     (void)request_data;
     (void)request_size;
     (void)response_buffer;
@@ -71,11 +74,12 @@ int handler_timeout_handler(uint32_t method_id, const void *request_data, size_t
 }
 
 // 解除されるまで戻らない処理側の関数。user_context は std::atomic<bool> の解除フラグ。
-int block_handler(uint32_t method_id, const void *request_data, size_t request_size, void *response_buffer,
-                  size_t response_size, size_t *response_size_out, void *user_context)
+int block_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data, size_t request_size,
+                  void *response_buffer, size_t response_size, size_t *response_size_out, void *user_context)
 {
     auto *released = static_cast<std::atomic<bool> *>(user_context);
     (void)method_id;
+    (void)peer_user;
     (void)request_data;
     (void)request_size;
     (void)response_buffer;

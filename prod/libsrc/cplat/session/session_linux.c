@@ -318,7 +318,7 @@ int cplat_session_token_open_user(const cplat_session_id *session_id, cplat_acco
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_session_process_start(const cplat_session_process_options *options, cplat_process **process_out,
-                                cplat_error *detail_out)
+                                cplat_process_start_stage *stage_out, cplat_error *detail_out)
 {
     static const cplat_process_identity zero_identity = {0};
     cplat_internal_process_launch launch = {NULL, 0, 0, NULL, NULL};
@@ -328,6 +328,11 @@ int cplat_session_process_start(const cplat_session_process_options *options, cp
         (options->flags & ~CPLAT_SESSION_PROCESS_FLAG_NO_USER_ENVIRONMENT) != 0U || options->desktop != NULL ||
         memcmp(&options->process.identity, &zero_identity, sizeof(zero_identity)) != 0)
     {
+        if (stage_out != NULL)
+        {
+            *stage_out = CPLAT_PROCESS_START_STAGE_PREPARE;
+        }
+
         cplat_internal_error_record_success(detail_out);
 
         return CPLAT_ERR_INVALID_ARGUMENT;
@@ -338,6 +343,11 @@ int cplat_session_process_start(const cplat_session_process_options *options, cp
     /* セッション向けでないトークンと、別のセッション向けのトークンは受け付けない。 */
     if (options->token->session_bound == 0 || strcmp(options->token->bound_session.text, options->session_id.text) != 0)
     {
+        if (stage_out != NULL)
+        {
+            *stage_out = CPLAT_PROCESS_START_STAGE_PREPARE;
+        }
+
         cplat_internal_error_record_success(detail_out);
 
         return CPLAT_ERR_PERMISSION_DENIED;
@@ -348,7 +358,7 @@ int cplat_session_process_start(const cplat_session_process_options *options, cp
     launch.desktop = NULL;
     launch.session_env = (launch.load_user_environment != 0) ? options->token->session_env : NULL;
 
-    return cplat_internal_process_start_launch(&options->process, &launch, process_out, detail_out);
+    return cplat_internal_process_start_launch(&options->process, &launch, process_out, stage_out, detail_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */

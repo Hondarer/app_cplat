@@ -30,14 +30,8 @@ static int s_sigwinch_installed = 0;
     /* poll() で監視するファイル記述子数 (標準入力 + 中止通知パイプ) */
     #define PROMPT_LINUX_POLL_FD_COUNT 2U
 
-/* テスト差し替えにも対応する pipe2() 呼び出し関数型と既定実装。 */
-typedef int (*prompt_linux_pipe2_fn)(int fds[2], int flags);
-
 static void prompt_sigwinch_handler(int sig);
-static int prompt_linux_default_pipe2(int fds[2], const int flags);
 static int prompt_linux_read_byte(prompt_platform_context *context, const int timeout_ms, const int report_resize);
-
-static prompt_linux_pipe2_fn s_pipe2_fn = prompt_linux_default_pipe2;
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -176,7 +170,7 @@ int prompt_platform_init_cancelable(prompt_platform_context *context)
      * 付けて自己通知パイプを原子的に生成する。
      * see: https://man7.org/linux/man-pages/man2/pipe.2.html
      */
-    if (s_pipe2_fn(fds, O_NONBLOCK | O_CLOEXEC) != 0)
+    if (pipe2(fds, O_NONBLOCK | O_CLOEXEC) != 0)
     {
         return -1;
     }
@@ -393,11 +387,6 @@ static void prompt_sigwinch_handler(int sig)
 {
     (void)sig;
     s_resize_pending = 1;
-}
-
-static int prompt_linux_default_pipe2(int fds[2], const int flags)
-{
-    return pipe2(fds, flags);
 }
 
 /* 標準入力と中止通知パイプを poll で同時に待機し、1 バイトまたは制御通知を返す。 */
