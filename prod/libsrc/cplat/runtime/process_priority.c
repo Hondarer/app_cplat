@@ -58,9 +58,13 @@ struct changed_thread_list
 /* 1 回の一覧の走査で変えるスレッドの種類。 */
 enum change_phase
 {
-    CHANGE_PHASE_NEEDS_PRIVILEGE = 0, /* 優先度を上げるスレッドと、方式を切り替えるスレッド */
-    CHANGE_PHASE_LOWER = 1            /* 残りの、優先度を下げるスレッド */
+    CHANGE_PHASE_RAISE = 0,  /* 優先度を上げるスレッド */
+    CHANGE_PHASE_SWITCH = 1, /* 優先度を上げずに、方式を切り替えるスレッド */
+    CHANGE_PHASE_LOWER = 2   /* 残りの、同じ方式のまま優先度を下げるスレッド */
 };
+
+    /* 1 回の一覧で行う段階の数。 */
+    #define PROCESS_PRIORITY_CHANGE_PHASE_COUNT 3
 
 static int set_all_threads(int priority, struct changed_thread_list *changed, cplat_error *detail_out);
 static int scan_threads(int priority, enum change_phase phase, struct changed_thread_list *changed,
@@ -70,6 +74,8 @@ static int change_thread(pid_t thread_id, int priority, enum change_phase phase,
 static int append_changed_thread(struct changed_thread_list *changed, pid_t thread_id,
                                  const cplat_internal_sched_attr *original);
 static void restore_changed_threads(struct changed_thread_list *changed);
+static enum change_phase select_change_phase(const cplat_internal_sched_attr *current,
+                                             const cplat_internal_sched_attr *desired, int priority);
 static int is_same_priority(const cplat_internal_sched_attr *current, const cplat_internal_sched_attr *desired);
 static int priority_from_sched_attr(const cplat_internal_sched_attr *attr);
 #elif defined(PLATFORM_WINDOWS)
@@ -243,8 +249,9 @@ unsigned long cplat_internal_process_priority_mismatch_error(const unsigned long
 /*
  * 自プロセスの全スレッドの優先度を設定する。変えたスレッドは changed に記録する。
  *
- * Linux の優先度は、スレッドごとの値である。失敗することがある変更 (上げる、方式を切り替える) を先に行い、
- * 失敗したら元に戻す。一般ユーザーは、下げた優先度を元に戻せないことがあるためである。
+ * Linux の優先度は、スレッドごとの値である。権限の不足で失敗しやすい変更から順に、上げる、方式を切り替える、
+ * 下げる、の順で行い、失敗したら元に戻す。一般ユーザーは、下げた優先度と、リアルタイムから変えた方式を、
+ * 元に戻せないことがあるためである。
  * 途中で作られたスレッドは、作成元の値を引き継ぐ。変えるスレッドがなくなるまで、一覧を調べ直す。
  * see: https://man7.org/linux/man-pages/man7/sched.7.html
  * see: https://man7.org/linux/man-pages/man5/proc_pid_task.5.html
@@ -256,12 +263,12 @@ static int set_all_threads(const int priority, struct changed_thread_list *chang
     for (scan = 0; scan < PROCESS_PRIORITY_MAX_SCAN_COUNT; scan++)
     {
         size_t changed_count = 0U;
-        int ret;
+        int ret = CPLAT_OK;
+        int phase;
 
-        ret = scan_threads(priority, CHANGE_PHASE_NEEDS_PRIVILEGE, changed, &changed_count, detail_out);
-        if (ret == CPLAT_OK)
+        for (phase = 0; phase < PROCESS_PRIORITY_CHANGE_PHASE_COUNT && ret == CPLAT_OK; phase++)
         {
-            ret = scan_threads(priority, CHANGE_PHASE_LOWER, changed, &changed_count, detail_out);
+            ret = scan_threads(priority, (enum change_phase)phase, changed, &changed_count, detail_out);
         }
 
         if (ret != CPLAT_OK)
@@ -340,7 +347,6 @@ static int change_thread(const pid_t thread_id, const int priority, const enum c
 {
     cplat_internal_sched_attr current = {0};
     cplat_internal_sched_attr desired;
-    int needs_privilege;
 
     if (cplat_internal_sched_getattr(thread_id, &current, CPLAT_INTERNAL_SCHED_ATTR_SIZE_VERSION0) != 0)
     {
@@ -349,14 +355,7 @@ static int change_thread(const pid_t thread_id, const int priority, const enum c
 
     cplat_internal_process_priority_to_sched_attr(priority, &desired);
 
-    if (is_same_priority(&current, &desired) != 0)
-    {
-        return CPLAT_OK;
-    }
-
-    needs_privilege =
-        (current.sched_policy != desired.sched_policy || priority_from_sched_attr(&current) < priority) ? 1 : 0;
-    if (needs_privilege != ((phase == CHANGE_PHASE_NEEDS_PRIVILEGE) ? 1 : 0))
+    if (is_same_priority(&current, &desired) != 0 || select_change_phase(&current, &desired, priority) != phase)
     {
         return CPLAT_OK;
     }
@@ -435,6 +434,20 @@ static void restore_changed_threads(struct changed_thread_list *changed)
         /* 失敗を返す経路の復元であり、復元できなくても返す結果は変わらないため、戻り値は明示的に破棄する。 */
         (void)cplat_internal_sched_setattr(item->thread_id, &item->original);
     }
+}
+
+/*
+ * 優先度を変えるスレッドについて、変更を行う段階を決める。
+ */
+static enum change_phase select_change_phase(const cplat_internal_sched_attr *current,
+                                             const cplat_internal_sched_attr *desired, const int priority)
+{
+    if (priority_from_sched_attr(current) < priority)
+    {
+        return CHANGE_PHASE_RAISE;
+    }
+
+    return (current->sched_policy != desired->sched_policy) ? CHANGE_PHASE_SWITCH : CHANGE_PHASE_LOWER;
 }
 
 /*

@@ -3370,6 +3370,77 @@ TEST(processTest, terminate_kills_child_ignoring_sigterm)
     cplat_process_dispose(process);
 }
 
+// 待機が期限切れ以外で失敗した場合の詳細が、強制終了も失敗したときは強制終了のもの、成功したときは待機のものであることの確認
+TEST(processTest, run_sync_reports_detail_matching_result_after_wait_failure)
+{
+    // Arrange
+    NiceMock<Mock_unistd> mock_unistd;
+    NiceMock<Mock_sys_wait> mock_sys_wait;
+    cplat_process_options options = {};
+    char arg0[] = "/bin/true";
+    char *argv[] = {arg0, nullptr};
+    int exit_code = 0;
+    cplat_process_start_stage failed_stage = CPLAT_PROCESS_START_STAGE_PREPARE;
+    cplat_error failed_detail = {};
+    cplat_error killed_detail = {};
+    options.argv = argv;
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - fork() が 2 回呼び出されること。
+    // [Pre-Assert手順] - fork() から 1 回目は 149、2 回目は 150 を返す。
+    EXPECT_CALL(mock_unistd, fork(_, _, _))
+        .WillOnce(Return(static_cast<pid_t>(149)))
+        .WillOnce(Return(static_cast<pid_t>(150)));
+    // [Pre-Assert確認_異常系] - waitpid() が WNOHANG を指定して 3 回呼び出されること。(2 回の待機と、2 回目の強制終了の後の回収であることの確認)
+    // [Pre-Assert手順] - waitpid() から、errno に EINVAL を設定して -1 を返す。
+    EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, _, _, WNOHANG))
+        .Times(3)
+        .WillRepeatedly(Invoke(
+            [](const char *, const int, const char *, pid_t, int *, int) -> pid_t
+            {
+                errno = EINVAL;
+                return -1;
+            }));
+    // [Pre-Assert確認_異常系] - 149、SIGKILL を指定して kill() が 1 回呼び出されること。
+    // [Pre-Assert手順] - kill() から、errno に EPERM を設定して -1 を返す。
+    EXPECT_CALL(mock_unistd, kill(_, _, _, 149, SIGKILL))
+        .WillOnce(Invoke(
+            [](const char *, const int, const char *, pid_t, int)
+            {
+                errno = EPERM;
+                return -1;
+            }));
+    // [Pre-Assert確認_正常系] - 150、SIGKILL を指定して kill() が 1 回呼び出されること。
+    // [Pre-Assert手順] - kill() から 0 を返す。
+    EXPECT_CALL(mock_unistd, kill(_, _, _, 150, SIGKILL)).WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - SYS_pidfd_open、150、0 を指定して syscall() が 1 回呼び出されること。
+    // [Pre-Assert手順] - syscall() から、errno に ENOSYS を設定して -1 を返す。
+    EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 150, 0, _, _, _))
+        .WillOnce(Invoke(
+            [](const char *, const int, const char *, long, intptr_t, intptr_t, intptr_t, intptr_t, intptr_t)
+            {
+                errno = ENOSYS;
+                return -1L;
+            }));
+
+    // Act
+    // [手順] - 待機と強制終了の両方が失敗する状態で、時間幅 0 を指定して cplat_process_run_sync() を呼び出す。
+    int failed_rc =
+        cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_code, &failed_stage, &failed_detail);
+    // [手順] - 待機だけが失敗する状態で、時間幅 0 を指定して cplat_process_run_sync() を呼び出す。
+    int killed_rc = cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_code, nullptr, &killed_detail);
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, failed_rc); // [確認_異常系] - 1 回目の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - 1 回目の段階が、起動した後の失敗を表す NONE であること。
+    EXPECT_EQ(CPLAT_PROCESS_START_STAGE_NONE, failed_stage);
+    // [確認_異常系] - 1 回目の詳細のコードが、強制終了の失敗の EPERM であること。
+    EXPECT_EQ(static_cast<unsigned long>(EPERM), failed_detail.code);
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, killed_rc); // [確認_異常系] - 2 回目の戻り値が CPLAT_ERR_UNKNOWN であること。
+    // [確認_異常系] - 2 回目の詳細のコードが、待機の失敗の EINVAL であること。
+    EXPECT_EQ(static_cast<unsigned long>(EINVAL), killed_detail.code);
+}
+
 // Linux の cplat_process_run_sync() の実プロセス期限切れ、強制終了失敗、強制終了後タイムアウト経路の確認
 TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_timeout)
 {
@@ -4951,6 +5022,92 @@ TEST(processTest, start_rejects_closed_descriptor_before_fork)
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, result); // [確認_異常系] - 戻り値が EBADF に対応する CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_STDIO, stage); // [確認_異常系] - 段階が STDIO であること。
     EXPECT_EQ(nullptr, process);                       // [確認_異常系] - process が nullptr のままであること。
+}
+
+/** 開いていない番号を渡す先と、出力を取り込む先の組です (テストの補助)。 */
+struct closed_descriptor_case
+{
+    const char *name;
+    cplat_process_stdio cplat_process_options::*closed_spec;   /* 開いていない番号を渡す先 */
+    cplat_process_stdio cplat_process_options::*callback_spec; /* 出力を取り込む先 */
+    cplat_process_termination_scope scope;
+    int pad;
+};
+
+/** 使われていない番号のうち、小さい方から index 番目の番号を返します。見つからない場合は -1 を返します (テストの補助。確認は含みません)。 */
+static int unused_descriptor(size_t index)
+{
+    for (int fd = 0; fd < 1024; ++fd)
+    {
+        if (::fcntl(fd, F_GETFD) >= 0)
+        {
+            continue;
+        }
+
+        if (index == 0U)
+        {
+            return fd;
+        }
+
+        --index;
+    }
+
+    return -1;
+}
+
+// 出力の取り込みと組み合わせた場合も、開いていない番号を起動の失敗として返すことの確認
+// (取り込みのパイプと中継の通知は、使われていない最小の番号から割り当てられるため、その範囲の番号を渡す)
+TEST(processTest, managed_run_sync_rejects_closed_descriptor_with_output_callback)
+{
+    // Arrange
+    const closed_descriptor_case cases[] = {
+        {"stdin", &cplat_process_options::stdin_spec, &cplat_process_options::stdout_spec,
+         CPLAT_PROCESS_TERMINATION_SCOPE_CHILD, 0},
+        {"stderr", &cplat_process_options::stderr_spec, &cplat_process_options::stdout_spec,
+         CPLAT_PROCESS_TERMINATION_SCOPE_CHILD, 0},
+        {"stdin with descendants", &cplat_process_options::stdin_spec, &cplat_process_options::stdout_spec,
+         CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS, 0},
+        {"stderr with descendants", &cplat_process_options::stderr_spec, &cplat_process_options::stdout_spec,
+         CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS, 0},
+    };
+    char arg0[] = "/bin/true";
+    char *argv[] = {arg0, nullptr};
+    managed_output_record record;
+
+    // Pre-Assert
+
+    // Act & Assert
+    for (const closed_descriptor_case &item : cases)
+    {
+        for (size_t index = 0U; index < 4U; ++index)
+        {
+            int closed_fd = unused_descriptor(index);
+            cplat_process_options options = {};
+            int exit_code = 0;
+            cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
+            cplat_error detail = {};
+
+            options.argv = argv;
+            options.termination_scope = item.scope;
+            options.output_fn = record_managed_output;
+            options.output_context = &record;
+            (options.*item.callback_spec).mode = CPLAT_PROCESS_STDIO_CALLBACK;
+            // [状態] - 使われていない番号のうち、小さい方から index 番目の番号を渡す。
+            (options.*item.closed_spec).mode = CPLAT_PROCESS_STDIO_NATIVE_HANDLE;
+            (options.*item.closed_spec).native_handle = closed_fd;
+
+            // [手順] - 期限 10 秒を指定して cplat_process_run_sync() を呼び出す。
+            int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_code,
+                                                &stage, &detail);
+
+            // [確認_異常系] - 戻り値が EBADF に対応する CPLAT_ERR_UNKNOWN であること。
+            EXPECT_EQ(CPLAT_ERR_UNKNOWN, result) << item.name << " index=" << index;
+            // [確認_異常系] - 段階が STDIO であること。
+            EXPECT_EQ(CPLAT_PROCESS_START_STAGE_STDIO, stage) << item.name << " index=" << index;
+            // [確認_異常系] - 詳細のコードが EBADF であること。
+            EXPECT_EQ(static_cast<unsigned long>(EBADF), detail.code) << item.name << " index=" << index;
+        }
+    }
 }
 
 // 結果を受け取るパイプを作れない場合に、fork() せずに失敗を返すことの確認

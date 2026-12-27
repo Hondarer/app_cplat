@@ -1653,7 +1653,8 @@ static int run_sync_with_options(const cplat_process_options *options, const cpl
     {
         const int wait_result = result;
 
-        result = process_terminate_internal(process, (wait_result == CPLAT_ERR_TIMEOUT) ? &report->detail : NULL);
+        /* 強制終了に失敗した場合は、その結果コードと詳細を返す。成功した場合は、待機の失敗の詳細が残る。 */
+        result = process_terminate_internal(process, &report->detail);
         if (result != CPLAT_OK)
         {
             cplat_process_dispose(process);
@@ -4792,6 +4793,22 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
     {
         return result;
     }
+
+#if defined(PLATFORM_LINUX)
+    /*
+     * 開いていない番号は、中継の登録と出力のパイプが番号を割り当てる前に見つける。
+     * pipe2() などは、使われていない最小の番号を割り当てるため、後で調べると開いているように見える。
+     * see: https://man7.org/linux/man-pages/man2/open.2.html
+     */
+    report->stage = CPLAT_PROCESS_START_STAGE_STDIO;
+    result = check_stdio_descriptors(options, &report->detail);
+    if (result != CPLAT_OK)
+    {
+        return result;
+    }
+
+    report->stage = CPLAT_PROCESS_START_STAGE_PREPARE;
+#endif /* PLATFORM_LINUX */
 
     /* 中継の対象は、起動の前に登録する。親の終了が決まった後は、起動せずに CPLAT_ERR_CANCELED を返す。 */
     if (run.relay != 0)

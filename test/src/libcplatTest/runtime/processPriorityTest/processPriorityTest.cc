@@ -390,6 +390,48 @@ TEST_F(processPriorityTest, linux_set_raises_before_lowering)
     EXPECT_EQ(getpid(), scheduler.set_calls[1].thread_id); // [確認_正常系] - 2 回目の対象が、下げるスレッドであること。
 }
 
+// 優先度を上げる権限がない場合に、リアルタイムのスレッドを通常の方式に変えないことの確認
+// (一般ユーザーは、リアルタイムから変えた方式を元に戻せないため)
+TEST_F(processPriorityTest, linux_set_raises_before_leaving_real_time)
+{
+    // Arrange
+    NiceMock<Mock_unistd> mock_unistd;
+    fake_scheduler scheduler;
+    waiting_threads workers(1U);
+
+    // [状態] - 一覧の先頭のメイン スレッドを SCHED_RR の 5、後から作ったスレッドを nice 値 10 (上げる対象) とする。
+    scheduler.threads[getpid()] = make_attr(SCHED_RR, 0, 5U);
+    scheduler.threads[workers.id(0U)] = make_attr(SCHED_OTHER, 10, 0U);
+    scheduler.set_errors[workers.id(0U)] = EPERM; // [状態] - 上げる対象のスレッドへの設定を EPERM で失敗させる。
+    scheduler.install(mock_unistd);
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 優先度 20 を指定して cplat_process_set_priority() を呼び出す。
+    int denied_ret = cplat_process_set_priority(CPLAT_PROCESS_PRIORITY_NORMAL, nullptr);
+    const std::vector<set_call> denied_calls = scheduler.set_calls;
+    scheduler.set_errors.clear();
+    scheduler.set_calls.clear();
+    // [手順] - 失敗をやめ、もう一度、優先度 20 を指定して cplat_process_set_priority() を呼び出す。
+    int allowed_ret = cplat_process_set_priority(CPLAT_PROCESS_PRIORITY_NORMAL, nullptr);
+
+    // Assert
+    // [確認_異常系] - 1 回目の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, denied_ret);
+    ASSERT_EQ(1U, denied_calls.size()); // [確認_異常系] - 1 回目の設定が、失敗した 1 回だけであること。
+    // [確認_異常系] - 失敗した設定の対象が、上げるスレッドであること。(リアルタイムのスレッドに触れていないことの確認)
+    EXPECT_EQ(workers.id(0U), denied_calls[0].thread_id);
+    EXPECT_EQ(CPLAT_OK, allowed_ret);          // [確認_正常系] - 2 回目の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(2U, scheduler.set_calls.size()); // [確認_正常系] - 2 回目の設定が 2 回であること。
+    // [確認_正常系] - 1 回目の対象が、上げるスレッドであること。
+    EXPECT_EQ(workers.id(0U), scheduler.set_calls[0].thread_id);
+    // [確認_正常系] - 2 回目の対象が、リアルタイムのスレッドであること。
+    EXPECT_EQ(getpid(), scheduler.set_calls[1].thread_id);
+    // [確認_正常系] - リアルタイムのスレッドが SCHED_OTHER になること。
+    EXPECT_EQ(static_cast<uint32_t>(SCHED_OTHER), scheduler.threads[getpid()].sched_policy);
+}
+
 // 途中のスレッドで権限が不足した場合に、変えたスレッドを元に戻し、ほかのスレッドを変えないことの確認
 // cplat-req: id=CPLAT-RUNTIME-FUNC-016; uuid=b2d649a0-78a9-4050-a075-f22bac73fb70
 TEST_F(processPriorityTest, linux_set_restores_threads_when_permission_is_denied)

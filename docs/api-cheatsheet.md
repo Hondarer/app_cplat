@@ -671,7 +671,7 @@ Table: 両 OS に共通する実行優先度 API と cplat 代替ラッパーの
 
 | 生 API | cplat 代替 | 差異の要点 |
 |---|---|---|
-| 全スレッドへの `sched_setattr()` (Linux) / `SetPriorityClass()` (Win32) | `cplat_process_set_priority(priority, detail_out)` | 自プロセスの全体に設定します。権限が不足する場合は、元の優先度のまま `CPLAT_ERR_PERMISSION_DENIED` を返します。Linux でスレッドが作られ続けて設定し終えられない場合は `CPLAT_ERR_BUSY` を返します |
+| 全スレッドへの `sched_setattr()` (Linux) / `SetPriorityClass()` (Win32) | `cplat_process_set_priority(priority, detail_out)` | 自プロセスの全体に設定します。権限が不足する場合は、変えた優先度を元に戻して `CPLAT_ERR_PERMISSION_DENIED` を返します (Linux の一般ユーザーでは、一部のスレッドを戻せないことがあります)。Linux でスレッドが作られ続けて設定し終えられない場合は `CPLAT_ERR_BUSY` を返します |
 | `sched_getattr()` (Linux) / `GetPriorityClass()` (Win32) | `cplat_process_get_priority(priority_out, detail_out)` | Linux はメイン スレッドの値、Windows は優先度クラスに対応する名前付きの値を返します |
 | 起動した子への `setpriority()` (Linux) / `CreateProcess()` の優先度クラス (Win32) | `cplat_process_options` の `priority` | プログラムの実行を始める前に設定します |
 
@@ -1282,7 +1282,7 @@ Table: 起動ユーザーの指定 (`cplat_process_identity`) と Windows 専用
 | 指定 | Linux | Windows |
 |---|---|---|
 | `identity.token == NULL` (ゼロ初期化の既定) | 現在のユーザーで起動する | 同左 |
-| `identity.token != NULL` | 子プロセスで補助グループ、gid、uid の順に切り替える。起動する側は起動時に root、または `CAP_SETUID` と `CAP_SETGID` の両方が必要。切り替えに失敗した子は標準エラー出力に診断を書き、終了コード 127 で終了する (親は `CPLAT_OK`) | `CreateProcessAsUserW` で起動する。呼び出し元に `SeAssignPrimaryTokenPrivilege` が必要 (LocalSystem のサービスなど)。必要な特権がない場合は `CPLAT_ERR_PERMISSION_DENIED` |
+| `identity.token != NULL` | 子プロセスで補助グループ、gid、uid の順に切り替える。起動する側は起動時に root、または `CAP_SETUID` と `CAP_SETGID` の両方が必要。切り替えに失敗した場合は、段階 `IDENTITY` の失敗を返す ([起動の失敗と段階](#起動の失敗と段階) 参照) | `CreateProcessAsUserW` で起動する。呼び出し元に `SeAssignPrimaryTokenPrivilege` が必要 (LocalSystem のサービスなど)。必要な特権がない場合は `CPLAT_ERR_PERMISSION_DENIED` |
 | `CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT` (`token != NULL` のとき) | `HOME`、`USER`、`LOGNAME`、`SHELL` を起動先のユーザーの値にする | プロファイルと環境変数を用意する |
 | `cplat_process_windows_start_with_logon` (Windows 専用) | 提供しない (`PLATFORM_WINDOWS` のみ宣言) | `CreateProcessWithLogonW` で起動する。LocalSystem からは使えない。`CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE` で `LOGON_WITH_PROFILE` を指定する。子孫までの終了とは併用不可 |
 
