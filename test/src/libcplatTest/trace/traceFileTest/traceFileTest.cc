@@ -1789,15 +1789,6 @@ TEST_F(traceFileTest, write_reopen_rotates_immediately_when_size_is_at_or_above_
         // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("reopen-size-limit.log"), open_flags_default(), _))
             .WillOnce(Return(0));
-        // [Pre-Assert確認_正常系] - ローテーション後の open 時に cplat_file_get_size() が 1 回呼び出されること。
-        // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 0 を設定して CPLAT_OK を返す。
-        EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
-            .WillOnce(
-                [](const cplat_file *, size_t *size_out, cplat_error *)
-                {
-                    *size_out = 0;
-                    return CPLAT_OK;
-                });
         // [Pre-Assert確認_正常系] - cplat_file_get_size() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 10 を設定して CPLAT_OK を返す。
         EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -1825,6 +1816,15 @@ TEST_F(traceFileTest, write_reopen_rotates_immediately_when_size_is_at_or_above_
         // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("reopen-size-limit.log"), open_flags_default(), _))
             .WillOnce(Return(0));
+        // [Pre-Assert確認_正常系] - ローテーション後の open 時に cplat_file_get_size() が 1 回呼び出されること。
+        // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 0 を設定して CPLAT_OK を返す。
+        EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
+            .WillOnce(
+                [](const cplat_file *, size_t *size_out, cplat_error *)
+                {
+                    *size_out = 0;
+                    return CPLAT_OK;
+                });
     }
 
     // Act
