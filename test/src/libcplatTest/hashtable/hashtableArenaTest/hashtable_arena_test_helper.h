@@ -42,6 +42,8 @@ extern "C"
     extern uint64_t test_arena_value_free_count(const test_arena_table *tbl);
     extern uint64_t test_arena_value_offset(const test_arena_table *tbl, size_t rec);
     extern uint64_t test_arena_value_storage_used(const test_arena_table *tbl);
+    extern const char *test_arena_value_text(const test_arena_table *tbl, size_t rec);
+    extern int test_arena_same_values(const test_arena_table *left, const test_arena_table *right);
     extern uint64_t test_arena_key_storage_used(const test_arena_table *tbl);
     extern uint32_t test_arena_entry_key_length(const test_arena_table *tbl, size_t rec);
     extern int test_arena_validate_free_list_case(uint64_t free_count, const uint64_t *offsets, const uint64_t *sizes,

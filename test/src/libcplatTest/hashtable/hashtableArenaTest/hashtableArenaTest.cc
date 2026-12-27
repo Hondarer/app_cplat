@@ -3,6 +3,7 @@
 #include "hashtable_arena_test_helper.h"
 
 #include <cstring>
+#include <string>
 
 // アリーナの格納、解放、結合、固定長およびバイナリの分岐が正しく動作することの確認
 TEST(hashtableArenaTest, store_and_release_cover_variable_fixed_and_binary)
@@ -185,8 +186,8 @@ TEST(hashtableArenaTest, arena_take_split_and_exact_full_compact)
     EXPECT_EQ(0, test_arena_validate_keys(&tbl)); // [確認_正常系] - 満杯の圧縮後の検証が成功すること。
 }
 
-// 値の置き換えが、長さが同じ場合は同じ場所への上書き、違う場合は再配置になり、収まらない場合は拡張を要求することの確認
-TEST(hashtableArenaTest, value_replace_overwrites_same_size_and_requests_growth)
+// 値の置き換えが先着適合の位置へ置き、収まらない場合は表を変えずに拡張を要求することの確認
+TEST(hashtableArenaTest, value_replace_places_by_first_fit_and_requests_growth)
 {
     // Arrange
     test_arena_table tbl;
@@ -194,10 +195,8 @@ TEST(hashtableArenaTest, value_replace_overwrites_same_size_and_requests_growth)
                           16);
     test_arena_value_store(&tbl, 0, "aaaa", 5); // [状態] - 手前に 5 バイトの空きがある位置へ、5 バイトの値を格納する。
     int growth_same = -1;
-    int growth_moved = -1;
     int growth_full = -1;
     size_t min_same = 0;
-    size_t min_moved = 0;
     size_t min_full = 0;
 
     // Pre-Assert
@@ -207,26 +206,95 @@ TEST(hashtableArenaTest, value_replace_overwrites_same_size_and_requests_growth)
                                             &min_same); // [手順] - 同じ長さの値へ置き換える。
     uint64_t offset_same = test_arena_value_offset(&tbl, 0);
     uint64_t used_same = test_arena_value_storage_used(&tbl);
-    int ret_moved =
-        test_arena_value_replace(&tbl, 0, "ccccc", &growth_moved, &min_moved); // [手順] - 1 文字長い値へ置き換える。
-    uint64_t offset_moved = test_arena_value_offset(&tbl, 0);
-    uint64_t used_moved = test_arena_value_storage_used(&tbl);
     int ret_full = test_arena_value_replace(&tbl, 0, "1234567890123456", &growth_full,
                                             &min_full); // [手順] - 収まらない 17 バイトの値へ置き換える。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, ret_same); // [確認_正常系] - 同じ長さの置き換えが CPLAT_OK を返すこと。
-    EXPECT_EQ(5U, offset_same);    // [確認_正常系] - 同じ長さの置き換えで値の位置が変わらないこと。
-    EXPECT_EQ(5U, used_same);      // [確認_正常系] - 同じ長さの置き換えで使用量が変わらないこと。
-    EXPECT_EQ(0, growth_same);     // [確認_正常系] - 同じ長さの置き換えが拡張を要求しないこと。
-    EXPECT_EQ(CPLAT_OK, ret_moved); // [確認_正常系] - 長さが変わる置き換えが CPLAT_OK を返すこと。
-    EXPECT_EQ(0U, offset_moved); // [確認_正常系] - 長さが変わる置き換えで、手前の空きを含めた先頭へ配置されること。
-    EXPECT_EQ(6U, used_moved); // [確認_正常系] - 長さが変わる置き換えで使用量が新しい長さになること。
-    EXPECT_EQ(0, growth_moved); // [確認_正常系] - 収まる置き換えが拡張を要求しないこと。
+    EXPECT_EQ(0U, offset_same); // [確認_正常系] - 同じ長さの置き換えで、手前の空きの先頭へ配置されること。
+    EXPECT_EQ(5U, used_same);  // [確認_正常系] - 同じ長さの置き換えで使用量が変わらないこと。
+    EXPECT_EQ(0, growth_same); // [確認_正常系] - 収まる置き換えが拡張を要求しないこと。
     EXPECT_EQ(CPLAT_ERR_STORAGE_FULL,
               ret_full); // [確認_異常系] - 収まらない置き換えが CPLAT_ERR_STORAGE_FULL を返すこと。
     EXPECT_EQ(1, growth_full); // [確認_異常系] - 収まらない置き換えが値のストレージの拡張を要求すること。
-    EXPECT_EQ(23U, min_full); // [確認_異常系] - 要求する容量が、使用量 6 と新しい長さ 17 の合計であること。
+    EXPECT_EQ(22U, min_full); // [確認_異常系] - 要求する容量が、使用量 5 と新しい長さ 17 の合計であること。
     EXPECT_EQ(0U, test_arena_value_offset(&tbl, 0)); // [確認_異常系] - 収まらない置き換えで値の位置が変わらないこと。
+    EXPECT_EQ(5U, test_arena_value_storage_used(&tbl)); // [確認_異常系] - 収まらない置き換えで使用量が変わらないこと。
     EXPECT_EQ(0, test_arena_validate_values(&tbl)); // [確認_正常系] - 一連の置き換えの後の検証が成功すること。
+}
+
+// 値の置き換えの結果が、検索、解放、格納を順に行った場合と、長さと空きの並びによらず一致することの確認
+TEST(hashtableArenaTest, value_replace_matches_find_release_and_store)
+{
+    // Arrange
+    test_arena_table actual;
+    test_arena_table expected;
+    uint32_t state = 1U; // [状態] - 決まった順の操作を作る、線形合同法の初期値を 1 にする。
+    int mismatches = 0;
+    int same_length_kept = 0;
+    int same_length_moved = 0;
+    int full = 0;
+
+    test_arena_table_init(&actual, CPLAT_HASHTABLE_FIELD_VARIABLE_STRING, CPLAT_HASHTABLE_FIELD_VARIABLE_STRING, 8, 8,
+                          16, 24);
+    test_arena_table_init(&expected, CPLAT_HASHTABLE_FIELD_VARIABLE_STRING, CPLAT_HASHTABLE_FIELD_VARIABLE_STRING, 8,
+                          8, 16, 24);
+    for (size_t rec = 0; rec < TEST_ARENA_CAP; rec++)
+    {
+        test_arena_value_store(&actual, rec, "aaa", rec * 4U);
+        test_arena_value_store(&expected, rec, "aaa", rec * 4U); // [状態] - 2 つの表に、同じ 4 件の値を格納する。
+    }
+
+    // Pre-Assert
+
+    // Act
+    for (int i = 0; i < 2000; i++)
+    {
+        state = (state * 1103515245U) + 12345U;
+        size_t rec = (state >> 16) % TEST_ARENA_CAP;
+        std::string value((state >> 20) % 8U, static_cast<char>('a' + (i % 26)));
+        uint64_t offset_before = test_arena_value_offset(&expected, rec);
+        size_t length_before = std::strlen(test_arena_value_text(&expected, rec));
+        size_t offset = 0;
+        int growth = 0;
+        size_t minimum = 0;
+        int expected_ret = CPLAT_ERR_STORAGE_FULL;
+
+        // [手順] - 一方の表の値を、検索、解放、格納の順に置き換える。
+        if (test_arena_value_find_free(&expected, rec, 1, value.c_str(), &offset) != 0)
+        {
+            test_arena_release_value(&expected, rec);
+            test_arena_value_store(&expected, rec, value.c_str(), offset);
+            expected_ret = CPLAT_OK;
+        }
+        // [手順] - もう一方の表の値を、同じ値へ hashtable_value_replace() で置き換える。
+        int actual_ret = test_arena_value_replace(&actual, rec, value.c_str(), &growth, &minimum);
+
+        if ((actual_ret != expected_ret) || (test_arena_same_values(&actual, &expected) == 0))
+        {
+            mismatches++;
+        }
+        if (expected_ret != CPLAT_OK)
+        {
+            full++;
+        }
+        else if (length_before == value.size())
+        {
+            if (offset == offset_before)
+            {
+                same_length_kept++;
+            }
+            else
+            {
+                same_length_moved++;
+            }
+        }
+    }
+
+    // Assert
+    EXPECT_EQ(0, mismatches); // [確認_正常系] - 戻り値、値の位置と中身、空きの並びが、すべての操作で一致すること。
+    EXPECT_LT(0, same_length_kept); // [確認_正常系] - 長さが同じで位置が変わらない置き換えを含むこと。
+    EXPECT_LT(0, same_length_moved); // [確認_正常系] - 長さが同じで手前へ移る置き換えを含むこと。
+    EXPECT_LT(0, full); // [確認_異常系] - 収まらない置き換えを含むこと。
+    EXPECT_EQ(0, test_arena_validate_values(&actual)); // [確認_正常系] - 一連の置き換えの後の検証が成功すること。
 }

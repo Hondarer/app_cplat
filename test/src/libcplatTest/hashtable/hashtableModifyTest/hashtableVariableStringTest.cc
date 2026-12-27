@@ -5,6 +5,7 @@
 
 #include <cstring>
 #include <string>
+#include <tuple>
 #include <vector>
 
 class hashtableVariableStringTest : public Test
@@ -513,8 +514,18 @@ namespace
 struct same_length_case
 {
     const char *name;
-    bool deleted; // 書き込みの前にキーを削除しておくか
     int (*write)(cplat_hashtable *ht, const char *key, const char *value);
+    bool deleted;              /**< 書き込みの前にキーを削除しておくかです。 */
+    unsigned char pad[7] = {}; /**< 8 byte 境界に揃える明示パディングです (-Wpadded 対策)。 */
+};
+
+struct leading_space_case
+{
+    const char *name;
+    const char *first_value; /**< k0 に置く値です。 */
+    size_t freed_count;      /**< 手前に空きを作るために回収する k0 の件数 (0 または 1) です。 */
+    long offset_before;      /**< 書き込みの前の k1 の値の位置です。 */
+    long offset_after;       /**< 書き込みの後の k1 の値の位置です。 */
 };
 
 int write_by_update(cplat_hashtable *ht, const char *key, const char *value)
@@ -540,17 +551,19 @@ int write_by_add(cplat_hashtable *ht, const char *key, const char *value)
     return cplat_hashtable_add(ht, key, value, CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
 }
 
-class hashtableSameLengthTest : public hashtableVariableStringTest, public WithParamInterface<same_length_case>
+class hashtableSameLengthTest : public hashtableVariableStringTest,
+                                public WithParamInterface<std::tuple<same_length_case, leading_space_case>>
 {
 };
 
 } // namespace
 
-// 長さが同じ可変長の値を書き込むと、手前に空きがあっても位置が変わらず、値、時刻、世代番号、件数が正しく変わることの確認
-TEST_P(hashtableSameLengthTest, writes_in_place)
+// 長さが同じ可変長の値を書き込むと、先着適合の位置に置かれ、値、時刻、世代番号、件数が正しく変わることの確認
+TEST_P(hashtableSameLengthTest, places_by_first_fit)
 {
     // Arrange
-    const same_length_case &param = GetParam();
+    const same_length_case &param = std::get<0>(GetParam());
+    const leading_space_case &space = std::get<1>(GetParam());
     cplat_hashtable_config config = variable_config_with_capacity(4, 32, 32);
     config.timestamp_scope = CPLAT_HASHTABLE_TIMESTAMP_SCOPE_RECORD;
     cplat_hashtable *ht = nullptr;
@@ -567,11 +580,15 @@ TEST_P(hashtableSameLengthTest, writes_in_place)
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
                                                &ht)); // [状態確認] - cplat_hashtable_create() が CPLAT_OK を返すこと。
     storage_origin origin(ht, config);
-    (void)cplat_hashtable_add(ht, "k0", "xxxx", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+    (void)cplat_hashtable_add(ht, "k0", space.first_value, CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+    (void)cplat_hashtable_add(ht, "ks", "s", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     (void)cplat_hashtable_add(ht, "k1", "aaaa", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     (void)cplat_hashtable_add(ht, "k2", "bbbb", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
-    (void)cplat_hashtable_delete(ht, "k0");
-    (void)cplat_hashtable_purge_deleted(ht); // [状態] - k1 の値の手前に、同じ長さの空きを作る。
+    if (space.freed_count != 0U)
+    {
+        (void)cplat_hashtable_delete(ht, "k0");
+        (void)cplat_hashtable_purge_deleted(ht); // [状態] - 空きを作る場合は、k0 を回収する。
+    }
     long offset_before = origin.value_offset(ht, "k1");
     if (param.deleted)
     {
@@ -579,7 +596,7 @@ TEST_P(hashtableSameLengthTest, writes_in_place)
     }
     (void)cplat_hashtable_get_table_generation(ht, &generation_before);
 
-    ASSERT_EQ(5, offset_before); // [状態確認] - k1 の値が、空きの直後の 5 バイト目にあること。
+    ASSERT_EQ(space.offset_before, offset_before); // [状態確認] - k1 の値が、k0 と ks の値の直後にあること。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_utc_time_now() が 1 回呼ばれること。
@@ -591,8 +608,8 @@ TEST_P(hashtableSameLengthTest, writes_in_place)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 書き込みの戻り値が CPLAT_OK であること。
-    // [確認_正常系] - 書き込みの後の origin.value_offset() の戻り値が、書き込みの前と一致すること。
-    EXPECT_EQ(offset_before, origin.value_offset(ht, "k1"));
+    // [確認_正常系] - 書き込みの後の origin.value_offset() の戻り値が、収まる空きが手前にあればその先頭、なければ書き込みの前の位置であること。
+    EXPECT_EQ(space.offset_after, origin.value_offset(ht, "k1"));
     (void)cplat_hashtable_find_value_ref(ht, "k1", &actual_value);
     EXPECT_STREQ("cccc", static_cast<const char *>(actual_value)); // [確認_正常系] - 値が "cccc" であること。
     (void)cplat_hashtable_find_value_ref(ht, "k2", &actual_neighbor);
@@ -606,9 +623,9 @@ TEST_P(hashtableSameLengthTest, writes_in_place)
     (void)cplat_hashtable_get_table_generation(ht, &generation_after);
     EXPECT_EQ(generation_before + 1U, generation_after); // [確認_正常系] - 世代番号が 1 だけ進むこと。
     (void)cplat_hashtable_count_status(ht, &in_use, &deleted, &empty);
-    EXPECT_EQ(2U, in_use);  // [確認_正常系] - 使用中の件数が 2 であること。
+    EXPECT_EQ(4U - space.freed_count, in_use); // [確認_正常系] - 使用中の件数が、回収した k0 を除いた件数であること。
     EXPECT_EQ(0U, deleted); // [確認_正常系] - 削除済みの件数が 0 であること。
-    EXPECT_EQ(2U, empty);   // [確認_正常系] - 空の件数が 2 であること。
+    EXPECT_EQ(space.freed_count, empty); // [確認_正常系] - 空の件数が、回収した件数であること。
     // [確認_正常系] - 書き込みの後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, cplat_hashtable_validate(ht));
 
@@ -617,12 +634,18 @@ TEST_P(hashtableSameLengthTest, writes_in_place)
 }
 
 INSTANTIATE_TEST_SUITE_P(Operations, hashtableSameLengthTest,
-                         Values(same_length_case{"update", false, write_by_update},
-                                same_length_case{"update_rec", false, write_by_update_rec},
-                                same_length_case{"upsert", false, write_by_upsert},
-                                same_length_case{"add_deleted", true, write_by_add},
-                                same_length_case{"upsert_deleted", true, write_by_upsert}),
-                         [](const TestParamInfo<same_length_case> &info) { return std::string(info.param.name); });
+                         Combine(Values(same_length_case{"update", write_by_update, false},
+                                        same_length_case{"update_rec", write_by_update_rec, false},
+                                        same_length_case{"upsert", write_by_upsert, false},
+                                        same_length_case{"add_deleted", write_by_add, true},
+                                        same_length_case{"upsert_deleted", write_by_upsert, true}),
+                                 Values(leading_space_case{"no_space", "xxxx", 0, 7, 7},
+                                        leading_space_case{"small_space", "x", 1, 4, 4},
+                                        leading_space_case{"fitting_space", "xxxx", 1, 7, 0})),
+                         [](const TestParamInfo<std::tuple<same_length_case, leading_space_case>> &param_info) {
+                             return std::string(std::get<0>(param_info.param).name) + "_" +
+                                    std::get<1>(param_info.param).name;
+                         });
 
 // 空きがない領域と空の文字列でも、長さが同じ値への更新が成功することの確認
 TEST_F(hashtableVariableStringTest, same_length_update_succeeds_without_free_space)

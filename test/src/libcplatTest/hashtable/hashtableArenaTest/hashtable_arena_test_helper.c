@@ -95,6 +95,38 @@ uint64_t test_arena_value_storage_used(const test_arena_table *tbl)
     return tbl->ht->hdr->value_storage_used;
 }
 
+const char *test_arena_value_text(const test_arena_table *tbl, size_t rec)
+{
+    return (const char *)hashtable_value_storage(tbl->ht) + (size_t)hashtable_value_ref_at(tbl->ht, rec)->offset;
+}
+
+int test_arena_same_values(const test_arena_table *left, const test_arena_table *right)
+{
+    const struct hashtable_persist_header *l = left->ht->hdr;
+    const struct hashtable_persist_header *r = right->ht->hdr;
+    size_t rec;
+
+    if ((l->value_storage_used != r->value_storage_used) || (l->value_free_count != r->value_free_count) ||
+        (memcmp(hashtable_value_storage(left->ht), hashtable_value_storage(right->ht), l->config.value_storage_size) !=
+         0) ||
+        (memcmp(hashtable_value_free_list(left->ht), hashtable_value_free_list(right->ht),
+                (size_t)l->value_free_count * sizeof(struct hashtable_free_block)) != 0))
+    {
+        return 0;
+    }
+
+    for (rec = 0; rec < TEST_ARENA_CAP; rec++)
+    {
+        if (memcmp(hashtable_value_ref_at(left->ht, rec), hashtable_value_ref_at(right->ht, rec),
+                   sizeof(struct hashtable_string_ref)) != 0)
+        {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
 void test_arena_release_key(test_arena_table *tbl, size_t rec)
 {
     hashtable_release_key(tbl->ht, rec);
