@@ -12,6 +12,7 @@
     #include <mock_windows.h>
 #endif /* PLATFORM_ */
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdint>
 #include <filesystem>
@@ -42,9 +43,11 @@ class pathDiskSpaceTest : public testing::Test
     void SetUp() override
     {
         std::error_code ec;
+        std::string test_name = testing::UnitTest::GetInstance()->current_test_info()->name();
 
-        work_dir_ =
-            std::string("pathDiskSpaceTest_work_") + testing::UnitTest::GetInstance()->current_test_info()->name();
+        /* パラメーター化テストの名前は "/" を含むため、1 つのディレクトリ名として使える文字に置き換える。 */
+        std::replace(test_name.begin(), test_name.end(), '/', '_');
+        work_dir_ = "pathDiskSpaceTest_work_" + test_name;
         (void)std::filesystem::remove_all(work_dir_, ec);
         // [状態確認] - カレント ディレクトリに、テストごとの作業用ディレクトリを作成できること。
         ASSERT_TRUE(std::filesystem::create_directory(work_dir_, ec));
@@ -311,6 +314,13 @@ struct windows_directory_case
     DWORD attributes;                  /* GetFileAttributesExW() が返す属性 */
     const wchar_t *expected_directory; /* GetDiskFreeSpaceExW() に渡すディレクトリ */
 };
+
+void PrintTo(const windows_directory_case &, std::ostream *);
+void PrintTo(const windows_directory_case &param, std::ostream *os)
+{
+    *os << "name: \"" << param.name << "\", path: \"" << param.path << "\", attributes: " << param.attributes
+        << ", expected_directory: " << testing::PrintToString(std::wstring(param.expected_directory));
+}
 
 class pathDiskSpaceWindowsDirectoryTest : public testing::TestWithParam<windows_directory_case>
 {
