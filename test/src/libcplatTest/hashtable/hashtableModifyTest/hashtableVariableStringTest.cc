@@ -507,3 +507,158 @@ TEST_F(hashtableVariableStringTest, exact_fit_consumes_the_last_free_block_and_t
     cplat_hashtable_dispose(ht);
 }
 
+namespace
+{
+
+struct same_length_case
+{
+    const char *name;
+    bool deleted; // 書き込みの前にキーを削除しておくか
+    int (*write)(cplat_hashtable *ht, const char *key, const char *value);
+};
+
+int write_by_update(cplat_hashtable *ht, const char *key, const char *value)
+{
+    return cplat_hashtable_update(ht, key, value);
+}
+
+int write_by_update_rec(cplat_hashtable *ht, const char *key, const char *value)
+{
+    uint64_t record = 0;
+
+    (void)cplat_hashtable_find_recno(ht, key, &record);
+    return cplat_hashtable_update_rec(ht, record, value);
+}
+
+int write_by_upsert(cplat_hashtable *ht, const char *key, const char *value)
+{
+    return cplat_hashtable_upsert(ht, key, value, nullptr);
+}
+
+int write_by_add(cplat_hashtable *ht, const char *key, const char *value)
+{
+    return cplat_hashtable_add(ht, key, value, CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+}
+
+class hashtableSameLengthTest : public hashtableVariableStringTest, public WithParamInterface<same_length_case>
+{
+};
+
+} // namespace
+
+// 長さが同じ可変長の値を書き込むと、手前に空きがあっても位置が変わらず、値、時刻、世代番号、件数が正しく変わることの確認
+TEST_P(hashtableSameLengthTest, writes_in_place)
+{
+    // Arrange
+    const same_length_case &param = GetParam();
+    cplat_hashtable_config config = variable_config_with_capacity(4, 32, 32);
+    config.timestamp_scope = CPLAT_HASHTABLE_TIMESTAMP_SCOPE_RECORD;
+    cplat_hashtable *ht = nullptr;
+    const cplat_utc_time write_time = {1234567, 89};
+    cplat_utc_time actual_time = {};
+    const void *actual_value = nullptr;
+    const void *actual_neighbor = nullptr;
+    uint64_t generation_before = 0;
+    uint64_t generation_after = 0;
+    size_t in_use = 0;
+    size_t deleted = 0;
+    size_t empty = 0;
+
+    ASSERT_EQ(CPLAT_OK, cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
+                                               &ht)); // [状態確認] - cplat_hashtable_create() が CPLAT_OK を返すこと。
+    storage_origin origin(ht, config);
+    (void)cplat_hashtable_add(ht, "k0", "xxxx", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+    (void)cplat_hashtable_add(ht, "k1", "aaaa", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+    (void)cplat_hashtable_add(ht, "k2", "bbbb", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+    (void)cplat_hashtable_delete(ht, "k0");
+    (void)cplat_hashtable_purge_deleted(ht); // [状態] - k1 の値の手前に、同じ長さの空きを作る。
+    long offset_before = origin.value_offset(ht, "k1");
+    if (param.deleted)
+    {
+        (void)cplat_hashtable_delete(ht, "k1"); // [状態] - 追加し直す場合は、k1 を削除済みにする。
+    }
+    (void)cplat_hashtable_get_table_generation(ht, &generation_before);
+
+    ASSERT_EQ(5, offset_before); // [状態確認] - k1 の値が、空きの直後の 5 バイト目にあること。
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_utc_time_now() が 1 回呼ばれること。
+    // [Pre-Assert手順] - cplat_utc_time_now() から決めた時刻を返す。
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_)).WillOnce(DoAll(SetArgPointee<0>(write_time), Return(CPLAT_OK)));
+
+    // Act
+    int actual_ret = param.write(ht, "k1", "cccc"); // [手順] - 長さが同じ値を k1 へ書き込む。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 書き込みの戻り値が CPLAT_OK であること。
+    // [確認_正常系] - 書き込みの後の origin.value_offset() の戻り値が、書き込みの前と一致すること。
+    EXPECT_EQ(offset_before, origin.value_offset(ht, "k1"));
+    (void)cplat_hashtable_find_value_ref(ht, "k1", &actual_value);
+    EXPECT_STREQ("cccc", static_cast<const char *>(actual_value)); // [確認_正常系] - 値が "cccc" であること。
+    (void)cplat_hashtable_find_value_ref(ht, "k2", &actual_neighbor);
+    // [確認_正常系] - 隣の値が "bbbb" のままであること。
+    EXPECT_STREQ("bbbb", static_cast<const char *>(actual_neighbor));
+    (void)cplat_hashtable_find_timestamp_val(ht, "k1", &actual_time);
+    // [確認_正常系] - 更新時刻の秒が、cplat_utc_time_now() の返した値であること。
+    EXPECT_EQ(write_time.tv_sec, actual_time.tv_sec);
+    // [確認_正常系] - 更新時刻のナノ秒が、cplat_utc_time_now() の返した値であること。
+    EXPECT_EQ(write_time.tv_nsec, actual_time.tv_nsec);
+    (void)cplat_hashtable_get_table_generation(ht, &generation_after);
+    EXPECT_EQ(generation_before + 1U, generation_after); // [確認_正常系] - 世代番号が 1 だけ進むこと。
+    (void)cplat_hashtable_count_status(ht, &in_use, &deleted, &empty);
+    EXPECT_EQ(2U, in_use);  // [確認_正常系] - 使用中の件数が 2 であること。
+    EXPECT_EQ(0U, deleted); // [確認_正常系] - 削除済みの件数が 0 であること。
+    EXPECT_EQ(2U, empty);   // [確認_正常系] - 空の件数が 2 であること。
+    // [確認_正常系] - 書き込みの後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_hashtable_validate(ht));
+
+    // Cleanup
+    cplat_hashtable_dispose(ht);
+}
+
+INSTANTIATE_TEST_SUITE_P(Operations, hashtableSameLengthTest,
+                         Values(same_length_case{"update", false, write_by_update},
+                                same_length_case{"update_rec", false, write_by_update_rec},
+                                same_length_case{"upsert", false, write_by_upsert},
+                                same_length_case{"add_deleted", true, write_by_add},
+                                same_length_case{"upsert_deleted", true, write_by_upsert}),
+                         [](const TestParamInfo<same_length_case> &info) { return std::string(info.param.name); });
+
+// 空きがない領域と空の文字列でも、長さが同じ値への更新が成功することの確認
+TEST_F(hashtableVariableStringTest, same_length_update_succeeds_without_free_space)
+{
+    // Arrange
+    cplat_hashtable_config config = variable_config_with_capacity(2, 16, 5);
+    cplat_hashtable *ht = nullptr;
+    const void *actual_full = nullptr;
+    const void *actual_empty = nullptr;
+
+    // Pre-Assert
+
+    // Act
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
+    (void)cplat_hashtable_add(ht, "a", "xyz", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+    int actual_ret_add = cplat_hashtable_add(
+        ht, "b", "",
+        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 残りの 1 バイトに、空の文字列を追加して満杯にする。
+    int actual_ret_full = cplat_hashtable_update(ht, "a", "XYZ"); // [手順] - 満杯のまま、同じ長さの値へ更新する。
+    int actual_ret_empty = cplat_hashtable_update(ht, "b", ""); // [手順] - 空の文字列を空の文字列へ更新する。
+    int actual_ret_longer = cplat_hashtable_update(ht, "a", "wxyz"); // [手順] - 満杯のまま、長い値へ更新する。
+    (void)cplat_hashtable_find_value_ref(ht, "a", &actual_full);
+    (void)cplat_hashtable_find_value_ref(ht, "b", &actual_empty);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, actual_ret_add); // [確認_正常系] - 満杯にする追加の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_full); // [確認_正常系] - 満杯での同じ長さの更新の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_empty); // [確認_正常系] - 空の文字列どうしの更新の戻り値が CPLAT_OK であること。
+    // [確認_異常系] - 満杯での長い値への更新の戻り値が CPLAT_ERR_STORAGE_FULL であること。
+    EXPECT_EQ(CPLAT_ERR_STORAGE_FULL, actual_ret_longer);
+    // [確認_正常系] - 値が、最後に成功した更新の "XYZ" であること。
+    EXPECT_STREQ("XYZ", static_cast<const char *>(actual_full));
+    EXPECT_STREQ("", static_cast<const char *>(actual_empty)); // [確認_正常系] - 値が空の文字列であること。
+    // [確認_正常系] - 更新の後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, cplat_hashtable_validate(ht));
+
+    // Cleanup
+    cplat_hashtable_dispose(ht);
+}

@@ -681,3 +681,53 @@ static void arena_give(struct hashtable_arena *arena, size_t offset, size_t size
         *arena->free_count = count + 1u;
     }
 }
+
+/* Doxygen コメントは、宣言に記載 */
+
+size_t hashtable_storage_min_for_transaction(uint64_t used, size_t input_size)
+{
+    size_t minimum;
+
+    if (hashtable_add_checked((size_t)used, input_size, &minimum) != 0)
+    {
+        return SIZE_MAX;
+    }
+
+    return minimum;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int hashtable_value_replace(cplat_hashtable *ht, size_t rec, const void *value,
+                            struct hashtable_growth_request *growth_out)
+{
+    size_t storage_offset = 0;
+
+    if (hashtable_field_is_variable(ht->hdr->config.value_type) != 0)
+    {
+        const struct hashtable_string_ref *ref = hashtable_value_ref_at(ht, rec);
+        size_t size = strlen((const char *)value) + 1u;
+
+        if (ref->size == (uint64_t)size)
+        {
+            memcpy(hashtable_value_storage(ht) + (size_t)ref->offset, value, size);
+            return CPLAT_OK;
+        }
+    }
+
+    if (hashtable_value_storage_find_free(ht, rec, 1, value, &storage_offset) == 0)
+    {
+        if (growth_out != NULL)
+        {
+            growth_out->pressure |= HASHTABLE_GROWTH_VALUE_STORAGE;
+            growth_out->value_storage_min = hashtable_storage_min_for_transaction(
+                ht->hdr->value_storage_used, hashtable_field_input_size(ht->hdr->config.value_type, 0, value));
+        }
+
+        return CPLAT_ERR_STORAGE_FULL;
+    }
+
+    hashtable_release_value(ht, rec);
+    hashtable_value_store(ht, rec, value, storage_offset);
+    return CPLAT_OK;
+}

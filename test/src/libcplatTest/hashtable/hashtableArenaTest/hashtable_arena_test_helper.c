@@ -72,6 +72,29 @@ void test_arena_value_store(test_arena_table *tbl, size_t rec, const void *value
     hashtable_value_store(tbl->ht, rec, value, storage_offset);
 }
 
+int test_arena_value_replace(test_arena_table *tbl, size_t rec, const void *value, int *growth_requested_out,
+                             size_t *value_storage_min_out)
+{
+    struct hashtable_growth_request growth;
+    int ret;
+
+    memset(&growth, 0, sizeof(growth));
+    ret = hashtable_value_replace(tbl->ht, rec, value, &growth);
+    *growth_requested_out = (growth.pressure == HASHTABLE_GROWTH_VALUE_STORAGE);
+    *value_storage_min_out = growth.value_storage_min;
+    return ret;
+}
+
+uint64_t test_arena_value_offset(const test_arena_table *tbl, size_t rec)
+{
+    return hashtable_value_ref_at(tbl->ht, rec)->offset;
+}
+
+uint64_t test_arena_value_storage_used(const test_arena_table *tbl)
+{
+    return tbl->ht->hdr->value_storage_used;
+}
+
 void test_arena_release_key(test_arena_table *tbl, size_t rec)
 {
     hashtable_release_key(tbl->ht, rec);

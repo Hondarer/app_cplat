@@ -936,6 +936,32 @@ int hashtable_key_storage_find_free(const cplat_hashtable *ht, size_t rec, int r
 int hashtable_value_storage_find_free(const cplat_hashtable *ht, size_t rec, int replace, const void *value,
                                       size_t *offset_out);
 
+/**
+ *  @brief          1 回の書き込みに必要な、可変長ストレージの最小の容量を求めます。
+ *  @param[in]      used        今の使用量 [byte]。
+ *  @param[in]      input_size  書き込む文字列の、終端 NUL を含む長さ [byte]。
+ *  @return         2 つの合計 [byte]。合計が `size_t` に収まらない場合は `SIZE_MAX` を返します。
+ */
+size_t hashtable_storage_min_for_transaction(uint64_t used, size_t input_size);
+
+/**
+ *  @brief          指定スロットの値を、新しい値へ置き換えます。
+ *  @param[in,out]  ht          対象。NULL を渡してはなりません。
+ *  @param[in]      rec         0 相対のスロット インデックス。capacity 未満であること。
+ *  @param[in]      value       設定した形式の値。NULL と、テーブルの中を指すポインターを渡してはなりません。
+ *  @param[in,out]  growth_out  可変長値のストレージが足りない場合に、拡張の要求を加える先。不要な場合は NULL。
+ *  @retval         CPLAT_OK                置き換えました。
+ *  @retval         CPLAT_ERR_STORAGE_FULL  可変長値の格納先がありません。テーブルは変わりません。
+ *
+ *  可変長の新しい値が、スロットに残っている値と同じ長さの場合は、同じ場所へ上書きします。
+ *  空きの検索と、領域の解放と確保を省くためです。\n
+ *  可変長文字列への参照は、その値の更新で無効になる契約のため、同じ場所を上書きしても契約に反しません。\n
+ *  ほかの場合は、格納先を探してから今の値を解放し、新しい値を格納します。\n
+ *  状態、時刻、世代番号、件数は変更しません。
+ */
+int hashtable_value_replace(cplat_hashtable *ht, size_t rec, const void *value,
+                            struct hashtable_growth_request *growth_out);
+
 /* ---- 構築と接続 (hashtable_create.c) ---- */
 
 /**

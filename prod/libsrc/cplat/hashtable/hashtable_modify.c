@@ -68,7 +68,6 @@ static void hashtable_unlink_record(cplat_hashtable *ht, size_t rec);
  *  @param[in]      inserted      新規追加なら 1、既存更新なら 0。
  */
 static void store_inserted(int *inserted_out, int inserted);
-static size_t storage_min_for_transaction(uint64_t used, size_t input_size);
 
 /**
  *  @brief          スロットを空へ戻し、キーと値と変更時刻を消します。
@@ -177,6 +176,7 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_size, const v
     size_t rec;
     int key_has_space;
     int value_has_space;
+    int replace_ret;
 
     if (growth_out != NULL)
     {
@@ -237,21 +237,12 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_size, const v
                 }
 
                 /* upsert は使用中の同一キーの値を書き換える。 */
-                if (hashtable_value_storage_find_free(ht, rec, 1, value, &value_storage_offset) == 0)
+                replace_ret = hashtable_value_replace(ht, rec, value, growth_out);
+                if (replace_ret != CPLAT_OK)
                 {
-                    if (growth_out != NULL)
-                    {
-                        growth_out->pressure |= HASHTABLE_GROWTH_VALUE_STORAGE;
-                        growth_out->value_storage_min = storage_min_for_transaction(
-                            ht->hdr->value_storage_used,
-                            hashtable_field_input_size(ht->hdr->config.value_type, 0, value));
-                    }
-
-                    return CPLAT_ERR_STORAGE_FULL;
+                    return replace_ret;
                 }
 
-                hashtable_release_value(ht, rec);
-                hashtable_value_store(ht, rec, value, value_storage_offset);
                 stamp_record(ht, rec, &operation_time);
                 store_inserted(inserted_out, 0);
                 return CPLAT_OK;
@@ -260,21 +251,11 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_size, const v
             /* 削除済みの同一キーは、同じレコードを再利用する。 */
             if (deleted_policy == CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE)
             {
-                if (hashtable_value_storage_find_free(ht, rec, 1, value, &value_storage_offset) == 0)
+                replace_ret = hashtable_value_replace(ht, rec, value, growth_out);
+                if (replace_ret != CPLAT_OK)
                 {
-                    if (growth_out != NULL)
-                    {
-                        growth_out->pressure |= HASHTABLE_GROWTH_VALUE_STORAGE;
-                        growth_out->value_storage_min = storage_min_for_transaction(
-                            ht->hdr->value_storage_used,
-                            hashtable_field_input_size(ht->hdr->config.value_type, 0, value));
-                    }
-
-                    return CPLAT_ERR_STORAGE_FULL;
+                    return replace_ret;
                 }
-
-                hashtable_release_value(ht, rec);
-                hashtable_value_store(ht, rec, value, value_storage_offset);
             }
 
             /* REVIVE はスロットに残っている削除前の値をそのまま使う。 */
@@ -303,7 +284,7 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_size, const v
 
             if (hashtable_field_is_variable(ht->hdr->config.key_type) != 0)
             {
-                growth_out->key_storage_min = storage_min_for_transaction(
+                growth_out->key_storage_min = hashtable_storage_min_for_transaction(
                     ht->hdr->key_storage_used, hashtable_field_input_size(ht->hdr->config.key_type, 0, key));
                 if (growth_out->key_storage_min > ht->hdr->config.key_storage_size)
                 {
@@ -313,7 +294,7 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_size, const v
 
             if (hashtable_field_is_variable(ht->hdr->config.value_type) != 0)
             {
-                growth_out->value_storage_min = storage_min_for_transaction(
+                growth_out->value_storage_min = hashtable_storage_min_for_transaction(
                     ht->hdr->value_storage_used, hashtable_field_input_size(ht->hdr->config.value_type, 0, value));
                 if (growth_out->value_storage_min > ht->hdr->config.value_storage_size)
                 {
@@ -336,7 +317,7 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_size, const v
         if (growth_out != NULL)
         {
             growth_out->pressure |= HASHTABLE_GROWTH_KEY_STORAGE;
-            growth_out->key_storage_min = storage_min_for_transaction(
+            growth_out->key_storage_min = hashtable_storage_min_for_transaction(
                 ht->hdr->key_storage_used, hashtable_field_input_size(ht->hdr->config.key_type, 0, key));
         }
     }
@@ -346,7 +327,7 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_size, const v
         if (growth_out != NULL)
         {
             growth_out->pressure |= HASHTABLE_GROWTH_VALUE_STORAGE;
-            growth_out->value_storage_min = storage_min_for_transaction(
+            growth_out->value_storage_min = hashtable_storage_min_for_transaction(
                 ht->hdr->value_storage_used, hashtable_field_input_size(ht->hdr->config.value_type, 0, value));
         }
     }
@@ -592,10 +573,10 @@ int hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *ke
 int hashtable_update(cplat_hashtable *ht, const void *key, size_t key_size, const void *value,
                      struct hashtable_growth_request *growth_out)
 {
-    size_t value_storage_offset = 0;
     size_t idx;
     uint64_t *bucket_head;
     uint64_t cur;
+    int replace_ret;
 
     if (growth_out != NULL)
     {
@@ -644,20 +625,12 @@ int hashtable_update(cplat_hashtable *ht, const void *key, size_t key_size, cons
                 return CPLAT_ERR_NOT_FOUND;
             }
 
-            if (hashtable_value_storage_find_free(ht, rec, 1, value, &value_storage_offset) == 0)
+            replace_ret = hashtable_value_replace(ht, rec, value, growth_out);
+            if (replace_ret != CPLAT_OK)
             {
-                if (growth_out != NULL)
-                {
-                    growth_out->pressure |= HASHTABLE_GROWTH_VALUE_STORAGE;
-                    growth_out->value_storage_min = storage_min_for_transaction(
-                        ht->hdr->value_storage_used, hashtable_field_input_size(ht->hdr->config.value_type, 0, value));
-                }
-
-                return CPLAT_ERR_STORAGE_FULL;
+                return replace_ret;
             }
 
-            hashtable_release_value(ht, rec);
-            hashtable_value_store(ht, rec, value, value_storage_offset);
             stamp_record(ht, rec, &operation_time);
             return CPLAT_OK;
         }
@@ -693,7 +666,7 @@ int hashtable_update_rec(cplat_hashtable *ht, uint64_t record, const void *value
                          struct hashtable_growth_request *growth_out)
 {
     size_t rec;
-    size_t value_storage_offset = 0;
+    int replace_ret;
 
     if (growth_out != NULL)
     {
@@ -733,20 +706,12 @@ int hashtable_update_rec(cplat_hashtable *ht, uint64_t record, const void *value
         return clock_ret;
     }
 
-    if (hashtable_value_storage_find_free(ht, rec, 1, value, &value_storage_offset) == 0)
+    replace_ret = hashtable_value_replace(ht, rec, value, growth_out);
+    if (replace_ret != CPLAT_OK)
     {
-        if (growth_out != NULL)
-        {
-            growth_out->pressure |= HASHTABLE_GROWTH_VALUE_STORAGE;
-            growth_out->value_storage_min = storage_min_for_transaction(
-                ht->hdr->value_storage_used, hashtable_field_input_size(ht->hdr->config.value_type, 0, value));
-        }
-
-        return CPLAT_ERR_STORAGE_FULL;
+        return replace_ret;
     }
 
-    hashtable_release_value(ht, rec);
-    hashtable_value_store(ht, rec, value, value_storage_offset);
     stamp_record(ht, rec, &operation_time);
 
     return CPLAT_OK;
@@ -1048,22 +1013,6 @@ static void store_inserted(int *inserted_out, int inserted)
     {
         *inserted_out = inserted;
     }
-}
-
-/*
- * 現在のストレージ使用量と今回の入力サイズから、トランザクションに必要な最小容量を算出する。
- * 加算であふれた場合は SIZE_MAX、正常時は加算結果のバイト数を返す。
- */
-static size_t storage_min_for_transaction(uint64_t used, size_t input_size)
-{
-    size_t minimum;
-
-    if (hashtable_add_checked((size_t)used, input_size, &minimum) != 0)
-    {
-        return SIZE_MAX;
-    }
-
-    return minimum;
 }
 
 /* Doxygen コメントは、宣言に記載 */
