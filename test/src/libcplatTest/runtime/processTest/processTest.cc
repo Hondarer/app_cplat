@@ -4513,10 +4513,15 @@ TEST(processTest, managed_run_sync_requests_termination_and_lets_child_clean_up)
 TEST(processTest, managed_run_sync_kills_child_ignoring_termination_request_after_grace)
 {
     // Arrange
+    std::string dir = make_managed_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::string pid_file = dir + "/child.pid";
+    std::string script = "trap '' TERM; echo $$ > '" + pid_file + "'; while :; do /bin/sleep 0.1; done";
     char arg0[] = "/bin/sh";
     char arg1[] = "-c";
-    char arg2[] = "trap '' TERM; while :; do /bin/sleep 0.1; done";
-    char *argv[] = {arg0, arg1, arg2, nullptr};
+    std::vector<char> arg2(script.begin(), script.end());
+    arg2.push_back('\0');
+    char *argv[] = {arg0, arg1, arg2.data(), nullptr};
     cplat_process_options options = {};
     int exit_code = 0;
 
@@ -4533,12 +4538,28 @@ TEST(processTest, managed_run_sync_kills_child_ignoring_termination_request_afte
                                         nullptr); // [手順] - 期限 3000 ms で cplat_process_run_sync() を呼び出す。
     long long elapsed_ms = static_cast<long long>(
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
+    pid_t child = wait_pid_file(pid_file);
+    bool gone = (child > 0) ? wait_process_gone(child) : false;
 
     // Assert
-    // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。(自分では終わらない子が強制終了されて戻ることの確認)
+    // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
     // [確認_正常系] - 経過時間が 3450 ms 以上であること。(期限と猶予時間を待ってから強制終了することの確認)
     EXPECT_GE(elapsed_ms, 3450LL);
+    EXPECT_GT(child, 0); // [確認_正常系] - 子の PID を取得できたこと。
+    // [確認_正常系] - 子が残っていないこと。(猶予の後に強制終了されることの確認)
+    EXPECT_TRUE(gone);
+
+    // Cleanup
+    if (child > 0 && !gone)
+    {
+        // 残っている子は、回収するまで PID が再利用されないため、ほかのプロセスへ送ることはない。
+        (void)kill(child, SIGKILL);       /* 後始末の経路のため、戻り値は明示的に破棄する。 */
+        (void)waitpid(child, nullptr, 0); /* 後始末の経路のため、戻り値は明示的に破棄する。 */
+    }
+
+    std::remove(pid_file.c_str());
+    rmdir(dir.c_str());
 }
 
 // 子孫の管理を有効にしたプロセスへの cplat_process_terminate() で、孫プロセスも終了することの確認
@@ -8225,11 +8246,14 @@ TEST(processTest, ManagedRunSyncReportsTimerCreationFailure)
 TEST(processTest, ManagedRunSyncKillsChildIgnoringTerminationRequestAfterGrace)
 {
     // Arrange
+    std::string dir = windows_make_temp_dir();
+    ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
+    std::string pid_file = dir + "\\child.pid";
     helper_argv child;
     int exit_code = 0;
 
-    helper_build_argv({helper_self_path(), helper_role_arg("child-ignore"), "60000", "5", "-"}, &child);
-    // [状態] - コンソール制御イベントを無視する子を、猶予時間 1000 ms で用意する。
+    helper_build_argv({helper_self_path(), helper_role_arg("child-ignore"), "60000", "5", pid_file}, &child);
+    // [状態] - コンソール制御イベントを無視し、自分の PID を書く子を、猶予時間 1000 ms で用意する。
     cplat_process_options options = helper_managed_options(&child, 1000);
 
     // Pre-Assert
@@ -8239,14 +8263,20 @@ TEST(processTest, ManagedRunSyncKillsChildIgnoringTerminationRequestAfterGrace)
     int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(5000), &exit_code, nullptr,
                                         nullptr); // [手順] - 期限 5000 ms で cplat_process_run_sync() を呼び出す。
     ULONGLONG elapsed_ms = GetTickCount64() - started;
+    DWORD child_pid = windows_wait_pid_file(pid_file);
+    bool gone = (child_pid != 0U) && windows_wait_process_gone(child_pid);
 
     // Assert
     // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
     // [確認_正常系] - elapsed_ms が 5950 以上であること。(期限と猶予時間を待ってから強制終了することの確認)
     EXPECT_GE(elapsed_ms, 5950ULL);
-    // [確認_正常系] - elapsed_ms が 30000 より小さいこと。(猶予の後に強制終了されることの確認)
-    EXPECT_LT(elapsed_ms, 30000ULL);
+    EXPECT_NE(0U, child_pid); // [確認_正常系] - child_pid が 0 以外であること。(子の PID を取得できたことの確認)
+    // [確認_正常系] - gone が true であること。(子が猶予の後に強制終了されて残らないことの確認)
+    EXPECT_TRUE(gone);
+
+    // Cleanup
+    windows_remove_temp_dir(dir);
 }
 
 // 子孫の管理を有効にしたプロセスへの cplat_process_terminate() で、孫プロセスも終了することの確認

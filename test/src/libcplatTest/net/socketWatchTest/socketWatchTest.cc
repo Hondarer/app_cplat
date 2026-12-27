@@ -165,7 +165,7 @@ TEST_F(socketWatchTest, watch_cancel_is_persistent_resettable_and_interrupts_wai
     // [確認_正常系] - 期限待ちの経過時間 (ミリ秒) が 110 以上であること。(指定した期限より早く戻らないことの確認)
     EXPECT_GE(std::chrono::duration_cast<std::chrono::milliseconds>(timeout_elapsed).count(), 110);
 
-    // 別スレッドの通知は、30 秒の待機を期限の前に解除します。
+    // 別スレッドの通知は、無期限の待機を解除します。
     std::atomic<int> wait_result{CPLAT_ERR_UNKNOWN};
     std::atomic<bool> wait_started{false};
     std::thread waiter(
@@ -173,9 +173,8 @@ TEST_F(socketWatchTest, watch_cancel_is_persistent_resettable_and_interrupts_wai
         {
             unsigned char thread_ready[] = {1U};
             wait_started.store(true, std::memory_order_release);
-            wait_result.store(cplat_socket_watch_wait_readable_multi(watches, 1U, cancel,
-                                                                     cplat_test_timespan_from_milliseconds(30000),
-                                                                     thread_ready, nullptr),
+            wait_result.store(cplat_socket_watch_wait_readable_multi(
+                                  watches, 1U, cancel, cplat_test_timespan_infinity(), thread_ready, nullptr),
                               std::memory_order_release);
         });
     while (!wait_started.load(std::memory_order_acquire))
@@ -187,7 +186,7 @@ TEST_F(socketWatchTest, watch_cancel_is_persistent_resettable_and_interrupts_wai
     waiter.join();
     // [確認_正常系] - 待機中の cplat_socket_wait_cancel_signal() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, signal_result);
-    // [確認_異常系] - 別スレッドの待機結果 wait_result が CPLAT_ERR_CANCELED であること。(別スレッドからの通知で、30 秒の待機が期限の前に解除されたことの確認)
+    // [確認_異常系] - 別スレッドの待機結果 wait_result が CPLAT_ERR_CANCELED であること。(別スレッドからの通知で、無期限の待機が解除されたことの確認)
     EXPECT_EQ(CPLAT_ERR_CANCELED, wait_result.load(std::memory_order_acquire));
 
     // 後片付け
