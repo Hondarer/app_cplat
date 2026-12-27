@@ -4,3 +4,4 @@
 /service.c
 /service_session_users.c
 /service_windows.c
+/service_windows_watchdog.c
