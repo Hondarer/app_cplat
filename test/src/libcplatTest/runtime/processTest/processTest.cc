@@ -9575,12 +9575,13 @@ TEST(processTest, RealStartAppliesPriorityToChild)
     // Pre-Assert
 
     // Act
+    /* 優先度の低い子は、混んだ CPU では終わるまでに数十秒かかることがあるため、期限を設けない。 */
     // [手順] - 優先度 BELOW_NORMAL で、自プロセスの優先度を返す子を実行する。
-    int below_normal_result = cplat_process_run_sync(
-        &below_normal_options, cplat_test_timespan_from_milliseconds(30000), &below_normal_code, nullptr, nullptr);
+    int below_normal_result = cplat_process_run_sync(&below_normal_options, cplat_test_timespan_infinity(),
+                                                     &below_normal_code, nullptr, nullptr);
     // [手順] - 優先度 IDLE で、自プロセスの優先度を返す子を実行する。
-    int idle_result = cplat_process_run_sync(&idle_options, cplat_test_timespan_from_milliseconds(30000), &idle_code,
-                                             nullptr, nullptr);
+    int idle_result =
+        cplat_process_run_sync(&idle_options, cplat_test_timespan_infinity(), &idle_code, nullptr, nullptr);
     // [手順] - 起動の後の自プロセスの優先度を取得する。
     int parent_result = cplat_process_get_priority(&parent_after, nullptr);
 
