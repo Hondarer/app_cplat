@@ -12,10 +12,11 @@ LIB_TYPE = shared
 ifdef PLATFORM_LINUX
     # 実行ファイルと同じディレクトリへ同梱した libcjson_app.so、libzlib_app.so、libcrypto_app.so.3 を解決する。
     LDFLAGS += -Wl,-z,origin -Wl,-rpath,'$$ORIGIN'
-    # regex (C++) が実体化する libstdc++ シンボルを
-    # 動的シンボル テーブルへ出力しない。公開 C API (cplat_* / _cplat_*) のみをエクスポートする。
-    LDFLAGS += -Wl,--version-script="$(CURDIR)/exports.map"
 endif
+
+# regex (C++) が実体化する libstdc++ シンボルを
+# 動的シンボル テーブルへ出力しない。公開 C API (cplat_* / _cplat_*) のみをエクスポートする。
+LINK_VERSION_SCRIPT = exports.map
 
 # ライブラリの指定
 #
