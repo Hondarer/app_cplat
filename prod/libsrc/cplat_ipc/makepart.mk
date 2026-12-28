@@ -13,9 +13,10 @@ endif
 ifdef PLATFORM_LINUX
     # 実行ファイルと同じディレクトリへ同梱した libcplat.so を解決する。
     LDFLAGS += -Wl,-z,origin -Wl,-rpath,'$$ORIGIN'
-    # 動的シンボル テーブルへ出す関数を、exports.map に名前で列挙した公開関数に限定する。
-    LDFLAGS += -Wl,--version-script="$(CURDIR)/exports.map"
 endif
+
+# 動的シンボル テーブルへ出す関数を、exports.map に名前で列挙した公開関数に限定する。
+LINK_VERSION_SCRIPT = exports.map
 
 # ライブラリの指定
 LIBS += cplat

@@ -90,7 +90,7 @@ Windows は実行ファイルと同じディレクトリの DLL を標準の探�
 
 `libcplat` がエクスポートするのは、`prod/include/` の公開 API だけです。
 
-Linux では `-fvisibility=hidden` でビルドし、`CPLAT_EXPORT` を付けた関数と変数だけが visibility default になります。`prod/libsrc/cplat/exports.map` の `global: cplat_*` は、コンパイル時に hidden となった記号を再公開しません。Windows も同様に、`CPLAT_EXPORT` を付けた記号だけが `libcplat.lib` に現れます。
+Linux では `-fvisibility=hidden` でビルドし、`CPLAT_EXPORT` を付けた関数と変数だけが visibility default になります。`prod/libsrc/cplat/exports.map` の `global: cplat_*` は、コンパイル時に hidden となった記号を再公開しません。`exports.map` は、`makepart.mk` の `LINK_VERSION_SCRIPT` で指定します。Windows も同様に、`CPLAT_EXPORT` を付けた記号だけが `libcplat.lib` に現れます。
 
 したがって `prod/include_internal/` で宣言する内部 API (`cplat_internal_result_from_errno`、`cplat_internal_error_report_errno` など) は、ライブラリの利用者からリンクできません。
 
@@ -103,7 +103,7 @@ ADD_SRCS := \
 	$(MYAPP_DIR)/prod/libsrc/cplat/base/result.c
 ```
 
-`ADD_SRCS` へ追加したソースは、ビルド ディレクトリへシンボリック リンクとして取り込まれるため、テスト ディレクトリの `.gitignore` にも同名のファイルを登録します。
+`ADD_SRCS` へ追加したソースは、ビルド ディレクトリへシンボリック リンク (Windows ではコピー) として取り込まれます。ビルドがテスト ディレクトリに `.gitignore` を作るため、取り込まれたソースも `.gitignore` も `git status` に出ません。この `.gitignore` は Git に登録しません。
 
 エクスポートの有無は `nm` で確認できます。大文字の `T` が公開 API、小文字の `t` が内部 API です。
 
