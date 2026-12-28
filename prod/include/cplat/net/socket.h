@@ -168,6 +168,30 @@ extern "C"
                                                  cplat_error *detail_out);
 
     /**
+     *  @brief          UDP のソケットへローカルのエンドポイントを割り当て、ほかのソケットが同じエンドポイントを使えない状態にします。
+     *  @param[in]      sock       対象の UDP のソケット。
+     *  @param[in]      local      割り当てるエンドポイント。ポートが 0 の場合は、OS が空いているポートを割り当てます。
+     *  @param[out]     detail_out エラー詳細の格納先。NULL 可。
+     *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT (無効なソケット、または @p local が NULL)、
+     *                  または OS の失敗に対応する結果コードを返します。
+     *
+     *  @ref cplat_socket_set_reuse_address でアドレスの再利用を許可したソケットも、
+     *  同じアドレスとポートを後から使えません。\n
+     *  同じアドレスとポートをほかのソケットが使用している場合は、失敗を返します。\n
+     *  ソケットを閉じると、同じアドレスとポートをすぐに割り当てられます。
+     *
+     *  @attention      UDP のソケット専用です。TCP の待ち受けに使うと、待ち受けを閉じた直後に、
+     *                  同じエンドポイントで待ち受けを開始できない場合があります。\n
+     *                  @p sock に @ref cplat_socket_set_reuse_address でアドレスの再利用を許可しないでください。
+     *                  許可すると、独占できない場合があります。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    CPLAT_EXPORT int CPLAT_API cplat_socket_bind_udp_exclusive(cplat_socket sock, const cplat_ipv4_endpoint *local,
+                                                               cplat_error *detail_out);
+
+    /**
      *  @brief          ソケットを接続待ち受け状態にします。
      *  @param[in]      sock       対象のソケット。
      *  @param[in]      backlog    待ち受けキューの長さ。@ref CPLAT_SOCKET_BACKLOG_DEFAULT を

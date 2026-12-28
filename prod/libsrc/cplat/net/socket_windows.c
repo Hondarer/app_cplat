@@ -216,6 +216,36 @@ int cplat_socket_bind(const cplat_socket sock, const cplat_ipv4_endpoint *endpoi
 
 /* Doxygen コメントは、宣言に記載 */
 
+int cplat_socket_bind_udp_exclusive(const cplat_socket sock, const cplat_ipv4_endpoint *local, cplat_error *detail_out)
+{
+    int ret = CPLAT_ERR_UNKNOWN;
+
+    if ((sock == CPLAT_INVALID_SOCKET) || (local == NULL))
+    {
+        return cplat_internal_error_report_errno_as(detail_out, EINVAL, CPLAT_ERR_INVALID_ARGUMENT);
+    }
+
+    /*
+     * Windows では、何も指定せずに bind したソケットのアドレスとポートを、SO_REUSEADDR を付けた後のソケットが
+     * 横取りできる。SO_EXCLUSIVEADDRUSE を付けると、後の bind() は SO_REUSEADDR の有無によらず失敗する。
+     * Linux では、SO_REUSEADDR を付けないことが独占になるため、何も指定しない (socket_linux.c)。
+     *
+     * TCP の待ち受けには使わない。SO_EXCLUSIVEADDRUSE を付けた待ち受けは、受け付けた接続が残る間、
+     * 同じアドレスとポートで開き直せないためである。
+     *
+     * see: https://learn.microsoft.com/en-us/windows/win32/winsock/using-so-reuseaddr-and-so-exclusiveaddruse
+     */
+    ret = set_int_option(sock, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1, detail_out);
+    if (ret != CPLAT_OK)
+    {
+        return ret;
+    }
+
+    return cplat_socket_bind(sock, local, detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 int cplat_socket_listen(const cplat_socket sock, const int backlog, cplat_error *detail_out)
 {
     int native_backlog = backlog;

@@ -499,6 +499,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_socket_open)
 MOCK_CPLAT_LINK_IMPL(cplat_socket_close)
 MOCK_CPLAT_LINK_IMPL(cplat_socket_shutdown)
 MOCK_CPLAT_LINK_IMPL(cplat_socket_bind)
+MOCK_CPLAT_LINK_IMPL(cplat_socket_bind_udp_exclusive)
 MOCK_CPLAT_LINK_IMPL(cplat_socket_listen)
 MOCK_CPLAT_LINK_IMPL(cplat_socket_accept)
 MOCK_CPLAT_LINK_IMPL(cplat_socket_connect)
@@ -1755,6 +1756,8 @@ extern void delegate_real_cplat_socket_close(cplat_socket sock);
 extern void delegate_real_cplat_socket_shutdown(cplat_socket sock);
 extern int delegate_real_cplat_socket_bind(cplat_socket sock, const cplat_ipv4_endpoint *endpoint,
                                            cplat_error *detail_out);
+extern int delegate_real_cplat_socket_bind_udp_exclusive(cplat_socket sock, const cplat_ipv4_endpoint *local,
+                                                         cplat_error *detail_out);
 extern int delegate_real_cplat_socket_listen(cplat_socket sock, int backlog, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_accept(cplat_socket sock, cplat_ipv4_endpoint *peer_out, cplat_socket *sock_out,
                                              cplat_error *detail_out);
@@ -2915,6 +2918,7 @@ class Mock_cplat
     MOCK_METHOD(void, cplat_socket_close, (cplat_socket));
     MOCK_METHOD(void, cplat_socket_shutdown, (cplat_socket));
     MOCK_METHOD(int, cplat_socket_bind, (cplat_socket, const cplat_ipv4_endpoint *, cplat_error *));
+    MOCK_METHOD(int, cplat_socket_bind_udp_exclusive, (cplat_socket, const cplat_ipv4_endpoint *, cplat_error *));
     MOCK_METHOD(int, cplat_socket_listen, (cplat_socket, int, cplat_error *));
     MOCK_METHOD(int, cplat_socket_accept, (cplat_socket, cplat_ipv4_endpoint *, cplat_socket *, cplat_error *));
     MOCK_METHOD(int, cplat_socket_connect, (cplat_socket, const cplat_ipv4_endpoint *, cplat_error *));

@@ -1,6 +1,62 @@
 #include "../socketTestSupport.h"
 #include "socket_windows.inject.h"
 
+namespace
+{
+
+/* 実際の OS の UDP ソケット。スコープを抜けると閉じます。 */
+class RealUdpSocket
+{
+  public:
+    RealUdpSocket() : sock_((cplat_socket)::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)) {}
+
+    ~RealUdpSocket()
+    {
+        close();
+    }
+
+    RealUdpSocket(const RealUdpSocket &) = delete;
+    RealUdpSocket &operator=(const RealUdpSocket &) = delete;
+
+    cplat_socket get() const
+    {
+        return sock_;
+    }
+
+    /* 割り当て済みのポートをネットワーク バイト オーダーで返します。取得できない場合は 0 です。 */
+    uint16_t port() const
+    {
+        struct sockaddr_in address = {};
+#if defined(PLATFORM_WINDOWS)
+        int length = (int)sizeof(address);
+        const int ret = ::getsockname((SOCKET)sock_, (struct sockaddr *)&address, &length);
+#else
+        socklen_t length = (socklen_t)sizeof(address);
+        const int ret = ::getsockname((int)sock_, (struct sockaddr *)&address, &length);
+#endif
+
+        return (ret == 0) ? address.sin_port : (uint16_t)0U;
+    }
+
+    void close()
+    {
+        if (sock_ != CPLAT_INVALID_SOCKET)
+        {
+#if defined(PLATFORM_WINDOWS)
+            (void)::closesocket((SOCKET)sock_);
+#else
+            (void)::close((int)sock_);
+#endif
+            sock_ = CPLAT_INVALID_SOCKET;
+        }
+    }
+
+  private:
+    cplat_socket sock_;
+};
+
+} // namespace
+
 class socketTest : public SocketTestBase
 {
 #if defined(PLATFORM_WINDOWS)
@@ -474,6 +530,212 @@ TEST_F(socketTest, connection_operations_report_os_failures)
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_listen);
     // [確認_異常系] - OS 失敗時の cplat_socket_connect() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_connect);
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// 独占する bind の引数不正が拒否されることの確認
+TEST_F(socketTest, bind_udp_exclusive_rejects_invalid_arguments)
+{
+    // Arrange
+    cplat_error detail = {};
+
+    // Pre-Assert
+#if defined(PLATFORM_LINUX)
+    EXPECT_CALL(mock_sys_socket_, bind(_, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - bind() が呼び出されないこと。
+#elif defined(PLATFORM_WINDOWS)
+    EXPECT_CALL(mock_winsock_, setsockopt(_, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - setsockopt() が呼び出されないこと。
+    EXPECT_CALL(mock_winsock_, bind(_, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - bind() が呼び出されないこと。
+#endif /* PLATFORM_ */
+
+    // Act
+    // [手順] - 無効なソケットを指定して cplat_socket_bind_udp_exclusive() を呼び出す。
+    const int actual_ret_socket = cplat_socket_bind_udp_exclusive(CPLAT_INVALID_SOCKET, &kEndpoint, nullptr);
+    // [手順] - エンドポイントに nullptr を指定して cplat_socket_bind_udp_exclusive() を呼び出す。
+    const int actual_ret_local = cplat_socket_bind_udp_exclusive(kSocket, nullptr, &detail);
+
+    // Assert
+    // [確認_異常系] - 無効なソケットを指定した cplat_socket_bind_udp_exclusive() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_socket);
+    // [確認_異常系] - nullptr を指定した cplat_socket_bind_udp_exclusive() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_local);
+    // [サブ手順参照 名前=socketTest.expect_detail]
+    expect_detail(detail, CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_INVALID_ARGUMENT, static_cast<unsigned long>(EINVAL));
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// 独占する bind が、OS ごとの指定で成功することの確認
+TEST_F(socketTest, bind_udp_exclusive_succeeds)
+{
+    // Arrange
+    testing::InSequence sequence; // [状態] - 下位の呼び出しの順序を確かめる状態とする。
+
+    // Pre-Assert
+#if defined(PLATFORM_LINUX)
+    EXPECT_CALL(mock_sys_socket_, setsockopt(_, _, _, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_正常系] - setsockopt() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - bind() が kSocket を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - bind() から 0 を返す。
+    EXPECT_CALL(mock_sys_socket_, bind(_, _, _, (int)kSocket, _, _)).WillOnce(Return(0));
+#elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_正常系] - setsockopt() が kSocket、SOL_SOCKET、SO_EXCLUSIVEADDRUSE、1 を表す値を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - setsockopt() から 0 を返す。
+    EXPECT_CALL(mock_winsock_, setsockopt(_, _, _, (SOCKET)kSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, TcpNodelayValue(1),
+                                          (int)sizeof(int)))
+        .WillOnce(Return(0));
+    // [Pre-Assert確認_正常系] - bind() が kSocket を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - bind() から 0 を返す。
+    EXPECT_CALL(mock_winsock_, bind(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return(0));
+#endif /* PLATFORM_ */
+
+    // Act
+    // [手順] - 下位の呼び出しが成功する状態で cplat_socket_bind_udp_exclusive() を呼び出す。
+    const int actual_ret = cplat_socket_bind_udp_exclusive(kSocket, &kEndpoint, nullptr);
+
+    // Assert
+    // [確認_正常系] - cplat_socket_bind_udp_exclusive() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+// 独占する bind の OS 失敗が通知されることの確認
+TEST_F(socketTest, bind_udp_exclusive_reports_bind_failure)
+{
+    // Arrange
+    cplat_error detail = {};
+
+    // Pre-Assert
+#if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_異常系] - bind() が kSocket を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - bind() から、errno に EADDRINUSE を設定して -1 を返す。
+    EXPECT_CALL(mock_sys_socket_, bind(_, _, _, (int)kSocket, _, _))
+        .WillOnce(DoAll(Assign(&errno, EADDRINUSE), Return(-1)));
+#elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_異常系] - setsockopt() が kSocket、SOL_SOCKET、SO_EXCLUSIVEADDRUSE を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - setsockopt() から 0 を返す。
+    EXPECT_CALL(mock_winsock_, setsockopt(_, _, _, (SOCKET)kSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, _, _))
+        .WillOnce(Return(0));
+    // [Pre-Assert確認_異常系] - bind() が kSocket を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - bind() から SOCKET_ERROR を返す。
+    EXPECT_CALL(mock_winsock_, bind(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return(SOCKET_ERROR));
+    // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAGetLastError() から WSAEACCES を返す。
+    EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAEACCES));
+#endif /* PLATFORM_ */
+
+    // Act
+    // [手順] - bind() が失敗する状態で cplat_socket_bind_udp_exclusive() を呼び出す。
+    const int actual_ret = cplat_socket_bind_udp_exclusive(kSocket, &kEndpoint, &detail);
+
+    // Assert
+    // [確認_異常系] - cplat_socket_bind_udp_exclusive() の戻り値が CPLAT_OK 以外であること。
+    EXPECT_NE(CPLAT_OK, actual_ret);
+#if defined(PLATFORM_LINUX)
+    // [サブ手順参照 名前=socketTest.expect_detail]
+    expect_detail(detail, CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, actual_ret, static_cast<unsigned long>(EADDRINUSE));
+#elif defined(PLATFORM_WINDOWS)
+    // [サブ手順参照 名前=socketTest.expect_detail]
+    expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, actual_ret, static_cast<unsigned long>(WSAEACCES));
+#endif /* PLATFORM_ */
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+
+#if defined(PLATFORM_WINDOWS)
+// 独占の指定の失敗が通知され、bind しないことの確認
+TEST_F(socketTest, bind_udp_exclusive_reports_option_failure)
+{
+    // Arrange
+    cplat_error detail = {};
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - setsockopt() が kSocket、SOL_SOCKET、SO_EXCLUSIVEADDRUSE を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - setsockopt() から SOCKET_ERROR を返す。
+    EXPECT_CALL(mock_winsock_, setsockopt(_, _, _, (SOCKET)kSocket, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, _, _))
+        .WillOnce(Return(SOCKET_ERROR));
+    // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
+    // [Pre-Assert手順] - WSAGetLastError() から WSAEINVAL を返す。
+    EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAEINVAL));
+    EXPECT_CALL(mock_winsock_, bind(_, _, _, _, _, _))
+        .Times(0); // [Pre-Assert確認_異常系] - bind() が呼び出されないこと。
+
+    // Act
+    // [手順] - setsockopt() が失敗する状態で cplat_socket_bind_udp_exclusive() を呼び出す。
+    const int actual_ret = cplat_socket_bind_udp_exclusive(kSocket, &kEndpoint, &detail);
+
+    // Assert
+    // [確認_異常系] - cplat_socket_bind_udp_exclusive() の戻り値が CPLAT_OK 以外であること。
+    EXPECT_NE(CPLAT_OK, actual_ret);
+    // [サブ手順参照 名前=socketTest.expect_detail]
+    expect_detail(detail, CPLAT_ERROR_DOMAIN_WINSOCK, actual_ret, static_cast<unsigned long>(WSAEINVAL));
+}
+// [サブ手順参照 名前=socketTest.TearDown]
+#endif /* PLATFORM_WINDOWS */
+
+// 独占する bind で割り当てたアドレスとポートを、ほかの実ソケットが使えないことの確認
+TEST_F(socketTest, bind_udp_exclusive_blocks_other_real_sockets_until_closed)
+{
+    // Arrange
+#if defined(PLATFORM_WINDOWS)
+    RealWinsockSession winsock_session;
+    ASSERT_TRUE(winsock_session.started()); // [状態確認] - winsock_session.started() の戻り値が true であること。
+#endif                                      /* PLATFORM_WINDOWS */
+    RealUdpSocket first;
+    RealUdpSocket shared;
+    RealUdpSocket plain;
+    RealUdpSocket exclusive;
+    RealUdpSocket reopened;
+    // [状態確認] - first.get() の戻り値が CPLAT_INVALID_SOCKET 以外であること。
+    ASSERT_NE(CPLAT_INVALID_SOCKET, first.get());
+    // [状態確認] - shared.get() の戻り値が CPLAT_INVALID_SOCKET 以外であること。
+    ASSERT_NE(CPLAT_INVALID_SOCKET, shared.get());
+    // [状態確認] - plain.get() の戻り値が CPLAT_INVALID_SOCKET 以外であること。
+    ASSERT_NE(CPLAT_INVALID_SOCKET, plain.get());
+    // [状態確認] - exclusive.get() の戻り値が CPLAT_INVALID_SOCKET 以外であること。
+    ASSERT_NE(CPLAT_INVALID_SOCKET, exclusive.get());
+    // [状態確認] - reopened.get() の戻り値が CPLAT_INVALID_SOCKET 以外であること。
+    ASSERT_NE(CPLAT_INVALID_SOCKET, reopened.get());
+    // [状態] - shared に、アドレスの再利用を許可する。
+    // [状態確認] - cplat_socket_set_reuse_address() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_socket_set_reuse_address(shared.get(), 1, nullptr));
+    cplat_ipv4_endpoint endpoint = {cplat_ipv4_addr_loopback(), 0U, 0U}; // [状態] - ループバックのポート 0 とする。
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - ポート 0 を指定して cplat_socket_bind_udp_exclusive() を呼び出す。
+    const int actual_ret_first = cplat_socket_bind_udp_exclusive(first.get(), &endpoint, nullptr);
+    endpoint.port = first.port(); // [手順] - OS が割り当てたポートを取得する。
+
+    // Assert
+    // [確認_正常系] - ポート 0 に対する cplat_socket_bind_udp_exclusive() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, actual_ret_first);
+    // [確認_正常系] - endpoint.port が 0 以外であること。(OS が空いているポートを割り当てたことの確認)
+    ASSERT_NE(0U, endpoint.port);
+
+    // Pre-Assert_2
+
+    // Act_2
+    // [手順] - アドレスの再利用を許可したソケットで、同じエンドポイントを指定して cplat_socket_bind() を呼び出す。
+    const int actual_ret_shared = cplat_socket_bind(shared.get(), &endpoint, nullptr);
+    // [手順] - 何も指定しないソケットで、同じエンドポイントを指定して cplat_socket_bind() を呼び出す。
+    const int actual_ret_plain = cplat_socket_bind(plain.get(), &endpoint, nullptr);
+    // [手順] - 同じエンドポイントを指定して cplat_socket_bind_udp_exclusive() を呼び出す。
+    const int actual_ret_exclusive = cplat_socket_bind_udp_exclusive(exclusive.get(), &endpoint, nullptr);
+    first.close(); // [手順] - 先に割り当てたソケットを閉じる。
+    // [手順] - 閉じた直後に、同じエンドポイントを指定して cplat_socket_bind_udp_exclusive() を呼び出す。
+    const int actual_ret_reopened = cplat_socket_bind_udp_exclusive(reopened.get(), &endpoint, nullptr);
+
+    // Assert_2
+    // [確認_異常系] - 再利用を許可したソケットに対する cplat_socket_bind() の戻り値が CPLAT_OK 以外であること。
+    EXPECT_NE(CPLAT_OK, actual_ret_shared);
+    // [確認_異常系] - 何も指定しないソケットに対する cplat_socket_bind() の戻り値が CPLAT_OK 以外であること。
+    EXPECT_NE(CPLAT_OK, actual_ret_plain);
+    // [確認_異常系] - 使用中のエンドポイントに対する cplat_socket_bind_udp_exclusive() の戻り値が CPLAT_OK 以外であること。
+    EXPECT_NE(CPLAT_OK, actual_ret_exclusive);
+    // [確認_正常系] - 閉じた直後の cplat_socket_bind_udp_exclusive() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_reopened);
 }
 // [サブ手順参照 名前=socketTest.TearDown]
 

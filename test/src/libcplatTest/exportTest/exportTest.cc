@@ -844,6 +844,8 @@
     EXPORT_ENTRY(cplat_socket_shutdown, void(CPLAT_API *)(cplat_socket sock)) \
     EXPORT_ENTRY(cplat_socket_bind, \
                  int(CPLAT_API *)(cplat_socket sock, const cplat_ipv4_endpoint *endpoint, cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_socket_bind_udp_exclusive, \
+                 int(CPLAT_API *)(cplat_socket sock, const cplat_ipv4_endpoint *local, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_listen, int(CPLAT_API *)(cplat_socket sock, int backlog, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_socket_accept, int(CPLAT_API *)(cplat_socket sock, cplat_ipv4_endpoint * peer_out, \
                                                        cplat_socket * sock_out, cplat_error * detail_out)) \

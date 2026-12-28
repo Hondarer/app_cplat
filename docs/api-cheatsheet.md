@@ -493,6 +493,7 @@ Table: ソケット操作 API と cplat 代替関数
 | `close()` (POSIX) / `closesocket()` (Winsock) | `cplat_socket_close(...)` |
 | `shutdown(SHUT_RDWR)` | `cplat_socket_shutdown(...)` |
 | `bind()` | `cplat_socket_bind(...)` |
+| UDP のソケットの `setsockopt(SO_EXCLUSIVEADDRUSE)` (Windows) と `bind()` | `cplat_socket_bind_udp_exclusive(...)` (同じアドレスとポートを、ほかのソケットが使えない状態にする。UDP 専用) |
 | `listen()` | `cplat_socket_listen(...)` |
 | `accept()` | `cplat_socket_accept(...)` |
 | `connect()` | `cplat_socket_connect(...)` (`EINPROGRESS`/`WSAEWOULDBLOCK` を `CPLAT_ERR_IN_PROGRESS` に統一) |

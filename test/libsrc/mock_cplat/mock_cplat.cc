@@ -679,6 +679,8 @@ Mock_cplat::Mock_cplat()
     ON_CALL(*this, cplat_socket_close(_)).WillByDefault(Invoke(delegate_real_cplat_socket_close));
     ON_CALL(*this, cplat_socket_shutdown(_)).WillByDefault(Invoke(delegate_real_cplat_socket_shutdown));
     ON_CALL(*this, cplat_socket_bind(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_bind));
+    ON_CALL(*this, cplat_socket_bind_udp_exclusive(_, _, _))
+        .WillByDefault(Invoke(delegate_real_cplat_socket_bind_udp_exclusive));
     ON_CALL(*this, cplat_socket_listen(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_listen));
     ON_CALL(*this, cplat_socket_accept(_, _, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_accept));
     ON_CALL(*this, cplat_socket_connect(_, _, _)).WillByDefault(Invoke(delegate_real_cplat_socket_connect));

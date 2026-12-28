@@ -247,6 +247,23 @@ int cplat_socket_bind(const cplat_socket sock, const cplat_ipv4_endpoint *endpoi
 
 /* Doxygen コメントは、宣言に記載 */
 
+int cplat_socket_bind_udp_exclusive(const cplat_socket sock, const cplat_ipv4_endpoint *local, cplat_error *detail_out)
+{
+    /*
+     * Linux の UDP では、両方のソケットが SO_REUSEADDR を付けた場合だけ、同じアドレスとポートを共有できる。
+     * 片方が付けなければ後の bind() は EADDRINUSE になるため、何も指定せずに bind すると独占になる。
+     * Windows では何も指定しないと横取りされるため、SO_EXCLUSIVEADDRUSE を付ける (socket_windows.c)。
+     *
+     * TCP の待ち受けには使わない。SO_REUSEADDR を付けない待ち受けは、受け付けた接続が TIME_WAIT で残る間、
+     * 同じアドレスとポートで開き直せないためである。
+     *
+     * see: https://man7.org/linux/man-pages/man7/socket.7.html
+     */
+    return cplat_socket_bind(sock, local, detail_out);
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 int cplat_socket_listen(const cplat_socket sock, const int backlog, cplat_error *detail_out)
 {
     int native_backlog = backlog;
