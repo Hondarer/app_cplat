@@ -89,6 +89,29 @@ int block_handler(uint32_t method_id, const cplat_account_id *peer_user, const v
     return CPLAT_OK;
 }
 
+// 自身を表す文字列 (user_context) を応答する処理側の関数。どのサーバーが応答したかを見分ける。
+int name_handler(uint32_t method_id, const cplat_account_id *peer_user, const void *request_data, size_t request_size,
+                 void *response_buffer, size_t response_size, size_t *response_size_out, void *user_context)
+{
+    const char *name = static_cast<const char *>(user_context);
+    const size_t name_size = std::strlen(name);
+    (void)method_id;
+    (void)peer_user;
+    (void)request_data;
+    (void)request_size;
+
+    if (name_size > response_size)
+    {
+        *response_size_out = 0U;
+        return CPLAT_ERR_BUFFER_TOO_SMALL;
+    }
+
+    std::memcpy(response_buffer, name, name_size);
+    *response_size_out = name_size;
+
+    return CPLAT_OK;
+}
+
 // value が 1 以上になるまで、最長 10 秒待つ。1 以上になった場合は true を返す。
 bool wait_until_counted(const std::atomic<int> &value)
 {
@@ -877,6 +900,101 @@ TEST_F(ipcIntegrationBackendTest, RepeatedIdleDisconnectsAreSafe)
     // [確認_正常系] - call_failures が 0 であること。(10 周 × 4 個のハンドルで、最初の要求か、CPLAT_ERR_EOF の後の新しい要求が CPLAT_OK を返したことの確認)
     EXPECT_EQ(0, call_failures) << call_diagnostics;
     EXPECT_EQ(0, response_mismatches); // [確認_正常系] - 成功した要求の応答が、すべて要求の内容と一致すること。
+}
+
+// 隔離した宛先で、インスタンス名だけが異なる 2 つのサーバーが同時に動き、クライアントが、同じインスタンス名のサーバーの
+// 応答を受け取ることを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-014; uuid=1ac7bf65-3e4d-4418-8773-c1687a07281e
+TEST_F(ipcIntegrationBackendTest, ServersWithDifferentInstancesRunSideBySide)
+{
+    // Arrange
+    char server_names[2][8] = {"first", "second"};
+    cplat_ipc_endpoint endpoints[2] = {make_endpoint("side"), make_endpoint("side")};
+    endpoints[0].instance_name = "one"; // [状態] - 1 つ目の宛先のインスタンス名を one にする。
+    endpoints[1].instance_name = "two"; // [状態] - 2 つ目の宛先のインスタンス名を two にする。
+    cplat_ipc_server *servers[2] = {nullptr, nullptr};
+    int start_rc[2] = {CPLAT_ERR_UNKNOWN, CPLAT_ERR_UNKNOWN};
+    int call_rc[2] = {CPLAT_ERR_UNKNOWN, CPLAT_ERR_UNKNOWN};
+    std::string responses[2];
+
+    for (size_t i = 0U; i < 2U; ++i)
+    {
+        // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&endpoints[i], nullptr, &servers[i], nullptr));
+
+        // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(servers[i], kMethodEcho, name_handler, server_names[i]));
+    }
+
+    // Act
+    for (size_t i = 0U; i < 2U; ++i)
+    {
+        start_rc[i] = cplat_ipc_server_start(servers[i], nullptr); // [手順] - 2 つのサーバーを起動する。
+    }
+
+    for (size_t i = 0U; i < 2U; ++i)
+    {
+        char response[16] = {};
+        size_t response_len = 0U;
+
+        // [手順] - 各インスタンス名の宛先へ要求を送る。
+        call_rc[i] = cplat_ipc_call(&endpoints[i], kMethodEcho, "x", 1U, response, sizeof(response), &response_len,
+                                    nullptr, span_ms(10000), nullptr);
+        responses[i].assign(response, response_len);
+    }
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, start_rc[0]);  // [確認_正常系] - 1 つ目のサーバーを起動できること。
+    EXPECT_EQ(CPLAT_OK, start_rc[1]);  // [確認_正常系] - インスタンス名だけが異なるサーバーを、同時に起動できること。
+    EXPECT_EQ(CPLAT_OK, call_rc[0]);   // [確認_正常系] - one の宛先への要求が成功すること。
+    EXPECT_EQ("first", responses[0]);  // [確認_正常系] - one の宛先から、1 つ目のサーバーの応答を受け取ること。
+    EXPECT_EQ(CPLAT_OK, call_rc[1]);   // [確認_正常系] - two の宛先への要求が成功すること。
+    EXPECT_EQ("second", responses[1]); // [確認_正常系] - two の宛先から、2 つ目のサーバーの応答を受け取ること。
+
+    // Cleanup
+    cplat_ipc_server_dispose(servers[1]);
+    cplat_ipc_server_dispose(servers[0]);
+}
+
+// 名前の境目だけが異なる宛先への接続が、動いているサーバーへ届かず失敗することを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-014; uuid=1ac7bf65-3e4d-4418-8773-c1687a07281e
+TEST_F(ipcIntegrationBackendTest, NamesSplitAtDifferentPositionDoNotReachServer)
+{
+    // Arrange
+    cplat_ipc_endpoint server_ep = make_endpoint("c");
+    server_ep.instance_name = "a-b"; // [状態] - インスタンス名 a-b、宛先名 c のサーバーだけを動かす。
+    cplat_ipc_endpoint other_ep = make_endpoint("b-c");
+    other_ep.instance_name = "a"; // [状態] - つなぐと同じ文字列になる、インスタンス名 a、宛先名 b-c の宛先を用意する。
+    cplat_ipc_server *server = nullptr;
+    char response[8] = {};
+    size_t response_len = 0U;
+
+    // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&server_ep, nullptr, &server, nullptr));
+
+    // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
+
+    // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
+    ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
+
+    // Act
+    // [手順] - サーバーと同じ宛先へ要求を送る。
+    const int server_rc = cplat_ipc_call(&server_ep, kMethodEcho, "x", 1U, response, sizeof(response), &response_len,
+                                         nullptr, span_ms(10000), nullptr);
+
+    // [手順] - 名前の境目だけが異なる宛先へ要求を送る。
+    const int other_rc = cplat_ipc_call(&other_ep, kMethodEcho, "x", 1U, response, sizeof(response), &response_len,
+                                        nullptr, span_ms(10000), nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, server_rc); // [確認_正常系] - サーバーと同じ宛先への要求が成功すること。
+
+    // [確認_異常系] - 境目だけが異なる宛先への要求が、サーバーの不在として CPLAT_ERR_NOT_FOUND を返すこと。
+    EXPECT_EQ(CPLAT_ERR_NOT_FOUND, other_rc);
+
+    // Cleanup
+    cplat_ipc_server_dispose(server);
 }
 
 #if defined(PLATFORM_WINDOWS)

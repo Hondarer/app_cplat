@@ -157,6 +157,75 @@ extern "C"
     } cplat_process_start_stage;
     static_assert(sizeof(cplat_process_start_stage) == sizeof(int), "cplat_process_start_stage must be int-sized");
 
+    /** @brief 子プロセスの終わり方の種別。 */
+    typedef enum cplat_process_exit_kind
+    {
+        CPLAT_PROCESS_EXIT_KIND_NONE = 0,    /**< 終了していない、起動していない、または値を取得できない。 */
+        CPLAT_PROCESS_EXIT_KIND_EXITED = 1,  /**< プログラムが終了コードを返した。 */
+        CPLAT_PROCESS_EXIT_KIND_ABNORMAL = 2 /**< 異常終了した。 */
+    } cplat_process_exit_kind;
+    static_assert(sizeof(cplat_process_exit_kind) == sizeof(int), "cplat_process_exit_kind must be int-sized");
+
+    /**
+     *  @brief          子プロセスの終了の値です。
+     *
+     *  Table: 種別ごとの値
+     *
+     *  | `kind` | `exit_code` | `abnormal_code` |
+     *  | --- | --- | --- |
+     *  | @ref CPLAT_PROCESS_EXIT_KIND_NONE | `EXIT_FAILURE` | 0 |
+     *  | @ref CPLAT_PROCESS_EXIT_KIND_EXITED | プログラムが返した終了コード | 0 |
+     *  | @ref CPLAT_PROCESS_EXIT_KIND_ABNORMAL | `EXIT_FAILURE` | 異常終了の原因の値 |
+     *
+     *  成功かどうかは、関数の戻り値が @ref CPLAT_OK で、`exit_code` が 0 であることで判定できます。
+     *  異常終了では `exit_code` が `EXIT_FAILURE` になるため、成功と誤りません。\n
+     *  利用者が 0 で初期化しただけの構造体は、`kind` が @ref CPLAT_PROCESS_EXIT_KIND_NONE 、`exit_code` が 0 です。
+     *  `exit_code` を読む前に、関数の戻り値または `kind` を確かめてください。
+     *
+     *  @par            Linux での値
+     *  - `exit_code`: 終了コードの下位 8 ビット (0 から 255) です。`return -1;` は 255 になります。
+     *  - `abnormal_code`: プロセスを終了させたシグナルの番号です。不正なメモリの参照は 11、強制終了は 9 です。
+     *    コア ダンプの有無は返しません。\n
+     *  see: https://man7.org/linux/man-pages/man2/wait.2.html
+     *
+     *  @par            Windows での値
+     *  @parblock
+     *  OS は、プログラムが返した値と異常終了の原因の値を区別しません。cplat は、終了の値から種別を推定します。
+     *  次の表の値を異常終了とし、`abnormal_code` に OS の値をそのまま格納します。
+     *
+     *  Table: Windows で異常終了とみなす値
+     *
+     *  | 値 | 意味 |
+     *  | --- | --- |
+     *  | `0xC0000000` から `0xCFFFFFFF` | マイクロソフトが決めたエラー番号。不正なメモリの参照 (`0xC0000005`)、Ctrl+C による終了 (`0xC000013A`) など |
+     *  | `0xE0000000` から `0xEFFFFFFF` | マイクロソフト以外が決めたエラー番号。C++ と .NET の例外、cplat による強制終了 (`0xE0435054`) など |
+     *  | `0x80000001` から `0x80000004` | OS が知らせる例外 (ブレークポイントなど) |
+     *  | `0x80131623` | .NET のプログラムが、`FailFast` などで自分を止めた |
+     *  | `0x40010004` | デバッガーがプロセスを終了させた |
+     *
+     *  ほかの値は通常の終了とし、`exit_code` に、同じビットを `int` として読んだ値を格納します。
+     *  `0xFFFFFFFF` は -1 です。0 以外の値が 0 になることはありません。\n
+     *  see: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getexitcodeprocess
+     *  see: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/87fba13e-bf06-450e-83b1-9241dc81e781
+     *  @endparblock
+     *
+     *  @par            Windows で種別の推定が外れる場合
+     *  次の場合は、`kind` が実際の終わり方と異なります。どの場合も、OS の値は `exit_code` か `abnormal_code` に残ります。
+     *  - デバッグ版の `abort()` と、捕まえられなかった C++ の例外: 値が 3 のため、
+     *    @ref CPLAT_PROCESS_EXIT_KIND_EXITED になります。エラー報告を使わない設定の `abort()` も同じです。
+     *  - ほかのプログラムによる強制終了: 止めた側が指定した値で決まります。1 の場合は、`return 1;` と区別できません。
+     *  - 外側のジョブを閉じたことによる終了: 値が 0 になり、成功と区別できません。
+     *    cplat のジョブは、閉じても子プロセスを止めないため、cplat の処理では起きません。
+     *  - 先頭が `C` か `E` の 8 桁の番号を、終了コードとして自分で返すプログラム:
+     *    @ref CPLAT_PROCESS_EXIT_KIND_ABNORMAL になります。
+     */
+    typedef struct cplat_process_exit_status
+    {
+        cplat_process_exit_kind kind; /**< 終わり方の種別。 */
+        int exit_code;                /**< 通常の終了では終了コード。ほかでは `EXIT_FAILURE`。 */
+        uint32_t abnormal_code;       /**< 異常終了では、Linux はシグナル番号、Windows は OS の値。ほかでは 0。 */
+    } cplat_process_exit_status;
+
     /** @brief 取り込んだ出力の出力元。 */
     typedef enum cplat_process_output_stream
     {
@@ -421,7 +490,7 @@ extern "C"
      *                  期限を待つため、期限切れは OS の時計の刻みに左右されません。
      *
      *  @details        Linux で @c SIGCHLD が @c SIG_IGN に設定されている場合は、カーネルの自動回収により
-     *                  終了待機は @ref CPLAT_OK を返しますが、終了コードを取得できないことがあります。
+     *                  終了待機は @ref CPLAT_OK を返しますが、終了の値を取得できないことがあります。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
@@ -431,21 +500,25 @@ extern "C"
     CPLAT_EXPORT int CPLAT_API cplat_process_wait(cplat_process *process, cplat_timespan timeout);
 
     /**
-     *  @brief          子プロセスの終了コードを取得します。
-     *  @param[in]      process        対象のプロセス ハンドル。NULL を渡してはなりません。
-     *  @param[out]     exit_code_out  終了コードの格納先。NULL を渡してはなりません。
-     *  @return         終了コードを格納した場合は @ref CPLAT_OK を返します。
-     *                  終了した子プロセスがすでに回収されていて終了コードを取得できなかった場合
-     *                  (Linux で @c SIGCHLD が @c SIG_IGN に設定されている場合など) は
-     *                  @ref CPLAT_ERR_NOT_FOUND を返し、@p exit_code_out を変更しません。
-     *                  未終了または引数不正の場合は @ref CPLAT_ERR_INVALID_ARGUMENT を返します。
+     *  @brief          子プロセスの終了の値を取得します。
+     *  @param[in]      process     対象のプロセス ハンドル。NULL を渡してはなりません。
+     *  @param[out]     status_out  終了の値の格納先。NULL を渡してはなりません。
+     *                  @ref CPLAT_OK 以外を返す場合は変更しません。
+     *  @retval         CPLAT_OK                    終了の値を格納しました。
+     *  @retval         CPLAT_ERR_INVALID_ARGUMENT  cplat_process_wait() で終了を確かめていない、または引数が不正です。
+     *  @retval         CPLAT_ERR_NOT_FOUND         終了した子プロセスがすでに回収されていて、値を取得できませんでした
+     *                                              (Linux で @c SIGCHLD が @c SIG_IGN に設定されている場合など)。
+     *
+     *  通常の終了と異常終了の区別と、OS ごとの値は @ref cplat_process_exit_status を参照してください。\n
+     *  cplat_process_terminate() で強制終了した子プロセスの値も、本関数で取得できます。
      *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
      *  異なる @p process に対する操作は同時に実行できます。\n
      *  同一 @p process に対する操作は、呼び出し側で直列化してください。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_process_get_exit_code(cplat_process *process, int *exit_code_out);
+    CPLAT_EXPORT int CPLAT_API cplat_process_get_exit_status(cplat_process *process,
+                                                             cplat_process_exit_status *status_out);
 
     /**
      *  @brief          起動した子プロセスの PID (プロセス ID) を取得します。
@@ -480,6 +553,11 @@ extern "C"
      *                  子孫の管理を有効にして起動したプロセスに対しては、Linux ではプロセス グループの全体へ
      *                  @c SIGKILL を送信し、Windows ではジョブの全体を @c TerminateJobObject() で終了させます。
      *
+     *  @par            強制終了した子プロセスの終了の値
+     *  種別は @ref CPLAT_PROCESS_EXIT_KIND_ABNORMAL です。異常終了の値は、Linux ではシグナル番号の 9、Windows では
+     *  `0xE0435054` (`<cplat/runtime/process_windows.h>` の `CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE`) です。\n
+     *  強制終了の前に子プロセスが自分で終わっていた場合は、その子プロセスの値です。
+     *
      *  @par            スレッド セーフ
      *  本関数は条件付きスレッド セーフです。\n
      *  異なる @p process に対する操作は同時に実行できます。\n
@@ -509,16 +587,20 @@ extern "C"
     CPLAT_EXPORT void CPLAT_API cplat_process_dispose(cplat_process *process);
 
     /**
-     *  @brief          子プロセスを起動し、指定時間内に終了を待機して終了コードを取得します。
+     *  @brief          子プロセスを起動し、指定時間内に終了を待機して終了の値を取得します。
      *  @param[in]      options        起動オプション。NULL を渡してはなりません。
      *  @param[in]      timeout        0 以上の有限待機時間、または無期限。
-     *  @param[out]     exit_code_out  終了コードの格納先。NULL を渡してはなりません。
+     *  @param[out]     status_out     終了の値の格納先。NULL を渡してはなりません。@ref CPLAT_OK 以外を返す場合は、
+     *                  種別が @ref CPLAT_PROCESS_EXIT_KIND_NONE 、終了コードが `EXIT_FAILURE`、異常終了の値が 0 です。
      *  @param[out]     stage_out      起動に失敗した段階の格納先。NULL 可。起動した後の失敗と成功では
      *                  @ref CPLAT_PROCESS_START_STAGE_NONE を格納します。
      *  @param[out]     detail_out     エラー詳細の格納先。NULL を指定した場合、本引数へは
      *                  エラー詳細を設定せず、返却しません。
      *                  NULL 以外を指定した場合、成功時および OS の関数の失敗以外の結果では空の値を格納します。
-     *  @return         正常終了時は終了コードを格納して @ref CPLAT_OK 、期限切れ時は @ref CPLAT_ERR_TIMEOUT を返します。
+     *  @return         子プロセスの終了を確かめた場合は、異常終了を含めて、終了の値を格納して @ref CPLAT_OK を返します。
+     *                  期限切れ時は @ref CPLAT_ERR_TIMEOUT を返します。
+     *                  Linux で @c SIGCHLD が @c SIG_IGN に設定されていて、終了の値を取得できない場合は、
+     *                  @ref CPLAT_ERR_NOT_FOUND を返します。
      *                  子孫の管理を有効にした実行で、終了要求コールバックを登録していない親が終了要求を受けた後に
      *                  呼び出した場合は、起動せずに @ref CPLAT_ERR_CANCELED を返します。
      *                  子孫の管理を有効にした実行を Linux で `exec` しない `fork()` の子から呼び出した場合は、
@@ -531,7 +613,6 @@ extern "C"
      *                  @ref CPLAT_ERR_TIMEOUT を返します。Linux の PATH 探索は @ref cplat_process_start() に準じます。\n
      *                  @p options の `identity` による起動ユーザーの指定、シェルへの回送も、
      *                  @ref cplat_process_start() と同じです。\n
-     *                  期限切れまたは起動の失敗のとき、@p exit_code_out は `EXIT_FAILURE` のままです。\n
      *                  戻り値が失敗で段階が @ref CPLAT_PROCESS_START_STAGE_NONE の場合は、子プロセスを
      *                  起動した後の失敗です。@ref CPLAT_ERR_CANCELED と、`fork()` の子から呼び出した場合の
      *                  @ref CPLAT_ERR_UNSUPPORTED の段階は、@ref CPLAT_PROCESS_START_STAGE_PREPARE です。\n
@@ -548,7 +629,10 @@ extern "C"
      *
      *  @par            終了要求の中継
      *  子孫の管理を有効にした実行の待機中に親が終了要求 (Linux の @c SIGINT と @c SIGTERM 、Windows の
-     *  コンソール制御イベント) を受けると、期限切れと同じ手順を直ちに始め、子の終了のしかたに従って結果を返します。
+     *  コンソール制御イベント) を受けると、期限切れと同じ手順を直ちに始め、子の終わり方に応じた値を
+     *  @p status_out へ格納して @ref CPLAT_OK を返します。強制終了した場合の値は、cplat_process_terminate() と同じです。
+     *  終了の依頼だけで終わった場合の異常終了の値は、Linux ではシグナル番号の 15、Windows では `0xC000013A` です。
+     *  子が依頼を処理して自分で終わった場合は、子が返した終了コードです。\n
      *  初めて呼んだ時点で、終了処理のシグナル ハンドラーを設置します。@c system() と異なり、待機中にシグナルの
      *  設定は変更しません。ハンドラーの設置の条件、独自のハンドラーとの関係、終了要求コールバックを登録していない
      *  親の終了の保留は、`app/cplat/docs/prerequisites.md` (cplat の前提) を参照してください。
@@ -566,15 +650,16 @@ extern "C"
      *  他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_process_run_sync(const cplat_process_options *options, cplat_timespan timeout,
-                                                      int *exit_code_out, cplat_process_start_stage *stage_out,
-                                                      cplat_error *detail_out);
+                                                      cplat_process_exit_status *status_out,
+                                                      cplat_process_start_stage *stage_out, cplat_error *detail_out);
 
     /**
-     *  @brief          1 本のコマンド文字列をシェルで実行し、指定時間内に終了を待機して終了コードを取得します。
+     *  @brief          1 本のコマンド文字列をシェルで実行し、指定時間内に終了を待機して終了の値を取得します。
      *  @param[in]      command        シェルへ渡すコマンド文字列 (UTF-8)。NULL と空文字列を渡してはなりません。
      *  @param[in]      options        起動オプション。NULL 可 (ゼロ初期化と同じ)。`argv` は NULL でなければなりません。
      *  @param[in]      timeout        0 以上の有限待機時間、または無期限。
-     *  @param[out]     exit_code_out  終了コードの格納先。NULL を渡してはなりません。
+     *  @param[out]     status_out     終了の値の格納先。NULL を渡してはなりません。@ref CPLAT_OK 以外を返す場合は、
+     *                  種別が @ref CPLAT_PROCESS_EXIT_KIND_NONE 、終了コードが `EXIT_FAILURE`、異常終了の値が 0 です。
      *  @param[out]     stage_out      起動に失敗した段階の格納先。NULL 可。cplat_process_run_sync() と同じです。
      *  @param[out]     detail_out     エラー詳細の格納先。NULL 可。cplat_process_run_sync() と同じです。
      *  @return         戻り値は cplat_process_run_sync() と同じです。
@@ -594,6 +679,12 @@ extern "C"
      *                  cplat_process_run_sync() と同じです。\n
      *                  @p command の中のコマンドが見つからない場合は、シェルを起動できているため
      *                  @ref CPLAT_OK を返します。終了コードは、シェルが決めた値 (Linux では 127) です。\n
+     *                  @p status_out に格納するのは、シェルの終わり方です。中のコマンドがシグナルで終了し、シェルが
+     *                  128 以上の終了コードを返した場合は、@ref CPLAT_PROCESS_EXIT_KIND_EXITED です。不正なメモリの
+     *                  参照なら、終了コードは 139 です。シェルが、最後のコマンドの実行に自分自身を置き換えた場合は、
+     *                  コマンドのシグナルが @ref CPLAT_PROCESS_EXIT_KIND_ABNORMAL になります。
+     *                  コマンドの異常終了を確実に見分ける場合は、cplat_process_run_sync() でコマンドを直接起動して
+     *                  ください。\n
      *                  @c system() と異なり、待機中にシグナルの設定は変更しません。シグナル ハンドラーの設置は
      *                  `app/cplat/docs/prerequisites.md` (cplat の前提) を参照してください。
      *
@@ -603,7 +694,8 @@ extern "C"
      *  他スレッドが環境変数を同時に変更する場合は、呼び出し側で同期してください。
      */
     CPLAT_EXPORT int CPLAT_API cplat_process_run_shell_sync(const char *command, const cplat_process_options *options,
-                                                            cplat_timespan timeout, int *exit_code_out,
+                                                            cplat_timespan timeout,
+                                                            cplat_process_exit_status *status_out,
                                                             cplat_process_start_stage *stage_out,
                                                             cplat_error *detail_out);
 

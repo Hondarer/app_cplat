@@ -56,7 +56,7 @@ TEST(ipcIntegrationTest, ScopeAndAddressLimit)
                                                   span_ms(10000), nullptr));
 
 #if defined(PLATFORM_LINUX)
-    // 抽象名前空間の名前 (cplat-ipc-u<euid>-cplat-ipc-<instance>-<target>) が 107 バイトを超える場合は INVALID_ARGUMENT
+    // 抽象名前空間の名前 (cplat-ipc-u<euid>.cplat-ipc.<instance>.<target>) が 107 バイトを超える場合は INVALID_ARGUMENT
     const std::string long_instance(100U, 'a');
     cplat_ipc_endpoint long_ep{};
     long_ep.scope = CPLAT_IPC_SCOPE_USER;
@@ -69,7 +69,7 @@ TEST(ipcIntegrationTest, ScopeAndAddressLimit)
 
     // 上限ちょうどの長さの名前は受け付ける (サーバーが存在しないため CPLAT_ERR_NOT_FOUND になる)
     const size_t fixed_len =
-        join_endpoint_name({"cplat-ipc", "u" + std::to_string(geteuid()), "cplat-ipc", "", "target"}).size();
+        join_endpoint_name({"cplat-ipc-u" + std::to_string(geteuid()), "cplat-ipc", "", "target"}).size();
     ASSERT_LT(fixed_len, 107U); // [状態確認] - fixed_len が 107 より小さいこと。
     const std::string exact_instance(107U - fixed_len, 'b');
     long_ep.instance_name = exact_instance.c_str();

@@ -31,6 +31,7 @@
     #include <unistd.h>
 #elif defined(PLATFORM_WINDOWS)
     #include <cplat/base/windows_sdk.h>
+    #include <cplat/runtime/process_windows.h>
 
     /*
      * 時間の上限があるコンソール制御イベントの上限を取得する SystemParametersInfoW の取り込みライブラリ。
@@ -1612,7 +1613,7 @@ static void relay_hold_for_waiters(const DWORD ctrl_type)
              */
             if (entry->job != NULL)
             {
-                (void)TerminateJobObject((HANDLE)entry->job, 1U);
+                (void)TerminateJobObject((HANDLE)entry->job, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE);
             }
         }
     }

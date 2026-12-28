@@ -315,14 +315,14 @@ static int measure_files(char *executable, char *path, int processes, int messag
         }
     }
 
-    /* 全 worker プロセスの終了を待機し、終了コードを回収する。 */
+    /* 全 worker プロセスの終了を待機し、終了の値を回収する。 */
     for (index = 0; index < processes; index++)
     {
-        int exit_code = 1;
+        cplat_process_exit_status status = {0};
 
         if (children[index] != NULL &&
             (cplat_process_wait(children[index], cplat_timespan_infinity()) != CPLAT_OK ||
-             cplat_process_get_exit_code(children[index], &exit_code) != CPLAT_OK || exit_code != 0))
+             cplat_process_get_exit_status(children[index], &status) != CPLAT_OK || status.exit_code != 0))
         {
             failed = 1;
         }

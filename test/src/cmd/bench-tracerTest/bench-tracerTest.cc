@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../cplat_test_process_exit_status.h"
 #include "../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include <cplat/base/macro.h>
@@ -140,10 +141,11 @@ TEST(bench_tracerTest, main_returns_failure_when_final_flush_fails)
                   Return(CPLAT_OK))); // [状態] - cplat_process_start() から偽の子プロセスを格納して CPLAT_OK を返す。
     ON_CALL(mock_cplat, cplat_process_wait(child, _))
         .WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_process_wait() から CPLAT_OK を返す。
-    ON_CALL(mock_cplat, cplat_process_get_exit_code(child, _))
+    ON_CALL(mock_cplat, cplat_process_get_exit_status(child, _))
         .WillByDefault(DoAll(
-            SetArgPointee<1>(0),
-            Return(CPLAT_OK))); // [状態] - cplat_process_get_exit_code() から終了コード 0 を格納して CPLAT_OK を返す。
+            SetArgPointee<1>(cplat_test_process_exit_status_exited(0)),
+            Return(
+                CPLAT_OK))); // [状態] - cplat_process_get_exit_status() から終了コード 0 を格納して CPLAT_OK を返す。
     ON_CALL(mock_cplat, cplat_process_dispose(child))
         .WillByDefault(Return());                                     // [状態] - cplat_process_dispose() から戻る。
     ON_CALL(mock_stdio, printf(_, _, _, _)).WillByDefault(Return(0)); // [状態] - printf() から 0 を返す。
@@ -180,10 +182,11 @@ TEST(bench_tracerTest, main_returns_failure_when_final_stream_has_error)
                   Return(CPLAT_OK))); // [状態] - cplat_process_start() から偽の子プロセスを格納して CPLAT_OK を返す。
     ON_CALL(mock_cplat, cplat_process_wait(child, _))
         .WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_process_wait() から CPLAT_OK を返す。
-    ON_CALL(mock_cplat, cplat_process_get_exit_code(child, _))
+    ON_CALL(mock_cplat, cplat_process_get_exit_status(child, _))
         .WillByDefault(DoAll(
-            SetArgPointee<1>(0),
-            Return(CPLAT_OK))); // [状態] - cplat_process_get_exit_code() から終了コード 0 を格納して CPLAT_OK を返す。
+            SetArgPointee<1>(cplat_test_process_exit_status_exited(0)),
+            Return(
+                CPLAT_OK))); // [状態] - cplat_process_get_exit_status() から終了コード 0 を格納して CPLAT_OK を返す。
     ON_CALL(mock_cplat, cplat_process_dispose(child))
         .WillByDefault(Return());                                     // [状態] - cplat_process_dispose() から戻る。
     ON_CALL(mock_stdio, printf(_, _, _, _)).WillByDefault(Return(0)); // [状態] - printf() から 0 を返す。

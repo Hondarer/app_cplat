@@ -112,7 +112,7 @@ Table: `cplatverify` のサブコマンド
 
 `start` の方式は、`logon` が `cplat_account_token_windows_logon()` のトークン (Windows 専用)、`from-id` が `cplat_account_token_from_id()` のトークン (Windows は S4U)、`cred` が `cplat_process_windows_start_with_logon()` (Windows 専用) です。  
 `sstart` の方式は、`open-user` が通常なら `cplat_session_token_open_user()`、昇格なら `cplat_session_windows_token_open_elevated()` (Windows 専用)、`logon` が `cplat_session_windows_token_logon()` (Windows 専用)、`from-id` が `cplat_session_windows_token_from_id()` (Windows 専用) のトークンです。`account-logon` は、セッション向けでない `cplat_account_token_windows_logon()` のトークン (Windows 専用) を `cplat_session_process_start()` へ渡します。  
-各サブコマンドは、呼び出しの結果を `名前: result=<値> (<結果コード名>)` の形で表示します。`start` と `sstart` は、子プロセスの終了を `--wait` の秒数 (既定 30 秒、0 は待たない) まで待ち、`exit_code=<値>` を表示します。
+各サブコマンドは、呼び出しの結果を `名前: result=<値> (<結果コード名>)` の形で表示します。`start` と `sstart` は、子プロセスの終了を `--wait` の秒数 (既定 30 秒、0 は待たない) まで待ち、`exit_code=<値>` を表示します。異常終了した場合は、`exit_code=<値>` の代わりに `abnormal_code=<値>` を表示します。
 
 #### Linux
 
@@ -1188,12 +1188,12 @@ static int lookup_user_id(const char *user, cplat_account_id *id)
     return report("lookup_name", r, &detail);
 }
 
-/* 子プロセスの起動後の共通処理 (待機、終了コードの表示)。 */
+/* 子プロセスの起動後の共通処理 (待機、終了の値の表示)。 */
 static int finish_child(int start_result, cplat_process *child, const options *o)
 {
     cplat_timespan timeout;
     uint32_t pid = 0;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = {CPLAT_PROCESS_EXIT_KIND_NONE, EXIT_FAILURE, 0U};
     int r;
 
     if (start_result != CPLAT_OK)
@@ -1211,9 +1211,17 @@ static int finish_child(int start_result, cplat_process *child, const options *o
     }
     (void)cplat_timespan_from_seconds(o->wait_seconds, &timeout);
     r = cplat_process_wait(child, timeout);
-    if (r == CPLAT_OK && cplat_process_get_exit_code(child, &exit_code) == CPLAT_OK)
+    if (r == CPLAT_OK)
     {
-        printf("exit_code=%d\n", exit_code);
+        r = cplat_process_get_exit_status(child, &exit_status);
+    }
+    if (r == CPLAT_OK && exit_status.kind == CPLAT_PROCESS_EXIT_KIND_ABNORMAL)
+    {
+        printf("abnormal_code=0x%08X\n", (unsigned int)exit_status.abnormal_code);
+    }
+    else if (r == CPLAT_OK)
+    {
+        printf("exit_code=%d\n", exit_status.exit_code);
     }
     else
     {

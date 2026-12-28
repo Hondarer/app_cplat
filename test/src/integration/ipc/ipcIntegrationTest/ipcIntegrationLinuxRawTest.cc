@@ -35,7 +35,7 @@ namespace
 
 #if defined(PLATFORM_LINUX)
 
-// CUSTOM スコープの抽象名前空間の名前 (cplat-ipc-c-<custom_dir の FNV-1a 64 ビット>-<ns>-<target>) を計算する。
+// CUSTOM スコープの抽象名前空間の名前 (cplat-ipc-c-<custom_dir の FNV-1a 64 ビット>.<ns>.<inst>.<target>) を計算する。
 std::string custom_abstract_name(const std::string &custom_dir, const char *target)
 {
     uint64_t hash = 14695981039346656037ULL;
@@ -49,7 +49,7 @@ std::string custom_abstract_name(const std::string &custom_dir, const char *targ
     char hash_text[17];
     std::snprintf(hash_text, sizeof(hash_text), "%016llx", static_cast<unsigned long long>(hash));
 
-    return join_endpoint_name({"cplat-ipc", "c", hash_text, "cplat-ipc", target});
+    return join_endpoint_name({std::string("cplat-ipc-c-") + hash_text, "cplat-ipc", "default", target});
 }
 
 // 抽象名前空間の名前へ、トランスポートを通さずに接続する。

@@ -7,6 +7,7 @@
 #endif /* PLATFORM_WINDOWS */
 
 #include <testfw.h>
+#include "../../../cplat_test_process_exit_status.h"
 #include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include <mock_unistd.h>
@@ -123,7 +124,8 @@ TEST(elevatedProcessTest, is_elevated_rejects_non_root_as_not_elevated)
 TEST(elevatedProcessTest, elevated_apis_reject_null_outputs)
 {
     // Arrange
-    int exit_code = -1;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status result_exit_status = cplat_test_process_exit_status_unset();
     int handled = -1;
 
     // Pre-Assert
@@ -131,31 +133,35 @@ TEST(elevatedProcessTest, elevated_apis_reject_null_outputs)
     // Act
     int is_elevated_result = cplat_elevated_process_is_elevated(
         nullptr); // [手順] - 昇格状態の出力先に nullptr を指定して cplat_elevated_process_is_elevated() を呼び出す。
-    int run_result = cplat_elevated_process_run_if_needed(
-        nullptr, nullptr,
-        &handled); // [手順] - exit_code に nullptr を指定して cplat_elevated_process_run_if_needed() を呼び出す。
+
+    // [手順] - status_out に nullptr を指定して cplat_elevated_process_run_if_needed() を呼び出す。
+    int run_result = cplat_elevated_process_run_if_needed(nullptr, nullptr, &handled);
     int run_handled_result = cplat_elevated_process_run_if_needed(
-        nullptr, &exit_code,
+        nullptr, &exit_status,
         nullptr); // [手順] - handled に nullptr を指定して cplat_elevated_process_run_if_needed() を呼び出す。
     int result_run_with_result = cplat_elevated_process_run_with_result(
-        nullptr, &exit_code, nullptr, nullptr,
+        nullptr, &result_exit_status, nullptr, nullptr,
         0U); // [手順] - handled に nullptr を指定して cplat_elevated_process_run_with_result() を呼び出す。
-    int result_run_with_null_exit = cplat_elevated_process_run_with_result(
-        nullptr, nullptr, &handled, nullptr,
-        0U); // [手順] - exit_code に nullptr を指定して cplat_elevated_process_run_with_result() を呼び出す。
+
+    // [手順] - status_out に nullptr を指定して cplat_elevated_process_run_with_result() を呼び出す。
+    int result_run_with_null_exit = cplat_elevated_process_run_with_result(nullptr, nullptr, &handled, nullptr, 0U);
     int report_null_result = cplat_elevated_process_report_result(
         nullptr); // [手順] - message に nullptr を指定して cplat_elevated_process_report_result() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_elevated_process_is_elevated() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, is_elevated_result);
-    // [確認_異常系] - exit_code が nullptr の cplat_elevated_process_run_if_needed() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+
+    // [確認_異常系] - status_out が nullptr の cplat_elevated_process_run_if_needed() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, run_result);
     // [確認_異常系] - handled が nullptr の cplat_elevated_process_run_if_needed() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, run_handled_result);
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     // [確認_異常系] - handled が nullptr の cplat_elevated_process_run_with_result() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result_run_with_result);
-    // [確認_異常系] - exit_code が nullptr の cplat_elevated_process_run_with_result() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_THAT(result_exit_status, HasNoExitStatus()); // [確認_異常系] - result_exit_status が「値なし」であること。
+
+    // [確認_異常系] - status_out が nullptr の cplat_elevated_process_run_with_result() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result_run_with_null_exit);
     // [確認_異常系] - cplat_elevated_process_report_result() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, report_null_result);
@@ -165,24 +171,24 @@ TEST(elevatedProcessTest, elevated_apis_reject_null_outputs)
 TEST(elevatedProcessTest, run_piped_rejects_null_outputs)
 {
     // Arrange
-    int exit_code = -1;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = -1;
 
     // Pre-Assert
 
     // Act
-    int null_exit_result = cplat_elevated_process_run_piped(
-        nullptr, nullptr, nullptr, nullptr,
-        &handled); // [手順] - exit_code に nullptr を指定して cplat_elevated_process_run_piped() を呼び出す。
+    // [手順] - status_out に nullptr を指定して cplat_elevated_process_run_piped() を呼び出す。
+    int null_exit_result = cplat_elevated_process_run_piped(nullptr, nullptr, nullptr, nullptr, &handled);
     int null_handled_result = cplat_elevated_process_run_piped(
-        nullptr, nullptr, nullptr, &exit_code,
+        nullptr, nullptr, nullptr, &exit_status,
         nullptr); // [手順] - handled に nullptr を指定して cplat_elevated_process_run_piped() を呼び出す。
 
     // Assert
-    // [確認_異常系] - exit_code が nullptr の cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - status_out が nullptr の cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_exit_result);
     // [確認_異常系] - handled が nullptr の cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_handled_result);
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
 }
 
 // 出力パイプ フラグがない場合に attach_output_pipes が何もしないことの確認
@@ -653,9 +659,9 @@ TEST(elevatedProcessTest, run_piped_reports_linux_elevation_state)
 {
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
-    int root_exit_code = -1;
+    cplat_process_exit_status root_exit_status = cplat_test_process_exit_status_unset();
     int root_handled = -1;
-    int user_exit_code = 0;
+    cplat_process_exit_status user_exit_status = cplat_test_process_exit_status_unset();
     int user_handled = -1;
 
     // Pre-Assert
@@ -667,21 +673,21 @@ TEST(elevatedProcessTest, run_piped_reports_linux_elevation_state)
 
     // Act
     int root_result = cplat_elevated_process_run_piped(
-        "--test", nullptr, nullptr, &root_exit_code,
+        "--test", nullptr, nullptr, &root_exit_status,
         &root_handled); // [手順] - geteuid() が 0 を返す状態で cplat_elevated_process_run_piped() を呼び出す。
     int user_result = cplat_elevated_process_run_piped(
-        "--test", nullptr, nullptr, &user_exit_code,
+        "--test", nullptr, nullptr, &user_exit_status,
         &user_handled); // [手順] - geteuid() が 1000 を返す状態で cplat_elevated_process_run_piped() を呼び出す。
 
     // Assert
     // [確認_正常系] - root 状態の cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, root_result);
-    EXPECT_EQ(0, root_exit_code); // [確認_正常系] - root_exit_code が 0 であること。
+    EXPECT_THAT(root_exit_status, HasNoExitStatus()); // [確認_正常系] - root_exit_status が「値なし」であること。
     // [確認_正常系] - root_handled が 0 であること。(Linux では昇格処理を実行しないことの確認)
     EXPECT_EQ(0, root_handled);
     // [確認_異常系] - 非 root 状態の cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, user_result);
-    EXPECT_EQ(EXIT_FAILURE, user_exit_code); // [確認_異常系] - user_exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(user_exit_status, HasNoExitStatus()); // [確認_異常系] - user_exit_status が「値なし」であること。
     // [確認_異常系] - user_handled が 0 であること。(Linux では昇格処理を実行しないことの確認)
     EXPECT_EQ(0, user_handled);
 }
@@ -724,7 +730,8 @@ TEST(elevatedProcessTest, run_apis_report_linux_elevation_state)
 {
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
-    int exit_code = -1;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status result_exit_status = cplat_test_process_exit_status_unset();
     int handled = -1;
     char result_message[16] = "stale";
 
@@ -735,19 +742,20 @@ TEST(elevatedProcessTest, run_apis_report_linux_elevation_state)
 
     // Act
     int run_result = cplat_elevated_process_run_if_needed(
-        "--test", &exit_code,
+        "--test", &exit_status,
         &handled); // [手順] - root 状態で cplat_elevated_process_run_if_needed() を呼び出す。
     int result_run_with_result = cplat_elevated_process_run_with_result(
-        "--test", &exit_code, &handled, result_message,
+        "--test", &result_exit_status, &handled, result_message,
         sizeof(result_message)); // [手順] - root 状態で cplat_elevated_process_run_with_result() を呼び出す。
 
     // Assert
     // [確認_正常系] - root 状態の cplat_elevated_process_run_if_needed() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, run_result);
-    EXPECT_EQ(0, exit_code); // [確認_正常系] - exit_code が 0 であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_正常系] - exit_status が「値なし」であること。
     EXPECT_EQ(0, handled);   // [確認_正常系] - handled が 0 であること。(Linux では昇格処理を実行しないことの確認)
     // [確認_正常系] - root 状態の cplat_elevated_process_run_with_result() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, result_run_with_result);
+    EXPECT_THAT(result_exit_status, HasNoExitStatus()); // [確認_正常系] - result_exit_status が「値なし」であること。
     EXPECT_EQ(0, handled); // [確認_正常系] - handled が 0 であること。(Linux では昇格処理を実行しないことの確認)
     EXPECT_STREQ("", result_message); // [確認_正常系] - result_message が "" であること。
 }
@@ -757,7 +765,7 @@ TEST(elevatedProcessTest, run_with_result_accepts_absent_or_zero_sized_message_b
 {
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
-    int exit_code = -1;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = -1;
     char result_message[2] = "x";
 
@@ -768,10 +776,10 @@ TEST(elevatedProcessTest, run_with_result_accepts_absent_or_zero_sized_message_b
 
     // Act
     int null_buffer_result = cplat_elevated_process_run_with_result(
-        nullptr, &exit_code, &handled, nullptr,
+        nullptr, &exit_status, &handled, nullptr,
         1U); // [手順] - result_message に nullptr を指定して cplat_elevated_process_run_with_result() を呼び出す。
     int zero_size_result = cplat_elevated_process_run_with_result(
-        nullptr, &exit_code, &handled, result_message,
+        nullptr, &exit_status, &handled, result_message,
         0U); // [手順] - result_message_size に 0 を指定して cplat_elevated_process_run_with_result() を呼び出す。
 
     // Assert
@@ -788,7 +796,8 @@ TEST(elevatedProcessTest, run_apis_reject_linux_non_root)
 {
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status result_exit_status = cplat_test_process_exit_status_unset();
     int handled = 0;
 
     // Pre-Assert
@@ -797,20 +806,20 @@ TEST(elevatedProcessTest, run_apis_reject_linux_non_root)
     EXPECT_CALL(mock_unistd, geteuid(_, _, _)).Times(2).WillRepeatedly(Return(static_cast<uid_t>(1000)));
 
     // Act
-    int run_result = cplat_elevated_process_run_if_needed(
-        nullptr, &exit_code, &handled); // [手順] - 非 root 状態で cplat_elevated_process_run_if_needed() を呼び出す。
+    // [手順] - 非 root 状態で cplat_elevated_process_run_if_needed() を呼び出す。
+    int run_result = cplat_elevated_process_run_if_needed(nullptr, &exit_status, &handled);
     int result_run_with_result = cplat_elevated_process_run_with_result(
-        nullptr, &exit_code, &handled, nullptr,
+        nullptr, &result_exit_status, &handled, nullptr,
         0U); // [手順] - 非 root 状態で cplat_elevated_process_run_with_result() を呼び出す。
 
     // Assert
     // [確認_異常系] - 非 root 状態の cplat_elevated_process_run_if_needed() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, run_result);
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     EXPECT_EQ(0, handled); // [確認_異常系] - handled が 0 であること。(Linux では昇格処理を実行しないことの確認)
     // [確認_異常系] - 非 root 状態の cplat_elevated_process_run_with_result() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, result_run_with_result);
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(result_exit_status, HasNoExitStatus()); // [確認_異常系] - result_exit_status が「値なし」であること。
 }
 #endif /* PLATFORM_LINUX */
 
@@ -1073,6 +1082,129 @@ void collect_stream_output(cplat_elevated_process_stream stream, const char *dat
 
 } // namespace
 
+// Windows の昇格済みのプロセスで、昇格が不要な場合に「値なし」になることの確認
+// cplat-req: id=CPLAT-RUNTIME-FUNC-029; uuid=acc15467-13d2-4c3b-a26f-959654bdda54
+TEST(elevatedProcessTest, run_apis_report_no_exit_status_when_already_elevated)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_shellapi> mock_shellapi;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status result_exit_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status piped_exit_status = cplat_test_process_exit_status_unset();
+    int handled = -1;
+    int result_handled = -1;
+    int piped_handled = -1;
+
+    // [状態] - GetTokenInformation() から、昇格済みを表す TOKEN_ELEVATION を設定して TRUE を返すように既定動作を設定する。
+    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, TokenElevation, _, _, _))
+        .WillByDefault(
+            [](const char *, const int, const char *, HANDLE, TOKEN_INFORMATION_CLASS, LPVOID info, DWORD,
+               PDWORD return_len) -> BOOL
+            {
+                static_cast<TOKEN_ELEVATION *>(info)->TokenIsElevated = 1;
+                if (return_len != nullptr)
+                {
+                    *return_len = static_cast<DWORD>(sizeof(TOKEN_ELEVATION));
+                }
+                return TRUE;
+            });
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - ShellExecuteExW() が呼び出されないこと。
+    EXPECT_CALL(mock_shellapi, ShellExecuteExW(_, _, _, _)).Times(0);
+
+    // Act
+    // [手順] - 昇格済みの状態で cplat_elevated_process_run_if_needed() を呼び出す。
+    int run_result = cplat_elevated_process_run_if_needed(nullptr, &exit_status, &handled);
+
+    // [手順] - 昇格済みの状態で cplat_elevated_process_run_with_result() を呼び出す。
+    int with_result =
+        cplat_elevated_process_run_with_result(nullptr, &result_exit_status, &result_handled, nullptr, 0U);
+
+    // [手順] - 昇格済みの状態で cplat_elevated_process_run_piped() を呼び出す。
+    int piped_result = cplat_elevated_process_run_piped(nullptr, nullptr, nullptr, &piped_exit_status, &piped_handled);
+
+    // Assert
+    // [確認_正常系] - cplat_elevated_process_run_if_needed() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, run_result);
+    EXPECT_EQ(0, handled);                       // [確認_正常系] - handled が 0 であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_正常系] - exit_status が「値なし」であること。
+
+    // [確認_正常系] - cplat_elevated_process_run_with_result() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, with_result);
+    EXPECT_EQ(0, result_handled);                       // [確認_正常系] - result_handled が 0 であること。
+    EXPECT_THAT(result_exit_status, HasNoExitStatus()); // [確認_正常系] - result_exit_status が「値なし」であること。
+
+    // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, piped_result);
+    EXPECT_EQ(0, piped_handled);                       // [確認_正常系] - piped_handled が 0 であること。
+    EXPECT_THAT(piped_exit_status, HasNoExitStatus()); // [確認_正常系] - piped_exit_status が「値なし」であること。
+}
+
+// Windows の昇格したプロセスが異常終了した場合に、その値を返すことの確認
+// cplat-req: id=CPLAT-RUNTIME-FUNC-029; uuid=acc15467-13d2-4c3b-a26f-959654bdda54
+TEST(elevatedProcessTest, run_apis_return_abnormal_exit_of_elevated_process)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_shellapi> mock_shellapi;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status result_exit_status = cplat_test_process_exit_status_unset();
+    int handled = 0;
+    int result_handled = 0;
+
+    // [サブ手順参照 名前=elevatedProcessTest.setup_run_piped_base_mocks]
+    setup_run_piped_base_mocks(mock_cplat, mock_windows);
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - ShellExecuteExW() が 2 回呼び出されること。
+    // [Pre-Assert手順] - ShellExecuteExW() から、テスト自身のプロセス ハンドルを設定して TRUE を返す。
+    EXPECT_CALL(mock_shellapi, ShellExecuteExW(_, _, _, _))
+        .Times(2)
+        .WillRepeatedly(
+            [](const char *, const int, const char *, SHELLEXECUTEINFOW *exec_info) -> BOOL
+            {
+                exec_info->hProcess = ::GetCurrentProcess();
+                return TRUE;
+            });
+
+    // [Pre-Assert確認_正常系] - cplat_process_wait() が 2 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_wait() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_process_wait(_, _)).Times(2).WillRepeatedly(Return(CPLAT_OK));
+
+    // [Pre-Assert確認_正常系] - cplat_process_get_exit_status() が 2 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_get_exit_status() から、異常終了の値 0xC0000005 を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_process_get_exit_status(_, _))
+        .Times(2)
+        .WillRepeatedly(
+            DoAll(SetArgPointee<1>(cplat_test_process_exit_status_abnormal(0xC0000005U)), Return(CPLAT_OK)));
+
+    // Act
+    // [手順] - 昇格したプロセスが異常終了する状態で cplat_elevated_process_run_if_needed() を呼び出す。
+    int run_result = cplat_elevated_process_run_if_needed(nullptr, &exit_status, &handled);
+
+    // [手順] - 昇格したプロセスが異常終了する状態で cplat_elevated_process_run_with_result() を呼び出す。
+    int with_result =
+        cplat_elevated_process_run_with_result(nullptr, &result_exit_status, &result_handled, nullptr, 0U);
+
+    // Assert
+    // [確認_正常系] - cplat_elevated_process_run_if_needed() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, run_result);
+    EXPECT_EQ(1, handled); // [確認_正常系] - handled が 1 であること。
+
+    // [確認_正常系] - exit_status が、異常終了の値 0xC0000005 の異常終了であること。
+    EXPECT_THAT(exit_status, AbnormalWith(0xC0000005U));
+
+    // [確認_正常系] - cplat_elevated_process_run_with_result() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, with_result);
+    EXPECT_EQ(1, result_handled); // [確認_正常系] - result_handled が 1 であること。
+
+    // [確認_正常系] - result_exit_status が、異常終了の値 0xC0000005 の異常終了であること。
+    EXPECT_THAT(result_exit_status, AbnormalWith(0xC0000005U));
+}
+
 // 名前付きパイプ経由で昇格プロセスの標準出力と標準エラー出力を受信できることの確認
 TEST(elevatedProcessTest, run_piped_delivers_output_through_named_pipes)
 {
@@ -1083,7 +1215,7 @@ TEST(elevatedProcessTest, run_piped_delivers_output_through_named_pipes)
     // [サブ手順参照 名前=elevatedProcessTest.setup_run_piped_base_mocks]
     setup_run_piped_base_mocks(mock_cplat, mock_windows);
     pipe_test_outputs outputs = {};
-    int exit_code = -1;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = 0;
     std::wstring captured_verb;
     int captured_show = -1;
@@ -1132,20 +1264,22 @@ TEST(elevatedProcessTest, run_piped_delivers_output_through_named_pipes)
         .WillOnce(Return(CPLAT_ERR_TIMEOUT))
         .WillOnce(Return(CPLAT_ERR_TIMEOUT))
         .WillOnce(Return(CPLAT_OK));
-    // [Pre-Assert確認_正常系] - cplat_process_get_exit_code() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_process_get_exit_code() から終了コード 0 を設定して CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_process_get_exit_code(_, _)).WillOnce(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
+
+    // [Pre-Assert確認_正常系] - cplat_process_get_exit_status() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_get_exit_status() から終了コード 0 を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_process_get_exit_status(_, _))
+        .WillOnce(DoAll(SetArgPointee<1>(cplat_test_process_exit_status_exited(0)), Return(CPLAT_OK)));
 
     // Act
     int actual_ret = cplat_elevated_process_run_piped(
-        "--install", collect_stream_output, &outputs, &exit_code,
+        "--install", collect_stream_output, &outputs, &exit_status,
         &handled); // [手順] - 昇格プロセスが名前付きパイプへ出力する状態で cplat_elevated_process_run_piped() を呼び出す。
 
     // Assert
     // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(1, handled);                              // [確認_正常系] - handled が 1 であること。
-    EXPECT_EQ(0, exit_code);                            // [確認_正常系] - exit_code が 0 であること。
+    EXPECT_THAT(exit_status, ExitedWith(0)); // [確認_正常系] - exit_status が終了コード 0 の通常の終了であること。
     EXPECT_STREQ("stdout-line\n", outputs.out.c_str()); // [確認_正常系] - stdout の出力内容が一致すること。
     EXPECT_STREQ("stderr-line\n", outputs.err.c_str()); // [確認_正常系] - stderr の出力内容が一致すること。
     EXPECT_EQ(L"runas", captured_verb);                 // [確認_正常系] - lpVerb が L"runas" であること。
@@ -1170,7 +1304,7 @@ TEST(elevatedProcessTest, run_piped_fails_when_pipe_name_already_exists)
         ::CreateNamedPipeW(existing_name.c_str(), PIPE_ACCESS_INBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE,
                            PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT, 1U, 0U, 4096U, 0U, nullptr);
     ASSERT_NE(INVALID_HANDLE_VALUE, existing_pipe); // [状態確認] - 既存のパイプを先に作成できていること。
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = -1;
 
     // Pre-Assert
@@ -1188,14 +1322,14 @@ TEST(elevatedProcessTest, run_piped_fails_when_pipe_name_already_exists)
 
     // Act
     int actual_ret = cplat_elevated_process_run_piped(
-        nullptr, nullptr, nullptr, &exit_code,
+        nullptr, nullptr, nullptr, &exit_status,
         &handled); // [手順] - 同名のパイプが先取りされた状態で cplat_elevated_process_run_piped() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_EQ(0, handled);              // [確認_異常系] - handled が 0 であること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
 
     // Cleanup
     ::CloseHandle(existing_pipe);
@@ -1210,7 +1344,7 @@ TEST(elevatedProcessTest, run_piped_fails_without_waiting_when_elevation_is_canc
     NiceMock<Mock_shellapi> mock_shellapi;
     // [サブ手順参照 名前=elevatedProcessTest.setup_run_piped_base_mocks]
     setup_run_piped_base_mocks(mock_cplat, mock_windows);
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = 0;
 
     // Pre-Assert
@@ -1222,14 +1356,14 @@ TEST(elevatedProcessTest, run_piped_fails_without_waiting_when_elevation_is_canc
 
     // Act
     int actual_ret = cplat_elevated_process_run_piped(
-        nullptr, nullptr, nullptr, &exit_code,
+        nullptr, nullptr, nullptr, &exit_status,
         &handled); // [手順] - ShellExecuteExW() が失敗する状態で cplat_elevated_process_run_piped() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_EQ(1, handled);              // [確認_異常系] - handled が 1 であること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
 }
 
 // 昇格プロセスがパイプへ接続せず終了した場合に失敗を返すことの確認
@@ -1242,7 +1376,7 @@ TEST(elevatedProcessTest, run_piped_reports_child_that_exits_without_connecting)
     // [サブ手順参照 名前=elevatedProcessTest.setup_run_piped_base_mocks]
     setup_run_piped_base_mocks(mock_cplat, mock_windows);
     pipe_test_outputs outputs = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = 0;
 
     // Pre-Assert
@@ -1261,13 +1395,13 @@ TEST(elevatedProcessTest, run_piped_reports_child_that_exits_without_connecting)
 
     // Act
     int actual_ret = cplat_elevated_process_run_piped(
-        nullptr, collect_stream_output, &outputs, &exit_code,
+        nullptr, collect_stream_output, &outputs, &exit_status,
         &handled); // [手順] - 子プロセスがパイプに接続せずに終了する状態で cplat_elevated_process_run_piped() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     EXPECT_EQ(0, outputs.call_count);   // [確認_異常系] - コールバックが 1 回も呼ばれないこと。
 }
 
@@ -1290,7 +1424,7 @@ TEST(elevatedProcessTest, run_piped_receives_output_written_just_before_exit)
     std::atomic<bool> writer_done(false);
     std::thread writer_thread;
     const auto test_start = std::chrono::steady_clock::now();
-    int exit_code = -1;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = 0;
 
     // Pre-Assert
@@ -1357,13 +1491,15 @@ TEST(elevatedProcessTest, run_piped_receives_output_written_just_before_exit)
                 std::this_thread::sleep_for(std::chrono::milliseconds(5));
                 return CPLAT_ERR_TIMEOUT;
             });
-    // [Pre-Assert確認_正常系] - cplat_process_get_exit_code() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_process_get_exit_code() から終了コード 0 を設定して CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_process_get_exit_code(_, _)).WillOnce(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
+
+    // [Pre-Assert確認_正常系] - cplat_process_get_exit_status() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_get_exit_status() から終了コード 0 を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_process_get_exit_status(_, _))
+        .WillOnce(DoAll(SetArgPointee<1>(cplat_test_process_exit_status_exited(0)), Return(CPLAT_OK)));
 
     // Act
     int actual_ret = cplat_elevated_process_run_piped(
-        nullptr, collect_stream_output, &outputs, &exit_code,
+        nullptr, collect_stream_output, &outputs, &exit_status,
         &handled); // [手順] - 別スレッドが 200 KiB を書いて閉じる状態で cplat_elevated_process_run_piped() を呼び出す。
 
     if (writer_thread.joinable())
@@ -1374,7 +1510,7 @@ TEST(elevatedProcessTest, run_piped_receives_output_written_just_before_exit)
     // Assert
     // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
-    EXPECT_EQ(0, exit_code);                     // [確認_正常系] - exit_code が 0 であること。
+    EXPECT_THAT(exit_status, ExitedWith(0));     // [確認_正常系] - exit_status が終了コード 0 の通常の終了であること。
     EXPECT_EQ(payload_size, outputs.out.size()); // [確認_正常系] - 受信バイト数が 200 KiB と一致すること。
     EXPECT_EQ(expected_payload, outputs.out);    // [確認_正常系] - 受信内容が書き込んだデータと一致すること。
 }
@@ -1388,7 +1524,7 @@ TEST(elevatedProcessTest, run_piped_fails_when_random_bytes_cannot_be_generated)
     NiceMock<Mock_shellapi> mock_shellapi;
     // [サブ手順参照 名前=elevatedProcessTest.setup_run_piped_base_mocks]
     setup_run_piped_base_mocks(mock_cplat, mock_windows);
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = -1;
 
     // Pre-Assert
@@ -1400,14 +1536,14 @@ TEST(elevatedProcessTest, run_piped_fails_when_random_bytes_cannot_be_generated)
 
     // Act
     int actual_ret = cplat_elevated_process_run_piped(
-        nullptr, nullptr, nullptr, &exit_code,
+        nullptr, nullptr, nullptr, &exit_status,
         &handled); // [手順] - 乱数生成が失敗する状態で cplat_elevated_process_run_piped() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_EQ(0, handled);              // [確認_異常系] - handled が 0 であること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
 }
 
 // 2 つの出力パイプを、昇格した子プロセス向けのセキュリティ属性で作成することの確認
@@ -1422,7 +1558,7 @@ TEST(elevatedProcessTest, run_piped_creates_pipes_with_elevated_output_security)
     setup_run_piped_base_mocks(mock_cplat, mock_windows);
     LPSECURITY_ATTRIBUTES built_attributes = nullptr;
     std::vector<LPSECURITY_ATTRIBUTES> passed_attributes;
-    int exit_code = -1;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = 0;
 
     // Pre-Assert
@@ -1473,13 +1609,15 @@ TEST(elevatedProcessTest, run_piped_creates_pipes_with_elevated_output_security)
     // [Pre-Assert確認_正常系] - cplat_process_wait() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_wait() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_wait(_, _)).WillOnce(Return(CPLAT_OK));
-    // [Pre-Assert確認_正常系] - cplat_process_get_exit_code() が 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_process_get_exit_code() から終了コード 0 を設定して CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_process_get_exit_code(_, _)).WillOnce(DoAll(SetArgPointee<1>(0), Return(CPLAT_OK)));
+
+    // [Pre-Assert確認_正常系] - cplat_process_get_exit_status() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_process_get_exit_status() から終了コード 0 を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_process_get_exit_status(_, _))
+        .WillOnce(DoAll(SetArgPointee<1>(cplat_test_process_exit_status_exited(0)), Return(CPLAT_OK)));
 
     // Act
-    int actual_ret = cplat_elevated_process_run_piped(
-        nullptr, nullptr, nullptr, &exit_code, &handled); // [手順] - cplat_elevated_process_run_piped() を呼び出す。
+    // [手順] - cplat_elevated_process_run_piped() を呼び出す。
+    int actual_ret = cplat_elevated_process_run_piped(nullptr, nullptr, nullptr, &exit_status, &handled);
 
     // Assert
     // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
@@ -1498,7 +1636,7 @@ TEST(elevatedProcessTest, run_piped_fails_without_creating_pipe_when_security_fa
     NiceMock<Mock_shellapi> mock_shellapi;
     // [サブ手順参照 名前=elevatedProcessTest.setup_run_piped_base_mocks]
     setup_run_piped_base_mocks(mock_cplat, mock_windows);
-    int exit_code = -1;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = -1;
 
     // Pre-Assert
@@ -1513,13 +1651,13 @@ TEST(elevatedProcessTest, run_piped_fails_without_creating_pipe_when_security_fa
 
     // Act
     int actual_ret = cplat_elevated_process_run_piped(
-        nullptr, nullptr, nullptr, &exit_code,
+        nullptr, nullptr, nullptr, &exit_status,
         &handled); // [手順] - 属性を組み立てられない状態で cplat_elevated_process_run_piped() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     EXPECT_EQ(0, handled);              // [確認_異常系] - handled が 0 であること。
 }
 
@@ -1533,7 +1671,7 @@ TEST(elevatedProcessTest, run_piped_rejects_client_other_than_launched_process)
     // [サブ手順参照 名前=elevatedProcessTest.setup_run_piped_base_mocks]
     setup_run_piped_base_mocks(mock_cplat, mock_windows);
     pipe_test_outputs outputs = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = 0;
     const ULONG unexpected_pid = static_cast<ULONG>(GetCurrentProcessId()) + 1UL;
 
@@ -1576,13 +1714,13 @@ TEST(elevatedProcessTest, run_piped_rejects_client_other_than_launched_process)
 
     // Act
     int actual_ret = cplat_elevated_process_run_piped(
-        nullptr, collect_stream_output, &outputs, &exit_code,
+        nullptr, collect_stream_output, &outputs, &exit_status,
         &handled); // [手順] - 別 PID のクライアントが接続した状態で cplat_elevated_process_run_piped() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     EXPECT_EQ(0, outputs.call_count);   // [確認_異常系] - コールバックが 1 回も呼ばれないこと。
 }
 
@@ -1771,7 +1909,7 @@ TEST(elevatedProcessTest, run_with_result_propagates_internal_temp_dir_failure)
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_windows> mock_windows;
     NiceMock<Mock_shellapi> mock_shellapi;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = 1;
     cplat_error last_err;
     cplat_internal_temp_dir_set_resolver_for_test(
@@ -1796,13 +1934,13 @@ TEST(elevatedProcessTest, run_with_result_propagates_internal_temp_dir_failure)
 
     // Act
     int rc = cplat_elevated_process_run_with_result(
-        nullptr, &exit_code, &handled, nullptr,
+        nullptr, &exit_status, &handled, nullptr,
         0U); // [手順] - 一時ディレクトリの取得が失敗する状態で cplat_elevated_process_run_with_result() を呼び出す。
     cplat_error_get_last(&last_err); // [手順] - TLS に記録された詳細エラーを取得する。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code);         // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     // [確認_異常系] - 詳細エラーのドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&last_err));
     // [確認_異常系] - 詳細エラーの Win32 エラーが ERROR_ACCESS_DENIED であること。
@@ -1819,7 +1957,7 @@ TEST(elevatedProcessTest, run_with_result_reports_result_file_creation_failure)
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_windows> mock_windows;
     NiceMock<Mock_shellapi> mock_shellapi;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = 1;
     cplat_error last_err;
     ElevatedTempDirGuard guard(0U);    // [状態] - 実在の一時ディレクトリの配下に、作業用のディレクトリを作成する。
@@ -1843,13 +1981,13 @@ TEST(elevatedProcessTest, run_with_result_reports_result_file_creation_failure)
 
     // Act
     int rc = cplat_elevated_process_run_with_result(
-        nullptr, &exit_code, &handled, nullptr,
+        nullptr, &exit_status, &handled, nullptr,
         0U); // [手順] - 結果ファイルを作成できない状態で cplat_elevated_process_run_with_result() を呼び出す。
     cplat_error_get_last(&last_err); // [手順] - TLS に記録された詳細エラーを取得する。
 
     // Assert
     EXPECT_NE(CPLAT_OK, rc);            // [確認_異常系] - 戻り値が CPLAT_OK 以外であること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     // [確認_異常系] - 詳細エラーの Win32 エラーが ERROR_PATH_NOT_FOUND であること。
     EXPECT_EQ((unsigned long)ERROR_PATH_NOT_FOUND, cplat_error_get_windows_error(&last_err));
 
@@ -1865,7 +2003,7 @@ TEST(elevatedProcessTest, run_with_result_creates_result_file_in_temp_dir)
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_windows> mock_windows;
     NiceMock<Mock_shellapi> mock_shellapi;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = 0;
     std::wstring result_path;
     DWORD attributes = INVALID_FILE_ATTRIBUTES;
@@ -1889,12 +2027,12 @@ TEST(elevatedProcessTest, run_with_result_creates_result_file_in_temp_dir)
 
     // Act
     int rc = cplat_elevated_process_run_with_result(
-        nullptr, &exit_code, &handled, nullptr,
+        nullptr, &exit_status, &handled, nullptr,
         0U); // [手順] - 昇格の起動が失敗する状態で cplat_elevated_process_run_with_result() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc);   // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     // [確認_正常系] - 結果ファイルのパスが一時ディレクトリの直下の "cur" + 16 進 16 文字 + ".tmp" であること。
     EXPECT_TRUE(is_result_file_under(result_path, guard.dir()));
     EXPECT_NE(INVALID_FILE_ATTRIBUTES, attributes); // [確認_正常系] - 起動の時点で結果ファイルが存在したこと。
@@ -1912,7 +2050,7 @@ TEST(elevatedProcessTest, run_with_result_creates_result_file_in_long_temp_dir)
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_windows> mock_windows;
     NiceMock<Mock_shellapi> mock_shellapi;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int handled = 0;
     std::wstring result_path;
     DWORD attributes = INVALID_FILE_ATTRIBUTES;
@@ -1937,12 +2075,12 @@ TEST(elevatedProcessTest, run_with_result_creates_result_file_in_long_temp_dir)
 
     // Act
     int rc = cplat_elevated_process_run_with_result(
-        nullptr, &exit_code, &handled, nullptr,
+        nullptr, &exit_status, &handled, nullptr,
         0U); // [手順] - 長い一時ディレクトリで、昇格の起動が失敗する状態で cplat_elevated_process_run_with_result() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc);   // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     // [確認_正常系] - 結果ファイルのパスが \\?\ を前置した一時ディレクトリの直下の "cur" + 16 進 16 文字 + ".tmp" であること。
     EXPECT_TRUE(is_result_file_under(result_path, L"\\\\?\\" + guard.dir()));
     EXPECT_NE(INVALID_FILE_ATTRIBUTES, attributes); // [確認_正常系] - 起動の時点で結果ファイルが存在したこと。

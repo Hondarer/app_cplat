@@ -125,21 +125,43 @@ extern "C"
      *  @brief          IPC 接続先エンドポイントの論理指定。
      *
      *  `namespace_name`、`instance_name`、`target_name` には `[A-Za-z0-9_-]` のみ使用できます。\n
-     *  Linux では、抽象名前空間の名前 (USER は `cplat-ipc-u<euid>-<namespace>-<instance>-<target>`) が 107 バイト以下
-     *  である必要があります。超える場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。\n
+     *  3 つの名前の組が異なれば、異なる宛先になります。@ref CPLAT_IPC_SCOPE_CUSTOM でも、`instance_name` が異なる
+     *  サーバーを同時に動かせます。\n
+     *  Windows のパイプの名前は大文字と小文字を区別しないため、大文字と小文字だけが異なる組は、同じ宛先になります。
+     *  Linux では異なる宛先です。\n
      *  `custom_dir` は、宛先の名前の算出にだけ使います。ディレクトリの有無は確かめず、ファイルも作りません。\n
      *  Windows では、`custom_dir` のバックスラッシュと `/` を同じ文字として扱います。大文字と小文字の違いと、末尾の区切り文字の有無は、
-     *  別の宛先として扱います。\n
-     *  Windows では、パイプの名前 (USER は `\\.\pipe\<namespace>-u-<SID>-<instance>-<target>`、
-     *  SYSTEM は `\\.\pipe\<namespace>-s-<instance>-<target>`) が 256 文字以下である必要があります。
-     *  超える場合は `CPLAT_ERR_INVALID_ARGUMENT` を返します。
+     *  別の宛先として扱います。
      *
-     *  @ref CPLAT_IPC_SCOPE_SYSTEM では、Linux は `/run/<namespace>/<instance>/<target>/socket` のソケット ファイルを使います。
-     *  このパスは 107 バイト以下である必要があります。\n
+     *  @par            宛先の名前の長さ
+     *  @parblock
+     *  OS の宛先の名前は、3 つの名前を `.` で区切って作ります。省略した名前は、既定の名前に置き換えます。\n
+     *  名前空間、インスタンス名、宛先名の長さの合計が、次の表の上限を超える場合は、サーバーの作成と接続の関数が
+     *  `CPLAT_ERR_INVALID_ARGUMENT` を返します。名前を切り詰めることはありません。
+     *
+     *  Table: 宛先の名前と、名前の長さの合計の上限
+     *
+     *  | OS と空間スコープ | 宛先の名前 | OS の上限 | 合計の上限 |
+     *  | --- | --- | --- | --- |
+     *  | Linux の USER | `cplat-ipc-u<euid>.<namespace>.<instance>.<target>` | 107 バイト | 93 から euid の桁数を引いた値 |
+     *  | Linux の CUSTOM | `cplat-ipc-c-<hash>.<namespace>.<instance>.<target>` | 107 バイト | 76 |
+     *  | Linux の SYSTEM | `/run/<namespace>/<instance>/<target>/socket` | 107 バイト | 93 |
+     *  | Windows の USER | `\\.\pipe\<namespace>.u.<SID>.<instance>.<target>` | 256 文字 | 242 から SID の長さを引いた値 |
+     *  | Windows の CUSTOM | `\\.\pipe\<namespace>.c.<hash>.<instance>.<target>` | 256 文字 | 226 |
+     *  | Windows の SYSTEM | `\\.\pipe\<namespace>.s.<instance>.<target>` | 256 文字 | 243 |
+     *
+     *  `<hash>` は、`custom_dir` から計算する 16 桁の 16 進数です。\n
+     *  see: https://man7.org/linux/man-pages/man7/unix.7.html
+     *  see: https://learn.microsoft.com/en-us/windows/win32/ipc/pipe-names
+     *  @endparblock
+     *
+     *  @par            共通サービス空間のソケット ファイル
+     *  @ref CPLAT_IPC_SCOPE_SYSTEM では、Linux は `/run/<namespace>/<instance>/<target>/socket` のソケット ファイルを使います。\n
      *  サーバーは、ディレクトリの所有者が root かサーバーのユーザーで、ほかのユーザーが書けないことを確かめます。
      *  root のサーバーは、ディレクトリがなければ作ります。専用のユーザーのサーバーでは、管理者が systemd の
      *  `RuntimeDirectory=<namespace>/<instance>/<target>` で用意します。
      *
+     *  @par            サーバーのユーザー
      *  `server_user` は、@ref CPLAT_IPC_SCOPE_SYSTEM のサーバーを専用のユーザーで動かす場合に、サーバーとクライアントの
      *  両方で指定します。種別が @ref CPLAT_ACCOUNT_KIND_NONE の場合は、Linux の root、Windows の LocalSystem を
      *  サーバーのユーザーとみなします。ほかの空間スコープでは指定できず、`CPLAT_ERR_INVALID_ARGUMENT` を返します。

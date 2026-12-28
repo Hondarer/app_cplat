@@ -7,7 +7,7 @@
  *  @version        1.0.0
  *
  *  管理者/root 権限の確認と、必要に応じた昇格プロセスの起動を提供します。
- *  プロセスの待機・終了コード取得・破棄はプロセス起動ユーティリティ (process.c) を
+ *  プロセスの待機・終了の値の取得・破棄はプロセス起動ユーティリティ (process.c) を
  *  再利用します。
  *
  *  @copyright      Copyright (C) Tetsuo Honda. 2026. All rights reserved.
@@ -374,14 +374,18 @@ int cplat_elevated_process_is_elevated(int *elevated_out)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_out, int *handled_out)
+int cplat_elevated_process_run_if_needed(const char *arguments, cplat_process_exit_status *status_out, int *handled_out)
 {
-    if (exit_code_out == NULL || handled_out == NULL)
+    if (status_out != NULL)
+    {
+        cplat_internal_process_exit_status_set_none(status_out);
+    }
+
+    if (status_out == NULL || handled_out == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    *exit_code_out = 0;
     *handled_out = 0;
 
 #if defined(PLATFORM_WINDOWS)
@@ -393,7 +397,7 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
         wchar_t *wide_arguments = NULL;
         wchar_t *wide_exe_path;
         cplat_process *child_process;
-        int child_exit_code;
+        cplat_process_exit_status child_status;
         int elevated;
         int inherit_console;
         int diag_enabled;
@@ -401,7 +405,6 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
 
         if (cplat_elevated_process_is_elevated(&elevated) != CPLAT_OK)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -416,21 +419,18 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
          */
         if (is_current_session_interactive() == 0)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
         exe_path = (char *)cplat_malloc(PLATFORM_LONG_PATH_UTF8_SIZE);
         if (exe_path == NULL)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_OUT_OF_MEMORY;
         }
 
         if (cplat_process_get_executable_path(exe_path, PLATFORM_LONG_PATH_UTF8_SIZE) != CPLAT_OK)
         {
             cplat_free(exe_path);
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -490,7 +490,6 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
             if (combined_arguments == NULL)
             {
                 cplat_free(exe_path);
-                *exit_code_out = EXIT_FAILURE;
                 return CPLAT_ERR_OUT_OF_MEMORY;
             }
 
@@ -501,7 +500,6 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
                 {
                     cplat_free(combined_arguments);
                     cplat_free(exe_path);
-                    *exit_code_out = EXIT_FAILURE;
                     return CPLAT_ERR_UNKNOWN;
                 }
             }
@@ -526,7 +524,6 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
                 {
                     cplat_free(combined_arguments);
                     cplat_free(exe_path);
-                    *exit_code_out = EXIT_FAILURE;
                     return CPLAT_ERR_UNKNOWN;
                 }
 
@@ -535,7 +532,6 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
                 {
                     cplat_free(combined_arguments);
                     cplat_free(exe_path);
-                    *exit_code_out = EXIT_FAILURE;
                     return CPLAT_ERR_UNKNOWN;
                 }
             }
@@ -557,7 +553,6 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
                 {
                     cplat_free(combined_arguments);
                     cplat_free(exe_path);
-                    *exit_code_out = EXIT_FAILURE;
                     return CPLAT_ERR_UNKNOWN;
                 }
 
@@ -566,7 +561,6 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
                 {
                     cplat_free(combined_arguments);
                     cplat_free(exe_path);
-                    *exit_code_out = EXIT_FAILURE;
                     return CPLAT_ERR_UNKNOWN;
                 }
             }
@@ -579,7 +573,6 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
         {
             cplat_free(combined_arguments);
             cplat_free(exe_path);
-            *exit_code_out = EXIT_FAILURE;
             return conversion_result;
         }
 
@@ -592,7 +585,6 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
             {
                 cplat_free(combined_arguments);
                 cplat_free(wide_exe_path);
-                *exit_code_out = EXIT_FAILURE;
                 return conversion_result;
             }
         }
@@ -627,7 +619,6 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
         {
             cplat_free(wide_arguments);
             cplat_free(wide_exe_path);
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -638,21 +629,19 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
         if (child_process == NULL)
         {
             (void)CloseHandle(exec_info.hProcess); /* 引き取りの失敗を返す後始末のため、戻り値は明示的に破棄する */
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
         if (cplat_process_wait(child_process, cplat_timespan_infinity()) != CPLAT_OK ||
-            cplat_process_get_exit_code(child_process, &child_exit_code) != CPLAT_OK)
+            cplat_process_get_exit_status(child_process, &child_status) != CPLAT_OK)
         {
             cplat_process_dispose(child_process);
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
         cplat_process_dispose(child_process);
 
-        *exit_code_out = child_exit_code;
+        *status_out = child_status;
         return CPLAT_OK;
     }
 #elif defined(PLATFORM_LINUX)
@@ -671,7 +660,6 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
 
         if (elevated == 0)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -679,7 +667,6 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
     }
 #else
     (void)arguments;
-    *exit_code_out = EXIT_FAILURE;
 
     return CPLAT_ERR_UNSUPPORTED;
 #endif /* PLATFORM_WINDOWS */
@@ -687,15 +674,19 @@ int cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_o
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code_out, int *handled_out,
-                                           char *result_message, size_t result_message_size)
+int cplat_elevated_process_run_with_result(const char *arguments, cplat_process_exit_status *status_out,
+                                           int *handled_out, char *result_message, size_t result_message_size)
 {
-    if (exit_code_out == NULL || handled_out == NULL)
+    if (status_out != NULL)
+    {
+        cplat_internal_process_exit_status_set_none(status_out);
+    }
+
+    if (status_out == NULL || handled_out == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    *exit_code_out = 0;
     *handled_out = 0;
 
     if (result_message != NULL && result_message_size > 0)
@@ -713,7 +704,7 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
         wchar_t *wide_arguments;
         wchar_t *wide_exe_path;
         cplat_process *child_process;
-        int child_exit_code;
+        cplat_process_exit_status child_status;
         int elevated;
         size_t arg_len;
         size_t buf_sz;
@@ -721,7 +712,6 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
 
         if (cplat_elevated_process_is_elevated(&elevated) != CPLAT_OK)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -736,21 +726,18 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
          */
         if (is_current_session_interactive() == 0)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
         exe_path = (char *)cplat_malloc(PLATFORM_LONG_PATH_UTF8_SIZE);
         if (exe_path == NULL)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_OUT_OF_MEMORY;
         }
 
         if (cplat_process_get_executable_path(exe_path, PLATFORM_LONG_PATH_UTF8_SIZE) != CPLAT_OK)
         {
             cplat_free(exe_path);
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -763,7 +750,6 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
         if (conversion_result != CPLAT_OK)
         {
             cplat_free(exe_path);
-            *exit_code_out = EXIT_FAILURE;
             return conversion_result;
         }
 
@@ -779,7 +765,6 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
             cplat_free(exe_path);
             (void)DeleteFileW(wide_result_path);
             cplat_free(wide_result_path);
-            *exit_code_out = EXIT_FAILURE;
             return conversion_result;
         }
 
@@ -799,7 +784,6 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
             cplat_free(result_path);
             (void)DeleteFileW(wide_result_path);
             cplat_free(wide_result_path);
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_OUT_OF_MEMORY;
         }
 
@@ -831,7 +815,6 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
             cplat_free(combined_arguments);
             (void)DeleteFileW(wide_result_path);
             cplat_free(wide_result_path);
-            *exit_code_out = EXIT_FAILURE;
             return conversion_result;
         }
 
@@ -845,7 +828,6 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
             cplat_free(wide_exe_path);
             (void)DeleteFileW(wide_result_path);
             cplat_free(wide_result_path);
-            *exit_code_out = EXIT_FAILURE;
             return conversion_result;
         }
 
@@ -868,7 +850,6 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
             cplat_free(wide_exe_path);
             (void)DeleteFileW(wide_result_path);
             cplat_free(wide_result_path);
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -881,17 +862,15 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
             (void)CloseHandle(exec_info.hProcess); /* 引き取りの失敗を返す後始末のため、戻り値は明示的に破棄する */
             (void)DeleteFileW(wide_result_path);
             cplat_free(wide_result_path);
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
         if (cplat_process_wait(child_process, cplat_timespan_infinity()) != CPLAT_OK ||
-            cplat_process_get_exit_code(child_process, &child_exit_code) != CPLAT_OK)
+            cplat_process_get_exit_status(child_process, &child_status) != CPLAT_OK)
         {
             cplat_process_dispose(child_process);
             (void)DeleteFileW(wide_result_path);
             cplat_free(wide_result_path);
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -920,7 +899,7 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
         (void)DeleteFileW(wide_result_path);
         cplat_free(wide_result_path);
 
-        *exit_code_out = child_exit_code;
+        *status_out = child_status;
         return CPLAT_OK;
     }
 #elif defined(PLATFORM_LINUX)
@@ -941,7 +920,6 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
 
         if (elevated == 0)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -951,7 +929,6 @@ int cplat_elevated_process_run_with_result(const char *arguments, int *exit_code
     (void)arguments;
     (void)result_message;
     (void)result_message_size;
-    *exit_code_out = EXIT_FAILURE;
 
     return CPLAT_ERR_UNSUPPORTED;
 #endif /* PLATFORM_WINDOWS */
@@ -1090,14 +1067,18 @@ int cplat_elevated_process_report_result(const char *message)
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_process_output_fn output_fn, void *context,
-                                     int *exit_code_out, int *handled_out)
+                                     cplat_process_exit_status *status_out, int *handled_out)
 {
-    if (exit_code_out == NULL || handled_out == NULL)
+    if (status_out != NULL)
+    {
+        cplat_internal_process_exit_status_set_none(status_out);
+    }
+
+    if (status_out == NULL || handled_out == NULL)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    *exit_code_out = 0;
     *handled_out = 0;
 
 #if defined(PLATFORM_WINDOWS)
@@ -1114,7 +1095,7 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
         const char *separator;
         cplat_process *child_process;
         DWORD child_pid;
-        int child_exit_code;
+        cplat_process_exit_status child_status;
         int elevated;
         int wait_result;
         int io_failed;
@@ -1123,7 +1104,6 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
 
         if (cplat_elevated_process_is_elevated(&elevated) != CPLAT_OK)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -1138,7 +1118,6 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
          */
         if (is_current_session_interactive() == 0)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -1150,7 +1129,6 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
 
         if (generate_pipe_token(token, sizeof(token)) != 0)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -1159,7 +1137,6 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
             build_pipe_name(stderr_pipe_name, CPLAT_COUNTOF(stderr_pipe_name), token, CPLAT_ELEVATED_PIPE_STDERR_SUFFIX,
                             CPLAT_COUNTOF(CPLAT_ELEVATED_PIPE_STDERR_SUFFIX)) != 0)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -1170,7 +1147,6 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
          */
         if (cplat_internal_security_init_elevated_output_pipe(&pipe_security, NULL) != CPLAT_OK)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -1188,7 +1164,6 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
         if (init_pipe_channel(&stdout_ch, CPLAT_ELEVATED_PROCESS_STREAM_STDOUT, stdout_pipe_name,
                               &pipe_security.attributes) != 0)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -1196,7 +1171,6 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
                               &pipe_security.attributes) != 0)
         {
             cancel_and_close_pipe_channel(&stdout_ch);
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -1216,7 +1190,6 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
         {
             cancel_and_close_pipe_channel(&stdout_ch);
             cancel_and_close_pipe_channel(&stderr_ch);
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_OUT_OF_MEMORY;
         }
 
@@ -1237,7 +1210,6 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
         {
             cancel_and_close_pipe_channel(&stdout_ch);
             cancel_and_close_pipe_channel(&stderr_ch);
-            *exit_code_out = EXIT_FAILURE;
 
             if (rc == CPLAT_ERR_OUT_OF_MEMORY)
             {
@@ -1291,16 +1263,15 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
         cancel_and_close_pipe_channel(&stderr_ch);
 
         if (io_failed != 0 || wait_result != CPLAT_OK ||
-            cplat_process_get_exit_code(child_process, &child_exit_code) != CPLAT_OK)
+            cplat_process_get_exit_status(child_process, &child_status) != CPLAT_OK)
         {
             cplat_process_dispose(child_process);
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
         cplat_process_dispose(child_process);
 
-        *exit_code_out = child_exit_code;
+        *status_out = child_status;
         return CPLAT_OK;
     }
 #elif defined(PLATFORM_LINUX)
@@ -1321,7 +1292,6 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
 
         if (elevated == 0)
         {
-            *exit_code_out = EXIT_FAILURE;
             return CPLAT_ERR_UNKNOWN;
         }
 
@@ -1331,7 +1301,6 @@ int cplat_elevated_process_run_piped(const char *arguments, cplat_elevated_proce
     (void)arguments;
     (void)output_fn;
     (void)context;
-    *exit_code_out = EXIT_FAILURE;
 
     return CPLAT_ERR_UNSUPPORTED;
 #endif /* PLATFORM_WINDOWS */

@@ -3,25 +3,25 @@
 #include <mock_cplat.h>
 
 int delegate_real_cplat_process_run_sync(const cplat_process_options *options, cplat_timespan timeout,
-                                         int *exit_code_out, cplat_process_start_stage *stage_out,
+                                         cplat_process_exit_status *status_out, cplat_process_start_stage *stage_out,
                                          cplat_error *detail_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_process_run_sync)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_process_run_sync"));
-    return real_fn(options, timeout, exit_code_out, stage_out, detail_out);
+    return real_fn(options, timeout, status_out, stage_out, detail_out);
 }
 
 MOCK_WEAK_IMPL(int, cplat_process_run_sync, const cplat_process_options *options, cplat_timespan timeout,
-               int *exit_code_out, cplat_process_start_stage *stage_out, cplat_error *detail_out)
+               cplat_process_exit_status *status_out, cplat_process_start_stage *stage_out, cplat_error *detail_out)
 {
     int mock_ret;
     if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = mock_call->cplat_process_run_sync(options, timeout, exit_code_out, stage_out, detail_out);
+        mock_ret = mock_call->cplat_process_run_sync(options, timeout, status_out, stage_out, detail_out);
     }
     else
     {
-        mock_ret = delegate_real_cplat_process_run_sync(options, timeout, exit_code_out, stage_out, detail_out);
+        mock_ret = delegate_real_cplat_process_run_sync(options, timeout, status_out, stage_out, detail_out);
     }
     if (getTraceLevel() > TRACE_NONE)
     {

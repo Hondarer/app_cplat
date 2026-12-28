@@ -23,6 +23,7 @@
     #include <unistd.h>
 #elif defined(PLATFORM_WINDOWS)
     #include <cplat/base/windows_sdk.h>
+    #include <cplat/runtime/process_windows.h>
     #include <mock_windows.h>
     #include <thread>
 #endif
@@ -1687,9 +1688,11 @@ TEST_F(shutdownTest, test_relay_limited_event_waits_fitting_and_forces_others)
     // [Pre-Assert手順] - 上限 5000 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, SPI_GETHUNGAPPTIMEOUT, 0U, _, 0U))
         .WillOnce(set_spi_value(5000));
-    // [Pre-Assert確認_正常系] - 収まらない実行のジョブを終了コード 1 で 1 回強制終了すること。
+
+    // [Pre-Assert確認_正常系] - 収まらない実行のジョブを、終了コード CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE で 1 回強制終了すること。
     // [Pre-Assert手順] - TerminateJobObject() から TRUE を返す。
-    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, exceeding_job, 1U)).WillOnce(Return(TRUE));
+    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, exceeding_job, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
+        .WillOnce(Return(TRUE));
     EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, fitting_job, _))
         .Times(0); // [Pre-Assert確認_正常系] - 収まる実行のジョブは強制終了しないこと。
 
@@ -1739,9 +1742,11 @@ TEST_F(shutdownTest, test_relay_limit_query_failure_forces_all_waiters)
     // [Pre-Assert手順] - SystemParametersInfoW() から FALSE を返す。
     EXPECT_CALL(mock_windows, SystemParametersInfoW(_, _, _, SPI_GETWAITTOKILLTIMEOUT, 0U, _, 0U))
         .WillOnce(Return(FALSE));
-    // [Pre-Assert確認_異常系] - ジョブを終了コード 1 で 1 回強制終了すること。
+
+    // [Pre-Assert確認_異常系] - ジョブを、終了コード CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE で 1 回強制終了すること。
     // [Pre-Assert手順] - TerminateJobObject() から TRUE を返す。
-    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, job, 1U)).WillOnce(Return(TRUE));
+    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, job, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
+        .WillOnce(Return(TRUE));
 
     // Act
     test_shutdown_relay_hold(CTRL_LOGOFF_EVENT); // [手順] - CTRL_LOGOFF_EVENT の保留を行う (待たずに戻る)。

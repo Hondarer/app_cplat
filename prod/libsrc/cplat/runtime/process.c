@@ -95,9 +95,6 @@ static_assert(PLATFORM_LONG_PATH_WCHAR_COUNT > PLATFORM_PATH_WCHAR_COUNT,
 /* システム ディレクトリのパスを受ける配列の要素数 [wchar_t] (終端 NUL を含む)。 */
     #define PROCESS_SYSTEM_DIRECTORY_WCHAR_COUNT     (MAX_PATH + 1U)
 
-/* ジョブの強制終了で設定する終了コード。 */
-    #define PROCESS_JOB_EXIT_CODE              1U
-
     /*
      * 古い SDK に定義がない場合に補う、属性リストのジョブの指定 (ProcThreadAttributeJobList は 13)。
      * Windows 10 と Windows Server 2016 以降で使える。
@@ -167,8 +164,8 @@ struct cplat_process
     HANDLE job;           /* 子孫の管理のためのジョブ。子孫を管理しない場合は NULL */
 #endif /* PLATFORM_ */
     int exited;
-    int exit_code_available;
-    int exit_code;
+    int exit_status_available;             /* 0 以外: exit_status を取得できた */
+    cplat_process_exit_status exit_status; /* 終了の値。exit_status_available が 0 以外の場合だけ有効 */
 };
 
 /**
@@ -228,6 +225,13 @@ struct child_failure
     int errno_value; /* 失敗した関数の errno */
 };
 #elif defined(PLATFORM_WINDOWS)
+/** @brief 異常終了とみなす、終了の値の範囲です。 */
+struct abnormal_exit_range
+{
+    DWORD first; /* 先頭の値 */
+    DWORD last;  /* 末尾の値 (この値を含む) */
+};
+
 /** @brief 読み込んだユーザーのプロファイルと、その解放に使うトークンです。 */
 struct process_user_profile
 {
@@ -267,12 +271,12 @@ static int finish_start_report(const struct process_start_report *report, const 
  *  @brief          子プロセスを起動し、期限まで終了を待ちます。cplat_process_run_sync() の本体です。
  *  @param[in]      options       起動オプション。`argv` は検証済みであること。
  *  @param[in]      timeout       検証済みの待機時間。
- *  @param[out]     exit_code_out 終了コードの格納先。呼び出し側が `EXIT_FAILURE` を設定済みであること。
+ *  @param[out]     status_out    終了の値の格納先。呼び出し側が、終了していないことを表す値を設定済みであること。
  *  @param[in,out]  report        起動の処理の記録。起動した後は、段階を NONE にします。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  */
-static int run_sync_with_options(const cplat_process_options *options, const cplat_timespan timeout, int *exit_code_out,
-                                 struct process_start_report *report);
+static int run_sync_with_options(const cplat_process_options *options, const cplat_timespan timeout,
+                                 cplat_process_exit_status *status_out, struct process_start_report *report);
 
 /**
  *  @brief          argv が NULL でなく、先頭の要素を持つかを判定します。
@@ -292,17 +296,24 @@ static int has_valid_argv(char *const *argv);
 static int validate_identity(const cplat_process_identity *identity);
 
 /**
- *  @brief          終了済みとして、終了コードを記録します。
+ *  @brief          終了済みとして、通常の終了の終了コードを記録します。
  *  @param[in,out]  process   対象のプロセス ハンドル。
  *  @param[in]      exit_code 終了コード。
  */
-static void process_set_exit_code(cplat_process *process, const int exit_code);
+static void process_set_exited(cplat_process *process, const int exit_code);
+
+/**
+ *  @brief          終了済みとして、異常終了の値を記録します。
+ *  @param[in,out]  process       対象のプロセス ハンドル。
+ *  @param[in]      abnormal_code 異常終了の値。Linux ではシグナル番号、Windows では OS の値。
+ */
+static void process_set_abnormal_exit(cplat_process *process, const uint32_t abnormal_code);
 #if defined(PLATFORM_LINUX)
 /**
- *  @brief          終了コードを取得できないまま、終了済みとして記録します。
+ *  @brief          終了の値を取得できないまま、終了済みとして記録します。
  *  @param[in,out]  process 対象のプロセス ハンドル。
  */
-static void process_set_exited_without_code(cplat_process *process);
+static void process_set_exited_without_status(cplat_process *process);
 
 /**
  *  @brief          文字列を複製します。
@@ -982,7 +993,7 @@ static int process_wait_with_pidfd(cplat_process *process, const int pidfd, cons
 static int process_wait_polling(cplat_process *process, const cplat_deadline *deadline, cplat_error *detail_out);
 #elif defined(PLATFORM_WINDOWS)
 /**
- *  @brief          Windows の子プロセスの終了を 1 回待ち、終了していれば終了コードを読み取ります。
+ *  @brief          Windows の子プロセスの終了を 1 回待ち、終了していれば終了の値を読み取ります。
  *  @param[in,out]  process   対象のプロセス ハンドル。
  *  @param[in,out]  timer     公開関数の 1 回の呼び出しで使い回す待機のタイマー。
  *  @param[in]      remaining 待機する時間幅。無期限、または 0 以上の有限の時間幅。
@@ -991,11 +1002,21 @@ static int process_wait_polling(cplat_process *process, const cplat_deadline *de
  *
  *  `CPLAT_ERR_TIMEOUT` でも期限に達したとは限らないため、呼び出し側が期限を確かめて待ち直します。
  */
-static int wait_and_read_windows_exit_code(cplat_process *process, cplat_internal_wait_timer *timer,
-                                           const cplat_timespan *remaining, cplat_error *detail_out);
+static int wait_and_read_windows_exit_status(cplat_process *process, cplat_internal_wait_timer *timer,
+                                             const cplat_timespan *remaining, cplat_error *detail_out);
+
+/**
+ *  @brief          Windows の終了の値を、通常の終了と異常終了に分けて記録します。
+ *  @param[in,out]  process      対象のプロセス ハンドル。
+ *  @param[in]      os_exit_code `GetExitCodeProcess()` が返した値。
+ *
+ *  OS は、プログラムが返した値と異常終了の原因の値を区別しないため、値の範囲から推定する。\n
+ *  see: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getexitcodeprocess
+ */
+static void record_windows_exit_code(cplat_process *process, const DWORD os_exit_code);
 #endif /* PLATFORM_ */
 /**
- *  @brief          子プロセスの終了を期限まで待ち、終了コードを記録します。
+ *  @brief          子プロセスの終了を期限まで待ち、終了の値を記録します。
  *  @param[in,out]  process    対象のプロセス ハンドル。
  *  @param[in]      timeout    0 以上の有限待機時間または無期限。
  *  @param[out]     detail_out 失敗した OS の関数の詳細の格納先。NULL 可。
@@ -1086,7 +1107,7 @@ static int process_start_impl(const cplat_process_options *options, const cplat_
  *  @brief          子孫の管理、終了要求の中継、出力の取り込みを伴って、同期の実行を行います。
  *  @param[in]      options       検証済みの起動オプション。
  *  @param[in]      timeout       検証済みの待機時間。
- *  @param[out]     exit_code_out 終了コードの格納先。呼び出し側が `EXIT_FAILURE` を設定済みであること。
+ *  @param[out]     status_out    終了の値の格納先。呼び出し側が、終了していないことを表す値を設定済みであること。
  *  @param[in]      shell_command シェルへ渡すコマンド文字列 (UTF-8)。NULL は argv を使います。
  *  @param[in,out]  report        起動の処理の記録。起動した後は、段階を NONE にします。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
@@ -1094,8 +1115,9 @@ static int process_start_impl(const cplat_process_options *options, const cplat_
  *  子孫の管理を有効にした実行は、中継の対象として登録してから起動します。期限切れと中継では、
  *  終了の依頼、猶予、強制終了、回収の順に処理します。
  */
-static int run_sync_managed(const cplat_process_options *options, const cplat_timespan timeout, int *exit_code_out,
-                            const char *shell_command, struct process_start_report *report);
+static int run_sync_managed(const cplat_process_options *options, const cplat_timespan timeout,
+                            cplat_process_exit_status *status_out, const char *shell_command,
+                            struct process_start_report *report);
 
 /**
  *  @brief          `CALLBACK` を指定した標準出力と標準エラー出力のパイプを作り、子へ渡す指定に置き換えます。
@@ -1363,19 +1385,19 @@ int cplat_process_wait(cplat_process *process, const cplat_timespan timeout)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_process_get_exit_code(cplat_process *process, int *exit_code_out)
+int cplat_process_get_exit_status(cplat_process *process, cplat_process_exit_status *status_out)
 {
-    if (process == NULL || exit_code_out == NULL || process->exited == 0)
+    if (process == NULL || status_out == NULL || process->exited == 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
 
-    if (process->exit_code_available == 0)
+    if (process->exit_status_available == 0)
     {
         return CPLAT_ERR_NOT_FOUND;
     }
 
-    *exit_code_out = process->exit_code;
+    *status_out = process->exit_status;
 
     return CPLAT_OK;
 }
@@ -1481,27 +1503,28 @@ cplat_process *cplat_internal_process_adopt_native(const intptr_t native_handle)
 
 /* Doxygen コメントは、宣言に記載 */
 
-int cplat_process_run_sync(const cplat_process_options *options, const cplat_timespan timeout, int *exit_code_out,
-                           cplat_process_start_stage *stage_out, cplat_error *detail_out)
+int cplat_process_run_sync(const cplat_process_options *options, const cplat_timespan timeout,
+                           cplat_process_exit_status *status_out, cplat_process_start_stage *stage_out,
+                           cplat_error *detail_out)
 {
     struct process_start_report report;
     int ret;
 
     begin_start_report(&report);
 
-    if (exit_code_out != NULL)
+    if (status_out != NULL)
     {
-        *exit_code_out = EXIT_FAILURE;
+        cplat_internal_process_exit_status_set_none(status_out);
     }
 
-    if (exit_code_out == NULL || !cplat_timespan_is_valid_timeout(timeout) || options == NULL ||
+    if (status_out == NULL || !cplat_timespan_is_valid_timeout(timeout) || options == NULL ||
         has_valid_argv(options->argv) == 0)
     {
         ret = CPLAT_ERR_INVALID_ARGUMENT;
     }
     else
     {
-        ret = run_sync_with_options(options, timeout, exit_code_out, &report);
+        ret = run_sync_with_options(options, timeout, status_out, &report);
     }
 
     return finish_start_report(&report, ret, stage_out, detail_out);
@@ -1510,8 +1533,8 @@ int cplat_process_run_sync(const cplat_process_options *options, const cplat_tim
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_process_run_shell_sync(const char *command, const cplat_process_options *options,
-                                 const cplat_timespan timeout, int *exit_code_out, cplat_process_start_stage *stage_out,
-                                 cplat_error *detail_out)
+                                 const cplat_timespan timeout, cplat_process_exit_status *status_out,
+                                 cplat_process_start_stage *stage_out, cplat_error *detail_out)
 {
     struct process_start_report report;
     cplat_process_options shell_options = {0};
@@ -1519,12 +1542,12 @@ int cplat_process_run_shell_sync(const char *command, const cplat_process_option
 
     begin_start_report(&report);
 
-    if (exit_code_out != NULL)
+    if (status_out != NULL)
     {
-        *exit_code_out = EXIT_FAILURE;
+        cplat_internal_process_exit_status_set_none(status_out);
     }
 
-    if (exit_code_out == NULL || command == NULL || command[0] == '\0' || (options != NULL && options->argv != NULL) ||
+    if (status_out == NULL || command == NULL || command[0] == '\0' || (options != NULL && options->argv != NULL) ||
         !cplat_timespan_is_valid_timeout(timeout))
     {
         return finish_start_report(&report, CPLAT_ERR_INVALID_ARGUMENT, stage_out, detail_out);
@@ -1542,7 +1565,7 @@ int cplat_process_run_shell_sync(const char *command, const cplat_process_option
     ret = validate_launch_options(&shell_options, 1);
     if (ret == CPLAT_OK)
     {
-        ret = run_sync_managed(&shell_options, timeout, exit_code_out, command, &report);
+        ret = run_sync_managed(&shell_options, timeout, status_out, command, &report);
     }
 
     return finish_start_report(&report, ret, stage_out, detail_out);
@@ -1633,8 +1656,8 @@ static int finish_start_report(const struct process_start_report *report, const 
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int run_sync_with_options(const cplat_process_options *options, const cplat_timespan timeout, int *exit_code_out,
-                                 struct process_start_report *report)
+static int run_sync_with_options(const cplat_process_options *options, const cplat_timespan timeout,
+                                 cplat_process_exit_status *status_out, struct process_start_report *report)
 {
     cplat_process *process;
     int result;
@@ -1648,7 +1671,7 @@ static int run_sync_with_options(const cplat_process_options *options, const cpl
 
     if (needs_managed_run(options) != 0)
     {
-        return run_sync_managed(options, timeout, exit_code_out, NULL, report);
+        return run_sync_managed(options, timeout, status_out, NULL, report);
     }
 
     process = NULL;
@@ -1693,7 +1716,7 @@ static int run_sync_with_options(const cplat_process_options *options, const cpl
 
     if (result == CPLAT_OK)
     {
-        result = cplat_process_get_exit_code(process, exit_code_out);
+        result = cplat_process_get_exit_status(process, status_out);
     }
 
     cplat_process_dispose(process);
@@ -1742,20 +1765,33 @@ static int validate_identity(const cplat_process_identity *identity)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static void process_set_exit_code(cplat_process *process, const int exit_code)
+static void process_set_exited(cplat_process *process, const int exit_code)
 {
     process->exited = 1;
-    process->exit_code_available = 1;
-    process->exit_code = exit_code;
+    process->exit_status_available = 1;
+    process->exit_status.kind = CPLAT_PROCESS_EXIT_KIND_EXITED;
+    process->exit_status.exit_code = exit_code;
+    process->exit_status.abnormal_code = 0U;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static void process_set_abnormal_exit(cplat_process *process, const uint32_t abnormal_code)
+{
+    process->exited = 1;
+    process->exit_status_available = 1;
+    process->exit_status.kind = CPLAT_PROCESS_EXIT_KIND_ABNORMAL;
+    process->exit_status.exit_code = EXIT_FAILURE;
+    process->exit_status.abnormal_code = abnormal_code;
 }
 
 #if defined(PLATFORM_LINUX)
 /* Doxygen コメントは、宣言に記載 */
 
-static void process_set_exited_without_code(cplat_process *process)
+static void process_set_exited_without_status(cplat_process *process)
 {
     process->exited = 1;
-    process->exit_code_available = 0;
+    process->exit_status_available = 0;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -3970,7 +4006,7 @@ static int resume_with_priority(const PROCESS_INFORMATION *info, const int prior
     }
 
     /* 動かしていないプロセスを残さないよう、終了させる。失敗を返す経路の後始末のため、戻り値は明示的に破棄する。 */
-    (void)TerminateProcess(info->hProcess, EXIT_FAILURE);
+    (void)TerminateProcess(info->hProcess, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE);
     (void)WaitForSingleObject(info->hProcess, (DWORD)CPLAT_PROCESS_TERMINATE_WAIT_MS);
     (void)CloseHandle(info->hThread);
     (void)CloseHandle(info->hProcess);
@@ -4190,13 +4226,18 @@ static int reap_child_nowait(cplat_process *process, cplat_error *detail_out)
 
     if (rc == process->pid)
     {
+        /*
+         * WUNTRACED と WCONTINUED を渡さないため、停止と再開の状態は届かず、WIFEXITED でなければシグナルによる
+         * 終了である。WTERMSIG は、コア ダンプの印を除いたシグナル番号だけを返す。
+         * see: https://man7.org/linux/man-pages/man2/wait.2.html
+         */
         if (WIFEXITED(status))
         {
-            process_set_exit_code(process, WEXITSTATUS(status));
+            process_set_exited(process, WEXITSTATUS(status));
         }
         else
         {
-            process_set_exit_code(process, -1);
+            process_set_abnormal_exit(process, (uint32_t)WTERMSIG(status));
         }
 
         return CPLAT_OK;
@@ -4206,7 +4247,7 @@ static int reap_child_nowait(cplat_process *process, cplat_error *detail_out)
     {
         if (errno == ECHILD)
         {
-            process_set_exited_without_code(process);
+            process_set_exited_without_status(process);
             return CPLAT_OK;
         }
 
@@ -4322,8 +4363,8 @@ static int process_wait_polling(cplat_process *process, const cplat_deadline *de
 #elif defined(PLATFORM_WINDOWS)
 /* Doxygen コメントは、宣言に記載 */
 
-static int wait_and_read_windows_exit_code(cplat_process *process, cplat_internal_wait_timer *timer,
-                                           const cplat_timespan *remaining, cplat_error *detail_out)
+static int wait_and_read_windows_exit_status(cplat_process *process, cplat_internal_wait_timer *timer,
+                                             const cplat_timespan *remaining, cplat_error *detail_out)
 {
     DWORD wait_result;
     DWORD child_exit_code;
@@ -4349,17 +4390,42 @@ static int wait_and_read_windows_exit_code(cplat_process *process, cplat_interna
         return CPLAT_ERR_UNKNOWN;
     }
 
-    /* GetExitCodeProcess() の終了コードが INT_MAX を超える場合は EXIT_FAILURE へ丸める。 */
-    if (child_exit_code > INT_MAX)
-    {
-        process_set_exit_code(process, EXIT_FAILURE);
-    }
-    else
-    {
-        process_set_exit_code(process, (int)child_exit_code);
-    }
+    record_windows_exit_code(process, child_exit_code);
 
     return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static void record_windows_exit_code(cplat_process *process, const DWORD os_exit_code)
+{
+    /*
+     * 先頭の 1 桁が C の値は、マイクロソフトが決めたエラー番号 (NTSTATUS) である。E の値は、マイクロソフト以外が
+     * 決めたエラー番号であり、C++ と .NET の例外、cplat の強制終了 (CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE) を含む。
+     * see: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/87fba13e-bf06-450e-83b1-9241dc81e781
+     */
+    static const struct abnormal_exit_range abnormal_ranges[] = {
+        {0x40010004U, 0x40010004U}, /* DBG_TERMINATE_PROCESS: デバッガーがプロセスを終了させた */
+        {0x80000001U, 0x80000004U}, /* STATUS_GUARD_PAGE_VIOLATION から STATUS_SINGLE_STEP まで: OS が知らせる例外 */
+        {0x80131623U, 0x80131623U}, /* COR_E_FAILFAST: .NET のプログラムが FailFast などで自分を止めた */
+        {0xC0000000U, 0xCFFFFFFFU}, /* マイクロソフトが決めたエラー番号 */
+        {0xE0000000U, 0xEFFFFFFFU}, /* マイクロソフト以外が決めたエラー番号 */
+    };
+    int exit_code;
+    size_t i;
+
+    for (i = 0U; i < CPLAT_COUNTOF(abnormal_ranges); i++)
+    {
+        if (os_exit_code >= abnormal_ranges[i].first && os_exit_code <= abnormal_ranges[i].last)
+        {
+            process_set_abnormal_exit(process, (uint32_t)os_exit_code);
+            return;
+        }
+    }
+
+    /* INT_MAX を超える値の int への変換は処理系定義のため、ビットをそのまま写す。 */
+    memcpy(&exit_code, &os_exit_code, sizeof(exit_code));
+    process_set_exited(process, exit_code);
 }
 #endif /* PLATFORM_ */
 
@@ -4425,7 +4491,7 @@ static int process_wait_internal(cplat_process *process, const cplat_timespan ti
             }
 
             /* 残り時間が 0 の場合も、待たない問い合わせを 1 回行い、終了済みなら成功させる。 */
-            result = wait_and_read_windows_exit_code(process, &timer, &remaining, detail_out);
+            result = wait_and_read_windows_exit_status(process, &timer, &remaining, detail_out);
             if (result != CPLAT_ERR_TIMEOUT || cplat_timespan_is_zero(remaining))
             {
                 break;
@@ -4488,7 +4554,7 @@ static int process_terminate_internal(const cplat_process *process, cplat_error 
      */
     if (process->job != NULL)
     {
-        if (!TerminateJobObject(process->job, PROCESS_JOB_EXIT_CODE))
+        if (!TerminateJobObject(process->job, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
         {
             cplat_error_capture_windows_error(detail_out, GetLastError());
             return CPLAT_ERR_UNKNOWN;
@@ -4502,7 +4568,7 @@ static int process_terminate_internal(const cplat_process *process, cplat_error 
         return CPLAT_OK;
     }
 
-    if (!TerminateProcess(process->process, EXIT_FAILURE))
+    if (!TerminateProcess(process->process, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
     {
         const DWORD error_code = GetLastError();
 
@@ -4793,8 +4859,9 @@ static int process_start_impl(const cplat_process_options *options, const cplat_
 
 /* Doxygen コメントは、宣言に記載 */
 
-static int run_sync_managed(const cplat_process_options *options, const cplat_timespan timeout, int *exit_code_out,
-                            const char *shell_command, struct process_start_report *report)
+static int run_sync_managed(const cplat_process_options *options, const cplat_timespan timeout,
+                            cplat_process_exit_status *status_out, const char *shell_command,
+                            struct process_start_report *report)
 {
     struct process_managed_run run;
     cplat_process_options child_options = *options;
@@ -4969,7 +5036,7 @@ static int run_sync_managed(const cplat_process_options *options, const cplat_ti
 
     if (result == CPLAT_OK)
     {
-        result = cplat_process_get_exit_code(run.process, exit_code_out);
+        result = cplat_process_get_exit_status(run.process, status_out);
     }
 
     managed_close_outputs(&run);
@@ -5351,7 +5418,7 @@ static int managed_poll_once(struct process_managed_run *run, const cplat_timesp
     if (watch_child != 0 && wait_result != WAIT_TIMEOUT)
     {
         const cplat_timespan no_wait = cplat_timespan_zero();
-        const int exit_rc = wait_and_read_windows_exit_code(run->process, &run->timer, &no_wait, run->wait_detail);
+        const int exit_rc = wait_and_read_windows_exit_status(run->process, &run->timer, &no_wait, run->wait_detail);
         if (exit_rc != CPLAT_OK && exit_rc != CPLAT_ERR_TIMEOUT)
         {
             return exit_rc;

@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../cplat_test_process_exit_status.h"
 #include <mock_stdio.h>
 #include <mock_cplat.h>
 #include <cplat/base/macro.h>
@@ -101,7 +102,7 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_final_flush_fails)
     // Arrange
     ON_CALL(mock_cplat_, cplat_elevated_process_run_piped(_, _, _, _, _))
         .WillByDefault(DoAll(
-            SetArgPointee<3>(0), SetArgPointee<4>(0),
+            SetArgPointee<3>(cplat_test_process_exit_status_none()), SetArgPointee<4>(0),
             Return(
                 CPLAT_OK))); // [状態] - cplat_elevated_process_run_piped() から、昇格せずに続ける (handled = 0) として CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_eventlog_unregister_source(_))
@@ -132,7 +133,7 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_final_stream_has_error)
     // Arrange
     ON_CALL(mock_cplat_, cplat_elevated_process_run_piped(_, _, _, _, _))
         .WillByDefault(DoAll(
-            SetArgPointee<3>(0), SetArgPointee<4>(0),
+            SetArgPointee<3>(cplat_test_process_exit_status_none()), SetArgPointee<4>(0),
             Return(
                 CPLAT_OK))); // [状態] - cplat_elevated_process_run_piped() から、昇格せずに続ける (handled = 0) として CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_eventlog_unregister_source(_))
@@ -168,7 +169,8 @@ TEST_F(eventlog_registerTest, main_reports_exit_code_when_elevated_process_fails
     // [Pre-Assert確認_異常系] - cplat_elevated_process_run_piped() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_elevated_process_run_piped() から終了コード 3、handled 1、CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat_, cplat_elevated_process_run_piped(_, _, _, _, _))
-        .WillOnce(DoAll(SetArgPointee<3>(3), SetArgPointee<4>(1), Return(CPLAT_OK)));
+        .WillOnce(
+            DoAll(SetArgPointee<3>(cplat_test_process_exit_status_exited(3)), SetArgPointee<4>(1), Return(CPLAT_OK)));
     EXPECT_CALL(mock_cplat_, cplat_eventlog_unregister_source(_))
         .Times(0); // [Pre-Assert確認_異常系] - cplat_eventlog_unregister_source() が呼び出されないこと。
 
@@ -184,6 +186,37 @@ TEST_F(eventlog_registerTest, main_reports_exit_code_when_elevated_process_fails
     EXPECT_THAT(errors, HasSubstr("昇格したプロセスが失敗しました (終了コード: 3)。"));
 }
 
+// 昇格したプロセスが異常終了した場合に、異常終了の値を表示して失敗することの確認
+TEST_F(eventlog_registerTest, main_reports_abnormal_code_when_elevated_process_ends_abnormally)
+{
+    // Arrange
+    const char *argv[] = {"eventlog-register", "uninstall"};
+    const int argc = (int)(CPLAT_COUNTOF(argv));
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_elevated_process_run_piped() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_elevated_process_run_piped() から、異常終了の値 0xC0000005、handled 1 を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat_, cplat_elevated_process_run_piped(_, _, _, _, _))
+        .WillOnce(DoAll(SetArgPointee<3>(cplat_test_process_exit_status_abnormal(0xC0000005U)), SetArgPointee<4>(1),
+                        Return(CPLAT_OK)));
+
+    // [Pre-Assert確認_異常系] - cplat_eventlog_unregister_source() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat_, cplat_eventlog_unregister_source(_)).Times(0);
+
+    // Act
+    testing::internal::CaptureStderr();
+
+    // [手順] - 昇格プロセスが異常終了する状態で __real_main() を呼び出す。
+    int actual_ret = __real_main(argc, (char **)&argv);
+    std::string errors = testing::internal::GetCapturedStderr();
+
+    // Assert
+    EXPECT_EQ(EXIT_FAILURE, actual_ret); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
+    // [確認_異常系] - 標準エラー出力に異常終了の値 0xC0000005 を示す診断が出ること。
+    EXPECT_THAT(errors, HasSubstr("昇格したプロセスが異常終了しました (値: 0xC0000005)。"));
+}
+
 // 昇格したプロセスが 0 で終了した場合に診断を出さず成功することの確認
 TEST_F(eventlog_registerTest, main_returns_success_without_diagnostic_when_elevated_process_succeeds)
 {
@@ -195,7 +228,8 @@ TEST_F(eventlog_registerTest, main_returns_success_without_diagnostic_when_eleva
     // [Pre-Assert確認_正常系] - cplat_elevated_process_run_piped() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_elevated_process_run_piped() から終了コード 0、handled 1、CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat_, cplat_elevated_process_run_piped(_, _, _, _, _))
-        .WillOnce(DoAll(SetArgPointee<3>(0), SetArgPointee<4>(1), Return(CPLAT_OK)));
+        .WillOnce(
+            DoAll(SetArgPointee<3>(cplat_test_process_exit_status_exited(0)), SetArgPointee<4>(1), Return(CPLAT_OK)));
     EXPECT_CALL(mock_cplat_, cplat_eventlog_unregister_source(_))
         .Times(0); // [Pre-Assert確認_正常系] - cplat_eventlog_unregister_source() が呼び出されないこと。
 

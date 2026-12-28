@@ -25,6 +25,7 @@
 #include <cplat/base/platform.h>
 #include <cplat/base/result.h>
 #include <cplat/cplat_export.h>
+#include <cplat/runtime/process.h>
 
 /**
  *  @ingroup        CPLAT_RUNTIME
@@ -84,7 +85,9 @@ extern "C"
     /**
      *  @brief          管理者/root 権限が必要な処理のため、必要に応じて昇格実行します。
      *  @param[in]      arguments      昇格実行時に現在の実行ファイルへ渡す引数文字列。NULL 可。
-     *  @param[out]     exit_code_out  昇格プロセスの終了コード、または 0 の格納先。NULL を渡してはなりません。
+     *  @param[out]     status_out     昇格プロセスの終了の値の格納先。NULL を渡してはなりません。
+     *                  失敗を返す場合と、現プロセスで継続する場合は、種別が @ref CPLAT_PROCESS_EXIT_KIND_NONE 、
+     *                  終了コードが `EXIT_FAILURE`、異常終了の値が 0 です。@p handled_out を先に調べてください。
      *  @param[out]     handled_out    昇格プロセスで処理した場合は 0 以外、現プロセスで継続する場合は 0 の格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  @ref CPLAT_ERR_INVALID_ENCODING 、@ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
@@ -109,14 +112,18 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_out,
+    CPLAT_EXPORT int CPLAT_API cplat_elevated_process_run_if_needed(const char *arguments,
+                                                                    cplat_process_exit_status *status_out,
                                                                     int *handled_out);
 
     /**
      *  @brief          管理者/root 権限が必要な処理のため、必要に応じて昇格実行し、
      *                  昇格プロセスが報告した結果メッセージを取得します。
      *  @param[in]      arguments            昇格実行時に現在の実行ファイルへ渡す引数文字列。NULL 可。
-     *  @param[out]     exit_code_out        昇格プロセスの終了コード、または 0 の格納先。NULL を渡してはなりません。
+     *  @param[out]     status_out           昇格プロセスの終了の値の格納先。NULL を渡してはなりません。
+     *                                       失敗を返す場合と、現プロセスで継続する場合は、種別が
+     *                                       @ref CPLAT_PROCESS_EXIT_KIND_NONE 、終了コードが `EXIT_FAILURE`、
+     *                                       異常終了の値が 0 です。@p handled_out を先に調べてください。
      *  @param[out]     handled_out          昇格プロセスで処理した場合は 0 以外、現プロセスで継続する場合は 0 の格納先。NULL を渡してはなりません。
      *  @param[out]     result_message       昇格プロセスが報告したメッセージ (UTF-8) の格納先。NULL 可。
      *  @param[in]      result_message_size  @p result_message のバイト数。
@@ -145,7 +152,8 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    CPLAT_EXPORT int CPLAT_API cplat_elevated_process_run_with_result(const char *arguments, int *exit_code_out,
+    CPLAT_EXPORT int CPLAT_API cplat_elevated_process_run_with_result(const char *arguments,
+                                                                      cplat_process_exit_status *status_out,
                                                                       int *handled_out, char *result_message,
                                                                       size_t result_message_size);
 
@@ -196,7 +204,9 @@ extern "C"
      *  @param[in]      output_fn      昇格プロセスの出力を受け取るコールバック。NULL 可。
      *                             NULL の場合は、呼び出し元の標準出力と標準エラー出力へそのまま書き込みます。
      *  @param[in]      context        @p output_fn へ渡す任意のコンテキスト。NULL 可。
-     *  @param[out]     exit_code_out  昇格プロセスの終了コード、または 0 の格納先。NULL を渡してはなりません。
+     *  @param[out]     status_out     昇格プロセスの終了の値の格納先。NULL を渡してはなりません。
+     *                  失敗を返す場合と、現プロセスで継続する場合は、種別が @ref CPLAT_PROCESS_EXIT_KIND_NONE 、
+     *                  終了コードが `EXIT_FAILURE`、異常終了の値が 0 です。@p handled_out を先に調べてください。
      *  @param[out]     handled_out    昇格プロセスで処理した場合は 0 以外、現プロセスで継続する場合は 0 の格納先。NULL を渡してはなりません。
      *  @return         @ref CPLAT_OK 、@ref CPLAT_ERR_INVALID_ARGUMENT 、@ref CPLAT_ERR_OUT_OF_MEMORY 、
      *                  @ref CPLAT_ERR_INVALID_ENCODING 、@ref CPLAT_ERR_UNSUPPORTED 、@ref CPLAT_ERR_UNKNOWN のいずれかを返します。
@@ -218,7 +228,7 @@ extern "C"
      *  @attention      昇格プロセスは、呼び出し元プロセスが作成したパイプを名前で開きます。開けない場合、
      *                  cplat_elevated_process_attach_output_pipes() は @ref CPLAT_ERR_UNKNOWN を返します。\n
      *                  昇格プロセスがパイプへ接続しないまま終了した場合、および出力の読み取り中に接続以外の異常が起きた場合、
-     *                  本関数は @ref CPLAT_ERR_UNKNOWN を返し、@p exit_code_out へ `EXIT_FAILURE` を格納します。\n
+     *                  本関数は @ref CPLAT_ERR_UNKNOWN を返します。\n
      *                  同じユーザーのまま昇格する場合と、別の管理者アカウントの資格情報を入力して昇格する場合の
      *                  両方を、Windows 11 (24H2) で確認しています。
      *
@@ -232,7 +242,8 @@ extern "C"
      */
     CPLAT_EXPORT int CPLAT_API cplat_elevated_process_run_piped(const char *arguments,
                                                                 cplat_elevated_process_output_fn output_fn,
-                                                                void *context, int *exit_code_out, int *handled_out);
+                                                                void *context, cplat_process_exit_status *status_out,
+                                                                int *handled_out);
 
     /**
      *  @brief          昇格プロセスの標準出力と標準エラー出力を、呼び出し元プロセスのパイプへ接続します。

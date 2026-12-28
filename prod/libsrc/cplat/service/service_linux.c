@@ -158,10 +158,11 @@ static int check_root_privilege(const char *operation_name);
  *  @param[in]      timeout_sec   実行の期限 [s]。
  *  @param[in]      output_fn     標準出力を受け取るコールバック。NULL は標準出力を取り込みません。
  *  @param[in]      output_context @p output_fn へ渡す任意のポインター。NULL 可。
- *  @return         コマンドの終了コード。実行失敗時と期限切れ時は -1。
+ *  @return         コマンドの終了コード。実行失敗時、期限切れ時、コマンドの異常終了時は -1。
  *
  *  子孫まで終了させる指定で cplat_process_run_sync() を呼びます。期限切れの後は、猶予時間
- *  (`SYSTEMCTL_GRACE_PERIOD_SEC`) の後に強制終了します。期限切れと実行の失敗は、トレースの文面で区別します。
+ *  (`SYSTEMCTL_GRACE_PERIOD_SEC`) の後に強制終了します。\n
+ *  期限切れ、実行の失敗、異常終了は、トレースの文面で区別します。
  */
 static int run_command(char *const argv[], const int64_t timeout_sec, cplat_process_output_fn output_fn,
                        void *output_context);
@@ -837,7 +838,7 @@ static int check_root_privilege(const char *operation_name)
 static int run_command(char *const argv[], const int64_t timeout_sec, cplat_process_output_fn output_fn,
                        void *output_context)
 {
-    int exit_code = -1;
+    cplat_process_exit_status status = {0};
     cplat_process_options options = {0};
     cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
     cplat_error detail = {0};
@@ -862,7 +863,7 @@ static int run_command(char *const argv[], const int64_t timeout_sec, cplat_proc
 
     if (result == CPLAT_OK)
     {
-        result = cplat_process_run_sync(&options, timeout, &exit_code, &stage, &detail);
+        result = cplat_process_run_sync(&options, timeout, &status, &stage, &detail);
     }
 
     if (result == CPLAT_ERR_TIMEOUT)
@@ -896,7 +897,15 @@ static int run_command(char *const argv[], const int64_t timeout_sec, cplat_proc
         return -1;
     }
 
-    return exit_code;
+    if (status.kind == CPLAT_PROCESS_EXIT_KIND_ABNORMAL)
+    {
+        (void)cplat_tracer_writef(cplat_internal_service_get_tracer(), CPLAT_TRACE_LEVEL_ERROR, NULL,
+                                  "外部コマンドが異常終了しました (シグナル %" PRIu32 "): %s", status.abnormal_code,
+                                  argv[0]);
+        return -1;
+    }
+
+    return status.exit_code;
 }
 
 /* Doxygen コメントは、宣言に記載 */

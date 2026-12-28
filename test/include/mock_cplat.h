@@ -625,7 +625,7 @@ MOCK_CPLAT_LINK_IMPL(cplat_process_get_pid)
 MOCK_CPLAT_LINK_IMPL(cplat_process_get_tid)
 MOCK_CPLAT_LINK_IMPL(cplat_process_start)
 MOCK_CPLAT_LINK_IMPL(cplat_process_wait)
-MOCK_CPLAT_LINK_IMPL(cplat_process_get_exit_code)
+MOCK_CPLAT_LINK_IMPL(cplat_process_get_exit_status)
 MOCK_CPLAT_LINK_IMPL(cplat_process_get_child_pid)
 MOCK_CPLAT_LINK_IMPL(cplat_process_terminate)
 MOCK_CPLAT_LINK_IMPL(cplat_process_dispose)
@@ -973,10 +973,10 @@ extern int delegate_real_cplat_interprocess_rwlock_lock_exclusive(cplat_interpro
 extern int delegate_real_cplat_sleep(cplat_timespan duration);
 extern int delegate_real_cplat_process_wait(cplat_process *process, cplat_timespan timeout);
 extern int delegate_real_cplat_process_run_sync(const cplat_process_options *options, cplat_timespan timeout,
-                                                int *exit_code_out, cplat_process_start_stage *stage_out,
-                                                cplat_error *detail_out);
+                                                cplat_process_exit_status *status_out,
+                                                cplat_process_start_stage *stage_out, cplat_error *detail_out);
 extern int delegate_real_cplat_process_run_shell_sync(const char *command, const cplat_process_options *options,
-                                                      cplat_timespan timeout, int *exit_code_out,
+                                                      cplat_timespan timeout, cplat_process_exit_status *status_out,
                                                       cplat_process_start_stage *stage_out, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_wait_readable(cplat_socket sock, cplat_timespan timeout, cplat_error *detail_out);
 extern int delegate_real_cplat_socket_wait_writable(cplat_socket sock, cplat_timespan timeout, cplat_error *detail_out);
@@ -1851,16 +1851,16 @@ extern void delegate_real_cplat_abort_at(cplat_abort_kind kind, const char *mess
 
 // cplat/runtime/elevated_process.h
 extern int delegate_real_cplat_elevated_process_is_elevated(int *elevated_out);
-extern int delegate_real_cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_out,
-                                                              int *handled_out);
-extern int delegate_real_cplat_elevated_process_run_with_result(const char *arguments, int *exit_code_out,
-                                                                int *handled_out, char *result_message,
-                                                                size_t result_message_size);
+extern int delegate_real_cplat_elevated_process_run_if_needed(const char *arguments,
+                                                              cplat_process_exit_status *status_out, int *handled_out);
+extern int delegate_real_cplat_elevated_process_run_with_result(const char *arguments,
+                                                                cplat_process_exit_status *status_out, int *handled_out,
+                                                                char *result_message, size_t result_message_size);
 extern int delegate_real_cplat_elevated_process_extract_result_target(int *argc, char **argv, int *detected_out);
 extern int delegate_real_cplat_elevated_process_report_result(const char *message);
 extern int delegate_real_cplat_elevated_process_run_piped(const char *arguments,
                                                           cplat_elevated_process_output_fn output_fn, void *context,
-                                                          int *exit_code_out, int *handled_out);
+                                                          cplat_process_exit_status *status_out, int *handled_out);
 extern int delegate_real_cplat_elevated_process_attach_output_pipes(int *argc, char **argv, int *attached_out);
 
 // cplat/regex/regex.h
@@ -1909,7 +1909,7 @@ extern uint32_t delegate_real_cplat_process_get_pid(void);
 extern uint32_t delegate_real_cplat_process_get_tid(void);
 extern int delegate_real_cplat_process_start(const cplat_process_options *options, cplat_process **process_out,
                                              cplat_process_start_stage *stage_out, cplat_error *detail_out);
-extern int delegate_real_cplat_process_get_exit_code(cplat_process *process, int *exit_code_out);
+extern int delegate_real_cplat_process_get_exit_status(cplat_process *process, cplat_process_exit_status *status_out);
 extern int delegate_real_cplat_process_get_child_pid(cplat_process *process, uint32_t *pid_out);
 extern int delegate_real_cplat_process_terminate(cplat_process *process);
 extern void delegate_real_cplat_process_dispose(cplat_process *process);
@@ -3005,12 +3005,13 @@ class Mock_cplat
 
     // cplat/runtime/elevated_process.h
     MOCK_METHOD(int, cplat_elevated_process_is_elevated, (int *));
-    MOCK_METHOD(int, cplat_elevated_process_run_if_needed, (const char *, int *, int *));
-    MOCK_METHOD(int, cplat_elevated_process_run_with_result, (const char *, int *, int *, char *, size_t));
+    MOCK_METHOD(int, cplat_elevated_process_run_if_needed, (const char *, cplat_process_exit_status *, int *));
+    MOCK_METHOD(int, cplat_elevated_process_run_with_result,
+                (const char *, cplat_process_exit_status *, int *, char *, size_t));
     MOCK_METHOD(int, cplat_elevated_process_extract_result_target, (int *, char **, int *));
     MOCK_METHOD(int, cplat_elevated_process_report_result, (const char *));
     MOCK_METHOD(int, cplat_elevated_process_run_piped,
-                (const char *, cplat_elevated_process_output_fn, void *, int *, int *));
+                (const char *, cplat_elevated_process_output_fn, void *, cplat_process_exit_status *, int *));
     MOCK_METHOD(int, cplat_elevated_process_attach_output_pipes, (int *, char **, int *));
 
     // cplat/regex/regex.h
@@ -3066,7 +3067,7 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_process_start,
                 (const cplat_process_options *, cplat_process **, cplat_process_start_stage *, cplat_error *));
 
-    MOCK_METHOD(int, cplat_process_get_exit_code, (cplat_process *, int *));
+    MOCK_METHOD(int, cplat_process_get_exit_status, (cplat_process *, cplat_process_exit_status *));
     MOCK_METHOD(int, cplat_process_get_child_pid, (cplat_process *, uint32_t *));
     MOCK_METHOD(int, cplat_process_terminate, (cplat_process *));
     MOCK_METHOD(void, cplat_process_dispose, (cplat_process *));
@@ -3429,10 +3430,11 @@ class Mock_cplat
     MOCK_METHOD(int, cplat_sleep, (cplat_timespan));
     MOCK_METHOD(int, cplat_process_wait, (cplat_process *, cplat_timespan));
     MOCK_METHOD(int, cplat_process_run_sync,
-                (const cplat_process_options *, cplat_timespan, int *, cplat_process_start_stage *, cplat_error *));
+                (const cplat_process_options *, cplat_timespan, cplat_process_exit_status *,
+                 cplat_process_start_stage *, cplat_error *));
     MOCK_METHOD(int, cplat_process_run_shell_sync,
-                (const char *, const cplat_process_options *, cplat_timespan, int *, cplat_process_start_stage *,
-                 cplat_error *));
+                (const char *, const cplat_process_options *, cplat_timespan, cplat_process_exit_status *,
+                 cplat_process_start_stage *, cplat_error *));
     MOCK_METHOD(int, cplat_socket_wait_readable, (cplat_socket, cplat_timespan, cplat_error *));
     MOCK_METHOD(int, cplat_socket_wait_writable, (cplat_socket, cplat_timespan, cplat_error *));
     MOCK_METHOD(int, cplat_socket_wait_readable_multi,
