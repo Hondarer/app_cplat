@@ -11,11 +11,16 @@ LIBS += mock_cplat mock_libc
 # 対象のソースが使うほかの cplat_ipc のソースを、テスト実行体へ直接取り込む。
 # cplat_ipc の内部関数は共有ライブラリの外に見えず、実ライブラリもリンクしないため。
 # OS ごとの操作の表 (cplat_ipc_internal_transport_*_ops) を参照するため、トランスポートのソースを並べる。
-# 生成される .gitignore を OS で揃えるため、OS を問わず指定する。
 ADD_SRCS += \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_protocol.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_pipe_windows.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_linux.c
+	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_protocol.c
+
+# トランスポートは OS ごとに実装が分かれるため、ビルドする OS のソースだけを取り込む。
+ifdef PLATFORM_LINUX
+    ADD_SRCS += $(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_linux.c
+endif
+ifdef PLATFORM_WINDOWS
+    ADD_SRCS += $(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_pipe_windows.c
+endif
 
 ifdef PLATFORM_WINDOWS
     # cplat_ipc のソースをテスト実行体へ直接定義する (cplat の /DCPLAT_STATIC は test/makepart.mk が与える)。

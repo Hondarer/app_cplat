@@ -15,13 +15,18 @@ LIBS += mock_cplat mock_libc
 # 対象のソースが使うほかの cplat_ipc のソースを、テスト実行体へ直接取り込む。
 # cplat_ipc の内部関数は共有ライブラリの外に見えず、実ライブラリもリンクしないため。
 # 置き換えのヘッダーは適用されないため、これらのソースの中の確保は、*_caller の注入の対象にならない。
-# 生成される .gitignore を OS で揃えるため、OS を問わず指定する。
 ADD_SRCS += \
 	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_client.c \
 	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_endpoint.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_protocol.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_pipe_windows.c \
-	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_linux.c
+	$(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_protocol.c
+
+# トランスポートは OS ごとに実装が分かれるため、ビルドする OS のソースだけを取り込む。
+ifdef PLATFORM_LINUX
+    ADD_SRCS += $(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_unix_linux.c
+endif
+ifdef PLATFORM_WINDOWS
+    ADD_SRCS += $(MYAPP_DIR)/prod/libsrc/cplat_ipc/ipc_transport_pipe_windows.c
+endif
 
 # 期限の計算 (cplat_deadline_*) が呼ぶ cplat_monotonic_time_now() と cplat_monotonic_time_add_timespan() へ、
 # テストから失敗を注入するため、実装を取り込む。取り込まない場合、期限の計算は mock_cplat の既定の委譲で
