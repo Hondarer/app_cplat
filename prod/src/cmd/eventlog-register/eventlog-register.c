@@ -219,7 +219,7 @@ int eventlog_register_run(const char *command)
 
 static int ensure_elevated(const char *command, int *handled)
 {
-    int exit_code;
+    cplat_process_exit_status status;
     int ret;
 
     if (handled == NULL)
@@ -227,8 +227,7 @@ static int ensure_elevated(const char *command, int *handled)
         return -1;
     }
 
-    exit_code = 1;
-    ret = cplat_elevated_process_run_piped(command, NULL, NULL, &exit_code, handled);
+    ret = cplat_elevated_process_run_piped(command, NULL, NULL, &status, handled);
     if (ret != 0)
     {
         /* 診断の出力先がほかにないため、戻り値は明示的に破棄する。 */
@@ -236,14 +235,23 @@ static int ensure_elevated(const char *command, int *handled)
         return -1;
     }
 
-    if (*handled != 0 && exit_code != 0)
+    if (*handled != 0 && status.exit_code != 0)
     {
         /*
          * 昇格プロセスの診断は、出力の接続に失敗すると届かない。
-         * 利用者に失敗が必ず見えるよう、終了コードを呼び出し元の側で表示する。
-         * 診断の出力先がほかにないため、戻り値は明示的に破棄する。
+         * 利用者に失敗が必ず見えるよう、終了の値を呼び出し元の側で表示する。
+         * 診断の出力先がほかにないため、fprintf の戻り値は明示的に破棄する。
          */
-        (void)fprintf(stderr, "昇格したプロセスが失敗しました (終了コード: %d)。\n", exit_code);
+        if (status.kind == CPLAT_PROCESS_EXIT_KIND_ABNORMAL)
+        {
+            (void)fprintf(stderr, "昇格したプロセスが異常終了しました (値: 0x%08X)。\n",
+                          (unsigned int)status.abnormal_code);
+        }
+        else
+        {
+            (void)fprintf(stderr, "昇格したプロセスが失敗しました (終了コード: %d)。\n", status.exit_code);
+        }
+
         return -1;
     }
 

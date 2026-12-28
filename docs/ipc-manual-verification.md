@@ -129,7 +129,7 @@ Table: 両 OS で確かめること
 サービスを停止した状態で、一般ユーザーが、宛先と同じ名前のパイプを作ります。
 
 ```powershell
-$pipe = New-Object System.IO.Pipes.NamedPipeServerStream("service-sample-s-default-status", "InOut", 1)
+$pipe = New-Object System.IO.Pipes.NamedPipeServerStream("service-sample.s.default.status", "InOut", 1)
 $pipe.WaitForConnection()
 $pipe.ReadByte()
 ```

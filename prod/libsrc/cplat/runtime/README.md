@@ -44,8 +44,10 @@ Linux では `gethostname`、Windows では `GetComputerNameExW(ComputerNameDnsH
 `process_info` は、現在のプロセスの実行ファイル本体の情報取得と、Linux/Windows での子プロセス起動を担う機能です。管理者権限確認や昇格起動の責務は持たず、コンソール コンポーネントにも依存しません。
 
 - `cplat_process_get_executable_path`: プロセスの実行ファイル絶対パスを取得します。
-- `cplat_process_start` / `cplat_process_wait` / `cplat_process_get_exit_code` / `cplat_process_get_child_pid` / `cplat_process_terminate` / `cplat_process_dispose`: 子プロセスの起動・時間幅を指定した待機・終了コード取得・PID 取得・強制終了・破棄
+- `cplat_process_start` / `cplat_process_wait` / `cplat_process_get_exit_status` / `cplat_process_get_child_pid` / `cplat_process_terminate` / `cplat_process_dispose`: 子プロセスの起動・時間幅を指定した待機・終了の値の取得・PID 取得・強制終了・破棄
 - `cplat_process_run_sync`: 子プロセスを起動し、指定した時間幅で終了まで同期的に待機します。
+
+終了の値 (`cplat_process_exit_status`) は、終わり方の種別、終了コード、異常終了の値の 3 つです。Linux では `waitpid()` の状態から決め、Windows では OS の終了の値から種別を推定します。
 
 起動の関数は、起動できない場合に、結果コード、失敗した段階 (`cplat_process_start_stage`)、OS のエラーの詳細を返します。
 
@@ -65,7 +67,7 @@ Linux では `gethostname`、Windows では `GetComputerNameExW(ComputerNameDnsH
 
 ### elevated_process
 
-`elevated_process` は、管理者/root 権限の確認と、必要に応じた昇格プロセスの起動を担う機能です。プロセスの待機・終了コード取得・破棄は `process_info` を再利用しますが、`process_info` 側が `elevated_process` に依存することはありません。
+`elevated_process` は、管理者/root 権限の確認と、必要に応じた昇格プロセスの起動を担う機能です。プロセスの待機・終了の値の取得・破棄は `process_info` を再利用しますが、`process_info` 側が `elevated_process` に依存することはありません。
 
 - `cplat_elevated_process_is_elevated`: 現在のプロセスが管理者/root 権限で動作しているかを確認します。
 - `cplat_elevated_process_run_if_needed`: 管理者/root 権限が必要な処理のため、必要に応じて昇格実行します。

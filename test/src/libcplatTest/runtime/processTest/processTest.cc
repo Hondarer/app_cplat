@@ -7,6 +7,7 @@
 #include <cplat/account/account_internal.h>
 
 #include <testfw.h>
+#include "../../../cplat_test_process_exit_status.h"
 #include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include <mock_fcntl.h>
@@ -164,7 +165,7 @@ TEST(processTest, RunSyncReturnsChildExitCode)
     char arg1[] = "-c";
     char arg2[] = "exit 7";
     char *argv[] = {arg0, arg1, arg2, nullptr};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int status = 7 << 8;
 
     options.argv = argv; // [状態] - 終了コード 7 を返す argv とする。
@@ -189,11 +190,11 @@ TEST(processTest, RunSyncReturnsChildExitCode)
 
     // Act
     // [手順] - cplat_process_run_sync() を呼び出す。
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_infinity(), &exit_code, nullptr, nullptr);
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_infinity(), &exit_status, nullptr, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(7, exit_code); // [確認_正常系] - exit_code が 7 であること。(子プロセスの終了コードが 7 であることの確認)
+    EXPECT_THAT(exit_status, ExitedWith(7)); // [確認_正常系] - exit_status が終了コード 7 の通常の終了であること。
 }
 
 // 環境変数の上書きを付けた同期実行が成功することの確認
@@ -207,7 +208,7 @@ TEST(processTest, EnvironmentOverridesAreAcceptedByRunSync)
     char *argv[] = {arg0, nullptr};
     char env_value[] = "CPLAT_PROCESS_TEST_VALUE=override-value";
     char *env_overrides[] = {env_value, nullptr};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int status = 0;
 
     options.argv = argv;
@@ -234,11 +235,11 @@ TEST(processTest, EnvironmentOverridesAreAcceptedByRunSync)
 
     // Act
     // [手順] - 環境変数上書きを指定して cplat_process_run_sync() を呼び出す。
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_infinity(), &exit_code, nullptr, nullptr);
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_infinity(), &exit_status, nullptr, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0, exit_code); // [確認_正常系] - exit_code が 0 であること。(子プロセスの終了コードが 0 であることの確認)
+    EXPECT_THAT(exit_status, ExitedWith(0)); // [確認_正常系] - exit_status が終了コード 0 の通常の終了であること。
 }
 
 // 実行中プロセスへの NO_WAIT 待機が TIMEOUT を報告することの確認
@@ -251,7 +252,7 @@ TEST(processTest, WaitNoWaitReportsTimeoutForRunningProcess)
     cplat_process *process = nullptr;
     char arg0[] = "/bin/true";
     char *argv[] = {arg0, nullptr};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int status = 0;
 
     options.argv = argv; // [状態] - 起動後に未終了として扱う argv とする。
@@ -291,15 +292,18 @@ TEST(processTest, WaitNoWaitReportsTimeoutForRunningProcess)
         process); // [手順] - 起動済みの子プロセスを指定して cplat_process_terminate() を呼び出す。
     int final_wait =
         cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() を呼び出す。
-    int exit_result = cplat_process_get_exit_code(
-        process, &exit_code); // [手順] - 終了コードの出力先を指定して cplat_process_get_exit_code() を呼び出す。
+
+    // [手順] - 終了の値の出力先を指定して cplat_process_get_exit_status() を呼び出す。
+    int exit_result = cplat_process_get_exit_status(process, &exit_status);
 
     // Assert
     // [確認_正常系] - cplat_test_timespan_zero() の cplat_process_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, wait_result);
     EXPECT_EQ(CPLAT_OK, terminate_result); // [確認_正常系] - cplat_process_terminate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, final_wait);       // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, exit_result); // [確認_正常系] - cplat_process_get_exit_code() の戻り値が CPLAT_OK であること。
+
+    // [確認_正常系] - cplat_process_get_exit_status() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, exit_result);
 
     // Cleanup
     cplat_process_dispose(process);
@@ -312,7 +316,7 @@ TEST(processTest, WaitReturnsChildExitCode)
     NiceMock<Mock_windows> mock_windows;
     HANDLE fake_process = reinterpret_cast<HANDLE>(0x70);
     cplat_process *process = cplat_internal_process_adopt_native(reinterpret_cast<intptr_t>(fake_process));
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
@@ -334,13 +338,16 @@ TEST(processTest, WaitReturnsChildExitCode)
     // Act
     int wait_result =
         cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() を呼び出す。
-    int exit_result = cplat_process_get_exit_code(
-        process, &exit_code); // [手順] - 終了コードの出力先を指定して cplat_process_get_exit_code() を呼び出す。
+
+    // [手順] - 終了の値の出力先を指定して cplat_process_get_exit_status() を呼び出す。
+    int exit_result = cplat_process_get_exit_status(process, &exit_status);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, exit_result); // [確認_正常系] - cplat_process_get_exit_code() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(7, exit_code); // [確認_正常系] - exit_code が 7 であること。(子プロセスの終了コードが 7 であることの確認)
+
+    // [確認_正常系] - cplat_process_get_exit_status() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, exit_result);
+    EXPECT_THAT(exit_status, ExitedWith(7)); // [確認_正常系] - exit_status が終了コード 7 の通常の終了であること。
 
     // Cleanup
     cplat_process_dispose(process);
@@ -419,7 +426,7 @@ TEST(processTest, WaitPrefersExitedProcessOverDeadline)
     NiceMock<Mock_cplat> mock_cplat;
     HANDLE fake_process = reinterpret_cast<HANDLE>(0x73);
     cplat_process *process = cplat_internal_process_adopt_native(reinterpret_cast<intptr_t>(fake_process));
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
@@ -452,13 +459,16 @@ TEST(processTest, WaitPrefersExitedProcessOverDeadline)
     int wait_result = cplat_process_wait(
         process,
         cplat_test_timespan_from_milliseconds(10)); // [手順] - 期限 10 ms を指定して cplat_process_wait() を呼び出す。
-    int exit_result = cplat_process_get_exit_code(
-        process, &exit_code); // [手順] - 終了コードの出力先を指定して cplat_process_get_exit_code() を呼び出す。
+
+    // [手順] - 終了の値の出力先を指定して cplat_process_get_exit_status() を呼び出す。
+    int exit_result = cplat_process_get_exit_status(process, &exit_status);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, exit_result); // [確認_正常系] - cplat_process_get_exit_code() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(7, exit_code);          // [確認_正常系] - exit_code が 7 であること。
+
+    // [確認_正常系] - cplat_process_get_exit_status() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, exit_result);
+    EXPECT_THAT(exit_status, ExitedWith(7)); // [確認_正常系] - exit_status が終了コード 7 の通常の終了であること。
 
     // Cleanup
     cplat_process_dispose(process);
@@ -528,7 +538,7 @@ TEST(processTest, WaitNoWaitReportsTimeoutForAdoptedProcess)
     NiceMock<Mock_windows> mock_windows;
     HANDLE fake_process = reinterpret_cast<HANDLE>(0x71);
     cplat_process *process = cplat_internal_process_adopt_native(reinterpret_cast<intptr_t>(fake_process));
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
@@ -539,17 +549,19 @@ TEST(processTest, WaitNoWaitReportsTimeoutForAdoptedProcess)
     // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_TIMEOUT を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, testing::Pointee(fake_process), FALSE, 0U))
         .WillOnce(Return(WAIT_TIMEOUT));
-    // [Pre-Assert確認_正常系] - TerminateProcess() が fake_process、EXIT_FAILURE を指定して 1 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - TerminateProcess() が fake_process、CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - TerminateProcess() から TRUE を返す。
-    EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, fake_process, EXIT_FAILURE)).WillOnce(Return(TRUE));
+    EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, fake_process, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
+        .WillOnce(Return(TRUE));
     // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1U、fake_process だけの配列、FALSE、INFINITE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, testing::Pointee(fake_process), FALSE, INFINITE))
         .WillOnce(Return(WAIT_OBJECT_0));
     // [Pre-Assert確認_正常系] - GetExitCodeProcess() が fake_process を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - GetExitCodeProcess() から、終了コード 1 を設定して TRUE を返す。
+    // [Pre-Assert手順] - GetExitCodeProcess() から、CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetExitCodeProcess(_, _, _, fake_process, _))
-        .WillOnce(DoAll(SetArgPointee<4>(1), Return(TRUE)));
+        .WillOnce(DoAll(SetArgPointee<4>(CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE), Return(TRUE)));
     // Cleanup の destroy 用
     // [Pre-Assert確認_正常系] - CloseHandle() が fake_process を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
@@ -563,15 +575,21 @@ TEST(processTest, WaitNoWaitReportsTimeoutForAdoptedProcess)
         process); // [手順] - 起動済みの子プロセスを指定して cplat_process_terminate() を呼び出す。
     int final_wait =
         cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() を呼び出す。
-    int exit_result = cplat_process_get_exit_code(
-        process, &exit_code); // [手順] - 終了コードの出力先を指定して cplat_process_get_exit_code() を呼び出す。
+
+    // [手順] - 終了の値の出力先を指定して cplat_process_get_exit_status() を呼び出す。
+    int exit_result = cplat_process_get_exit_status(process, &exit_status);
 
     // Assert
     // [確認_正常系] - cplat_test_timespan_zero() の cplat_process_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, wait_result);
     EXPECT_EQ(CPLAT_OK, terminate_result); // [確認_正常系] - cplat_process_terminate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, final_wait);       // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, exit_result); // [確認_正常系] - cplat_process_get_exit_code() の戻り値が CPLAT_OK であること。
+
+    // [確認_正常系] - cplat_process_get_exit_status() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, exit_result);
+
+    // [確認_正常系] - exit_status が、異常終了の値 CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE の異常終了であること。
+    EXPECT_THAT(exit_status, AbnormalWith(CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE));
 
     // Cleanup
     cplat_process_dispose(process);
@@ -606,9 +624,10 @@ TEST(processTest, TerminateSucceedsForEndedOrEndingProcess)
         ASSERT_NE(nullptr, process);
 
         // Pre-Assert
-        // [Pre-Assert確認_異常系] - TerminateProcess() が fake_process、EXIT_FAILURE を指定して 1 回呼び出されること。
+        // [Pre-Assert確認_異常系] - TerminateProcess() が fake_process、CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - TerminateProcess() から FALSE を返す。
-        EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, fake_process, EXIT_FAILURE)).WillOnce(Return(FALSE));
+        EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, fake_process, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
+            .WillOnce(Return(FALSE));
         // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
         // [Pre-Assert手順] - GetLastError() から terminate_error を返す。
         EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(item.terminate_error));
@@ -633,6 +652,74 @@ TEST(processTest, TerminateSucceedsForEndedOrEndingProcess)
     {
         // [確認_正常系 回数=4] - cplat_process_terminate() の戻り値が、cases[index] の expected であること。
         EXPECT_EQ(cases[index].expected, actual[index]) << index;
+    }
+}
+
+// Windows の終了コードから、通常の終了と異常終了を分けることの確認
+// cplat-req: id=CPLAT-RUNTIME-FUNC-029; uuid=acc15467-13d2-4c3b-a26f-959654bdda54
+TEST(processTest, WaitClassifiesWindowsExitCodes)
+{
+    // Arrange
+    struct exit_code_case
+    {
+        DWORD exit_code;
+        bool abnormal;
+    };
+
+    // [状態] - 通常の終了とみなす 15 個の値と、異常終了とみなす 11 個の値を用意する。
+    const std::vector<exit_code_case> cases = {
+        {0U, false},          {1U, false},          {3U, false},          {0x7FFFFFFFU, false}, {0x40010003U, false},
+        {0x40010004U, true},  {0x40010005U, false}, {0x80000000U, false}, {0x80000001U, true},  {0x80000002U, true},
+        {0x80000003U, true},  {0x80000004U, true},  {0x80000005U, false}, {0x80131622U, false}, {0x80131623U, true},
+        {0x80131624U, false}, {0xBFFFFFFFU, false}, {0xC0000000U, true},  {0xCFFFFFFFU, true},  {0xD0000000U, false},
+        {0xDFFFFFFFU, false}, {0xE0000000U, true},  {0xE0435054U, true},  {0xEFFFFFFFU, true},  {0xF0000000U, false},
+        {0xFFFFFFFFU, false},
+    };
+    HANDLE fake_process = reinterpret_cast<HANDLE>(0x74);
+    std::vector<cplat_process_exit_status> actual;
+
+    for (const exit_code_case &item : cases)
+    {
+        NiceMock<Mock_windows> mock_windows;
+        cplat_process *process = cplat_internal_process_adopt_native(reinterpret_cast<intptr_t>(fake_process));
+        cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+
+        // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
+        ASSERT_NE(nullptr, process);
+
+        // Pre-Assert
+        // [状態] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返すように既定動作を設定する。
+        ON_CALL(mock_windows, WaitForMultipleObjects(_, _, _, _, _, _, _)).WillByDefault(Return(WAIT_OBJECT_0));
+
+        // [状態] - GetExitCodeProcess() から、cases の exit_code を設定して TRUE を返すように既定動作を設定する。
+        ON_CALL(mock_windows, GetExitCodeProcess(_, _, _, fake_process, _))
+            .WillByDefault(DoAll(SetArgPointee<4>(item.exit_code), Return(TRUE)));
+
+        // [状態] - CloseHandle() から TRUE を返すように既定動作を設定する。
+        ON_CALL(mock_windows, CloseHandle(_, _, _, fake_process)).WillByDefault(Return(TRUE));
+
+        // Act
+        // [手順] - cplat_process_wait() で待ち、cplat_process_get_exit_status() を呼び出す。
+        // [状態確認] - cplat_process_wait() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_process_wait(process, cplat_test_timespan_infinity()));
+
+        // [状態確認] - cplat_process_get_exit_status() の戻り値が CPLAT_OK であること。
+        ASSERT_EQ(CPLAT_OK, cplat_process_get_exit_status(process, &exit_status));
+        actual.push_back(exit_status);
+
+        // Cleanup
+        cplat_process_dispose(process);
+    }
+
+    // Assert
+    for (std::size_t index = 0U; index < cases.size(); ++index)
+    {
+        const DWORD exit_code = cases[index].exit_code;
+
+        // [確認_正常系 回数=26] - actual[index] が、cases[index] の種別であり、終了コードまたは異常終了の値に exit_code を持つこと。
+        EXPECT_THAT(actual[index],
+                    cases[index].abnormal ? AbnormalWith(exit_code) : ExitedWith(static_cast<int>(exit_code)))
+            << std::hex << exit_code;
     }
 }
 
@@ -1676,8 +1763,8 @@ TEST(processTest, WaitMapsExitStatesAndRetriesEintr)
         cplat_internal_process_adopt_native(124); // [状態] - pid 124 の process を用意する。
     int normal_status = 7 << 8;
     int signaled_status = SIGTERM;
-    int normal_exit_code = 0;
-    int signaled_exit_code = 0;
+    cplat_process_exit_status normal_exit_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status signaled_exit_status = cplat_test_process_exit_status_unset();
     // [状態確認] - pid 123 の cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, normal_process);
     // [状態確認] - pid 124 の cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
@@ -1723,29 +1810,33 @@ TEST(processTest, WaitMapsExitStatesAndRetriesEintr)
     int normal_wait = cplat_process_wait(
         normal_process,
         cplat_test_timespan_infinity()); // [手順] - EINTR 後に正常終了する process を指定して cplat_process_wait() を呼び出す。
-    int normal_get = cplat_process_get_exit_code(
-        normal_process,
-        &normal_exit_code); // [手順] - 正常終了した process の終了コードを確認するため、process を指定して cplat_process_get_exit_code() を呼び出す。
+
+    // [手順] - 正常終了した process の終了コードを確認するため、process を指定して cplat_process_get_exit_status() を呼び出す。
+    int normal_get = cplat_process_get_exit_status(normal_process, &normal_exit_status);
     int signaled_wait = cplat_process_wait(
         signaled_process,
         cplat_test_timespan_infinity()); // [手順] - シグナル終了する process を指定して cplat_process_wait() を呼び出す。
-    int signaled_get = cplat_process_get_exit_code(
-        signaled_process,
-        &signaled_exit_code); // [手順] - シグナル終了した process を指定して cplat_process_get_exit_code() を呼び出す。
+
+    // [手順] - シグナル終了した process を指定して cplat_process_get_exit_status() を呼び出す。
+    int signaled_get = cplat_process_get_exit_status(signaled_process, &signaled_exit_status);
 
     // Assert
     // [確認_正常系] - 1 回目の EINTR 後の cplat_process_wait() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, normal_wait);
-    // [確認_正常系] - 正常終了 process の cplat_process_get_exit_code() の戻り値が CPLAT_OK であること。
+
+    // [確認_正常系] - 正常終了 process の cplat_process_get_exit_status() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, normal_get);
-    // [確認_正常系] - normal_exit_code が 7 であること。(正常終了 process の終了コードが 7 であることの確認)
-    EXPECT_EQ(7, normal_exit_code);
+
+    // [確認_正常系] - normal_exit_status が終了コード 7 の通常の終了であること。
+    EXPECT_THAT(normal_exit_status, ExitedWith(7));
     // [確認_正常系] - シグナル終了 process の cplat_process_wait() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, signaled_wait);
-    // [確認_正常系] - シグナル終了 process の cplat_process_get_exit_code() の戻り値が CPLAT_OK であること。
+
+    // [確認_正常系] - シグナル終了 process の cplat_process_get_exit_status() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, signaled_get);
-    // [確認_正常系] - signaled_exit_code が -1 であること。(シグナル終了 process の終了コードが -1 であることの確認)
-    EXPECT_EQ(-1, signaled_exit_code);
+
+    // [確認_正常系] - signaled_exit_status が、異常終了の値 SIGTERM の異常終了であること。
+    EXPECT_THAT(signaled_exit_status, AbnormalWith(SIGTERM));
 
     // Cleanup
     cplat_process_dispose(normal_process);
@@ -1827,7 +1918,7 @@ TEST(processTest, RejectsInvalidWaitAndExitArguments)
 {
     // Arrange
     cplat_process *process = cplat_internal_process_adopt_native(127); // [状態] - pid 127 の process を用意する。
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
 
@@ -1843,12 +1934,15 @@ TEST(processTest, RejectsInvalidWaitAndExitArguments)
     int negative_wait =
         cplat_process_wait(process, cplat_test_timespan_from_milliseconds(
                                         -1)); // [手順] - 負の timeout を指定して cplat_process_wait() を呼び出す。
-    int null_exit_process = cplat_process_get_exit_code(
-        nullptr, &exit_code); // [手順] - process に nullptr を指定して cplat_process_get_exit_code() を呼び出す。
-    int null_exit_output = cplat_process_get_exit_code(
-        process, nullptr); // [手順] - 出力先に nullptr を指定して cplat_process_get_exit_code() を呼び出す。
-    int running_exit = cplat_process_get_exit_code(
-        process, &exit_code); // [手順] - 待機前の process を指定して cplat_process_get_exit_code() を呼び出す。
+
+    // [手順] - process に nullptr を指定して cplat_process_get_exit_status() を呼び出す。
+    int null_exit_process = cplat_process_get_exit_status(nullptr, &exit_status);
+
+    // [手順] - 出力先に nullptr を指定して cplat_process_get_exit_status() を呼び出す。
+    int null_exit_output = cplat_process_get_exit_status(process, nullptr);
+
+    // [手順] - 待機前の process を指定して cplat_process_get_exit_status() を呼び出す。
+    int running_exit = cplat_process_get_exit_status(process, &exit_status);
     int null_terminate = cplat_process_terminate(
         nullptr); // [手順] - process に nullptr を指定して cplat_process_terminate() を呼び出す。
 
@@ -1859,12 +1953,18 @@ TEST(processTest, RejectsInvalidWaitAndExitArguments)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_wait);
     // [確認_異常系] - 負の timeout の cplat_process_wait() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, negative_wait);
-    // [確認_異常系] - nullptr process の cplat_process_get_exit_code() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+
+    // [確認_異常系] - nullptr process の cplat_process_get_exit_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_exit_process);
-    // [確認_異常系] - nullptr 出力先の cplat_process_get_exit_code() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+
+    // [確認_異常系] - nullptr 出力先の cplat_process_get_exit_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_exit_output);
-    // [確認_異常系] - 実行中 process の cplat_process_get_exit_code() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+
+    // [確認_異常系] - 実行中 process の cplat_process_get_exit_status() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, running_exit);
+
+    // [確認_異常系] - exit_status が、呼び出し前の値のままであること。
+    EXPECT_THAT(exit_status, ProcessExitStatusEq(cplat_test_process_exit_status_unset()));
     // [確認_異常系] - nullptr process の cplat_process_terminate() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_terminate);
 
@@ -2513,12 +2613,12 @@ TEST(processTest, real_process_start_reports_eacces_when_candidate_lacks_exec_pe
     // Pre-Assert
 
     // Act
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
     cplat_error detail = {};
     // [手順] - 実行権限のないファイルを指定して cplat_process_run_sync() を呼び出す。
     int run_rc =
-        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_code, &stage, &detail);
+        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_status, &stage, &detail);
     (void)::close(err_pipe[1]);
     std::string stderr_output;
     char buf[256];
@@ -2537,7 +2637,7 @@ TEST(processTest, real_process_start_reports_eacces_when_candidate_lacks_exec_pe
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, stage);        // [確認_異常系] - 段階が EXECUTE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);         // [確認_異常系] - 詳細のドメインが errno であること。
     EXPECT_EQ(static_cast<unsigned long>(EACCES), detail.code); // [確認_異常系] - 詳細のコードが EACCES であること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus());                // [確認_異常系] - exit_status が「値なし」であること。
     EXPECT_EQ("", stderr_output);       // [確認_異常系] - 標準エラー出力に何も出ないこと。
 }
 
@@ -2604,7 +2704,7 @@ TEST(processTest, wait_sleeps_before_finite_deadline_and_detects_exit)
     cplat_process *process = cplat_internal_process_adopt_native(131); // [状態] - pid 131 の process を用意する。
     cplat_monotonic_time now = {};
     int status = 4 << 8;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
     now.tv_sec = 1;
@@ -2642,13 +2742,16 @@ TEST(processTest, wait_sleeps_before_finite_deadline_and_detects_exit)
     int wait_result = cplat_process_wait(
         process, cplat_test_timespan_from_milliseconds(
                      500)); // [手順] - 期限前のプロセスと有限の待機時間を指定して cplat_process_wait() を呼び出す。
-    int exit_result = cplat_process_get_exit_code(
-        process, &exit_code); // [手順] - 終了コードの出力先を指定して cplat_process_get_exit_code() を呼び出す。
+
+    // [手順] - 終了の値の出力先を指定して cplat_process_get_exit_status() を呼び出す。
+    int exit_result = cplat_process_get_exit_status(process, &exit_status);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, exit_result); // [確認_正常系] - cplat_process_get_exit_code() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(4, exit_code); // [確認_正常系] - exit_code が 4 であること。(子プロセスの終了コードが 4 であることの確認)
+
+    // [確認_正常系] - cplat_process_get_exit_status() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, exit_result);
+    EXPECT_THAT(exit_status, ExitedWith(4)); // [確認_正常系] - exit_status が終了コード 4 の通常の終了であること。
 
     // Cleanup
     cplat_process_dispose(process);
@@ -2775,7 +2878,7 @@ TEST(processTest, run_sync_rejects_invalid_output_and_start_failure)
     cplat_process *process = nullptr;
     char arg0[] = "/bin/true";
     char *argv[] = {arg0, nullptr};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     cplat_process_start_stage output_stage = CPLAT_PROCESS_START_STAGE_NONE;
     cplat_process_start_stage start_stage = CPLAT_PROCESS_START_STAGE_NONE;
     options.argv = argv;
@@ -2783,24 +2886,25 @@ TEST(processTest, run_sync_rejects_invalid_output_and_start_failure)
     // Pre-Assert
 
     // Act
-    // [手順] - 終了コード出力先に nullptr を指定して cplat_process_run_sync() を呼び出す。
+    // [手順] - 終了の値の出力先に nullptr を指定して cplat_process_run_sync() を呼び出す。
     int null_output = cplat_process_run_sync(&options, cplat_test_timespan_infinity(), nullptr, &output_stage, nullptr);
     int negative_timeout =
-        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(-1), &exit_code, nullptr,
+        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(-1), &exit_status, nullptr,
                                nullptr); // [手順] - 負の timeout を指定して cplat_process_run_sync() を呼び出す。
     options.argv = nullptr;
     int start_failure =
-        cplat_process_run_sync(&options, cplat_test_timespan_infinity(), &exit_code, &start_stage,
+        cplat_process_run_sync(&options, cplat_test_timespan_infinity(), &exit_status, &start_stage,
                                nullptr); // [手順] - 不正な options を指定して cplat_process_run_sync() を呼び出す。
 
     // Assert
-    // [確認_異常系] - 終了コード出力先が nullptr の cplat_process_run_sync() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - 終了の値の出力先が nullptr の cplat_process_run_sync() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_output);
     // [確認_異常系] - 負の timeout の cplat_process_run_sync() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, negative_timeout);
     // [確認_異常系] - 不正な options の cplat_process_run_sync() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, start_failure);
-    // [確認_異常系] - 終了コード出力先が nullptr の場合の段階が PREPARE であること。
+
+    // [確認_異常系] - 終了の値の出力先が nullptr の場合の段階が PREPARE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, output_stage);
     // [確認_異常系] - 不正な options の場合の段階が PREPARE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, start_stage);
@@ -3010,7 +3114,7 @@ TEST(processTest, run_sync_returns_wait_failure)
     cplat_process_options options = {};
     char arg0[] = "/bin/true";
     char *argv[] = {arg0, nullptr};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int kill_status = SIGKILL;
     options.argv = argv;
 
@@ -3038,13 +3142,14 @@ TEST(processTest, run_sync_returns_wait_failure)
 
     // Act
     // [手順] - 即時 timeout を指定して cplat_process_run_sync() を呼び出す。
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_code, nullptr, nullptr);
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_status, nullptr, nullptr);
 
     // Assert
     // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
-    // [確認_正常系] - exit_code が EXIT_FAILURE であること。(wait timeout 時の終了コードが EXIT_FAILURE のままであることの確認)
-    EXPECT_EQ(EXIT_FAILURE, exit_code);
+
+    // [確認_正常系] - exit_status が「値なし」であること。(強制終了した子の値を返さないことの確認)
+    EXPECT_THAT(exit_status, HasNoExitStatus());
 }
 
 // Linux の pidfd_open() と poll() による無期限待機および期限付き待機の各分岐の確認
@@ -3065,7 +3170,7 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
     cplat_monotonic_time clock_start = {};
     cplat_monotonic_time clock_expired = {};
     int status = 9 << 8;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     ASSERT_NE(nullptr, ok_process);      // [状態確認] - ok_process が nullptr 以外であること。
     ASSERT_NE(nullptr, timeout_process); // [状態確認] - timeout_process が nullptr 以外であること。
     ASSERT_NE(nullptr, err_process);     // [状態確認] - err_process が nullptr 以外であること。
@@ -3176,7 +3281,7 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
     // Act
     int ok_wait = cplat_process_wait(
         ok_process, cplat_test_timespan_infinity()); // [手順] - pidfd_open() と poll() で終了する無期限待機を行う。
-    int ok_get = cplat_process_get_exit_code(ok_process, &exit_code); // [手順] - 終了コードを取得する。
+    int ok_get = cplat_process_get_exit_status(ok_process, &exit_status); // [手順] - 終了の値を取得する。
     int timeout_wait = cplat_process_wait(
         timeout_process, cplat_test_timespan_from_milliseconds(500)); // [手順] - poll() が 0 を返す期限付き待機を行う。
     int err_wait =
@@ -3189,8 +3294,8 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, ok_wait); // [確認_正常系] - cplat_process_wait() が CPLAT_OK を返すこと。
-    EXPECT_EQ(CPLAT_OK, ok_get);  // [確認_正常系] - cplat_process_get_exit_code() が CPLAT_OK を返すこと。
-    EXPECT_EQ(9, exit_code);      // [確認_正常系] - exit_code が 9 であること。
+    EXPECT_EQ(CPLAT_OK, ok_get);  // [確認_正常系] - cplat_process_get_exit_status() が CPLAT_OK を返すこと。
+    EXPECT_THAT(exit_status, ExitedWith(9)); // [確認_正常系] - exit_status が終了コード 9 の通常の終了であること。
     // [確認_正常系] - poll() タイムアウト時に CPLAT_ERR_TIMEOUT が返ること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, timeout_wait);
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, err_wait); // [確認_異常系] - poll() の EIO 失敗時に CPLAT_ERR_UNKNOWN が返ること。
@@ -3219,7 +3324,7 @@ TEST(processTest, pidfd_wait_retries_eintr_with_remaining_timeout)
     cplat_monotonic_time t1 = {};
     int clock_calls = 0;
     int status = 5 << 8;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
     t0.tv_sec = 10;
@@ -3263,25 +3368,25 @@ TEST(processTest, pidfd_wait_retries_eintr_with_remaining_timeout)
     // Act
     int wait_result = cplat_process_wait(
         process, cplat_test_timespan_from_milliseconds(500)); // [手順] - poll() の EINTR 再開を経て終了を待機する。
-    int get_result = cplat_process_get_exit_code(process, &exit_code);
+    int get_result = cplat_process_get_exit_status(process, &exit_status);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - EINTR 再開後の cplat_process_wait() が CPLAT_OK を返すこと。
-    EXPECT_EQ(CPLAT_OK, get_result);  // [確認_正常系] - cplat_process_get_exit_code() が CPLAT_OK を返すこと。
-    EXPECT_EQ(5, exit_code);          // [確認_正常系] - exit_code が 5 であること。
+    EXPECT_EQ(CPLAT_OK, get_result);  // [確認_正常系] - cplat_process_get_exit_status() が CPLAT_OK を返すこと。
+    EXPECT_THAT(exit_status, ExitedWith(5)); // [確認_正常系] - exit_status が終了コード 5 の通常の終了であること。
 
     // Cleanup
     cplat_process_dispose(process);
 }
 
 // Linux の waitpid() が ECHILD を返した場合に CPLAT_OK と CPLAT_ERR_NOT_FOUND になることの確認
-TEST(processTest, wait_maps_echild_to_ok_and_exit_code_not_found)
+TEST(processTest, wait_maps_echild_to_ok_and_exit_status_not_found)
 {
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
     NiceMock<Mock_sys_wait> mock_sys_wait;
     cplat_process *process = cplat_internal_process_adopt_native(146); // [状態] - pid 146 の process を用意する。
-    int exit_code = 123;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
 
@@ -3308,17 +3413,136 @@ TEST(processTest, wait_maps_echild_to_ok_and_exit_code_not_found)
     // Act
     int wait_result = cplat_process_wait(
         process, cplat_test_timespan_infinity()); // [手順] - ECHILD を返す状態で cplat_process_wait() を呼び出す。
-    int get_result = cplat_process_get_exit_code(
-        process, &exit_code); // [手順] - ECHILD 後の cplat_process_get_exit_code() を呼び出す。
+
+    // [手順] - ECHILD 後の cplat_process_get_exit_status() を呼び出す。
+    int get_result = cplat_process_get_exit_status(process, &exit_status);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - ECHILD の場合に cplat_process_wait() が CPLAT_OK を返すこと。
-    // [確認_正常系] - 終了コード未取得のため cplat_process_get_exit_code() が CPLAT_ERR_NOT_FOUND を返すこと。
+
+    // [確認_正常系] - 終了コード未取得のため cplat_process_get_exit_status() が CPLAT_ERR_NOT_FOUND を返すこと。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, get_result);
-    EXPECT_EQ(123, exit_code); // [確認_正常系] - *exit_code_out が書き換えられないこと。
+
+    // [確認_正常系] - exit_status が、呼び出し前の値のままであること。
+    EXPECT_THAT(exit_status, ProcessExitStatusEq(cplat_test_process_exit_status_unset()));
 
     // Cleanup
     cplat_process_dispose(process);
+}
+
+// コア ダンプの印が付いた異常終了で、シグナル番号だけを返すことの確認
+// cplat-req: id=CPLAT-RUNTIME-FUNC-029; uuid=acc15467-13d2-4c3b-a26f-959654bdda54
+TEST(processTest, wait_reports_signal_number_without_core_dump_flag)
+{
+    // Arrange
+    NiceMock<Mock_unistd> mock_unistd;
+    NiceMock<Mock_sys_wait> mock_sys_wait;
+    cplat_process *process = cplat_internal_process_adopt_native(149); // [状態] - pid 149 の process を用意する。
+    const int status = SIGABRT | WCOREFLAG; // [状態] - SIGABRT とコア ダンプの印を持つ終了ステータスを用意する。
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+
+    // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
+    ASSERT_NE(nullptr, process);
+
+    // [状態確認] - status が、コア ダンプを伴うシグナルの終了と解釈されること。
+    ASSERT_TRUE(WIFSIGNALED(status) && WCOREDUMP(status));
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - pidfd_open の syscall() が 149 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - syscall() から ENOSYS を設定して -1 を返す。
+    EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 149, 0, _, _, _))
+        .WillOnce(Invoke(
+            [](const char *, const int, const char *, long, intptr_t, intptr_t, intptr_t, intptr_t, intptr_t)
+            {
+                errno = ENOSYS;
+                return -1L;
+            }));
+
+    // [Pre-Assert確認_正常系] - waitpid() が 149、WNOHANG を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - waitpid() から、status を設定して 149 を返す。
+    EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 149, _, WNOHANG))
+        .WillOnce(DoAll(SetArgPointee<4>(status), Return(static_cast<pid_t>(149))));
+
+    // Act
+    // [手順] - cplat_process_wait() を呼び出す。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_infinity());
+
+    // [手順] - cplat_process_get_exit_status() を呼び出す。
+    int get_result = cplat_process_get_exit_status(process, &exit_status);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, get_result); // [確認_正常系] - cplat_process_get_exit_status() の戻り値が CPLAT_OK であること。
+
+    // [確認_正常系] - exit_status が、異常終了の値 SIGABRT の異常終了であること。
+    EXPECT_THAT(exit_status, AbnormalWith(SIGABRT));
+
+    // Cleanup
+    cplat_process_dispose(process);
+}
+
+// 実 OS 上で、シグナルで終わった子のシグナル番号を返すことの確認
+// cplat-req: id=CPLAT-RUNTIME-FUNC-029; uuid=acc15467-13d2-4c3b-a26f-959654bdda54
+TEST(processTest, real_run_sync_reports_signal_number)
+{
+    // Arrange
+    // [状態] - 6 (SIGABRT)、11 (SIGSEGV)、15 (SIGTERM) を用意する。
+    const std::vector<int> signal_numbers = {SIGABRT, SIGSEGV, SIGTERM};
+    std::vector<int> results;
+    std::vector<cplat_process_exit_status> statuses;
+
+    // Pre-Assert
+
+    // Act
+    for (int signal_number : signal_numbers)
+    {
+        /* コア ダンプのファイルを残さないよう、資源の上限を 0 にしてから、シェルが自分にシグナルを送る。 */
+        std::string script = "ulimit -c 0; kill -" + std::to_string(signal_number) + " $$";
+        char arg0[] = "/bin/sh";
+        char arg1[] = "-c";
+        char *argv[] = {arg0, arg1, script.data(), nullptr};
+        cplat_process_options options = {};
+        cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+
+        options.argv = argv;
+
+        // [手順] - 自分にシグナルを送る子を指定して cplat_process_run_sync() を呼び出す。
+        results.push_back(cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_status,
+                                                 nullptr, nullptr));
+        statuses.push_back(exit_status);
+    }
+
+    // Assert
+    for (std::size_t index = 0U; index < signal_numbers.size(); ++index)
+    {
+        // [確認_正常系 回数=3] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, results[index]) << signal_numbers[index];
+
+        // [確認_正常系 回数=3] - statuses[index] が、異常終了の値 signal_numbers[index] の異常終了であること。
+        EXPECT_THAT(statuses[index], AbnormalWith(static_cast<uint32_t>(signal_numbers[index])));
+    }
+}
+
+// シェルがコマンドの異常終了を表す終了コード 139 を返した場合に、通常の終了のままとすることの確認
+// cplat-req: id=CPLAT-RUNTIME-FUNC-029; uuid=acc15467-13d2-4c3b-a26f-959654bdda54
+TEST(processTest, shell_exit_code_for_signaled_command_stays_exited)
+{
+    // Arrange
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+
+    // Pre-Assert
+
+    // Act
+    // [手順] - 自分に SIGSEGV を送るコマンドの終了コードを、シェルがそのまま返すコマンド文字列を実行する。
+    int result =
+        cplat_process_run_shell_sync("/bin/sh -c 'ulimit -c 0; kill -SEGV $$' 2>/dev/null; exit $?", nullptr,
+                                     cplat_test_timespan_from_milliseconds(10000), &exit_status, nullptr, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_OK であること。
+
+    // [確認_正常系] - exit_status が終了コード 139 (128 + SIGSEGV) の通常の終了であること。
+    EXPECT_THAT(exit_status, ExitedWith(139));
 }
 
 // SIGCHLD を SIG_IGN にした状態で別の子プロセスが動いていても対象プロセスの終了で戻ることの確認
@@ -3357,7 +3581,7 @@ TEST(processTest, wait_succeeds_with_sigchld_ignored_and_other_child_running)
     char *sh_argv[] = {sh_cmd, sh_flag, sh_script, nullptr};
     cplat_process_options other_options = {};
     cplat_process_options target_options = {};
-    int exit_code = 77;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     other_options.argv = sleep_argv;
     target_options.argv = sh_argv;
 
@@ -3372,14 +3596,17 @@ TEST(processTest, wait_succeeds_with_sigchld_ignored_and_other_child_running)
     ASSERT_EQ(CPLAT_OK, cplat_process_start(&target_options, &target_child, nullptr, nullptr));
     // [手順] - 別の子プロセスが動作中に cplat_process_wait() で対象を待機する。
     int wait_result = cplat_process_wait(target_child, cplat_test_timespan_from_milliseconds(10000));
-    // [手順] - SIG_IGN 環境下で終了コード取得を試みる。
-    int get_result = cplat_process_get_exit_code(target_child, &exit_code);
+
+    // [手順] - SIG_IGN 環境下で終了の値の取得を試みる。
+    int get_result = cplat_process_get_exit_status(target_child, &exit_status);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - 別の子プロセス終了を待たずに対象の終了で CPLAT_OK が返ること。
     // [確認_正常系] - SIG_IGN による自動回収時は CPLAT_ERR_NOT_FOUND が返ること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, get_result);
-    EXPECT_EQ(77, exit_code); // [確認_正常系] - *exit_code_out が変更されないこと。
+
+    // [確認_正常系] - exit_status が、呼び出し前の値のままであること。
+    EXPECT_THAT(exit_status, ProcessExitStatusEq(cplat_test_process_exit_status_unset()));
 
     // Cleanup
     (void)cplat_process_terminate(other_child);
@@ -3398,7 +3625,7 @@ TEST(processTest, terminate_kills_child_ignoring_sigterm)
     char sh_script[] = "trap '' TERM; while true; do /bin/sleep 1; done";
     char *argv[] = {sh_cmd, sh_flag, sh_script, nullptr};
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     options.argv = argv;
 
     // Pre-Assert
@@ -3412,14 +3639,16 @@ TEST(processTest, terminate_kills_child_ignoring_sigterm)
     int term_result = cplat_process_terminate(process); // [手順] - cplat_process_terminate() を呼び出す。
     int wait_result =
         cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() で終了を待機する。
-    int get_result = cplat_process_get_exit_code(process, &exit_code); // [手順] - 終了コードを取得する。
+    int get_result = cplat_process_get_exit_status(process, &exit_status); // [手順] - 終了の値を取得する。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, before_kill); // [確認_正常系] - SIGKILL 前は時間切れとなること。
     EXPECT_EQ(CPLAT_OK, term_result);          // [確認_正常系] - cplat_process_terminate() が CPLAT_OK を返すこと。
     EXPECT_EQ(CPLAT_OK, wait_result);          // [確認_正常系] - cplat_process_wait() が CPLAT_OK を返すこと。
-    EXPECT_EQ(CPLAT_OK, get_result);           // [確認_正常系] - cplat_process_get_exit_code() が CPLAT_OK を返すこと。
-    EXPECT_EQ(-1, exit_code);                  // [確認_正常系] - シグナル終了のため exit_code が -1 であること。
+    EXPECT_EQ(CPLAT_OK, get_result); // [確認_正常系] - cplat_process_get_exit_status() が CPLAT_OK を返すこと。
+
+    // [確認_正常系] - exit_status が、異常終了の値 SIGKILL の異常終了であること。
+    EXPECT_THAT(exit_status, AbnormalWith(SIGKILL));
 
     // Cleanup
     cplat_process_dispose(process);
@@ -3434,7 +3663,7 @@ TEST(processTest, run_sync_reports_detail_matching_result_after_wait_failure)
     cplat_process_options options = {};
     char arg0[] = "/bin/true";
     char *argv[] = {arg0, nullptr};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     cplat_process_start_stage failed_stage = CPLAT_PROCESS_START_STAGE_PREPARE;
     cplat_error failed_detail = {};
     cplat_error killed_detail = {};
@@ -3481,9 +3710,9 @@ TEST(processTest, run_sync_reports_detail_matching_result_after_wait_failure)
     // Act
     // [手順] - 待機と強制終了の両方が失敗する状態で、時間幅 0 を指定して cplat_process_run_sync() を呼び出す。
     int failed_rc =
-        cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_code, &failed_stage, &failed_detail);
+        cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_status, &failed_stage, &failed_detail);
     // [手順] - 待機だけが失敗する状態で、時間幅 0 を指定して cplat_process_run_sync() を呼び出す。
-    int killed_rc = cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_code, nullptr, &killed_detail);
+    int killed_rc = cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_status, nullptr, &killed_detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, failed_rc); // [確認_異常系] - 1 回目の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -3504,20 +3733,20 @@ TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_ti
     char sleep_cmd[] = "/bin/sleep";
     char sleep_arg[] = "5";
     char *sleep_argv[] = {sleep_cmd, sleep_arg, nullptr};
-    int real_exit_code = 99;
+    cplat_process_exit_status real_exit_status = cplat_test_process_exit_status_unset();
     real_options.argv = sleep_argv;
 
     // Pre-Assert
 
     // Act
     int real_timeout_rc = cplat_process_run_sync(
-        &real_options, cplat_test_timespan_from_milliseconds(20), &real_exit_code, nullptr,
+        &real_options, cplat_test_timespan_from_milliseconds(20), &real_exit_status, nullptr,
         nullptr); // [手順] - 実行時間が上限を超える実プロセスへ cplat_process_run_sync() を実行する。
 
     // Assert
     // [確認_正常系] - 期限切れ時に子プロセスを終了し CPLAT_ERR_TIMEOUT が返ること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, real_timeout_rc);
-    EXPECT_EQ(EXIT_FAILURE, real_exit_code); // [確認_正常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(real_exit_status, HasNoExitStatus()); // [確認_正常系] - exit_status が「値なし」であること。
 
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
@@ -3527,7 +3756,7 @@ TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_ti
     cplat_process_options options = {};
     char arg0[] = "/bin/true";
     char *argv[] = {arg0, nullptr};
-    int exit_code = 99;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     options.argv = argv;
 
     // Pre-Assert
@@ -3575,16 +3804,16 @@ TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_ti
 
     // Act
     // [手順] - タイムアウト後の cplat_process_terminate() が失敗する経路を実行する。
-    int term_fail_rc = cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_code, nullptr, nullptr);
+    int term_fail_rc = cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_status, nullptr, nullptr);
     // [手順] - 強制終了後の上限待機も時間切れになる経路を実行する。
-    int post_timeout_rc = cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_code, nullptr, nullptr);
+    int post_timeout_rc = cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_status, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_process_terminate() の失敗結果 CPLAT_ERR_UNKNOWN がそのまま返ること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, term_fail_rc);
     // [確認_正常系] - 強制終了後待機が期限切れでも CPLAT_ERR_TIMEOUT が返ること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, post_timeout_rc);
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE のままであること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
 }
 
     #endif /* PLATFORM_LINUX */
@@ -3745,7 +3974,7 @@ TEST(processTest, RunSyncWithNullDeviceStdioSucceeds)
     char arg1[] = "/c";
     char arg2[] = "exit 3";
     char *argv[] = {arg0, arg1, arg2, nullptr};
-    int exit_code = -1;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     options.argv = argv; // [状態] - 終了コード 3 で終わる argv とする。
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
@@ -3753,11 +3982,11 @@ TEST(processTest, RunSyncWithNullDeviceStdioSucceeds)
 
     // Act
     // [手順] - OS の API を実際に呼んで子を起動する。
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_infinity(), &exit_code, nullptr, nullptr);
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_infinity(), &exit_status, nullptr, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - NUL デバイスの標準入出力で子を起動し、終了まで待てること。
-    EXPECT_EQ(3, exit_code);     // [確認_正常系] - 子の終了コード 3 を返すこと。
+    EXPECT_THAT(exit_status, ExitedWith(3)); // [確認_正常系] - 子の終了コード 3 を返すこと。
 }
 #endif /* PLATFORM_ */
 
@@ -4498,7 +4727,7 @@ TEST(processTest, managed_run_sync_leaves_no_grandchild_after_timeout)
     arg2.push_back('\0');
     char *argv[] = {arg0, arg1, arg2.data(), nullptr};
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.argv = argv;
     options.termination_scope =
@@ -4508,7 +4737,7 @@ TEST(processTest, managed_run_sync_leaves_no_grandchild_after_timeout)
 
     // Act
     int result =
-        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(3000), &exit_code, nullptr,
+        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(3000), &exit_status, nullptr,
                                nullptr); // [手順] - 期限 3000 ms、猶予時間 0 で cplat_process_run_sync() を呼び出す。
     pid_t grandchild = wait_pid_file(pid_file);
     bool gone = (grandchild > 0) ? wait_process_gone(grandchild) : false;
@@ -4516,7 +4745,7 @@ TEST(processTest, managed_run_sync_leaves_no_grandchild_after_timeout)
     // Assert
     // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_正常系] - exit_code が EXIT_FAILURE のままであること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_正常系] - exit_status が「値なし」であること。
     EXPECT_GT(grandchild, 0);           // [確認_正常系] - 孫プロセスの PID を取得できたこと。
     EXPECT_TRUE(gone); // [確認_正常系] - 孫プロセスが残っていないこと。(子孫まで強制終了されることの確認)
 
@@ -4539,7 +4768,7 @@ TEST(processTest, managed_run_sync_requests_termination_and_lets_child_clean_up)
     arg2.push_back('\0');
     char *argv[] = {arg0, arg1, arg2.data(), nullptr};
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.argv = argv;
     options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
@@ -4550,7 +4779,7 @@ TEST(processTest, managed_run_sync_requests_termination_and_lets_child_clean_up)
 
     // Act
     std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(3000), &exit_code, nullptr,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(3000), &exit_status, nullptr,
                                         nullptr); // [手順] - 期限 3000 ms で cplat_process_run_sync() を呼び出す。
     long long elapsed_ms = static_cast<long long>(
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
@@ -4582,7 +4811,7 @@ TEST(processTest, managed_run_sync_kills_child_ignoring_termination_request_afte
     arg2.push_back('\0');
     char *argv[] = {arg0, arg1, arg2.data(), nullptr};
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.argv = argv;
     options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
@@ -4593,7 +4822,7 @@ TEST(processTest, managed_run_sync_kills_child_ignoring_termination_request_afte
 
     // Act
     std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(3000), &exit_code, nullptr,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(3000), &exit_status, nullptr,
                                         nullptr); // [手順] - 期限 3000 ms で cplat_process_run_sync() を呼び出す。
     long long elapsed_ms = static_cast<long long>(
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
@@ -4694,9 +4923,9 @@ TEST(processTest, shell_route_runs_script_without_shebang)
     cplat_process_options route_options = {};
     cplat_process_options never_options = {};
     cplat_process_options search_options = {};
-    int route_code = 0;
-    int never_code = 0;
-    int search_code = 0;
+    cplat_process_exit_status route_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status never_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status search_status = cplat_test_process_exit_status_unset();
     cplat_process_start_stage never_stage = CPLAT_PROCESS_START_STAGE_NONE;
     cplat_error never_detail = {};
 
@@ -4711,25 +4940,26 @@ TEST(processTest, shell_route_runs_script_without_shebang)
     // Pre-Assert
 
     // Act
-    int route_result = cplat_process_run_sync(&route_options, cplat_test_timespan_from_milliseconds(10000), &route_code,
-                                              nullptr, nullptr); // [手順] - 回送を有効にして実行する。
-    int never_result = cplat_process_run_sync(&never_options, cplat_test_timespan_from_milliseconds(10000), &never_code,
-                                              &never_stage, &never_detail); // [手順] - 回送を無効にして実行する。
+    int route_result = cplat_process_run_sync(&route_options, cplat_test_timespan_from_milliseconds(10000),
+                                              &route_status, nullptr, nullptr); // [手順] - 回送を有効にして実行する。
+    int never_result =
+        cplat_process_run_sync(&never_options, cplat_test_timespan_from_milliseconds(10000), &never_status,
+                               &never_stage, &never_detail); // [手順] - 回送を無効にして実行する。
     int search_result =
-        cplat_process_run_sync(&search_options, cplat_test_timespan_from_milliseconds(10000), &search_code, nullptr,
+        cplat_process_run_sync(&search_options, cplat_test_timespan_from_milliseconds(10000), &search_status, nullptr,
                                nullptr); // [手順] - PATH の探索を伴って、回送を有効にして実行する。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, route_result); // [確認_正常系] - 回送を有効にした実行の戻り値が CPLAT_OK であること。
     // [確認_正常系] - 終了コードが 5 であること。(/bin/sh が引数 3 を受け取って実行したことの確認)
-    EXPECT_EQ(5, route_code);
+    EXPECT_THAT(route_status, ExitedWith(5));
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, never_result); // [確認_異常系] - 回送を無効にした実行が失敗すること。
     // [確認_異常系] - 回送を無効にした実行の段階が EXECUTE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, never_stage);
     // [確認_異常系] - 回送を無効にした実行の詳細のコードが ENOEXEC であること。
     EXPECT_EQ(static_cast<unsigned long>(ENOEXEC), never_detail.code);
     EXPECT_EQ(CPLAT_OK, search_result); // [確認_正常系] - PATH の探索を伴う実行の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(5, search_code);          // [確認_正常系] - PATH の探索を伴う実行の終了コードが 5 であること。
+    EXPECT_THAT(search_status, ExitedWith(5)); // [確認_正常系] - PATH の探索を伴う実行の終了コードが 5 であること。
 
     // Cleanup
     std::remove(script_path.c_str());
@@ -4743,7 +4973,7 @@ TEST(processTest, shell_route_does_not_route_missing_command)
     char arg0[] = "/nonexistent/cplat_missing_command";
     char *argv[] = {arg0, nullptr};
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
 
     options.argv = argv;
@@ -4753,14 +4983,14 @@ TEST(processTest, shell_route_does_not_route_missing_command)
     // Pre-Assert
 
     // Act
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_code, &stage,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_status, &stage,
                                         nullptr); // [手順] - cplat_process_run_sync() を呼び出す。
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。(シェルへ回さず起動の失敗となることの確認)
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, result);
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, stage); // [確認_異常系] - 段階が EXECUTE であること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code);                  // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus());         // [確認_異常系] - exit_status が「値なし」であること。
 }
 
 // cplat_process_run_shell_sync() で、パイプを含むコマンド文字列が実行できることの確認
@@ -4769,7 +4999,7 @@ TEST(processTest, run_shell_sync_runs_pipeline)
     // Arrange
     managed_output_record record;
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
     options.output_fn = record_managed_output;
@@ -4779,12 +5009,12 @@ TEST(processTest, run_shell_sync_runs_pipeline)
 
     // Act
     int result = cplat_process_run_shell_sync("printf 'abc\\ndef\\n' | /usr/bin/tail -n 1; exit 6", &options,
-                                              cplat_test_timespan_from_milliseconds(10000), &exit_code, nullptr,
+                                              cplat_test_timespan_from_milliseconds(10000), &exit_status, nullptr,
                                               nullptr); // [手順] - パイプを含むコマンド文字列を実行する。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(6, exit_code);        // [確認_正常系] - 終了コードが 6 であること。
+    EXPECT_THAT(exit_status, ExitedWith(6)); // [確認_正常系] - 終了コードが 6 であること。
     EXPECT_EQ("def\n", record.out); // [確認_正常系] - 取り込んだ標準出力が "def\n" であること。(パイプが働くことの確認)
 }
 
@@ -4798,13 +5028,13 @@ TEST(processTest, run_shell_sync_timeout_leaves_no_pipeline_process)
     std::string right_file = dir + "/right.pid";
     std::string command = "/bin/sh -c 'echo $$ > \"" + left_file +
                           "\"; exec /bin/sleep 30' | /bin/sh -c 'echo $$ > \"" + right_file + "\"; exec /bin/sleep 30'";
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     // Pre-Assert
 
     // Act
     int result = cplat_process_run_shell_sync(
-        command.c_str(), nullptr, cplat_test_timespan_from_milliseconds(3000), &exit_code, nullptr,
+        command.c_str(), nullptr, cplat_test_timespan_from_milliseconds(3000), &exit_status, nullptr,
         nullptr); // [手順] - 期限 3000 ms でパイプの両側が止まらないコマンドを実行する。
     pid_t left = wait_pid_file(left_file);
     pid_t right = wait_pid_file(right_file);
@@ -4833,7 +5063,7 @@ TEST(processTest, output_callback_receives_stdout_and_stderr_without_stalling)
     char arg2[] = "/usr/bin/head -c 200000 /dev/zero; printf err-text >&2; /usr/bin/head -c 100000 /dev/zero >&2";
     char *argv[] = {arg0, arg1, arg2, nullptr};
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.argv = argv;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
@@ -4844,12 +5074,12 @@ TEST(processTest, output_callback_receives_stdout_and_stderr_without_stalling)
     // Pre-Assert
 
     // Act
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000), &exit_code, nullptr,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000), &exit_status, nullptr,
                                         nullptr); // [手順] - cplat_process_run_sync() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result);           // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0, exit_code);               // [確認_正常系] - 終了コードが 0 であること。
+    EXPECT_THAT(exit_status, ExitedWith(0)); // [確認_正常系] - 終了コードが 0 であること。
     EXPECT_EQ(200000U, record.out.size()); // [確認_正常系] - 標準出力として 200000 byte を受け取ること。
     EXPECT_EQ(100008U, record.err.size()); // [確認_正常系] - 標準エラー出力として 100008 byte を受け取ること。
     EXPECT_EQ("err-text", record.err.substr(0U, 8U)); // [確認_正常系] - 標準エラー出力の先頭が "err-text" であること。
@@ -4865,7 +5095,7 @@ TEST(processTest, output_callback_drain_is_bounded_when_descendant_holds_pipe)
     char arg2[] = "echo first; (/bin/sleep 30) & exit 0";
     char *argv[] = {arg0, arg1, arg2, nullptr};
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.argv = argv;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
@@ -4876,14 +5106,14 @@ TEST(processTest, output_callback_drain_is_bounded_when_descendant_holds_pipe)
 
     // Act
     std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000), &exit_code, nullptr,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000), &exit_status, nullptr,
                                         nullptr); // [手順] - cplat_process_run_sync() を呼び出す。
     long long elapsed_ms = static_cast<long long>(
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result);      // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0, exit_code);          // [確認_正常系] - 終了コードが 0 であること。
+    EXPECT_THAT(exit_status, ExitedWith(0)); // [確認_正常系] - 終了コードが 0 であること。
     EXPECT_EQ("first\n", record.out); // [確認_正常系] - 子が書いた出力を受け取ること。
     // [確認_正常系] - 経過時間が 2900 ms 以上であること。(読み切りを上限まで待つことの確認)
     EXPECT_GE(elapsed_ms, 2900LL);
@@ -4941,7 +5171,7 @@ TEST(processTest, output_callback_reports_pipe_failure)
     char arg0[] = "/bin/true";
     char *argv[] = {arg0, nullptr};
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
 
     options.argv = argv;
@@ -4962,14 +5192,14 @@ TEST(processTest, output_callback_reports_pipe_failure)
     EXPECT_CALL(mock_unistd, fork(_, _, _)).Times(0); // [Pre-Assert確認_異常系] - fork() が呼び出されないこと。
 
     // Act
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_code, &stage,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_status, &stage,
                                         nullptr); // [手順] - cplat_process_run_sync() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_process_run_sync() の戻り値が EMFILE に対応する結果コードであること。
     EXPECT_EQ(cplat_internal_result_from_errno(EMFILE), result);
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_STDIO, stage); // [確認_異常系] - 段階が STDIO であること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code);                // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus());       // [確認_異常系] - exit_status が「値なし」であること。
 }
 
 /** 回収していない子がないことを判定します (テストの補助。確認は含みません)。 */
@@ -5157,7 +5387,7 @@ TEST(processTest, managed_run_sync_rejects_closed_descriptor_with_output_callbac
         {
             int closed_fd = unused_descriptor(index);
             cplat_process_options options = {};
-            int exit_code = 0;
+            cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
             cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
             cplat_error detail = {};
 
@@ -5171,7 +5401,7 @@ TEST(processTest, managed_run_sync_rejects_closed_descriptor_with_output_callbac
             (options.*item.closed_spec).native_handle = closed_fd;
 
             // [手順] - 期限 10 秒を指定して cplat_process_run_sync() を呼び出す。
-            int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_code,
+            int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_status,
                                                 &stage, &detail);
 
             // [確認_異常系] - 戻り値が EBADF に対応する CPLAT_ERR_UNKNOWN であること。
@@ -5323,21 +5553,22 @@ static int run_with_closed_standard_descriptors(cplat_process_options *true_opti
                                                 cplat_process_options *missing_options)
 {
     cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
-    int exit_code = -1;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int failures = 0;
 
     (void)close(STDIN_FILENO);
     (void)close(STDOUT_FILENO);
     (void)close(STDERR_FILENO);
 
-    if (cplat_process_run_sync(true_options, cplat_test_timespan_from_milliseconds(10000), &exit_code, &stage,
+    if (cplat_process_run_sync(true_options, cplat_test_timespan_from_milliseconds(10000), &exit_status, &stage,
                                nullptr) != CPLAT_OK ||
-        exit_code != 0 || stage != CPLAT_PROCESS_START_STAGE_NONE)
+        exit_status.kind != CPLAT_PROCESS_EXIT_KIND_EXITED || exit_status.exit_code != 0 ||
+        stage != CPLAT_PROCESS_START_STAGE_NONE)
     {
         failures |= 1;
     }
 
-    if (cplat_process_run_sync(missing_options, cplat_test_timespan_from_milliseconds(10000), &exit_code, &stage,
+    if (cplat_process_run_sync(missing_options, cplat_test_timespan_from_milliseconds(10000), &exit_status, &stage,
                                nullptr) != CPLAT_ERR_NOT_FOUND ||
         stage != CPLAT_PROCESS_START_STAGE_EXECUTE)
     {
@@ -5401,7 +5632,7 @@ TEST(processTest, run_shell_sync_returns_shell_status_for_missing_command)
     // Arrange
     cplat_process_options options = {};
     cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_PREPARE;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE; // [状態] - シェルの診断を捨てる指定を用意する。
 
@@ -5411,11 +5642,11 @@ TEST(processTest, run_shell_sync_returns_shell_status_for_missing_command)
     // [手順] - 見つからないコマンドを含む文字列を指定して cplat_process_run_shell_sync() を呼び出す。
     int result =
         cplat_process_run_shell_sync("cplat_missing_command_in_shell", &options,
-                                     cplat_test_timespan_from_milliseconds(10000), &exit_code, &stage, nullptr);
+                                     cplat_test_timespan_from_milliseconds(10000), &exit_status, &stage, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(127, exit_code);   // [確認_正常系] - 終了コードが 127 であること。
+    EXPECT_THAT(exit_status, ExitedWith(127));        // [確認_正常系] - 終了コードが 127 であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_NONE, stage); // [確認_正常系] - 段階が NONE であること。
 }
 
@@ -5538,7 +5769,7 @@ TEST(processTest, start_reports_priority_failure_from_child)
     cplat_process_options options = {};
     cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
     cplat_error detail = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.argv = argv;
     options.priority = CPLAT_PROCESS_PRIORITY_REALTIME; // [状態] - 優先度に REALTIME を指定する。
@@ -5556,14 +5787,14 @@ TEST(processTest, start_reports_priority_failure_from_child)
     // Act
     // [手順] - 目印のファイルを作るコマンドを指定して cplat_process_run_sync() を呼び出す。
     int result =
-        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_code, &stage, &detail);
+        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_status, &stage, &detail);
     bool no_child = has_no_child();
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, result); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PRIORITY, stage);      // [確認_異常系] - 段階が PRIORITY であること。
     EXPECT_EQ(static_cast<unsigned long>(EPERM), detail.code); // [確認_異常系] - 詳細のコードが EPERM であること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code);                        // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus());               // [確認_異常系] - exit_status が「値なし」であること。
     EXPECT_NE(0, access(marker.c_str(), F_OK));                // [確認_異常系] - コマンドが動かないこと。
     EXPECT_TRUE(no_child);                                     // [確認_異常系] - 回収していない子がないこと。
 
@@ -5577,28 +5808,28 @@ static int run_sync_from_forked_child(const cplat_process_options *managed_optio
 {
     cplat_process_start_stage managed_stage = CPLAT_PROCESS_START_STAGE_NONE;
     cplat_process_start_stage shell_stage = CPLAT_PROCESS_START_STAGE_NONE;
-    int managed_code = 0;
-    int shell_code = 0;
+    cplat_process_exit_status managed_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status shell_status = cplat_test_process_exit_status_unset();
     int failures = 0;
 
-    if (cplat_process_run_sync(managed_options, cplat_test_timespan_from_milliseconds(10000), &managed_code,
+    if (cplat_process_run_sync(managed_options, cplat_test_timespan_from_milliseconds(10000), &managed_status,
                                &managed_stage, nullptr) != CPLAT_ERR_UNSUPPORTED)
     {
         failures |= 1;
     }
 
-    if (managed_stage != CPLAT_PROCESS_START_STAGE_PREPARE || managed_code != EXIT_FAILURE)
+    if (managed_stage != CPLAT_PROCESS_START_STAGE_PREPARE || managed_status.kind != CPLAT_PROCESS_EXIT_KIND_NONE)
     {
         failures |= 2;
     }
 
-    if (cplat_process_run_shell_sync(shell_command, nullptr, cplat_test_timespan_from_milliseconds(10000), &shell_code,
-                                     &shell_stage, nullptr) != CPLAT_ERR_UNSUPPORTED)
+    if (cplat_process_run_shell_sync(shell_command, nullptr, cplat_test_timespan_from_milliseconds(10000),
+                                     &shell_status, &shell_stage, nullptr) != CPLAT_ERR_UNSUPPORTED)
     {
         failures |= 4;
     }
 
-    if (shell_stage != CPLAT_PROCESS_START_STAGE_PREPARE || shell_code != EXIT_FAILURE)
+    if (shell_stage != CPLAT_PROCESS_START_STAGE_PREPARE || shell_status.kind != CPLAT_PROCESS_EXIT_KIND_NONE)
     {
         failures |= 8;
     }
@@ -5622,7 +5853,7 @@ TEST(processTest, managed_run_sync_is_unsupported_in_forked_child)
     char *true_argv[] = {true_arg, nullptr};
     cplat_process_options options = {};
     cplat_process_options parent_options = {};
-    int parent_code = -1;
+    cplat_process_exit_status parent_status = cplat_test_process_exit_status_unset();
     int status = 0;
 
     options.argv = argv;
@@ -5632,7 +5863,7 @@ TEST(processTest, managed_run_sync_is_unsupported_in_forked_child)
     // [状態] - 親で終了処理を準備するため、子孫の管理を伴う同期の実行を 1 回行う。
     // [状態確認] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_process_run_sync(&parent_options, cplat_test_timespan_from_milliseconds(10000),
-                                               &parent_code, nullptr, nullptr));
+                                               &parent_status, nullptr, nullptr));
 
     // Pre-Assert
 
@@ -5649,7 +5880,8 @@ TEST(processTest, managed_run_sync_is_unsupported_in_forked_child)
     ASSERT_GT(pid, 0);              // [状態確認] - fork() が成功すること。
     EXPECT_EQ(pid, waited);         // [確認_異常系] - 子を回収できること。
     EXPECT_TRUE(WIFEXITED(status)); // [確認_異常系] - 子が自分で終了すること。
-    // [確認_異常系] - 子の終了コードが 0 であること。(どちらの戻り値も CPLAT_ERR_UNSUPPORTED、段階が PREPARE、終了コードが EXIT_FAILURE であることの確認)
+
+    // [確認_異常系] - 子の終了コードが 0 であること。(どちらの戻り値も CPLAT_ERR_UNSUPPORTED、段階が PREPARE、終了の値の種別が NONE であることの確認)
     EXPECT_EQ(0, WEXITSTATUS(status));
     // [確認_異常系] - 同期の実行のコマンドが動かないこと。
     EXPECT_NE(0, access(managed_marker.c_str(), F_OK));
@@ -5678,7 +5910,7 @@ TEST(processTest, managed_options_reject_invalid_values)
     char *argv[] = {arg0, nullptr};
     cplat_process_options base = {};
     cplat_process *process = nullptr;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     int invalid_value = 99;
 
     base.argv = argv;
@@ -5720,15 +5952,16 @@ TEST(processTest, managed_options_reject_invalid_values)
     // Act
     // [手順] - CALLBACK を指定して cplat_process_start() を呼び出す。
     int start_callback_result = cplat_process_start(&start_callback, &process, nullptr, nullptr);
-    int stdin_result = cplat_process_run_sync(&stdin_callback, cplat_test_timespan_infinity(), &exit_code, nullptr,
+    int stdin_result = cplat_process_run_sync(&stdin_callback, cplat_test_timespan_infinity(), &exit_status, nullptr,
                                               nullptr); // [手順] - 標準入力の CALLBACK で同期の実行を呼び出す。
-    int no_output_fn_result = cplat_process_run_sync(&no_output_fn, cplat_test_timespan_infinity(), &exit_code, nullptr,
-                                                     nullptr); // [手順] - output_fn なしで同期の実行を呼び出す。
+    int no_output_fn_result =
+        cplat_process_run_sync(&no_output_fn, cplat_test_timespan_infinity(), &exit_status, nullptr,
+                               nullptr); // [手順] - output_fn なしで同期の実行を呼び出す。
     int grace_result =
-        cplat_process_run_sync(&grace_without_descendants, cplat_test_timespan_infinity(), &exit_code, nullptr,
+        cplat_process_run_sync(&grace_without_descendants, cplat_test_timespan_infinity(), &exit_status, nullptr,
                                nullptr); // [手順] - 子孫の管理なしの猶予時間で同期の実行を呼び出す。
     int infinite_grace_result =
-        cplat_process_run_sync(&infinite_grace, cplat_test_timespan_infinity(), &exit_code, nullptr,
+        cplat_process_run_sync(&infinite_grace, cplat_test_timespan_infinity(), &exit_status, nullptr,
                                nullptr); // [手順] - 無期限の猶予時間で同期の実行を呼び出す。
     // [手順] - 未定義の終了の範囲で cplat_process_start() を呼び出す。
     int scope_result = cplat_process_start(&invalid_scope, &process, nullptr, nullptr);
@@ -5771,7 +6004,7 @@ TEST(processTest, managed_options_reject_invalid_values)
     // [確認_異常系] - 優先度 200 が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, large_priority_result);
     EXPECT_EQ(nullptr, process);        // [確認_異常系] - process が nullptr のままであること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
 }
 
 // cplat_process_run_shell_sync() が不正な引数を CPLAT_ERR_INVALID_ARGUMENT とすることの確認
@@ -5781,28 +6014,28 @@ TEST(processTest, run_shell_sync_rejects_invalid_arguments)
     char arg0[] = "unused";
     char *argv[] = {arg0, nullptr};
     cplat_process_options with_argv = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     with_argv.argv = argv; // [状態] - argv を指定した起動オプションを用意する。
 
     // Pre-Assert
 
     // Act
-    int null_command = cplat_process_run_shell_sync(nullptr, nullptr, cplat_test_timespan_infinity(), &exit_code,
+    int null_command = cplat_process_run_shell_sync(nullptr, nullptr, cplat_test_timespan_infinity(), &exit_status,
                                                     nullptr, nullptr); // [手順] - command に NULL を指定する。
-    int empty_command = cplat_process_run_shell_sync("", nullptr, cplat_test_timespan_infinity(), &exit_code, nullptr,
+    int empty_command = cplat_process_run_shell_sync("", nullptr, cplat_test_timespan_infinity(), &exit_status, nullptr,
                                                      nullptr); // [手順] - command に空文字列を指定する。
-    int argv_given = cplat_process_run_shell_sync("exit 0", &with_argv, cplat_test_timespan_infinity(), &exit_code,
+    int argv_given = cplat_process_run_shell_sync("exit 0", &with_argv, cplat_test_timespan_infinity(), &exit_status,
                                                   nullptr, nullptr); // [手順] - argv を指定した起動オプションを渡す。
     int null_exit = cplat_process_run_shell_sync("exit 0", nullptr, cplat_test_timespan_infinity(), nullptr, nullptr,
-                                                 nullptr); // [手順] - exit_code_out に NULL を指定する。
+                                                 nullptr); // [手順] - status_out に NULL を指定する。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_command);  // [確認_異常系] - NULL の command が拒否されること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_command); // [確認_異常系] - 空の command が拒否されること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, argv_given);    // [確認_異常系] - argv の指定が拒否されること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_exit);     // [確認_異常系] - NULL の exit_code_out が拒否されること。
-    EXPECT_EQ(EXIT_FAILURE, exit_code);                   // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_exit);     // [確認_異常系] - NULL の status_out が拒否されること。
+    EXPECT_THAT(exit_status, HasNoExitStatus());          // [確認_異常系] - exit_status が「値なし」であること。
 }
 
 /* ============================================================================
@@ -7190,9 +7423,12 @@ TEST(processTest, StartTerminatesChildWhenPriorityIsNotApplied)
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_INVALID_HANDLE を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_INVALID_HANDLE));
-    // [Pre-Assert確認_異常系] - TerminateProcess() が、子のプロセス ハンドルを指定して 3 回呼び出されること。
+
+    // [Pre-Assert確認_異常系] - TerminateProcess() が、子のプロセス ハンドルと CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE を指定して 3 回呼び出されること。
     // [Pre-Assert手順] - TerminateProcess() から TRUE を返す。
-    EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, process_handle, _)).Times(3).WillRepeatedly(Return(TRUE));
+    EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, process_handle, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
+        .Times(3)
+        .WillRepeatedly(Return(TRUE));
     // [Pre-Assert確認_異常系] - WaitForSingleObject() が、子のプロセス ハンドルを指定して 3 回呼び出されること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, process_handle, _))
@@ -7267,9 +7503,11 @@ TEST(processTest, CredentialStartTerminatesChildWhenPriorityIsLowered)
     EXPECT_CALL(mock_windows, GetPriorityClass(_, _, _, process_handle)).WillOnce(Return(HIGH_PRIORITY_CLASS));
     // [Pre-Assert確認_異常系] - ResumeThread() が呼び出されないこと。
     EXPECT_CALL(mock_windows, ResumeThread(_, _, _, _)).Times(0);
-    // [Pre-Assert確認_異常系] - TerminateProcess() が、子のプロセス ハンドルを指定して 1 回呼び出されること。
+
+    // [Pre-Assert確認_異常系] - TerminateProcess() が、子のプロセス ハンドルと CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - TerminateProcess() から TRUE を返す。
-    EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, process_handle, _)).WillOnce(Return(TRUE));
+    EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, process_handle, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
+        .WillOnce(Return(TRUE));
     // [Pre-Assert確認_異常系] - WaitForSingleObject() が、子のプロセス ハンドルを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, process_handle, _)).WillOnce(Return(WAIT_OBJECT_0));
@@ -7397,7 +7635,7 @@ TEST(processTest, BatchFileWithoutShellRouteIsUnsupported)
     cplat_process_options options = {};
     cplat_process_options cmd_options = {};
     cplat_process *process = nullptr;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.argv = argv;         // [状態] - 大文字の拡張子 .BAT のバッチ ファイルを、ゼロ初期化の指定で用意する。
     cmd_options.argv = cmd_argv; // [状態] - 拡張子 .cmd のバッチ ファイルを、ゼロ初期化の指定で用意する。
@@ -7410,7 +7648,8 @@ TEST(processTest, BatchFileWithoutShellRouteIsUnsupported)
     // [手順] - cplat_process_start() を呼び出す。
     int start_result = cplat_process_start(&options, &process, nullptr, nullptr);
     // [手順] - cplat_process_run_sync() を呼び出す。
-    int run_result = cplat_process_run_sync(&cmd_options, cplat_test_timespan_infinity(), &exit_code, nullptr, nullptr);
+    int run_result =
+        cplat_process_run_sync(&cmd_options, cplat_test_timespan_infinity(), &exit_status, nullptr, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, start_result); // [確認_正常系] - .BAT の起動が CPLAT_ERR_UNSUPPORTED であること。
@@ -7498,7 +7737,7 @@ TEST(processTest, BatchFileRunsThroughSystemCmdWithAllowedCharacters)
     char *argv[] = {arg0.data(), arg1, nullptr};
     std::string output;
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.argv = argv;
     options.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE;
@@ -7509,12 +7748,12 @@ TEST(processTest, BatchFileRunsThroughSystemCmdWithAllowedCharacters)
     // Pre-Assert
 
     // Act
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000), &exit_code, nullptr,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000), &exit_status, nullptr,
                                         nullptr); // [手順] - cplat_process_run_sync() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(9, exit_code);     // [確認_正常系] - 終了コードが 9 であること。
+    EXPECT_THAT(exit_status, ExitedWith(9)); // [確認_正常系] - 終了コードが 9 であること。
     // [確認_正常系] - 引数が 1 つのまま変わらずに届くこと。
     EXPECT_NE(std::string::npos, output.find("[a b;c=d,e[f]{g}'h+~`]"));
 
@@ -7530,19 +7769,19 @@ TEST(processTest, RunShellSyncIgnoresComspec)
     // [状態] - COMSPEC を存在しないプログラムにする。
     // [状態確認] - _putenv_s() の戻り値が 0 であること。
     ASSERT_EQ(0, _putenv_s("COMSPEC", "C:\\cplat_nonexistent\\bogus.exe"));
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     // Pre-Assert
 
     // Act
     int result =
-        cplat_process_run_shell_sync("exit /b 7", nullptr, cplat_test_timespan_from_milliseconds(20000), &exit_code,
+        cplat_process_run_shell_sync("exit /b 7", nullptr, cplat_test_timespan_from_milliseconds(20000), &exit_status,
                                      nullptr, nullptr); // [手順] - cplat_process_run_shell_sync() を呼び出す。
     (void)_putenv_s("COMSPEC", saved_value.c_str());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(7, exit_code);     // [確認_正常系] - 終了コードが 7 であること。
+    EXPECT_THAT(exit_status, ExitedWith(7)); // [確認_正常系] - 終了コードが 7 であること。
 }
 
 // cplat_process_run_shell_sync() の出力の取り込みと、期限切れで CPLAT_ERR_TIMEOUT を返すことの確認
@@ -7554,9 +7793,9 @@ TEST(processTest, RunShellSyncCapturesOutputAndTerminatesJobOnTimeout)
     std::string err;
     cplat_process_options out_options = {};
     cplat_process_options err_options = {};
-    int out_code = 0;
-    int err_code = 0;
-    int late_code = 0;
+    cplat_process_exit_status out_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status err_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status late_status = cplat_test_process_exit_status_unset();
 
     out_options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
     out_options.output_fn = append_windows_output;
@@ -7570,12 +7809,12 @@ TEST(processTest, RunShellSyncCapturesOutputAndTerminatesJobOnTimeout)
     // Act
     int out_result =
         cplat_process_run_shell_sync("echo out-text", &out_options, cplat_test_timespan_from_milliseconds(20000),
-                                     &out_code, nullptr, nullptr); // [手順] - 標準出力へ書くコマンドを実行する。
-    int err_result =
-        cplat_process_run_shell_sync("echo err-text 1>&2", &err_options, cplat_test_timespan_from_milliseconds(20000),
-                                     &err_code, nullptr, nullptr); // [手順] - 標準エラー出力へ書くコマンドを実行する。
+                                     &out_status, nullptr, nullptr); // [手順] - 標準出力へ書くコマンドを実行する。
+    int err_result = cplat_process_run_shell_sync("echo err-text 1>&2", &err_options,
+                                                  cplat_test_timespan_from_milliseconds(20000), &err_status, nullptr,
+                                                  nullptr); // [手順] - 標準エラー出力へ書くコマンドを実行する。
     int late_result = cplat_process_run_shell_sync(
-        "ping -n 60 127.0.0.1 >NUL", nullptr, cplat_test_timespan_from_milliseconds(300), &late_code, nullptr,
+        "ping -n 60 127.0.0.1 >NUL", nullptr, cplat_test_timespan_from_milliseconds(300), &late_status, nullptr,
         nullptr); // [手順] - 期限 300 ms で、約 59 秒かかるコマンドを実行する。
 
     // Assert
@@ -7647,6 +7886,56 @@ TEST(processTest, ManagedStartCreatesJobAndUsesJobListAttribute)
     EXPECT_NE(0U, create_flags & CREATE_NEW_PROCESS_GROUP); // [確認_正常系] - CREATE_NEW_PROCESS_GROUP を指定すること。
 }
 
+// 子孫の管理で、強制終了がジョブの全体へ cplat の専用の値を渡すことの確認
+// cplat-req: id=CPLAT-RUNTIME-FUNC-029; uuid=acc15467-13d2-4c3b-a26f-959654bdda54
+TEST(processTest, ManagedTerminatePassesDedicatedExitCodeToJob)
+{
+    // Arrange
+    NiceMock<Mock_windows> mock_windows;
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    char arg0[] = "C:\\Windows\\System32\\cmd.exe";
+    char *argv[] = {arg0, nullptr};
+    HANDLE job_handle = reinterpret_cast<HANDLE>(0x954);
+
+    set_windows_start_defaults(mock_windows, mock_cplat, reinterpret_cast<HANDLE>(0x955));
+    options.argv = argv;
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 子孫の管理を有効にする。
+
+    // Pre-Assert
+    // [Pre-Assert確認_正常系] - CreateJobObjectW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateJobObjectW() からジョブのハンドルを返す。
+    EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, nullptr, nullptr)).WillOnce(Return(job_handle));
+
+    // [Pre-Assert確認_正常系] - CreateProcessW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateProcessW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
+        .WillOnce(
+            [](const char *, const int, const char *, LPCWSTR, LPWSTR, LPSECURITY_ATTRIBUTES, LPSECURITY_ATTRIBUTES,
+               BOOL, DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
+            {
+                return fill_process_information(info, reinterpret_cast<HANDLE>(0x956), reinterpret_cast<HANDLE>(0x957));
+            });
+
+    // [Pre-Assert確認_正常系] - TerminateJobObject() が、ジョブのハンドルと CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - TerminateJobObject() から TRUE を返す。
+    EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, job_handle, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
+        .WillOnce(Return(TRUE));
+
+    // Act
+    // [手順] - cplat_process_start() を呼び出す。
+    int start_result = cplat_process_start(&options, &process, nullptr, nullptr);
+    int terminate_result = cplat_process_terminate(process); // [手順] - cplat_process_terminate() を呼び出す。
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, start_result);     // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, terminate_result); // [確認_正常系] - cplat_process_terminate() の戻り値が CPLAT_OK であること。
+
+    // Cleanup
+    cplat_process_dispose(process);
+}
+
 // 子孫の管理でジョブの作成に失敗した場合に、起動せずに OS のエラーに対応する結果コードを返すことの確認
 TEST(processTest, ManagedStartReportsJobCreationFailure)
 {
@@ -7690,7 +7979,7 @@ TEST(processTest, OutputCallbackReportsCreatePipeFailure)
     char *argv[] = {arg0, nullptr};
     std::string output;
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.argv = argv;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
@@ -7707,13 +7996,13 @@ TEST(processTest, OutputCallbackReportsCreatePipeFailure)
         .Times(0); // [Pre-Assert確認_異常系] - CreateProcessW() が呼び出されないこと。
 
     // Act
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_code, nullptr,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_status, nullptr,
                                         nullptr); // [手順] - cplat_process_run_sync() を呼び出す。
 
     // Assert
     // [確認_異常系] - 戻り値が ERROR_NOT_ENOUGH_MEMORY に対応する結果コードであること。
     EXPECT_EQ(cplat_internal_result_from_windows_error(ERROR_NOT_ENOUGH_MEMORY), result);
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
 }
 
 // CreateProcessWithLogonW の経路と子孫の管理の組み合わせが、起動せずに CPLAT_ERR_UNSUPPORTED になることの確認
@@ -8160,15 +8449,15 @@ static int windows_role_parent_timeout(const std::vector<std::string> &args)
 {
     const std::string marker = args[0] + "\\cleaned";
     helper_argv child;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({helper_self_path(), helper_role_arg("child-break"), "0", "-", marker, "-"}, &child);
     cplat_process_options options = helper_managed_options(&child, 60000);
     ULONGLONG started = GetTickCount64();
     int result =
-        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(5000), &exit_code, nullptr, nullptr);
+        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(5000), &exit_status, nullptr, nullptr);
     ULONGLONG elapsed = GetTickCount64() - started;
-    std::fprintf(stderr, "returned rc=%d code=%d elapsed=%llu\n", result, exit_code, elapsed);
+    std::fprintf(stderr, "returned rc=%d code=%d elapsed=%llu\n", result, exit_status.exit_code, elapsed);
 
     return 0;
 }
@@ -8318,7 +8607,7 @@ TEST(processTest, ManagedRunSyncLeavesNoGrandchildAfterTimeout)
     ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
     std::string pid_file = dir + "\\grandchild.pid";
     helper_argv child;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({helper_self_path(), helper_role_arg("child-break"), "0", pid_file, "-", "-"}, &child);
     // [状態] - 孫を起動する子を、子孫の管理を有効にし、猶予時間 0 で用意する。
@@ -8327,7 +8616,7 @@ TEST(processTest, ManagedRunSyncLeavesNoGrandchildAfterTimeout)
     // Pre-Assert
 
     // Act
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(5000), &exit_code, nullptr,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(5000), &exit_status, nullptr,
                                         nullptr); // [手順] - 期限 5000 ms で cplat_process_run_sync() を呼び出す。
     DWORD grandchild = windows_wait_pid_file(pid_file);
     bool gone = (grandchild != 0U) && windows_wait_process_gone(grandchild);
@@ -8335,7 +8624,7 @@ TEST(processTest, ManagedRunSyncLeavesNoGrandchildAfterTimeout)
     // Assert
     // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_正常系] - exit_code が EXIT_FAILURE のままであること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_正常系] - exit_status が「値なし」であること。
     // [確認_正常系] - grandchild が 0 以外であること。(孫プロセスの PID を取得できたことの確認)
     EXPECT_NE(0U, grandchild);
     // [確認_正常系] - gone が true であること。(孫プロセスがジョブごと強制終了されて残らないことの確認)
@@ -8354,7 +8643,7 @@ TEST(processTest, ManagedRunSyncReportsTimerCreationFailure)
     ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
     std::string pid_file = dir + "\\grandchild.pid";
     helper_argv child;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({helper_self_path(), helper_role_arg("child-break"), "0", pid_file, "-", "-"}, &child);
     // [状態] - 孫を起動する子を、子孫の管理を有効にし、猶予時間 0 で用意する。
@@ -8380,7 +8669,7 @@ TEST(processTest, ManagedRunSyncReportsTimerCreationFailure)
             }));
 
     // Act
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000), &exit_code, nullptr,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000), &exit_status, nullptr,
                                         nullptr); // [手順] - 期限 20000 ms で cplat_process_run_sync() を呼び出す。
     DWORD grandchild = windows_wait_pid_file(pid_file);
     bool gone = (grandchild != 0U) && windows_wait_process_gone(grandchild);
@@ -8388,7 +8677,7 @@ TEST(processTest, ManagedRunSyncReportsTimerCreationFailure)
     // Assert
     // [確認_異常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, result);
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE のままであること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     // [確認_正常系] - grandchild が 0 以外であること。(孫プロセスの PID を取得できたことの確認)
     EXPECT_NE(0U, grandchild);
     // [確認_正常系] - gone が true であること。(孫プロセスがジョブごと強制終了されて残らないことの確認)
@@ -8406,7 +8695,7 @@ TEST(processTest, ManagedRunSyncKillsChildIgnoringTerminationRequestAfterGrace)
     ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
     std::string pid_file = dir + "\\child.pid";
     helper_argv child;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({helper_self_path(), helper_role_arg("child-ignore"), "60000", "5", pid_file}, &child);
     // [状態] - コンソール制御イベントを無視し、自分の PID を書く子を、猶予時間 1000 ms で用意する。
@@ -8416,7 +8705,7 @@ TEST(processTest, ManagedRunSyncKillsChildIgnoringTerminationRequestAfterGrace)
 
     // Act
     ULONGLONG started = GetTickCount64();
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(5000), &exit_code, nullptr,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(5000), &exit_status, nullptr,
                                         nullptr); // [手順] - 期限 5000 ms で cplat_process_run_sync() を呼び出す。
     ULONGLONG elapsed_ms = GetTickCount64() - started;
     DWORD child_pid = windows_wait_pid_file(pid_file);
@@ -8477,7 +8766,7 @@ TEST(processTest, RunShellSyncRunsPipeline)
     // Arrange
     std::string output;
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
     options.output_fn = append_windows_output;
@@ -8488,12 +8777,12 @@ TEST(processTest, RunShellSyncRunsPipeline)
     // Act
     int result = cplat_process_run_shell_sync(
         "(echo abc& echo def)| findstr def & exit /b 6", &options, cplat_test_timespan_from_milliseconds(20000),
-        &exit_code, nullptr,
+        &exit_status, nullptr,
         nullptr); // [手順] - パイプを含むコマンド文字列を指定して cplat_process_run_shell_sync() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(6, exit_code);     // [確認_正常系] - exit_code が 6 であること。
+    EXPECT_THAT(exit_status, ExitedWith(6)); // [確認_正常系] - exit_status が終了コード 6 の通常の終了であること。
     // [確認_正常系] - "def" を探した output.find() の戻り値が std::string::npos 以外であること。
     EXPECT_NE(std::string::npos, output.find("def"));
     // [確認_正常系] - "abc" を探した output.find() の戻り値が std::string::npos であること。(パイプの右側が左側の出力を絞り込んだことの確認)
@@ -8511,13 +8800,13 @@ TEST(processTest, RunShellSyncTimeoutLeavesNoPipelineProcess)
     std::string self = "\"" + helper_self_path() + "\" " + helper_role_arg("pid-sleep");
     // [状態] - パイプの両側で、自分の PID を書いて 30 秒待つコマンド文字列を用意する。
     std::string command = self + " \"" + left_file + "\" | " + self + " \"" + right_file + "\"";
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     // Pre-Assert
 
     // Act
     int result = cplat_process_run_shell_sync(
-        command.c_str(), nullptr, cplat_test_timespan_from_milliseconds(5000), &exit_code, nullptr,
+        command.c_str(), nullptr, cplat_test_timespan_from_milliseconds(5000), &exit_status, nullptr,
         nullptr); // [手順] - 期限 5000 ms で cplat_process_run_shell_sync() を呼び出す。
     DWORD left = windows_wait_pid_file(left_file);
     DWORD right = windows_wait_pid_file(right_file);
@@ -8543,7 +8832,7 @@ TEST(processTest, OutputCallbackReceivesStdoutAndStderrWithoutStalling)
     windows_output_record record;
     helper_argv child;
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({helper_self_path(), helper_role_arg("output")}, &child);
     options.argv = child.pointers.data();
@@ -8555,12 +8844,12 @@ TEST(processTest, OutputCallbackReceivesStdoutAndStderrWithoutStalling)
     // Pre-Assert
 
     // Act
-    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000), &exit_code, nullptr,
+    int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(20000), &exit_status, nullptr,
                                         nullptr); // [手順] - cplat_process_run_sync() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result);           // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(0, exit_code);               // [確認_正常系] - exit_code が 0 であること。
+    EXPECT_THAT(exit_status, ExitedWith(0)); // [確認_正常系] - exit_status が終了コード 0 の通常の終了であること。
     EXPECT_EQ(200000U, record.out.size()); // [確認_正常系] - record.out.size() の戻り値が 200000 であること。
     EXPECT_EQ(100008U, record.err.size()); // [確認_正常系] - record.err.size() の戻り値が 100008 であること。
     // [確認_正常系] - record.err.substr() の戻り値が "err-text" であること。
@@ -8917,7 +9206,7 @@ static int role_parent_relay(const std::vector<std::string> &args)
     const std::string &dir = args[1];
     const std::string ready = helper_path_join(dir, "ready");
     helper_argv child;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     s_helper_request_callback_called.store(false);
     helper_build_argv({helper_self_path(), helper_role_arg("child-break"), "0", "-", "-", ready}, &child);
@@ -8928,10 +9217,10 @@ static int role_parent_relay(const std::vector<std::string> &args)
         nullptr); /* 失敗した場合は、出力に request-callback がないことで分かるため、戻り値は明示的に破棄する。 */
     std::thread sender = helper_send_termination_request_when_ready(event_name, dir);
     int result =
-        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code, nullptr, nullptr);
+        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_status, nullptr, nullptr);
     sender.join();
     helper_wait_request_callback();
-    std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
+    std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_status.exit_code);
     std::fflush(stderr);
 
     return 0;
@@ -8945,7 +9234,7 @@ static int role_parent_plain(const std::vector<std::string> &args)
     const std::string ready = helper_path_join(dir, "ready");
     helper_argv child;
     cplat_process_options options = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     s_helper_request_callback_called.store(false);
     helper_build_argv({helper_self_path(), helper_role_arg("child-ignore"), "2000", "4", ready}, &child);
@@ -8956,10 +9245,10 @@ static int role_parent_plain(const std::vector<std::string> &args)
         nullptr); /* 失敗した場合は、出力に request-callback がないことで分かるため、戻り値は明示的に破棄する。 */
     std::thread sender = helper_send_termination_request_when_ready(event_name, dir);
     int result =
-        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code, nullptr, nullptr);
+        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_status, nullptr, nullptr);
     sender.join();
     helper_wait_request_callback();
-    std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
+    std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_status.exit_code);
     std::fflush(stderr);
 
     return 0;
@@ -8973,7 +9262,7 @@ static int role_parent_deferred(const std::vector<std::string> &args)
     const std::string ready = helper_path_join(dir, "ready");
     const std::string pid_file = helper_path_join(dir, "grandchild.pid");
     helper_argv child;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({helper_self_path(), helper_role_arg("child-break"), "1000", pid_file, "-", ready}, &child);
     cplat_process_options options = helper_managed_options(&child, 10000);
@@ -8984,8 +9273,8 @@ static int role_parent_deferred(const std::vector<std::string> &args)
     std::thread sender = helper_send_termination_request_when_ready(event_name, dir);
     sender.detach();
     int result =
-        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_code, nullptr, nullptr);
-    std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_code);
+        cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_status, nullptr, nullptr);
+    std::fprintf(stderr, "returned rc=%d code=%d\n", result, exit_status.exit_code);
     std::fflush(stderr);
 
     return 0;
@@ -9005,12 +9294,12 @@ static int role_parent_canceled(const std::vector<std::string> &args)
         [self, ready, release]()
         {
             helper_argv child;
-            int exit_code = 0;
+            cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
             helper_build_argv({self, helper_role_arg("child-break"), "0", "-", "-", ready, release}, &child);
             cplat_process_options options = helper_managed_options(&child, 60000);
             (void)cplat_process_run_sync(
-                &options, cplat_test_timespan_from_milliseconds(30000), &exit_code, nullptr,
+                &options, cplat_test_timespan_from_milliseconds(30000), &exit_status, nullptr,
                 nullptr); /* この実行は戻らないことを出力で確かめるため、戻り値は明示的に破棄する。 */
             std::fprintf(stderr, "waiter-returned\n");
             std::fflush(stderr);
@@ -9026,8 +9315,8 @@ static int role_parent_canceled(const std::vector<std::string> &args)
     helper_argv exit_argv;
     cplat_process_options managed = {};
     cplat_process_options plain = {};
-    int managed_code = 0;
-    int plain_code = 1;
+    cplat_process_exit_status managed_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status plain_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({self, helper_role_arg("exit"), "0"}, &exit_argv);
     managed.argv = exit_argv.pointers.data();
@@ -9040,13 +9329,13 @@ static int role_parent_canceled(const std::vector<std::string> &args)
     const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     do
     {
-        canceled = cplat_process_run_sync(&managed, cplat_test_timespan_from_milliseconds(10000), &managed_code,
+        canceled = cplat_process_run_sync(&managed, cplat_test_timespan_from_milliseconds(10000), &managed_status,
                                           &canceled_stage, nullptr);
     } while (canceled != CPLAT_ERR_CANCELED && std::chrono::steady_clock::now() < limit);
     int plain_result =
-        cplat_process_run_sync(&plain, cplat_test_timespan_from_milliseconds(10000), &plain_code, nullptr, nullptr);
+        cplat_process_run_sync(&plain, cplat_test_timespan_from_milliseconds(10000), &plain_status, nullptr, nullptr);
     std::fprintf(stderr, "canceled=%d stage=%d code=%d plain rc=%d code=%d\n", canceled,
-                 static_cast<int>(canceled_stage), managed_code, plain_result, plain_code);
+                 static_cast<int>(canceled_stage), managed_status.exit_code, plain_result, plain_status.exit_code);
     std::fflush(stderr);
     /* 書けない場合も、子は上限まで待った後に終了するため、戻り値は明示的に破棄する。 */
     (void)helper_write_text_file(release, "release\n");
@@ -9083,6 +9372,13 @@ static int run_helper_role(const std::string &role, const std::vector<std::strin
     {
         return std::atoi(args[0].c_str());
     }
+
+#if defined(PLATFORM_WINDOWS)
+    if (role == "exit-process" && args.size() >= 1U)
+    {
+        ExitProcess(static_cast<UINT>(std::strtoul(args[0].c_str(), nullptr, 0)));
+    }
+#endif
 
     for (const auto &entry : roles)
     {
@@ -9532,7 +9828,7 @@ TEST(processTest, RealStartFailuresReportStageAndDetail)
     cplat_error program_detail = {};
     cplat_error program_last = {};
     cplat_error directory_detail = {};
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({missing_path}, &missing_argv);
     helper_build_argv({helper_self_path(), helper_role_arg("exit"), "0"}, &exit_argv);
@@ -9548,7 +9844,7 @@ TEST(processTest, RealStartFailuresReportStageAndDetail)
     cplat_error_get_last(&program_last); // [手順] - スレッド ローカルの直前値を取得する。
     // [手順] - 存在しない作業ディレクトリを指定して cplat_process_run_sync() を呼び出す。
     int directory_result = cplat_process_run_sync(&directory_options, cplat_test_timespan_from_milliseconds(10000),
-                                                  &exit_code, &directory_stage, &directory_detail);
+                                                  &exit_status, &directory_stage, &directory_detail);
     // [手順] - 段階と詳細の格納先に nullptr を指定して cplat_process_start() を呼び出す。
     int null_output_result = cplat_process_start(&program_options, &process, nullptr, nullptr);
 
@@ -9571,7 +9867,7 @@ TEST(processTest, RealStartFailuresReportStageAndDetail)
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY, directory_stage);
     // [確認_異常系] - 作業ディレクトリがない場合の詳細に、OS のエラーが記録されること。
     EXPECT_NE(CPLAT_ERROR_DOMAIN_NONE, directory_detail.domain);
-    EXPECT_EQ(EXIT_FAILURE, exit_code); // [確認_異常系] - exit_code が EXIT_FAILURE であること。
+    EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     // [確認_異常系] - 格納先が nullptr の場合も、戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, null_output_result);
     EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr のままであること。
@@ -9594,8 +9890,8 @@ TEST(processTest, RealStartReportsNoStageAfterProgramStarted)
     cplat_process_start_stage exit_stage = CPLAT_PROCESS_START_STAGE_PREPARE;
     cplat_process_start_stage timeout_stage = CPLAT_PROCESS_START_STAGE_PREPARE;
     cplat_error exit_detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 1U};
-    int exit_code = 0;
-    int timeout_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status timeout_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({helper_self_path(), helper_role_arg("exit"), "3"}, &exit_argv);
     helper_build_argv({helper_self_path(), helper_role_arg("pid-sleep"), pid_file}, &sleep_argv);
@@ -9606,22 +9902,24 @@ TEST(processTest, RealStartReportsNoStageAfterProgramStarted)
 
     // Act
     // [手順] - 終了コード 3 で終了する子を指定して cplat_process_run_sync() を呼び出す。
-    int exit_result = cplat_process_run_sync(&exit_options, cplat_test_timespan_from_milliseconds(30000), &exit_code,
+    int exit_result = cplat_process_run_sync(&exit_options, cplat_test_timespan_from_milliseconds(30000), &exit_status,
                                              &exit_stage, &exit_detail);
     // [手順] - 待機する子と 300 ミリ秒の期限を指定して cplat_process_run_sync() を呼び出す。
     int timeout_result = cplat_process_run_sync(&sleep_options, cplat_test_timespan_from_milliseconds(300),
-                                                &timeout_code, &timeout_stage, nullptr);
+                                                &timeout_status, &timeout_stage, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, exit_result); // [確認_正常系] - 子が終了した場合の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(3, exit_code);          // [確認_正常系] - 子の終了コードが 3 であること。
+    EXPECT_THAT(exit_status, ExitedWith(3)); // [確認_正常系] - 子の終了コードが 3 であること。
     // [確認_正常系] - 子が 0 以外で終了した場合も、段階が NONE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_NONE, exit_stage);
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, exit_detail.domain); // [確認_正常系] - 詳細がクリアされること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, timeout_result); // [確認_異常系] - 期限切れの戻り値が CPLAT_ERR_TIMEOUT であること。
     // [確認_異常系] - 期限切れの段階が NONE であること。(子を起動した後の失敗であることの確認)
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_NONE, timeout_stage);
-    EXPECT_EQ(EXIT_FAILURE, timeout_code); // [確認_異常系] - 期限切れの終了コードが EXIT_FAILURE であること。
+
+    // [確認_異常系] - 期限切れの timeout_status が「値なし」であること。
+    EXPECT_THAT(timeout_status, HasNoExitStatus());
 
     // Cleanup
     helper_remove_temp_dir(dir);
@@ -9635,7 +9933,7 @@ TEST(processTest, RealTerminateSucceedsForEndedProcess)
     cplat_process_options options = {};
     cplat_process *process = nullptr;
     uint32_t pid = 0U;
-    int exit_code = 0;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({helper_self_path(), helper_role_arg("exit"), "3"}, &child);
     options.argv = child.pointers.data(); // [状態] - 終了コード 3 で終了する子を用意する。
@@ -9650,19 +9948,149 @@ TEST(processTest, RealTerminateSucceedsForEndedProcess)
     // Act
     // [手順] - 終了済みの子を指定して cplat_process_terminate() を呼び出す。
     int terminate_result = cplat_process_terminate(process);
-    // [手順] - 子の終了を待ち、終了コードを取得する。
+
+    // [手順] - 子の終了を待ち、終了の値を取得する。
     int wait_result = cplat_process_wait(process, cplat_test_timespan_infinity());
-    int exit_result = cplat_process_get_exit_code(process, &exit_code);
+    int exit_result = cplat_process_get_exit_status(process, &exit_status);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, terminate_result); // [確認_正常系] - cplat_process_terminate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, wait_result);      // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, exit_result); // [確認_正常系] - cplat_process_get_exit_code() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(3, exit_code);          // [確認_正常系] - 子の終了コードが 3 のままであること。
+
+    // [確認_正常系] - cplat_process_get_exit_status() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, exit_result);
+    EXPECT_THAT(exit_status, ExitedWith(3)); // [確認_正常系] - 子の終了コードが 3 のままであること。
 
     // Cleanup
     cplat_process_dispose(process);
 }
+
+// 実 OS 上で、子の終了コード 0、1、255 を通常の終了として返すことの確認
+// cplat-req: id=CPLAT-RUNTIME-FUNC-029; uuid=acc15467-13d2-4c3b-a26f-959654bdda54
+TEST(processTest, RealRunSyncReportsExitCodes)
+{
+    // Arrange
+    const std::vector<int> exit_codes = {0, 1, 255}; // [状態] - 終了コード 0、1、255 を用意する。
+    std::vector<int> results;
+    std::vector<cplat_process_exit_status> statuses;
+
+    // Pre-Assert
+
+    // Act
+    for (int exit_code : exit_codes)
+    {
+        helper_argv child;
+        cplat_process_options options = {};
+        cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+
+        helper_build_argv({helper_self_path(), helper_role_arg("exit"), std::to_string(exit_code)}, &child);
+        options.argv = child.pointers.data();
+
+        // [手順] - 各終了コードで終了する子を指定して cplat_process_run_sync() を呼び出す。
+        results.push_back(cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_status,
+                                                 nullptr, nullptr));
+        statuses.push_back(exit_status);
+    }
+
+    // Assert
+    for (std::size_t index = 0U; index < exit_codes.size(); ++index)
+    {
+        // [確認_正常系 回数=3] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, results[index]) << exit_codes[index];
+
+        // [確認_正常系 回数=3] - statuses[index] が終了コード exit_codes[index] の通常の終了であること。
+        EXPECT_THAT(statuses[index], ExitedWith(exit_codes[index]));
+    }
+}
+
+// 実 OS 上で、強制終了した子が、OS ごとの値を持つ異常終了になることの確認
+// cplat-req: id=CPLAT-RUNTIME-FUNC-029; uuid=acc15467-13d2-4c3b-a26f-959654bdda54
+TEST(processTest, RealTerminateReportsAbnormalExit)
+{
+    // Arrange
+    helper_argv child;
+    std::string dir = helper_make_temp_dir();
+    cplat_process_options options = {};
+    cplat_process *process = nullptr;
+    cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+#if defined(PLATFORM_LINUX)
+    const uint32_t expected_code = static_cast<uint32_t>(SIGKILL);
+#elif defined(PLATFORM_WINDOWS)
+    const uint32_t expected_code = CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE;
+#endif /* PLATFORM_ */
+
+    helper_build_argv({helper_self_path(), helper_role_arg("pid-sleep"), helper_path_join(dir, "pid")}, &child);
+    options.argv = child.pointers.data(); // [状態] - 30 秒待機する子を用意する。
+
+    // [状態確認] - 子を起動できること。
+    ASSERT_EQ(CPLAT_OK, cplat_process_start(&options, &process, nullptr, nullptr));
+
+    // Pre-Assert
+
+    // Act
+    int terminate_result = cplat_process_terminate(process); // [手順] - cplat_process_terminate() を呼び出す。
+
+    // [手順] - 子の終了を待ち、終了の値を取得する。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_infinity());
+    int get_result = cplat_process_get_exit_status(process, &exit_status);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, terminate_result); // [確認_正常系] - cplat_process_terminate() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, wait_result);      // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, get_result); // [確認_正常系] - cplat_process_get_exit_status() の戻り値が CPLAT_OK であること。
+
+    // [確認_正常系] - exit_status が、異常終了の値 expected_code の異常終了であること。
+    EXPECT_THAT(exit_status, AbnormalWith(expected_code));
+
+    // Cleanup
+    cplat_process_dispose(process);
+    helper_remove_temp_dir(dir);
+}
+
+#if defined(PLATFORM_WINDOWS)
+// Windows の実 OS 上で、ExitProcess() に渡した値から種別を決めることの確認
+// cplat-req: id=CPLAT-RUNTIME-FUNC-029; uuid=acc15467-13d2-4c3b-a26f-959654bdda54
+TEST(processTest, RealRunSyncClassifiesExitProcessValues)
+{
+    // Arrange
+    // [状態] - 不正なメモリの参照、C++ の例外、-1 の値を用意する。
+    const std::vector<std::string> exit_codes = {"0xC0000005", "0xE06D7363", "0xFFFFFFFF"};
+    std::vector<int> results;
+    std::vector<cplat_process_exit_status> statuses;
+
+    // Pre-Assert
+
+    // Act
+    for (const std::string &exit_code : exit_codes)
+    {
+        helper_argv child;
+        cplat_process_options options = {};
+        cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+
+        helper_build_argv({helper_self_path(), helper_role_arg("exit-process"), exit_code}, &child);
+        options.argv = child.pointers.data();
+
+        // [手順] - 各値を ExitProcess() に渡す子を指定して cplat_process_run_sync() を呼び出す。
+        results.push_back(cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(30000), &exit_status,
+                                                 nullptr, nullptr));
+        statuses.push_back(exit_status);
+    }
+
+    // Assert
+    for (std::size_t index = 0U; index < exit_codes.size(); ++index)
+    {
+        // [確認_正常系 回数=3] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
+        EXPECT_EQ(CPLAT_OK, results[index]) << exit_codes[index];
+    }
+
+    // [確認_正常系] - 0xC0000005 の子が、異常終了の値 0xC0000005 の異常終了であること。
+    EXPECT_THAT(statuses[0], AbnormalWith(0xC0000005U));
+
+    // [確認_正常系] - 0xE06D7363 の子が、異常終了の値 0xE06D7363 の異常終了であること。
+    EXPECT_THAT(statuses[1], AbnormalWith(0xE06D7363U));
+    EXPECT_THAT(statuses[2], ExitedWith(-1)); // [確認_正常系] - 0xFFFFFFFF の子が終了コード -1 の通常の終了であること。
+}
+#endif /* PLATFORM_WINDOWS */
 
 // 実 OS 上で、優先度を指定した子が、その優先度で動くことの確認
 // cplat-req: id=CPLAT-RUNTIME-FUNC-028; uuid=868f102b-20b8-49ff-a52b-55ef34edd73e
@@ -9674,8 +10102,8 @@ TEST(processTest, RealStartAppliesPriorityToChild)
     cplat_process_options idle_options = {};
     int parent_before = 0;
     int parent_after = 0;
-    int below_normal_code = 0;
-    int idle_code = 0;
+    cplat_process_exit_status below_normal_status = cplat_test_process_exit_status_unset();
+    cplat_process_exit_status idle_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({helper_self_path(), helper_role_arg("priority")}, &child);
     below_normal_options.argv = child.pointers.data();
@@ -9695,19 +10123,19 @@ TEST(processTest, RealStartAppliesPriorityToChild)
     /* 優先度の低い子は、混んだ CPU では終わるまでに数十秒かかることがあるため、期限を設けない。 */
     // [手順] - 優先度 BELOW_NORMAL で、自プロセスの優先度を返す子を実行する。
     int below_normal_result = cplat_process_run_sync(&below_normal_options, cplat_test_timespan_infinity(),
-                                                     &below_normal_code, nullptr, nullptr);
+                                                     &below_normal_status, nullptr, nullptr);
     // [手順] - 優先度 IDLE で、自プロセスの優先度を返す子を実行する。
     int idle_result =
-        cplat_process_run_sync(&idle_options, cplat_test_timespan_infinity(), &idle_code, nullptr, nullptr);
+        cplat_process_run_sync(&idle_options, cplat_test_timespan_infinity(), &idle_status, nullptr, nullptr);
     // [手順] - 起動の後の自プロセスの優先度を取得する。
     int parent_result = cplat_process_get_priority(&parent_after, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, below_normal_result); // [確認_正常系] - BELOW_NORMAL の実行の戻り値が CPLAT_OK であること。
     // [確認_正常系] - 子の優先度が BELOW_NORMAL であること。
-    EXPECT_EQ(CPLAT_PROCESS_PRIORITY_BELOW_NORMAL, below_normal_code);
+    EXPECT_THAT(below_normal_status, ExitedWith(CPLAT_PROCESS_PRIORITY_BELOW_NORMAL));
     EXPECT_EQ(CPLAT_OK, idle_result);                  // [確認_正常系] - IDLE の実行の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_PROCESS_PRIORITY_IDLE, idle_code); // [確認_正常系] - 子の優先度が IDLE であること。
+    EXPECT_THAT(idle_status, ExitedWith(CPLAT_PROCESS_PRIORITY_IDLE)); // [確認_正常系] - 子の優先度が IDLE であること。
     EXPECT_EQ(CPLAT_OK, parent_result);                // [確認_正常系] - 自プロセスの優先度を取得できること。
     EXPECT_EQ(parent_before, parent_after);            // [確認_正常系] - 自プロセスの優先度が変わらないこと。
 }

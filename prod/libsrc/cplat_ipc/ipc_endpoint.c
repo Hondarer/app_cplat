@@ -26,8 +26,11 @@
 #define CPLAT_IPC_INTERNAL_DEFAULT_NAMESPACE "cplat-ipc"
 #define CPLAT_IPC_INTERNAL_DEFAULT_INSTANCE  "default"
 
-/** 抽象名前空間の名前とパイプの名前の、要素の区切り文字。書式文字列に連結するため、`%` は使えない。 */
-#define CPLAT_IPC_INTERNAL_NAME_SEPARATOR "-"
+/**
+ *  抽象名前空間の名前とパイプの名前の、要素の区切り文字。書式文字列に連結するため、`%` は使えない。
+ *  名前空間、インスタンス名、宛先名に使えない文字とし、違う組が同じ名前にならないようにする。
+ */
+#define CPLAT_IPC_INTERNAL_NAME_SEPARATOR "."
 
 /** 共通サービス空間で、指定がない場合に期待するサーバーのユーザーの文字列表現。 */
 #if defined(PLATFORM_WINDOWS)
@@ -124,7 +127,7 @@ static int resolve_socket_path(const cplat_ipc_endpoint *endpoint, const char *n
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
  *  @details        Linux の AF_UNIX は抽象名前空間を使い、ディレクトリとファイルを作りません。
- *                  USER: cplat-ipc-u\<euid\>-\<ns\>-\<inst\>-\<target\>、CUSTOM: cplat-ipc-c-\<hash\>-\<ns\>-\<target\> です。
+ *                  USER: cplat-ipc-u\<euid\>.\<ns\>.\<inst\>.\<target\>、CUSTOM: cplat-ipc-c-\<hash\>.\<ns\>.\<inst\>.\<target\> です。
  *                  名前が上限 (先頭の NUL を除く 107 [byte]) を超える場合は、`CPLAT_ERR_INVALID_ARGUMENT` で失敗します。
  *                  USER の実効 uid の取得に失敗した場合は、その結果コードを返します。
  *  @see            https://man7.org/linux/man-pages/man7/unix.7.html
@@ -141,8 +144,8 @@ static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char 
  *  @param[out]     detail_out   詳細エラーの格納先。NULL 可。
  *  @return         `CPLAT_OK` または `CPLAT_ERR_*` を返します。
  *
- *  @details        USER: \<ns\>-u-\<SID\>-\<inst\>-\<target\>、CUSTOM: \<ns\>-c-\<hash\>-\<target\>、
- *                  SYSTEM: \<ns\>-s-\<inst\>-\<target\> です。
+ *  @details        USER: \<ns\>.u.\<SID\>.\<inst\>.\<target\>、CUSTOM: \<ns\>.c.\<hash\>.\<inst\>.\<target\>、
+ *                  SYSTEM: \<ns\>.s.\<inst\>.\<target\> です。
  *                  USER の SID は、呼び出し側の実効ユーザーです。環境変数とログオンによらず、ユーザーだけで名前が決まります。
  *                  名前が上限 (先頭の `\\.\pipe` と、続く区切りを含む 256 文字) を超える場合は、`CPLAT_ERR_INVALID_ARGUMENT` で失敗します。
  *                  USER の実効ユーザーの取得に失敗した場合は、その結果コードを返します。
@@ -492,9 +495,9 @@ static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char 
     if (endpoint->scope == CPLAT_IPC_SCOPE_CUSTOM)
     {
         rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address),
-                            "cplat-ipc" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "c" CPLAT_IPC_INTERNAL_NAME_SEPARATOR
-                            "%016llx" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s",
-                            (unsigned long long)hash_dir(endpoint->custom_dir), ns, endpoint->target_name);
+                            "cplat-ipc-c-%016llx" CPLAT_IPC_INTERNAL_NAME_SEPARATOR
+                            "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s",
+                            (unsigned long long)hash_dir(endpoint->custom_dir), ns, inst, endpoint->target_name);
     }
     else
     {
@@ -507,8 +510,8 @@ static int resolve_abstract_name(const cplat_ipc_endpoint *endpoint, const char 
         }
 
         rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address),
-                            "cplat-ipc" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "u%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR
-                            "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s",
+                            "cplat-ipc-u%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR
+                            "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s",
                             user_text, ns, inst, endpoint->target_name);
     }
 
@@ -534,8 +537,8 @@ static int resolve_pipe_name(const cplat_ipc_endpoint *endpoint, const char *ns,
     {
         rc = cplat_snprintf(resolved_out->address, sizeof(resolved_out->address),
                             "\\\\.\\pipe\\%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "c" CPLAT_IPC_INTERNAL_NAME_SEPARATOR
-                            "%016llx" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s",
-                            ns, (unsigned long long)hash_dir(endpoint->custom_dir), endpoint->target_name);
+                            "%016llx" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s" CPLAT_IPC_INTERNAL_NAME_SEPARATOR "%s",
+                            ns, (unsigned long long)hash_dir(endpoint->custom_dir), inst, endpoint->target_name);
     }
     else if (endpoint->scope == CPLAT_IPC_SCOPE_SYSTEM)
     {

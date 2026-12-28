@@ -284,6 +284,33 @@ TEST_F(ipcEndpointTest, ResolveRejectsInvalidTokens)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_target_rc);   // [確認_異常系] - 使えない文字を含む宛先名を拒否すること。
 }
 
+// 名前空間、インスタンス名、宛先名に、宛先の名前の区切り文字 '.' を使えないことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-014; uuid=1ac7bf65-3e4d-4418-8773-c1687a07281e
+TEST_F(ipcEndpointTest, ResolveRejectsSeparatorInNames)
+{
+    // Arrange
+    cplat_ipc_endpoint endpoints[3] = {make_endpoint(CPLAT_IPC_SCOPE_CUSTOM), make_endpoint(CPLAT_IPC_SCOPE_CUSTOM),
+                                       make_endpoint(CPLAT_IPC_SCOPE_CUSTOM)};
+    endpoints[0].namespace_name = "a.b"; // [状態] - 名前空間に '.' を含める。
+    endpoints[1].instance_name = "a.b";  // [状態] - インスタンス名に '.' を含める。
+    endpoints[2].target_name = "a.b";    // [状態] - 宛先名に '.' を含める。
+    int rcs[3];
+
+    // Act
+    for (size_t i = 0U; i < 3U; ++i)
+    {
+        cplat_ipc_internal_resolved_endpoint resolved{};
+
+        // [手順] - '.' を含む名前を解決する。
+        rcs[i] = cplat_ipc_internal_endpoint_resolve(&endpoints[i], &resolved, nullptr);
+    }
+
+    // Assert
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rcs[0]); // [確認_異常系] - '.' を含む名前空間を拒否すること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rcs[1]); // [確認_異常系] - '.' を含むインスタンス名を拒否すること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rcs[2]); // [確認_異常系] - '.' を含む宛先名を拒否すること。
+}
+
 // 識別子に使える文字 (英数字、'-'、'_') の境界を確認する。使えない文字は、各範囲の直前と直後の文字で確かめる。
 TEST_F(ipcEndpointTest, ResolveChecksTokenCharacterBoundaries)
 {
@@ -360,9 +387,80 @@ TEST_F(ipcEndpointTest, ResolveUsesDefaultNamespaceAndInstanceForNullOrEmpty)
               std::strstr(null_resolved.address, "default")); // [確認_正常系] - 既定のインスタンス名が含まれること。
 }
 
+// 3 つのスコープで、名前の境目だけが異なる組と、インスタンス名だけが異なる組が、別の名前へ解決することを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-014; uuid=1ac7bf65-3e4d-4418-8773-c1687a07281e
+TEST_F(ipcEndpointTest, ResolveDistinguishesNameTuples)
+{
+    // Arrange
+    const cplat_ipc_scope scopes[3] = {CPLAT_IPC_SCOPE_USER, CPLAT_IPC_SCOPE_CUSTOM, CPLAT_IPC_SCOPE_SYSTEM};
+
+    for (const cplat_ipc_scope scope : scopes)
+    {
+        // [状態] - つなぐと同じ文字列になる ("a-b", "c") と ("a", "b-c")、インスタンス名だけが異なる組を用意する。
+        const char *const names[4][3] = {
+            {"ns", "a-b", "c"},
+            {"ns", "a", "b-c"},
+            {"ns-a", "b", "c"},
+            {"ns", "a", "c"},
+        };
+        std::string addresses[4];
+
+        // Act
+        for (size_t i = 0U; i < 4U; ++i)
+        {
+            cplat_ipc_endpoint ep = make_endpoint(scope);
+            cplat_ipc_internal_resolved_endpoint resolved{};
+
+            ep.namespace_name = names[i][0];
+            ep.instance_name = names[i][1];
+            ep.target_name = names[i][2];
+
+            // [手順] - 各組を解決する。
+            // [状態確認] - cplat_ipc_internal_endpoint_resolve() の戻り値が CPLAT_OK であること。
+            ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
+            addresses[i] = resolved.address;
+        }
+
+        // Assert
+        // [確認_正常系 回数=3] - インスタンス名と宛先名の境目が違えば、名前が異なること。
+        EXPECT_NE(addresses[0], addresses[1]);
+
+        // [確認_正常系 回数=3] - 名前空間とインスタンス名の境目が違えば、名前が異なること。
+        EXPECT_NE(addresses[0], addresses[2]);
+        EXPECT_NE(addresses[0], addresses[3]); // [確認_正常系 回数=3] - インスタンス名だけが違えば、名前が異なること。
+    }
+}
+
+// CUSTOM スコープで、インスタンス名を省略すると default と同じ名前へ解決することを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-014; uuid=1ac7bf65-3e4d-4418-8773-c1687a07281e
+TEST_F(ipcEndpointTest, ResolveCustomScopeUsesDefaultInstance)
+{
+    // Arrange
+    const cplat_ipc_endpoint omitted_ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM); // [状態] - インスタンス名を省略する。
+    cplat_ipc_endpoint default_ep = omitted_ep;
+    default_ep.instance_name = "default";
+    cplat_ipc_internal_resolved_endpoint omitted_resolved{};
+    cplat_ipc_internal_resolved_endpoint default_resolved{};
+
+    // Act
+    const int omitted_rc = cplat_ipc_internal_endpoint_resolve(&omitted_ep, &omitted_resolved, nullptr);
+    const int default_rc = cplat_ipc_internal_endpoint_resolve(&default_ep, &default_resolved, nullptr);
+
+    // Assert
+    EXPECT_EQ(CPLAT_OK, omitted_rc); // [確認_正常系] - インスタンス名を省略しても解決できること。
+    EXPECT_EQ(CPLAT_OK, default_rc); // [確認_正常系] - インスタンス名に default を指定して解決できること。
+
+    // [確認_正常系] - 省略した場合と default を指定した場合が、同じ名前であること。
+    EXPECT_STREQ(default_resolved.address, omitted_resolved.address);
+
+    // [確認_正常系] - 名前にインスタンス名 default が含まれること。
+    EXPECT_NE(std::string::npos,
+              std::string(omitted_resolved.address).find(join_endpoint_name({"", "default", "svc"})));
+}
+
 #if defined(PLATFORM_LINUX)
 
-// USER スコープで、cplat-ipc-u<uid>-<ns>-<inst>-<target> の抽象名へ解決することを確認する。
+// USER スコープで、cplat-ipc-u<uid>.<ns>.<inst>.<target> の抽象名へ解決することを確認する。
 TEST_F(ipcEndpointTest, ResolveUserScopeBuildsAbstractName)
 {
     // Arrange
@@ -380,22 +478,24 @@ TEST_F(ipcEndpointTest, ResolveUserScopeBuildsAbstractName)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 解決できること。
-    EXPECT_EQ(join_endpoint_name({"cplat-ipc", "u" + uid_text, "ns1", "inst1", "svc"}),
+    EXPECT_EQ(join_endpoint_name({"cplat-ipc-u" + uid_text, "ns1", "inst1", "svc"}),
               std::string(resolved.address));        // [確認_正常系] - 実効 uid を含む抽象名になること。
     EXPECT_EQ(CPLAT_IPC_SCOPE_USER, resolved.scope); // [確認_正常系] - スコープを引き継ぐこと。
     EXPECT_EQ(CPLAT_OK, default_rc);                 // [確認_正常系] - 既定の名前で解決できること。
     EXPECT_EQ(
-        join_endpoint_name({"cplat-ipc", "u" + uid_text, "cplat-ipc", "default", "svc"}),
+        join_endpoint_name({"cplat-ipc-u" + uid_text, "cplat-ipc", "default", "svc"}),
         std::string(default_resolved.address)); // [確認_正常系] - 既定の名前空間とインスタンス名の抽象名になること。
 }
 
-// CUSTOM スコープで、cplat-ipc-c-<hash>-<ns>-<target> の抽象名へ解決し、custom_dir が異なればハッシュが異なること、
+// CUSTOM スコープで、cplat-ipc-c-<hash>.<ns>.<inst>.<target> の抽象名へ解決し、custom_dir が異なればハッシュが異なること、
 // Linux ではファイル名に使える '\\' を '/' と同じ文字として扱わないことを確認する。
+// cplat-req: id=CPLAT-IPC-FUNC-014; uuid=1ac7bf65-3e4d-4418-8773-c1687a07281e
 TEST_F(ipcEndpointTest, ResolveCustomScopeBuildsAbstractNameFromDirHash)
 {
     // Arrange
     cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
     ep.namespace_name = "ns1";
+    ep.instance_name = "inst1";
     cplat_ipc_endpoint other_ep = ep;
     other_ep.custom_dir = "\\var/tmp/cplat_ipc_endpoint_test"; // [状態] - '/' と '\\' の違いだけがあるパスにする。
     cplat_ipc_internal_resolved_endpoint resolved{};
@@ -408,37 +508,53 @@ TEST_F(ipcEndpointTest, ResolveCustomScopeBuildsAbstractNameFromDirHash)
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);       // [確認_正常系] - 解決できること。
     EXPECT_EQ(CPLAT_OK, other_rc); // [確認_正常系] - 別の custom_dir でも解決できること。
-    EXPECT_EQ(join_endpoint_name({"cplat-ipc", "c", fnv1a_hex(ep.custom_dir), "ns1", "svc"}),
+    EXPECT_EQ(join_endpoint_name({"cplat-ipc-c-" + fnv1a_hex(ep.custom_dir), "ns1", "inst1", "svc"}),
               std::string(resolved.address)); // [確認_正常系] - custom_dir のハッシュを含む抽象名になること。
     EXPECT_STRNE(resolved.address, other_resolved.address); // [確認_正常系] - custom_dir が異なれば名前が異なること。
 }
 
-// CUSTOM スコープの抽象名が、107 バイトまで受け付け、108 バイトを CPLAT_ERR_INVALID_ARGUMENT で拒否し、
-// 名前を空にすることを確認する (USER スコープの境界は ipcIntegrationTest で確認する)。
-TEST_F(ipcEndpointTest, ResolveCustomScopeChecksAbstractNameLengthBoundary)
+// USER と CUSTOM のスコープの抽象名が、107 バイトまで受け付け、108 バイトを CPLAT_ERR_INVALID_ARGUMENT で拒否し、
+// 名前を空にすることを、3 つの名前の長さの合計の上限で確認する。
+// cplat-req: id=CPLAT-IPC-CONS-002; uuid=08b7ed11-7030-4e96-ace2-d58e1e66da12
+TEST_F(ipcEndpointTest, ResolveChecksAbstractNameLengthBoundary)
 {
     // Arrange
-    cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
-    ep.namespace_name = "n";
+    const size_t uid_digits = std::to_string(static_cast<unsigned long>(geteuid())).size();
 
-    // 宛先名を除く固定部分に、宛先名を足して 107 バイトと 108 バイトにする。
-    const size_t fixed_len = join_endpoint_name({"cplat-ipc", "c", fnv1a_hex(ep.custom_dir), "n", ""}).size();
-    const std::string exact_target(107U - fixed_len, 't');
-    const std::string over_target(108U - fixed_len, 't');
-    cplat_ipc_internal_resolved_endpoint exact_resolved{};
-    cplat_ipc_internal_resolved_endpoint over_resolved{};
+    // [状態] - 名前の長さの合計の上限を、USER は 93 から実効 uid の桁数を引いた値、CUSTOM は 76 とする。
+    const size_t max_names_len[2] = {93U - uid_digits, 76U};
+    cplat_ipc_endpoint endpoints[2] = {make_endpoint(CPLAT_IPC_SCOPE_USER), make_endpoint(CPLAT_IPC_SCOPE_CUSTOM)};
 
-    // Act
-    ep.target_name = exact_target.c_str();
-    const int exact_rc = cplat_ipc_internal_endpoint_resolve(&ep, &exact_resolved, nullptr);
-    ep.target_name = over_target.c_str();
-    const int over_rc = cplat_ipc_internal_endpoint_resolve(&ep, &over_resolved, nullptr);
+    for (size_t i = 0U; i < 2U; ++i)
+    {
+        cplat_ipc_endpoint &ep = endpoints[i];
 
-    // Assert
-    EXPECT_EQ(CPLAT_OK, exact_rc);                        // [確認_正常系] - 107 バイトの名前を受け付けること。
-    EXPECT_EQ(107U, std::strlen(exact_resolved.address)); // [確認_正常系] - 解決した名前が 107 バイトであること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, over_rc);       // [確認_異常系] - 108 バイトの名前を拒否すること。
-    EXPECT_EQ('\0', over_resolved.address[0]);            // [確認_異常系] - 拒否した場合は、名前を空にすること。
+        // [状態] - 1 バイトの名前空間とインスタンス名に宛先名を足して、合計を上限ちょうどと、1 バイト多い長さにする。
+        ep.namespace_name = "n";
+        ep.instance_name = "i";
+        const std::string exact_target(max_names_len[i] - 2U, 't');
+        const std::string over_target(max_names_len[i] - 1U, 't');
+        cplat_ipc_internal_resolved_endpoint exact_resolved{};
+        cplat_ipc_internal_resolved_endpoint over_resolved{};
+
+        // Act
+        ep.target_name = exact_target.c_str();
+
+        // [手順] - 上限ちょうどの名前を解決する。
+        const int exact_rc = cplat_ipc_internal_endpoint_resolve(&ep, &exact_resolved, nullptr);
+        ep.target_name = over_target.c_str();
+
+        // [手順] - 上限より 1 バイト長い名前を解決する。
+        const int over_rc = cplat_ipc_internal_endpoint_resolve(&ep, &over_resolved, nullptr);
+
+        // Assert
+        EXPECT_EQ(CPLAT_OK, exact_rc); // [確認_正常系 回数=2] - 上限ちょうどの名前を受け付けること。
+
+        // [確認_正常系 回数=2] - 解決した名前が 107 バイトであること。
+        EXPECT_EQ(107U, std::strlen(exact_resolved.address));
+        EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, over_rc); // [確認_異常系 回数=2] - 1 バイト長い名前を拒否すること。
+        EXPECT_EQ('\0', over_resolved.address[0]);      // [確認_異常系 回数=2] - 拒否した場合は、名前を空にすること。
+    }
 }
 
 // SYSTEM スコープで、/run/<ns>/<inst>/<target>/socket のパスへ解決し、107 バイトまで受け付けて、
@@ -556,7 +672,7 @@ TEST_F(ipcEndpointTest, ResolveUserScopeRejectsSnprintfFailure)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - USER の書式を指定した cplat_snprintf() が 1 回呼び出されること。
     // [Pre-Assert手順] - CPLAT_ERR_BUFFER_TOO_SMALL を返す。
-    EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, StartsWith(join_endpoint_name({"cplat-ipc", "u"}))))
+    EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, StartsWith("cplat-ipc-u")))
         .WillOnce(Return(CPLAT_ERR_BUFFER_TOO_SMALL));
 
     // Act
@@ -578,7 +694,7 @@ TEST_F(ipcEndpointTest, ResolveCustomScopeRejectsSnprintfFailure)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - CUSTOM の書式を指定した cplat_snprintf() が 1 回呼び出されること。
     // [Pre-Assert手順] - CPLAT_ERR_BUFFER_TOO_SMALL を返す。
-    EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, StartsWith(join_endpoint_name({"cplat-ipc", "c", ""}))))
+    EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, StartsWith("cplat-ipc-c-")))
         .WillOnce(Return(CPLAT_ERR_BUFFER_TOO_SMALL));
 
     // Act
@@ -600,6 +716,7 @@ TEST_F(ipcEndpointTest, ResolveBuildsPipeNames)
     NiceMock<Mock_cplat> mock_cplat;
     cplat_ipc_endpoint custom_ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
     custom_ep.namespace_name = "ns1";
+    custom_ep.instance_name = "inst1";
     cplat_ipc_endpoint user_ep = make_endpoint(CPLAT_IPC_SCOPE_USER);
     user_ep.namespace_name = "ns1";
     user_ep.instance_name = "inst1";
@@ -630,7 +747,7 @@ TEST_F(ipcEndpointTest, ResolveBuildsPipeNames)
     EXPECT_EQ(CPLAT_IPC_SCOPE_USER, user_resolved.scope);     // [確認_正常系] - USER のスコープを引き継ぐこと。
     EXPECT_EQ(CPLAT_IPC_SCOPE_SYSTEM, system_resolved.scope); // [確認_正常系] - SYSTEM のスコープを引き継ぐこと。
     // [確認_正常系] - CUSTOM のパイプ名に custom_dir のハッシュが含まれること。
-    EXPECT_EQ(join_endpoint_name({"\\\\.\\pipe\\ns1", "c", fnv1a_hex(custom_ep.custom_dir), "svc"}),
+    EXPECT_EQ(join_endpoint_name({"\\\\.\\pipe\\ns1", "c", fnv1a_hex(custom_ep.custom_dir), "inst1", "svc"}),
               std::string(custom_resolved.address));
     // [確認_正常系] - USER のパイプ名に、自身のユーザーの SID が含まれること。
     EXPECT_EQ(join_endpoint_name({"\\\\.\\pipe\\ns1", "u", self_text, "inst1", "svc"}),
@@ -639,36 +756,55 @@ TEST_F(ipcEndpointTest, ResolveBuildsPipeNames)
     EXPECT_EQ(join_endpoint_name({"\\\\.\\pipe\\ns1", "s", "inst1", "svc"}), std::string(system_resolved.address));
 }
 
-// パイプ名が、先頭の \\\\.\\pipe\\ を含む 256 文字まで受け付け、257 文字を CPLAT_ERR_INVALID_ARGUMENT で
-// 拒否することを確認する。
+// 3 つのスコープのパイプ名が、先頭の \\\\.\\pipe\\ を含む 256 文字まで受け付け、257 文字を CPLAT_ERR_INVALID_ARGUMENT で
+// 拒否することを、3 つの名前の長さの合計の上限で確認する。
 // cplat-req: id=CPLAT-IPC-CONS-002; uuid=08b7ed11-7030-4e96-ace2-d58e1e66da12
 TEST_F(ipcEndpointTest, ResolveChecksPipeNameLengthBoundary)
 {
     // Arrange
-    cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_SYSTEM);
-    ep.namespace_name = "n";
-    ep.instance_name = "i";
+    const cplat_account_id self = self_user_id();
+    char self_text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = "";
 
-    // 宛先名を除く固定部分に、宛先名を足して 256 文字と 257 文字にする。
-    const size_t fixed_len = join_endpoint_name({"\\\\.\\pipe\\n", "s", "i", ""}).size();
-    const std::string exact_target(256U - fixed_len, 't');
-    const std::string over_target(257U - fixed_len, 't');
-    cplat_ipc_internal_resolved_endpoint exact_resolved{};
-    cplat_ipc_internal_resolved_endpoint over_resolved{};
-    cplat_error detail{};
+    // [状態確認] - 自身のユーザーの識別子を文字列にできること。
+    ASSERT_EQ(CPLAT_OK, cplat_account_id_to_string(self_text, sizeof(self_text), &self));
 
-    // Act
-    ep.target_name = exact_target.c_str();
-    const int exact_rc = cplat_ipc_internal_endpoint_resolve(&ep, &exact_resolved, nullptr);
-    ep.target_name = over_target.c_str();
-    const int over_rc = cplat_ipc_internal_endpoint_resolve(&ep, &over_resolved, &detail);
+    // [状態] - 名前の長さの合計の上限を、USER は 242 から SID の長さを引いた値、CUSTOM は 226、SYSTEM は 243 とする。
+    const size_t max_names_len[3] = {242U - std::strlen(self_text), 226U, 243U};
+    cplat_ipc_endpoint endpoints[3] = {make_endpoint(CPLAT_IPC_SCOPE_USER), make_endpoint(CPLAT_IPC_SCOPE_CUSTOM),
+                                       make_endpoint(CPLAT_IPC_SCOPE_SYSTEM)};
 
-    // Assert
-    EXPECT_EQ(CPLAT_OK, exact_rc);                        // [確認_正常系] - 256 文字の名前を受け付けること。
-    EXPECT_EQ(256U, std::strlen(exact_resolved.address)); // [確認_正常系] - 解決した名前が 256 文字であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, over_rc);       // [確認_異常系] - 257 文字の名前を拒否すること。
-    EXPECT_EQ('\0', over_resolved.address[0]);            // [確認_異常系] - 拒否した場合は、名前を空にすること。
-    EXPECT_TRUE(is_errno_detail(detail, EINVAL));         // [確認_異常系] - 詳細エラーに EINVAL を記録すること。
+    for (size_t i = 0U; i < 3U; ++i)
+    {
+        cplat_ipc_endpoint &ep = endpoints[i];
+
+        // [状態] - 1 文字の名前空間とインスタンス名に宛先名を足して、合計を上限ちょうどと、1 文字多い長さにする。
+        ep.namespace_name = "n";
+        ep.instance_name = "i";
+        const std::string exact_target(max_names_len[i] - 2U, 't');
+        const std::string over_target(max_names_len[i] - 1U, 't');
+        cplat_ipc_internal_resolved_endpoint exact_resolved{};
+        cplat_ipc_internal_resolved_endpoint over_resolved{};
+        cplat_error detail{};
+
+        // Act
+        ep.target_name = exact_target.c_str();
+
+        // [手順] - 上限ちょうどの名前を解決する。
+        const int exact_rc = cplat_ipc_internal_endpoint_resolve(&ep, &exact_resolved, nullptr);
+        ep.target_name = over_target.c_str();
+
+        // [手順] - 上限より 1 文字長い名前を解決する。
+        const int over_rc = cplat_ipc_internal_endpoint_resolve(&ep, &over_resolved, &detail);
+
+        // Assert
+        EXPECT_EQ(CPLAT_OK, exact_rc); // [確認_正常系 回数=3] - 上限ちょうどの名前を受け付けること。
+
+        // [確認_正常系 回数=3] - 解決した名前が 256 文字であること。
+        EXPECT_EQ(256U, std::strlen(exact_resolved.address));
+        EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, over_rc); // [確認_異常系 回数=3] - 1 文字長い名前を拒否すること。
+        EXPECT_EQ('\0', over_resolved.address[0]);      // [確認_異常系 回数=3] - 拒否した場合は、名前を空にすること。
+        EXPECT_TRUE(is_errno_detail(detail, EINVAL));   // [確認_異常系 回数=3] - 詳細エラーに EINVAL を記録すること。
+    }
 }
 
 // custom_dir の区切り文字だけが異なる場合は同じパイプ名へ解決し、大文字と小文字、末尾の区切り文字の有無が異なる場合は、
@@ -678,7 +814,8 @@ TEST_F(ipcEndpointTest, ResolveTreatsBackslashAndSlashInCustomDirAsSame)
 {
     // Arrange
     cplat_ipc_endpoint ep = make_endpoint(CPLAT_IPC_SCOPE_CUSTOM);
-    const std::string expected = join_endpoint_name({"\\\\.\\pipe\\cplat-ipc", "c", fnv1a_hex("C:/work/ipc"), "svc"});
+    const std::string expected =
+        join_endpoint_name({"\\\\.\\pipe\\cplat-ipc", "c", fnv1a_hex("C:/work/ipc"), "default", "svc"});
     const char *const same_dirs[] = {"C:/work/ipc", "C:\\work\\ipc", "C:\\work/ipc"};
     const char *const other_dirs[] = {"c:/work/ipc", "C:/work/ipc/", "C:\\work\\ipc\\"};
     std::string same_names[3];
@@ -724,7 +861,7 @@ TEST_F(ipcEndpointTest, ResolveAcceptsLongCustomDir)
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 解決できること。
     // [確認_正常系] - パス全体のハッシュを含む名前になること。
-    EXPECT_EQ(join_endpoint_name({"\\\\.\\pipe\\cplat-ipc", "c", fnv1a_hex(long_dir), "svc"}),
+    EXPECT_EQ(join_endpoint_name({"\\\\.\\pipe\\cplat-ipc", "c", fnv1a_hex(long_dir), "default", "svc"}),
               std::string(resolved.address));
 }
 

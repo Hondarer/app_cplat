@@ -593,10 +593,10 @@ Table: モジュール・プロセス情報取得 API と cplat 代替ラッパ�
 | `gettid()` (Linux) / `GetCurrentThreadId()` (Win32) | `cplat_process_get_tid()` | 同時に存在するスレッドの間で一意な識別子です。Linux では `syscall(SYS_gettid)` を使用します。C ランタイムの前提は [cplat の前提](prerequisites.md) を参照してください |
 | `fork()` +`execve()` (POSIX) / `CreateProcess()` (Win32) | `cplat_process_start(...)` | stdio リダイレクト、環境変数上書き、作業ディレクトリ指定、起動ユーザーの指定 (`identity`。[アカウントと起動用のトークン](#アカウントと起動用のトークン-account) 参照) を共通オプション構造体 `cplat_process_options` に集約。Linux では子プロセスの PATH を glibc `execvp` に準じた規則 (空文字列の PATH は既定値 `"/bin:/usr/bin"`、`shell_route` が `CPLAT_PROCESS_SHELL_ROUTE_NEVER` のときは `ENOEXEC` で `/bin/sh` を起動しない) で探索する。プログラムがないなど、起動できない場合は、両 OS とも失敗を返す ([起動の失敗と段階](#起動の失敗と段階) 参照)。Windows では UTF-8 入力を厳密に変換し、不正な UTF-8 は `CPLAT_ERR_INVALID_ENCODING` を返す |
 | `waitpid()` (POSIX) / `WaitForSingleObject()` (Win32) | `cplat_process_wait(process, timeout)` | `cplat_timespan` で待機時間を指定します。ゼロは即時確認、有限値は期限付き、無期限値は期限なしの待機です。 |
-| `WEXITSTATUS(status)` (POSIX) / `GetExitCodeProcess()` (Win32) | `cplat_process_get_exit_code(...)` | - |
+| `WIFEXITED(status)` / `WEXITSTATUS(status)` / `WTERMSIG(status)` (POSIX) / `GetExitCodeProcess()` (Win32) | `cplat_process_get_exit_status(process, status_out)` | 終わり方の種別、終了コード、異常終了の値を `cplat_process_exit_status` に格納します。Linux は `waitpid()` の状態から決め、Windows は OS の終了の値から種別を推定します ([終了の値](#終了の値) 参照)。失敗した場合は `status_out` を変えません |
 | `fork()` の戻り値 (POSIX) / `PROCESS_INFORMATION.dwProcessId` (Win32) | `cplat_process_get_child_pid(...)` | `cplat_process_start` で起動した子プロセスの PID を返す。子の終了後も、ハンドルの破棄までは起動時の PID を返す |
 | `kill(SIGKILL)` (POSIX) / `TerminateProcess()` (Win32) | `cplat_process_terminate(...)` | 子孫の管理を有効にして起動したプロセスでは、プロセス グループ (Linux) またはジョブ (Windows) の全体を終了させます。それ以外は直接の子だけを終了させます。終了の完了は待ちません。 |
-| `system()` | `cplat_process_run_shell_sync(...)` | コマンド文字列を解析せず、常にシェルへ渡します。Linux は `/bin/sh -c`、Windows はシステム ディレクトリの `cmd.exe` を `/d /s /c` で起動します。環境変数 `COMSPEC` と `PATH` には従いません。`termination_scope` の指定に関係なく子孫まで終了させ、`shell_route` は参照しません。`options` は NULL を渡せます (ゼロ初期化と同じです)。`options` を渡す場合、`argv` は NULL でなければなりません。期限、終了コード、戻り値は `cplat_process_run_sync` と同じです |
+| `system()` | `cplat_process_run_shell_sync(...)` | コマンド文字列を解析せず、常にシェルへ渡します。Linux は `/bin/sh -c`、Windows はシステム ディレクトリの `cmd.exe` を `/d /s /c` で起動します。環境変数 `COMSPEC` と `PATH` には従いません。`termination_scope` の指定に関係なく子孫まで終了させ、`shell_route` は参照しません。`options` は NULL を渡せます (ゼロ初期化と同じです)。`options` を渡す場合、`argv` は NULL でなければなりません。期限と戻り値は `cplat_process_run_sync` と同じです。`status_out` に格納するのはシェルの終わり方です ([終了の値](#終了の値) 参照) |
 | `popen()` | 同期の実行 (`cplat_process_run_sync` / `cplat_process_run_shell_sync`) の `CPLAT_PROCESS_STDIO_CALLBACK` と `output_fn` / `output_context` | 標準出力または標準エラー出力の `mode` に `CPLAT_PROCESS_STDIO_CALLBACK` を指定すると、実行中の出力を `output_fn` へ渡します。非同期の起動 (`cplat_process_start`) では使えません。非同期で出力を受け取る場合は `CPLAT_PROCESS_STDIO_NATIVE_HANDLE` を使います。`cplat_process_start` や標準入力への `CALLBACK`、`output_fn` が NULL のままの `CALLBACK` は `CPLAT_ERR_INVALID_ARGUMENT` です |
 
 #### 起動の失敗と段階
@@ -629,6 +629,46 @@ Table: 起動の失敗の例
 戻り値が失敗で、段階が `NONE` の場合は、起動した後の失敗 (期限切れなど) です。  
 シェルに渡したコマンド文字列の中でコマンドが見つからない場合は、起動の失敗ではなく、シェルが決めた終了コードになります。
 
+#### 終了の値
+
+`cplat_process_get_exit_status`、`cplat_process_run_sync`、`cplat_process_run_shell_sync`、`cplat_elevated_process_run_if_needed`、`cplat_elevated_process_run_with_result`、`cplat_elevated_process_run_piped` は、子プロセスの終了の値を `cplat_process_exit_status` で返します。
+
+Table: `cplat_process_exit_status` の値
+
+| `kind` | `exit_code` | `abnormal_code` |
+|---|---|---|
+| `CPLAT_PROCESS_EXIT_KIND_NONE` (終了していない、起動していない、または値を取得できない) | `EXIT_FAILURE` | 0 |
+| `CPLAT_PROCESS_EXIT_KIND_EXITED` (通常の終了) | プログラムが返した終了コード | 0 |
+| `CPLAT_PROCESS_EXIT_KIND_ABNORMAL` (異常終了) | `EXIT_FAILURE` | Linux はシグナルの番号、Windows は OS の終了の値 |
+
+成功かどうかは、戻り値が `CPLAT_OK` で、`exit_code` が 0 であることで判定できます。異常終了の原因が必要な場合だけ、`kind` と `abnormal_code` を調べます。
+
+```c
+cplat_process_exit_status status;
+int ret = cplat_process_run_sync(&options, timeout, &status, NULL, NULL);
+
+if (ret != CPLAT_OK)
+{
+    /* 起動の失敗、期限切れなど。status.kind は CPLAT_PROCESS_EXIT_KIND_NONE です。 */
+}
+else if (status.kind == CPLAT_PROCESS_EXIT_KIND_ABNORMAL)
+{
+    fprintf(stderr, "異常終了しました: %u\n", (unsigned int)status.abnormal_code);
+}
+else if (status.exit_code != 0)
+{
+    fprintf(stderr, "終了コード: %d\n", status.exit_code);
+}
+```
+
+完了を待つ関数と権限を昇格する関数は、失敗を返す場合に `CPLAT_PROCESS_EXIT_KIND_NONE` の値を格納します。昇格が不要な場合 (`*handled_out` が 0) も同じです。`cplat_process_get_exit_status` は、失敗を返す場合に格納先を変えません。
+
+cplat が強制終了した子プロセスは、どちらの OS でも `CPLAT_PROCESS_EXIT_KIND_ABNORMAL` です。`abnormal_code` は、Linux では 9 (`SIGKILL`)、Windows では `CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE` (`0xE0435054`) です。
+
+Windows の種別は、終了の値からの推定です。推定に使う値の範囲と、推定が外れる場合は、[実行時支援 (runtime) 機能仕様](functional-spec/runtime.md) と `cplat/runtime/process.h` を参照してください。
+
+`cplat_process_run_shell_sync` が返すのは、シェルの終わり方です。中のコマンドがシグナルで終了し、シェルが 128 以上の終了コードを返した場合は、`CPLAT_PROCESS_EXIT_KIND_EXITED` です。コマンドの異常終了を確実に見分ける場合は、`cplat_process_run_sync` でコマンドを直接起動します。
+
 #### 終了と待機
 
 `cplat_process_dispose` はハンドルを閉じますが、その失敗を通知しません。`cplat_process_run_sync` は子プロセスを起動して指定した時間幅で終了を待ちます。子孫の管理が有効でない場合、期限切れでは直接の子だけを直ちに強制終了し、`CPLAT_ERR_TIMEOUT` を返します。
@@ -637,7 +677,7 @@ Table: 起動の失敗の例
 
 Linux で、自分でプロセス グループを抜けた子孫 (`setsid()` や `setpgid()` を呼ぶもの) は終了させられません。Windows の終了の依頼は、親とコンソールを共有するプロセスにだけ届きます。
 
-子孫の管理を有効にした `cplat_process_run_sync` と `cplat_process_run_shell_sync` は、待機中に親が終了要求を受けると、期限切れと同じ手順 (終了の依頼、猶予、強制終了、回収) を直ちに始めます。子を回収できた場合は `CPLAT_OK` を返し、終了コードを格納します。終了要求コールバックを登録していない親が終了要求を受けてから、親が終了するまでの間に、これらの同期の実行を新しく呼ぶと、子を起動せずに `CPLAT_ERR_CANCELED` を返します。この間には、終了の保留の間と、Windows で時間の上限があるコンソール制御イベントの後に既存の手順へ進む間の両方を含みます。Linux で親が終了処理を準備した後に `exec` せずに `fork()` した子プロセスから呼び出した場合は、ロックと初期化処理に触れず、子を起動せずに `CPLAT_ERR_UNSUPPORTED` を返します。
+子孫の管理を有効にした `cplat_process_run_sync` と `cplat_process_run_shell_sync` は、待機中に親が終了要求を受けると、期限切れと同じ手順 (終了の依頼、猶予、強制終了、回収) を直ちに始めます。子を回収できた場合は `CPLAT_OK` を返し、終わり方に応じた終了の値を格納します。終了要求コールバックを登録していない親が終了要求を受けてから、親が終了するまでの間に、これらの同期の実行を新しく呼ぶと、子を起動せずに `CPLAT_ERR_CANCELED` を返します。この間には、終了の保留の間と、Windows で時間の上限があるコンソール制御イベントの後に既存の手順へ進む間の両方を含みます。Linux で親が終了処理を準備した後に `exec` せずに `fork()` した子プロセスから呼び出した場合は、ロックと初期化処理に触れず、子を起動せずに `CPLAT_ERR_UNSUPPORTED` を返します。
 
 `system()` が待機中に行うシグナルの設定変更は行いません。ハンドラーの設置と終了の保留は、[cplat の前提](prerequisites.md) を参照してください。
 
@@ -645,7 +685,7 @@ Linux で、自分でプロセス グループを抜けた子孫 (`setsid()` や
 
 Windows で、`argv[0]` の拡張子が `.bat` または `.cmd` (大文字と小文字を区別しない) のバッチ ファイルを `cplat_process_start` または `cplat_process_run_sync` に渡した場合、ゼロ初期化の指定 (`shell_route` が `CPLAT_PROCESS_SHELL_ROUTE_NEVER`) では起動せずに `CPLAT_ERR_UNSUPPORTED` を返します。`CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE` を指定すると、システム ディレクトリの `cmd.exe` を `/d /s /c` で起動して実行します。環境変数 `COMSPEC` には従いません。パスまたは引数が拒否する文字 (二重引用符 (`"`)、`%`、`!`、`^`、`&`、`|`、`<`、`>`、`(`、`)`、復帰、改行) を含む場合は、起動せずに `CPLAT_ERR_INVALID_ARGUMENT` を返します。拡張子のない名前には `.exe` だけを補い、バッチ ファイルは拡張子を明示した場合だけ対象になります。
 
-主な型と定数: `cplat_process_start_stage` (`CPLAT_PROCESS_START_STAGE_NONE` / `_PREPARE` / `_IDENTITY` / `_WORKING_DIRECTORY` / `_STDIO` / `_EXECUTE` / `_PRIORITY`)、`cplat_process_termination_scope` (`CPLAT_PROCESS_TERMINATION_SCOPE_CHILD` / `_DESCENDANTS`)、`cplat_process_shell_route` (`CPLAT_PROCESS_SHELL_ROUTE_NEVER` / `_NON_EXECUTABLE_FILE`)、`cplat_process_output_stream` (`CPLAT_PROCESS_OUTPUT_STREAM_STDOUT` / `_STDERR`)、`cplat_process_output_fn` (取り込んだ出力を受け取るコールバック)、`CPLAT_PROCESS_STDIO_CALLBACK` (`cplat_process_stdio_mode`。同期の実行の標準出力と標準エラー出力だけで使えます)。
+主な型と定数: `cplat_process_exit_status`、`cplat_process_exit_kind` (`CPLAT_PROCESS_EXIT_KIND_NONE` / `_EXITED` / `_ABNORMAL`)、`cplat_process_start_stage` (`CPLAT_PROCESS_START_STAGE_NONE` / `_PREPARE` / `_IDENTITY` / `_WORKING_DIRECTORY` / `_STDIO` / `_EXECUTE` / `_PRIORITY`)、`cplat_process_termination_scope` (`CPLAT_PROCESS_TERMINATION_SCOPE_CHILD` / `_DESCENDANTS`)、`cplat_process_shell_route` (`CPLAT_PROCESS_SHELL_ROUTE_NEVER` / `_NON_EXECUTABLE_FILE`)、`cplat_process_output_stream` (`CPLAT_PROCESS_OUTPUT_STREAM_STDOUT` / `_STDERR`)、`cplat_process_output_fn` (取り込んだ出力を受け取るコールバック)、`CPLAT_PROCESS_STDIO_CALLBACK` (`cplat_process_stdio_mode`。同期の実行の標準出力と標準エラー出力だけで使えます)。
 
 ゼロ初期化した `cplat_process_options` は、Windows のバッチ ファイルを除き、子孫の管理、シェルへの回送、出力の取り込みを行いません。
 
@@ -1189,6 +1229,8 @@ Table: 管理者権限の確認と昇格における用途別 cplat API
 | 昇格プロセスの実行結果を受け渡しします。 | `cplat_elevated_process_extract_result_target` / `cplat_elevated_process_report_result` |
 | 昇格プロセスの標準出力と標準エラー出力を、呼び出し元へ逐次受け渡します。 | `cplat_elevated_process_run_piped` / `cplat_elevated_process_attach_output_pipes` |
 
+権限を昇格する 3 つの関数は、昇格したプロセスの終了の値を `cplat_process_exit_status` で返します ([終了の値](#終了の値) 参照)。`*handled_out` が 0 の場合は、昇格が不要で、処理はまだ行われていません。`*handled_out` を先に調べてください。
+
 `cplat_elevated_process_attach_output_pipes` が失敗を返した場合、標準ストリームと Win32 の標準ハンドルの状態は不定です。  
 呼び出し元は、標準出力と標準エラー出力に頼らずにプロセスを終了します。  
 昇格プロセスは、呼び出し元が作成した名前付きパイプを名前で開きます。開けない場合、`cplat_elevated_process_attach_output_pipes` は失敗を返します。  
@@ -1301,7 +1343,7 @@ OS の差と注意点:
 - トークンは `cplat_process_start()` へ渡した後も呼び出し側が所有し、`cplat_account_token_dispose` で破棄します。同じトークンを複数の起動に使えます。
 - Windows の `cplat_process_windows_start_with_logon` は、コマンド ラインが 1024 文字を超えると `CPLAT_ERR_LIMIT_EXCEEDED` を返します。
 - `cplat_process_dispose` は、Windows でプロファイルを読み込んだ場合に解放します。子プロセスの終了を待ってから破棄してください。
-- `cplat_process_windows_start_with_logon` に同期実行版とシェル コマンド文字列版はありません。終了を待つ場合は返したハンドルを `cplat_process_wait` と `cplat_process_get_exit_code` に渡します。
+- `cplat_process_windows_start_with_logon` に同期実行版とシェル コマンド文字列版はありません。終了を待つ場合は返したハンドルを `cplat_process_wait` と `cplat_process_get_exit_status` に渡します。
 
 ### ログイン セッション (session)
 

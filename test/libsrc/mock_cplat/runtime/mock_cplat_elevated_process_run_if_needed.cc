@@ -2,25 +2,27 @@
 #include <mock_instance.h>
 #include <mock_cplat.h>
 
-int delegate_real_cplat_elevated_process_run_if_needed(const char *arguments, int *exit_code_out, int *handled_out)
+int delegate_real_cplat_elevated_process_run_if_needed(const char *arguments, cplat_process_exit_status *status_out,
+                                                       int *handled_out)
 {
     static auto real_fn = reinterpret_cast<decltype(&cplat_elevated_process_run_if_needed)>(
         resolveSharedSymbolOrExit(kLibCplatName, "cplat_elevated_process_run_if_needed"));
 
-    return real_fn(arguments, exit_code_out, handled_out);
+    return real_fn(arguments, status_out, handled_out);
 }
 
-MOCK_WEAK_IMPL(int, cplat_elevated_process_run_if_needed, const char *arguments, int *exit_code_out, int *handled_out)
+MOCK_WEAK_IMPL(int, cplat_elevated_process_run_if_needed, const char *arguments, cplat_process_exit_status *status_out,
+               int *handled_out)
 {
     int mock_ret = CPLAT_ERR_UNKNOWN;
 
     if (auto mock_call = TESTFW_MOCK_ACQUIRE(_mock_cplat); mock_call)
     {
-        mock_ret = mock_call->cplat_elevated_process_run_if_needed(arguments, exit_code_out, handled_out);
+        mock_ret = mock_call->cplat_elevated_process_run_if_needed(arguments, status_out, handled_out);
     }
     else
     {
-        mock_ret = delegate_real_cplat_elevated_process_run_if_needed(arguments, exit_code_out, handled_out);
+        mock_ret = delegate_real_cplat_elevated_process_run_if_needed(arguments, status_out, handled_out);
     }
 
     if (getTraceLevel() > TRACE_NONE)

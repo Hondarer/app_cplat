@@ -1,4 +1,5 @@
 #include <testfw.h>
+#include "../../../cplat_test_process_exit_status.h"
 #include "../../../cplat_test_timespan.h"
 #include <mock_cplat.h>
 #include <mock_fcntl.h>
@@ -76,13 +77,14 @@ long long timespan_ms(const cplat_timespan &span)
  *  cplat_process_run_sync() の代わりに、渡された指定を記録し、systemctl --version には version_line を出力として渡す
  *  動作を作ります。failing_command に一致するコマンドだけ failing_result を返します (テストの補助。確認は含みません)。
  */
-std::function<int(const cplat_process_options *, cplat_timespan, int *, cplat_process_start_stage *, cplat_error *)>
+std::function<int(const cplat_process_options *, cplat_timespan, cplat_process_exit_status *,
+                  cplat_process_start_stage *, cplat_error *)>
 systemctl_stub(std::vector<systemctl_call> *calls, const std::string &version_line, const std::string &failing_command,
                int failing_result)
 {
     const systemctl_stub_config config = {calls, version_line, failing_command, failing_result, 0};
 
-    return [config](const cplat_process_options *options, cplat_timespan timeout, int *exit_code_out,
+    return [config](const cplat_process_options *options, cplat_timespan timeout, cplat_process_exit_status *status_out,
                     cplat_process_start_stage *, cplat_error *)
     {
         systemctl_call call;
@@ -113,7 +115,7 @@ systemctl_stub(std::vector<systemctl_call> *calls, const std::string &version_li
                                config.version_line.size(), options->output_context);
         }
 
-        *exit_code_out = 0;
+        *status_out = cplat_test_process_exit_status_exited(0);
         return CPLAT_OK;
     };
 }
@@ -414,7 +416,7 @@ TEST_F(serviceLinuxTest, install_honors_disable_options_and_empty_run_args)
     // [Pre-Assert手順] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
         .Times(2)
-        .WillRepeatedly(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+        .WillRepeatedly(DoAll(SetArgPointee<2>(cplat_test_process_exit_status_exited(0)), Return(CPLAT_OK)));
 
     // Act
     int actual_ret = cplat_service_install(
@@ -531,7 +533,7 @@ TEST_F(serviceLinuxTest, install_writes_start_limit_in_unit_section)
             }));
     // [状態] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
-        .WillByDefault(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+        .WillByDefault(DoAll(SetArgPointee<2>(cplat_test_process_exit_status_exited(0)), Return(CPLAT_OK)));
 
     // Pre-Assert
 
@@ -601,7 +603,7 @@ TEST_F(serviceLinuxTest, install_writes_time_settings_in_systemd_units)
             }));
     // [状態] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
-        .WillByDefault(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+        .WillByDefault(DoAll(SetArgPointee<2>(cplat_test_process_exit_status_exited(0)), Return(CPLAT_OK)));
     cplat_service_install_options opts = {};
     opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
     opts.restart_delay.value = {1, 500000000}; // 1.5 [s]
@@ -664,7 +666,7 @@ TEST_F(serviceLinuxTest, install_accepts_zero_restart_delay)
             }));
     // [状態] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
-        .WillByDefault(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+        .WillByDefault(DoAll(SetArgPointee<2>(cplat_test_process_exit_status_exited(0)), Return(CPLAT_OK)));
     cplat_service_install_options opts = {};
     opts.restart_delay.control = CPLAT_TIMESPAN_CONTROL_VALUE;
     opts.restart_delay.value = {0, 0};
@@ -696,7 +698,7 @@ TEST_F(serviceLinuxTest, uninstall_succeeds_even_if_unit_file_missing)
     // [Pre-Assert手順] - cplat_process_run_sync() から終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
         .Times(3)
-        .WillRepeatedly(DoAll(SetArgPointee<2>(0), Return(CPLAT_OK)));
+        .WillRepeatedly(DoAll(SetArgPointee<2>(cplat_test_process_exit_status_exited(0)), Return(CPLAT_OK)));
     // [Pre-Assert確認_正常系] - "/etc/systemd/system/my-service.service" と等しい文字列を指定して cplat_remove() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_remove() から、errno に ENOENT を記録して -1 を返す。
     EXPECT_CALL(mock_cplat, cplat_remove(StrEq("/etc/systemd/system/my-service.service"), _))
@@ -908,8 +910,8 @@ TEST_F(serviceLinuxTest, install_logs_reason_when_systemctl_cannot_be_started)
     // [Pre-Assert手順] - cplat_process_run_sync() から、段階 EXECUTE と ENOENT の詳細を設定して CPLAT_ERR_NOT_FOUND を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _, NotNull(), NotNull()))
         .WillOnce(Invoke(
-            [](const cplat_process_options *, cplat_timespan, int *, cplat_process_start_stage *stage_out,
-               cplat_error *detail_out)
+            [](const cplat_process_options *, cplat_timespan, cplat_process_exit_status *,
+               cplat_process_start_stage *stage_out, cplat_error *detail_out)
             {
                 *stage_out = CPLAT_PROCESS_START_STAGE_EXECUTE;
                 cplat_error_capture_errno(detail_out, ENOENT);
@@ -922,6 +924,64 @@ TEST_F(serviceLinuxTest, install_logs_reason_when_systemctl_cannot_be_started)
     EXPECT_CALL(mock_cplat,
                 cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _,
                                        testing::EndsWith("外部コマンドを起動できませんでした: systemctl: " + reason)))
+        .WillOnce(Return(CPLAT_OK));
+
+    // Act
+    int actual_ret = cplat_service_install(&def, &opts); // [手順] - cplat_service_install() を呼び出す。
+
+    // Assert
+    // [確認_異常系] - cplat_service_install() の戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
+}
+
+// 登録の daemon-reload が異常終了した場合に、シグナル番号を含むログを出し、CPLAT_ERR_UNKNOWN を返すことの確認
+TEST_F(serviceLinuxTest, install_logs_signal_when_systemctl_ends_abnormally)
+{
+    // Arrange
+    NiceMock<Mock_cplat> mock_cplat;
+    cplat_service_definition def = make_def(false);
+    cplat_service_install_options opts = {};
+    FILE *fake_unit_fp = tmpfile();
+    ASSERT_NE(nullptr, fake_unit_fp); // [状態確認] - 一時ファイルを開けること。
+    opts.disable_oom_protection = 1;  // [状態] - systemctl --version を実行しない指定にする。
+
+    // [状態] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
+        .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
+
+    // [状態] - cplat_process_get_executable_path() から、実行ファイル パスを設定して CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
+        .WillByDefault(Invoke(
+            [](char *buf, size_t size)
+            {
+                std::snprintf(buf, size, "/usr/local/bin/my-service");
+                return CPLAT_OK;
+            }));
+
+    // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_fopen(_, _, _)).WillByDefault(Return(fake_unit_fp));
+    ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
+        .WillByDefault(Invoke(
+            [](FILE *fp, cplat_error *)
+            {
+                std::fclose(fp);
+                return 0;
+            })); // [状態] - cplat_fclose() から、ファイルを閉じて 0 を返すように既定動作を設定する。
+
+    // Pre-Assert
+    // [Pre-Assert確認_異常系] - cplat_process_run_sync() が 1 回だけ呼び出されること。
+    // [Pre-Assert手順] - cplat_process_run_sync() から、異常終了の値 SIGSEGV を設定して CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(cplat_test_process_exit_status_abnormal(SIGSEGV)), Return(CPLAT_OK)));
+
+    // [Pre-Assert確認_異常系] - ほかのログが、任意の回数出力されること。
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(testing::AnyNumber());
+
+    // [Pre-Assert確認_異常系] - コマンドとシグナル番号 11 を含むエラーのログが 1 回出力されること。
+    // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
+    EXPECT_CALL(mock_cplat,
+                cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _,
+                                       testing::EndsWith("外部コマンドが異常終了しました (シグナル 11): systemctl")))
         .WillOnce(Return(CPLAT_OK));
 
     // Act

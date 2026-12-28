@@ -784,9 +784,8 @@
                  int(CPLAT_API *)(uint8_t *dst, size_t *dst_size, const uint8_t *src, size_t src_size, \
                                   const uint8_t *key, const uint8_t *nonce, const uint8_t *aad, size_t aad_size)) \
     EXPORT_ENTRY(cplat_hkdf_sha256, \
-                 int(CPLAT_API *)(uint8_t *key_out, size_t key_size, const uint8_t *input_key, \
-                                  size_t input_key_size, const uint8_t *salt, size_t salt_size, \
-                                  const uint8_t *info, size_t info_size)) \
+                 int(CPLAT_API *)(uint8_t *key_out, size_t key_size, const uint8_t *input_key, size_t input_key_size, \
+                                  const uint8_t *salt, size_t salt_size, const uint8_t *info, size_t info_size)) \
     EXPORT_ENTRY(cplat_passphrase_to_key, \
                  int(CPLAT_API *)(uint8_t *key, const uint8_t *passphrase, size_t passphrase_size)) \
     /* cplat/base/error.h */ \
@@ -974,16 +973,16 @@
     /* cplat/runtime/elevated_process.h */ \
     EXPORT_ENTRY(cplat_elevated_process_is_elevated, int(CPLAT_API *)(int *elevated)) \
     EXPORT_ENTRY(cplat_elevated_process_run_if_needed, \
-                 int(CPLAT_API *)(const char *arguments, int *exit_code, int *handled)) \
+                 int(CPLAT_API *)(const char *arguments, cplat_process_exit_status *status_out, int *handled)) \
     EXPORT_ENTRY(cplat_elevated_process_run_with_result, \
-                 int(CPLAT_API *)(const char *arguments, int *exit_code, int *handled, char *result_message, \
-                                  size_t result_message_size)) \
+                 int(CPLAT_API *)(const char *arguments, cplat_process_exit_status *status_out, int *handled, \
+                                  char *result_message, size_t result_message_size)) \
     EXPORT_ENTRY(cplat_elevated_process_extract_result_target, \
                  int(CPLAT_API *)(int *argc, char **argv, int *detected_out)) \
     EXPORT_ENTRY(cplat_elevated_process_report_result, int(CPLAT_API *)(const char *message)) \
     EXPORT_ENTRY(cplat_elevated_process_run_piped, \
                  int(CPLAT_API *)(const char *arguments, cplat_elevated_process_output_fn output_fn, void *context, \
-                                  int *exit_code, int *handled)) \
+                                  cplat_process_exit_status *status_out, int *handled)) \
     EXPORT_ENTRY(cplat_elevated_process_attach_output_pipes, \
                  int(CPLAT_API *)(int *argc, char **argv, int *attached_out)) \
     /* cplat/regex/regex.h */ \
@@ -1035,16 +1034,17 @@
                  int(CPLAT_API *)(const cplat_process_options *options, cplat_process **process_out, \
                                   cplat_process_start_stage *stage_out, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_process_wait, int(CPLAT_API *)(cplat_process *, cplat_timespan)) \
-    EXPORT_ENTRY(cplat_process_get_exit_code, int(CPLAT_API *)(cplat_process * process, int *exit_code)) \
+    EXPORT_ENTRY(cplat_process_get_exit_status, \
+                 int(CPLAT_API *)(cplat_process * process, cplat_process_exit_status * status_out)) \
     EXPORT_ENTRY(cplat_process_get_child_pid, int(CPLAT_API *)(cplat_process * process, uint32_t *pid)) \
     EXPORT_ENTRY(cplat_process_terminate, int(CPLAT_API *)(cplat_process * process)) \
     EXPORT_ENTRY(cplat_process_dispose, void(CPLAT_API *)(cplat_process * process)) \
     EXPORT_ENTRY(cplat_process_run_sync, \
-                 int(CPLAT_API *)(const cplat_process_options *, cplat_timespan, int *, cplat_process_start_stage *, \
-                                  cplat_error *)) \
-    EXPORT_ENTRY(cplat_process_run_shell_sync, \
-                 int(CPLAT_API *)(const char *, const cplat_process_options *, cplat_timespan, int *, \
+                 int(CPLAT_API *)(const cplat_process_options *, cplat_timespan, cplat_process_exit_status *, \
                                   cplat_process_start_stage *, cplat_error *)) \
+    EXPORT_ENTRY(cplat_process_run_shell_sync, \
+                 int(CPLAT_API *)(const char *, const cplat_process_options *, cplat_timespan, \
+                                  cplat_process_exit_status *, cplat_process_start_stage *, cplat_error *)) \
     /* cplat/runtime/process_priority.h */ \
     EXPORT_ENTRY(cplat_process_set_priority, int(CPLAT_API *)(int priority, cplat_error *detail_out)) \
     EXPORT_ENTRY(cplat_process_get_priority, int(CPLAT_API *)(int *priority_out, cplat_error *detail_out)) \
@@ -1096,10 +1096,9 @@
     EXPORT_ENTRY(cplat_session_token_open_user, \
                  int(CPLAT_API *)(const cplat_session_id *session_id, cplat_account_token **token_out, \
                                   cplat_error *detail_out)) \
-    EXPORT_ENTRY(cplat_session_process_start, int(CPLAT_API *)(const cplat_session_process_options *options, \
-                                                               cplat_process **process_out, \
-                                                               cplat_process_start_stage *stage_out, \
-                                                               cplat_error *detail_out)) \
+    EXPORT_ENTRY(cplat_session_process_start, \
+                 int(CPLAT_API *)(const cplat_session_process_options *options, cplat_process **process_out, \
+                                  cplat_process_start_stage *stage_out, cplat_error *detail_out)) \
     /* cplat/string_catalog/string_catalog.h */ \
     EXPORT_ENTRY(cplat_string_catalog_set_language, int(CPLAT_API *)(cplat_string_catalog_language language)) \
     EXPORT_ENTRY(cplat_string_catalog_get_language, cplat_string_catalog_language(CPLAT_API *)(void)) \

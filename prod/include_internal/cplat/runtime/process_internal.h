@@ -24,6 +24,7 @@
 #define CPLAT_RUNTIME_PROCESS_INTERNAL_H
 
 #include <stdint.h>
+#include <stdlib.h>
 #include <cplat/account/account_token.h>
 #include <cplat/base/error.h>
 #include <cplat/runtime/process.h>
@@ -44,9 +45,27 @@ extern "C"
      *  返したハンドルの所有権は呼び出し側へ移り、cplat_process_dispose() で解放します。
      *  Windows では destroy 時に CloseHandle() が呼び出されます。\n
      *  本関数はプロセス起動ユーティリティ内部の拡張であり、昇格などの上位コンポーネント
-     *  から共通の待機・終了コード取得・破棄を再利用するために用います。
+     *  から共通の待機・終了の値の取得・破棄を再利用するために用います。
      */
     cplat_process *cplat_internal_process_adopt_native(intptr_t native_handle);
+
+    /**
+     *  @brief          終了の値に、終了していない、または取得していないことを表す値を設定します。
+     *  @param[out]     status_out  終了の値の格納先。NULL を渡してはなりません。
+     *
+     *  種別は @ref CPLAT_PROCESS_EXIT_KIND_NONE 、終了コードは `EXIT_FAILURE`、異常終了の値は 0 です。
+     *  終了コードだけを調べる利用者が、失敗を成功と誤らないようにするため、終了コードを 0 にしません。\n
+     *  実体を持つ翻訳単位を増やさないよう、static inline 関数として提供します。
+     *
+     *  @par            スレッド セーフ
+     *  本関数はスレッド セーフです。
+     */
+    static inline void cplat_internal_process_exit_status_set_none(cplat_process_exit_status *status_out)
+    {
+        status_out->kind = CPLAT_PROCESS_EXIT_KIND_NONE;
+        status_out->exit_code = EXIT_FAILURE;
+        status_out->abnormal_code = 0U;
+    }
 
     /** @brief 子プロセスの起動の内部指定です。ゼロ初期化は、現在のユーザーでの起動を表します。 */
     typedef struct cplat_internal_process_launch

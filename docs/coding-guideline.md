@@ -1676,7 +1676,7 @@ cplat_stat(stat_out, detail_out, path);
 ```c
 cplat_file_get_size(file, size_out, detail_out);
 cplat_path_equal(lhs, rhs, equal_out, detail_out);
-cplat_elevated_process_run_with_result(arguments, exit_code_out, handled_out, result_message, result_message_size);
+cplat_elevated_process_run_with_result(arguments, status_out, handled_out, result_message, result_message_size);
 ```
 
 ### 適用対象外 API と _fmt 系

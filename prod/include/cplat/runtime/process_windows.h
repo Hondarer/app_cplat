@@ -12,7 +12,7 @@
  *
  *  @par            制限事項
  *  - 同期の実行に相当する関数と、コマンド文字列をシェルに渡す入口は設けません。
- *    終了を待つ場合は、返したハンドルを @ref cplat_process_wait と @ref cplat_process_get_exit_code に渡します。
+ *    終了を待つ場合は、返したハンドルを @ref cplat_process_wait と @ref cplat_process_get_exit_status に渡します。
  *  - 継承するハンドルの一覧は渡せません。
  *  - コマンド ラインの上限は、`cmd.exe` 経由の場合も含めて組み立てた後の長さで、終端を除いて 1024 文字です。
  *  - LocalSystem からはこの起動方法を使えません。
@@ -43,6 +43,20 @@
 extern "C"
 {
     #endif /* __cplusplus */
+
+/**
+ *  @brief          cplat が子プロセスを強制終了するときに、OS へ渡す終了の値です。
+ *
+ *  cplat_process_terminate()、期限切れ、終了の依頼の猶予の後の強制終了と、子孫をまとめた強制終了で使います。\n
+ *  @ref cplat_process_exit_status では、種別が @ref CPLAT_PROCESS_EXIT_KIND_ABNORMAL になり、`abnormal_code` が
+ *  この値になります。\n
+ *  タスク マネージャーや監視の道具など、cplat 以外からも見える値です。符号付きの整数では -532459436 です。\n
+ *  負の値のため、バッチ ファイルでは `if errorlevel 1` ではなく `if not %errorlevel%==0` で失敗を判定してください。\n
+ *  マイクロソフト以外が決めた値であることを示すビットが 1 で、OS が予約しているビット 28 が 0 の値です。
+ *  see: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/87fba13e-bf06-450e-83b1-9241dc81e781
+ *  see: https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-raiseexception
+ */
+#define CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE 0xE0435054U
 
 /** @brief 起動先のユーザーのプロファイルを読み込み、そのユーザーの環境変数で起動する。 */
 #define CPLAT_PROCESS_WINDOWS_LOGON_FLAG_WITH_PROFILE 0x00000001U
