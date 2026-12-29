@@ -60,7 +60,7 @@ Mock_cplat_ipc *_mock_cplat_ipc = nullptr;
 Mock_cplat_ipc::Mock_cplat_ipc()
 {
 #define MOCK_CPLAT_IPC_RET(type, name, params, args, matchers) \
-    ON_CALL(*this, name matchers).WillByDefault(Invoke(delegate_real_##name));
+    ON_CALL(*this, name matchers).WillByDefault(delegate_real_##name);
 #define MOCK_CPLAT_IPC_VOID MOCK_CPLAT_IPC_RET
 #include <mock_cplat_ipc_api_table.h>
 #undef MOCK_CPLAT_IPC_VOID
