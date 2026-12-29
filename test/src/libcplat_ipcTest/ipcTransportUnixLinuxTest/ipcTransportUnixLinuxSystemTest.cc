@@ -49,13 +49,13 @@ class ipcTransportUnixLinuxSystemTest : public ::testing::Test
 
         // 実行するユーザーが作ったディレクトリを、owner_uid_ が所有しているように見せる。
         ON_CALL(mock_stat_, fstat(_, _, _, _, _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](const char *file, const int line, const char *func, int fd, struct stat *status)
                 {
                     const int rc = delegate_real_fstat(file, line, func, fd, status);
                     status->st_uid = owner_uid_;
                     return rc;
-                }));
+                });
     }
 
     void TearDown() override
@@ -431,12 +431,12 @@ TEST_F(ipcTransportUnixLinuxSystemTest, ListenerCloseRemovesSocketWhileHoldingLo
     // [Pre-Assert確認_正常系] - ソケット ファイルを指定した unlink() が 1 回呼び出されること。
     // [Pre-Assert手順] - ロックを取れるかを記録した後、実際の unlink() を呼ぶ。
     EXPECT_CALL(mock_unistd_, unlink(_, _, _, StrEq(socket_path_)))
-        .WillOnce(Invoke(
+        .WillOnce(
             [this, &lock_was_free](const char *file, const int line, const char *func, const char *path)
             {
                 lock_was_free = can_take_lock();
                 return delegate_real_unlink(file, line, func, path);
-            }));
+            });
 
     // Act
     ops_->listener_close(listener_);
@@ -561,21 +561,21 @@ TEST_P(ipcTransportUnixLinuxSystemFailureTest, ListenerOpenFailureLeavesNoResour
         // [Pre-Assert手順] - mkdir() の 1 回目だけを EIO で失敗させ、以後は成功させる。
         EXPECT_CALL(mock_stat_, mkdir(_, _, _, _, _))
             .WillOnce(fail_with_errno(EIO))
-            .WillRepeatedly(Invoke(delegate_real_mkdir));
+            .WillRepeatedly(delegate_real_mkdir);
         break;
     case FailPoint::kDirOpen:
         // [Pre-Assert確認_異常系] - open() が 1 回以上呼び出されること。
         // [Pre-Assert手順] - open() の 1 回目だけを EIO で失敗させ、以後は成功させる。
         EXPECT_CALL(mock_fcntl, open(_, _, _, _, _, _))
             .WillOnce(fail_with_errno(EIO))
-            .WillRepeatedly(Invoke(delegate_real_open));
+            .WillRepeatedly(delegate_real_open);
         break;
     case FailPoint::kFchmod:
         // [Pre-Assert確認_異常系] - fchmod() が 1 回以上呼び出されること。
         // [Pre-Assert手順] - fchmod() の 1 回目だけを EIO で失敗させ、以後は成功させる。
         EXPECT_CALL(mock_stat_, fchmod(_, _, _, _, _))
             .WillOnce(fail_with_errno(EIO))
-            .WillRepeatedly(Invoke(delegate_real_fchmod));
+            .WillRepeatedly(delegate_real_fchmod);
         break;
     case FailPoint::kFstat:
         // [Pre-Assert確認_異常系] - fstat() が 1 回以上呼び出されること。
@@ -587,40 +587,40 @@ TEST_P(ipcTransportUnixLinuxSystemFailureTest, ListenerOpenFailureLeavesNoResour
     case FailPoint::kLockOpen:
         // [Pre-Assert確認_異常系] - ロック ファイルのほかの open() が 1 回以上呼び出されること。
         // [Pre-Assert手順] - ほかの open() は、実際の open() を呼び出す。
-        EXPECT_CALL(mock_fcntl, open(_, _, _, _, _, _)).WillRepeatedly(Invoke(delegate_real_open));
+        EXPECT_CALL(mock_fcntl, open(_, _, _, _, _, _)).WillRepeatedly(delegate_real_open);
         // [Pre-Assert確認_異常系] - open() が 1 回以上呼び出されること。
         // [Pre-Assert手順] - open() の 1 回目だけを EIO で失敗させ、以後は成功させる。
         EXPECT_CALL(mock_fcntl, open(_, _, _, StrEq(lock_path_), _, _))
             .WillOnce(fail_with_errno(EIO))
-            .WillRepeatedly(Invoke(delegate_real_open));
+            .WillRepeatedly(delegate_real_open);
         break;
     case FailPoint::kFlock:
         // [Pre-Assert確認_異常系] - flock() が 1 回以上呼び出されること。
         // [Pre-Assert手順] - flock() の 1 回目だけを EIO で失敗させ、以後は成功させる。
         EXPECT_CALL(mock_file, flock(_, _, _, _, LOCK_EX | LOCK_NB))
             .WillOnce(fail_with_errno(EIO))
-            .WillRepeatedly(Invoke(delegate_real_flock));
+            .WillRepeatedly(delegate_real_flock);
         break;
     case FailPoint::kUnlink:
         // [Pre-Assert確認_異常系] - unlink() が 1 回以上呼び出されること。
         // [Pre-Assert手順] - unlink() の 1 回目だけを EIO で失敗させ、以後は成功させる。
         EXPECT_CALL(mock_unistd_, unlink(_, _, _, StrEq(socket_path_)))
             .WillOnce(fail_with_errno(EIO))
-            .WillRepeatedly(Invoke(delegate_real_unlink));
+            .WillRepeatedly(delegate_real_unlink);
         break;
     case FailPoint::kSocket:
         // [Pre-Assert確認_異常系] - socket() が 1 回以上呼び出されること。
         // [Pre-Assert手順] - socket() の 1 回目だけを EIO で失敗させ、以後は成功させる。
         EXPECT_CALL(mock_socket, socket(_, _, _, _, _, _))
             .WillOnce(fail_with_errno(EIO))
-            .WillRepeatedly(Invoke(delegate_real_socket));
+            .WillRepeatedly(delegate_real_socket);
         break;
     case FailPoint::kBind:
         // [Pre-Assert確認_異常系] - bind() が 1 回以上呼び出されること。
         // [Pre-Assert手順] - bind() の 1 回目だけを EIO で失敗させ、以後は成功させる。
         EXPECT_CALL(mock_socket, bind(_, _, _, _, _, _))
             .WillOnce(fail_with_errno(EIO))
-            .WillRepeatedly(Invoke(delegate_real_bind));
+            .WillRepeatedly(delegate_real_bind);
         break;
     case FailPoint::kChown:
         // [Pre-Assert確認_異常系] - chown() が 1 回以上呼び出されること。
@@ -632,7 +632,7 @@ TEST_P(ipcTransportUnixLinuxSystemFailureTest, ListenerOpenFailureLeavesNoResour
         // [Pre-Assert手順] - chmod() の 1 回目だけを EIO で失敗させ、以後は成功させる。
         EXPECT_CALL(mock_stat_, chmod(_, _, _, _, _))
             .WillOnce(fail_with_errno(EIO))
-            .WillRepeatedly(Invoke(delegate_real_chmod));
+            .WillRepeatedly(delegate_real_chmod);
         break;
     case FailPoint::kListen:
     default:
@@ -640,7 +640,7 @@ TEST_P(ipcTransportUnixLinuxSystemFailureTest, ListenerOpenFailureLeavesNoResour
         // [Pre-Assert手順] - listen() の 1 回目だけを EIO で失敗させ、以後は成功させる。
         EXPECT_CALL(mock_socket, listen(_, _, _, _, _))
             .WillOnce(fail_with_errno(EIO))
-            .WillRepeatedly(Invoke(delegate_real_listen));
+            .WillRepeatedly(delegate_real_listen);
         break;
     }
 

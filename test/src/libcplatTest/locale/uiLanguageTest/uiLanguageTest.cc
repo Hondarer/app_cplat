@@ -15,7 +15,6 @@
     #include <mock_windows.h>
 
 using testing::_;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 #endif /* PLATFORM_WINDOWS */
@@ -366,7 +365,7 @@ TEST_F(uiLanguageTest, ConvertsMockedWindowsUiLanguage)
     // [Pre-Assert確認_正常系] - GetUserPreferredUILanguages() が MUI_LANGUAGE_NAME を指定して任意の回数呼び出されること。
     // [Pre-Assert手順] - GetUserPreferredUILanguages() から、ja-JP と en-US の一覧を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetUserPreferredUILanguages(_, _, _, MUI_LANGUAGE_NAME, _, _, _))
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [](const char *, const int, const char *, DWORD, PULONG language_count, PZZWSTR languages,
                PULONG language_size) -> BOOL
             {
@@ -393,7 +392,7 @@ TEST_F(uiLanguageTest, ConvertsMockedWindowsUiLanguage)
                 *language_count = 2;
                 *language_size = needed;
                 return TRUE;
-            }));
+            });
 
     // Act
     int actual_ret = cplat_ui_language_get_tag(
@@ -420,7 +419,7 @@ TEST_F(uiLanguageTest, FallsBackToUserDefaultLocaleName)
     // [Pre-Assert確認_正常系] - GetUserDefaultLocaleName() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetUserDefaultLocaleName() から、en-US を設定して文字数を返す。
     EXPECT_CALL(mock_windows, GetUserDefaultLocaleName(_, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, LPWSTR locale_name, int locale_name_count) -> int
             {
                 static const wchar_t kName[] = L"en-US";
@@ -432,7 +431,7 @@ TEST_F(uiLanguageTest, FallsBackToUserDefaultLocaleName)
                 }
                 memcpy(locale_name, kName, sizeof(kName));
                 return needed;
-            }));
+            });
 
     // Act
     int actual_ret = cplat_ui_language_get_tag(

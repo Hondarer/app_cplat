@@ -335,12 +335,12 @@ TEST_F(pathsEqualTest, compares_nonexistent_and_realpath_failing_paths_on_linux)
     // [Pre-Assert確認_正常系] - realpath() が任意の回数呼び出されること。
     // [Pre-Assert手順] - realpath() から、errno に ENOENT を設定して nullptr を返す。
     EXPECT_CALL(mock_stdlib, realpath(_, _, _, _, _))
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [](const char *, int, const char *, const char *, char *) -> char *
             {
                 errno = ENOENT;
                 return nullptr;
-            }));
+            });
 
     // Act
     int rc_eq = cplat_path_equal("/nonexistent_cplat/dir/../a.txt", "/nonexistent_cplat/a.txt", &nonexist_equal, &err);

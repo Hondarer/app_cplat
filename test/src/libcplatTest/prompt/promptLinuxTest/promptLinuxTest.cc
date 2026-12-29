@@ -270,12 +270,12 @@ TEST_F(promptLinuxTest, read_char_returns_next_byte)
     // [Pre-Assert確認_正常系] - poll() が 1 と -1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1U, -1))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            });
     // [Pre-Assert確認_正常系] - poll() 後に read() が STDIN_FILENO、1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - read() から、'A' を書き込んで 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
@@ -305,12 +305,12 @@ TEST_F(promptLinuxTest, read_char_returns_minus1_at_eof)
     // [Pre-Assert確認_異常系] - poll() が 1 と -1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1U, -1))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            });
     // [Pre-Assert確認_異常系] - read() が STDIN_FILENO、1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - read() から、EOF を示す 0 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u)).WillOnce(Return(0));
@@ -337,22 +337,22 @@ TEST_F(promptLinuxTest, read_char_reports_resize_on_interrupted_read)
     // [Pre-Assert確認_異常系] - poll() が 1 と -1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1U, -1))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            });
     // [Pre-Assert確認_異常系] - read() が STDIN_FILENO、1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - read() から、errno に EINTR を設定して -1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, int, void *, size_t)
             {
                 test_prompt_set_resize_pending(1);
                 errno = EINTR;
                 return (ssize_t)-1;
-            }));
+            });
 
     // Act
     int actual_ret = prompt_platform_read_char(&handle_); // [手順] - prompt_platform_read_char() を呼び出す。
@@ -381,12 +381,12 @@ TEST_F(promptLinuxTest, read_char_retries_after_interrupt_without_resize)
     // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1U, -1))
         .Times(2)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            });
     // [Pre-Assert確認_異常系] - read() が STDIN_FILENO、1 を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - read() から、1 回目は errno に EINTR、2 回目は errno に EIO を設定して -1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
@@ -417,12 +417,12 @@ TEST_F(promptLinuxTest, read_char_nb_returns_next_byte_when_available)
     // [Pre-Assert確認_正常系] - poll() が STDIN_FILENO、1 件、50ms を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1U, PROMPT_PLATFORM_SHORT_WAIT_MS))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            });
     // [Pre-Assert確認_正常系] - read() が STDIN_FILENO、1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - read() から、'B' を書き込んで 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
@@ -471,12 +471,12 @@ TEST_F(promptLinuxTest, columns_use_winsize_and_fallback)
     // [Pre-Assert確認_正常系] - 出力端末のサイズを 3 回取得すること。
     // [Pre-Assert手順] - 正常値、失敗、幅 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
-        .WillOnce(DoAll(testing::Invoke([size](const char *, int, const char *, int, unsigned long, void *out)
-                                        { *static_cast<struct winsize *>(out) = size; }),
+        .WillOnce(DoAll([size](const char *, int, const char *, int, unsigned long, void *out)
+                        { *static_cast<struct winsize *>(out) = size; },
                         Return(0)))
         .WillOnce(Return(-1))
-        .WillOnce(DoAll(testing::Invoke([](const char *, int, const char *, int, unsigned long, void *out)
-                                        { static_cast<struct winsize *>(out)->ws_col = 0; }),
+        .WillOnce(DoAll([](const char *, int, const char *, int, unsigned long, void *out)
+                        { static_cast<struct winsize *>(out)->ws_col = 0; },
                         Return(0)));
     // Act
     size_t columns = platform_columns();  // [手順] - 正常な端末幅を取得する。
@@ -554,24 +554,24 @@ TEST_F(promptLinuxTest, poll_distinguishes_cancel_pipe_hup_and_errors)
     // [Pre-Assert確認_正常系] - poll() が 2 と -1 を指定して 3 回呼び出されること。
     // [Pre-Assert手順] - poll() から 1 回目は、fds[0].revents に POLLIN | POLLHUP を設定して 1 を返し、2 回目は、fds[0].revents に POLLHUP を設定して 1 を返し、3 回目は、fds[1].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 2U, -1))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[0].revents = POLLIN | POLLHUP;
                 return 1;
-            }))
-        .WillOnce(Invoke(
+            })
+        .WillOnce(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[0].revents = POLLHUP;
                 return 1;
-            }))
-        .WillOnce(Invoke(
+            })
+        .WillOnce(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[1].revents = POLLIN;
                 return 1;
-            }));
+            });
     // [Pre-Assert確認_正常系] - read() が STDIN_FILENO と 1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - read() から、'Z' を書き込んで 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1U))
@@ -605,14 +605,14 @@ TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_limit_exceeded)
     size_t pos = 0U;
 
     ON_CALL(mock_poll, poll(_, _, _, _, 2U, -1))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            })); // [状態] - poll() から、fds[0].revents に POLLIN を設定して 1 を返すように既定動作を設定する。
+            }); // [状態] - poll() から、fds[0].revents に POLLIN を設定して 1 を返すように既定動作を設定する。
     ON_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1U))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&pos](const char *, int, const char *, int, void *out, size_t) -> ssize_t
             {
                 if (pos >= sizeof(kStream) - 1U)
@@ -621,7 +621,7 @@ TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_limit_exceeded)
                 }
                 *static_cast<unsigned char *>(out) = static_cast<unsigned char>(kStream[pos++]);
                 return 1;
-            })); // [状態] - read() から、kStream の次の 1 バイトを書き込んで 1 を返し、kStream の末尾では 0 を返すように既定動作を設定する。
+            }); // [状態] - read() から、kStream の次の 1 バイトを書き込んで 1 を返し、kStream の末尾では 0 を返すように既定動作を設定する。
 
     PromptTestLine buf(0U);
 
@@ -705,8 +705,8 @@ TEST_F(promptLinuxTest, get_size_validates_dimensions_and_fallbacks)
     // [Pre-Assert確認_正常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - ioctl() から 1 回目は、列数 120・行数 40 の端末サイズを設定して 0 を返し、2 回目は -1 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
-        .WillOnce(DoAll(testing::Invoke([valid_size](const char *, int, const char *, int, unsigned long, void *out)
-                                        { *static_cast<struct winsize *>(out) = valid_size; }),
+        .WillOnce(DoAll([valid_size](const char *, int, const char *, int, unsigned long, void *out)
+                        { *static_cast<struct winsize *>(out) = valid_size; },
                         Return(0)))
         .WillOnce(Return(-1));
 
@@ -731,8 +731,8 @@ TEST_F(promptLinuxTest, get_size_validates_dimensions_and_fallbacks)
     // [Pre-Assert確認_異常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ioctl() から、列数 0・行数 0 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
-        .WillOnce(DoAll(testing::Invoke([zero_size](const char *, int, const char *, int, unsigned long, void *out)
-                                        { *static_cast<struct winsize *>(out) = zero_size; }),
+        .WillOnce(DoAll([zero_size](const char *, int, const char *, int, unsigned long, void *out)
+                        { *static_cast<struct winsize *>(out) = zero_size; },
                         Return(0)));
 
     // Act_2
@@ -750,8 +750,8 @@ TEST_F(promptLinuxTest, get_size_validates_dimensions_and_fallbacks)
     // [Pre-Assert確認_異常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ioctl() から、列数 80・行数 0 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
-        .WillOnce(DoAll(testing::Invoke([col_only_size](const char *, int, const char *, int, unsigned long, void *out)
-                                        { *static_cast<struct winsize *>(out) = col_only_size; }),
+        .WillOnce(DoAll([col_only_size](const char *, int, const char *, int, unsigned long, void *out)
+                        { *static_cast<struct winsize *>(out) = col_only_size; },
                         Return(0)));
 
     // Act_3

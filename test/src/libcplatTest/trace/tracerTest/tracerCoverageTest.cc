@@ -19,7 +19,6 @@ extern void (*g_test_file_shutdown_hook)(void);
 
 using testing::_;
 using testing::DoDefault;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 
@@ -373,12 +372,12 @@ TEST_F(tracerCoverageTest, enter_shared_fails_on_timeout_and_lifecycle_change)
     // [Pre-Assert手順] - cplat_local_rwlock_lock_shared() から 1 回目と 3 回目は CPLAT_ERR_TIMEOUT を返し、2 回目は、ライフサイクルを DISPOSING へ変更して CPLAT_OK を返し、以降は既定動作へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _))
         .WillOnce(Return(CPLAT_ERR_TIMEOUT))
-        .WillOnce(Invoke(
+        .WillOnce(
             [handle](cplat_local_rwlock *, const cplat_timespan)
             {
                 test_tracer_set_lifecycle_state(handle, kLifecycleDisposing);
                 return CPLAT_OK;
-            }))
+            })
         .WillOnce(Return(CPLAT_ERR_TIMEOUT))
         .WillRepeatedly(DoDefault());
 
@@ -444,10 +443,10 @@ TEST_F(tracerCoverageTest, setters_cover_invalid_and_allocation_failures)
     // [Pre-Assert確認_異常系] - cplat_strdup() が 3 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_strdup() から 1 回目は製品 (prod) の処理へ委譲し、2 回目と 3 回目は nullptr を返し、以降は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_strdup(_))
-        .WillOnce(Invoke(delegate_real_cplat_strdup))
+        .WillOnce(delegate_real_cplat_strdup)
         .WillOnce(Return(nullptr))
         .WillOnce(Return(nullptr))
-        .WillRepeatedly(Invoke(delegate_real_cplat_strdup));
+        .WillRepeatedly(delegate_real_cplat_strdup);
     // [Pre-Assert確認_異常系] - cplat_syslog_sink_rename() が 2 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_syslog_sink_rename() から 1 回目は CPLAT_OK、2 回目は -1、以降は CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_rename(_, _))
@@ -952,12 +951,12 @@ TEST_F(tracerCoverageTest, register_during_shutdown_and_stale_file_handle)
     // [Pre-Assert確認_正常系] - cplat_syslog_sink_create() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_syslog_sink_create() から、shutdown 開始フラグを立ててダミー sink を返す。
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_create(_, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [this](const char *, int)
             {
                 test_trace_registry_set_shutdown_started(1U);
                 return os_handle_;
-            }));
+            });
 #endif /* PLATFORM_LINUX */
 
     // Act
@@ -1015,12 +1014,12 @@ TEST_F(tracerCoverageTest, exclusive_lock_lifecycle_and_set_file_level_enter_fai
     // [Pre-Assert確認_異常系] - cplat_local_rwlock_lock_exclusive() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_local_rwlock_lock_exclusive() から 1 回目は、ライフサイクルを DISPOSING へ変更して戻り、以降は既定動作へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_exclusive(_, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [handle](cplat_local_rwlock *, const cplat_timespan)
             {
                 test_tracer_set_lifecycle_state(handle, kLifecycleDisposing);
                 return CPLAT_OK;
-            }))
+            })
         .WillRepeatedly(DoDefault());
 
     // Act

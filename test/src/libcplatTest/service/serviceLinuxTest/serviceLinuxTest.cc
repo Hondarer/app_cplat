@@ -37,7 +37,6 @@ using testing::AnyNumber;
 using testing::DoAll;
 using testing::HasSubstr;
 using testing::InSequence;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Not;
 using testing::NotNull;
@@ -303,12 +302,12 @@ TEST_F(serviceLinuxTest, install_generates_default_unit_with_systemd_248)
     // [Pre-Assert確認_正常系] - cplat_process_get_executable_path() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            }));
+            });
     // [Pre-Assert確認_正常系] - "/etc/systemd/system/my-service.service" と等しい文字列、"w" と等しい文字列を指定して cplat_fopen() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fopen() から fake_unit_fp を返す。
     EXPECT_CALL(mock_cplat, cplat_fopen(StrEq("/etc/systemd/system/my-service.service"), StrEq("w"), _))
@@ -316,7 +315,7 @@ TEST_F(serviceLinuxTest, install_generates_default_unit_with_systemd_248)
     // [Pre-Assert確認_正常系] - fake_unit_fp を指定して cplat_fclose() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&written_unit](FILE *fp, cplat_error *)
             {
                 std::fflush(fp);
@@ -327,12 +326,12 @@ TEST_F(serviceLinuxTest, install_generates_default_unit_with_systemd_248)
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            }));
+            });
     // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 3 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_run_sync() から、systemctl --version には出力 "systemd 248 (248-1)" を渡し、終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
         .Times(3)
-        .WillRepeatedly(Invoke(systemctl_stub(&calls, "systemd 248 (248-1)\n", "", CPLAT_OK)));
+        .WillRepeatedly(systemctl_stub(&calls, "systemd 248 (248-1)\n", "", CPLAT_OK));
 
     // Act
     int actual_ret =
@@ -388,19 +387,19 @@ TEST_F(serviceLinuxTest, install_honors_disable_options_and_empty_run_args)
     // [Pre-Assert確認_正常系] - cplat_process_get_executable_path() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            }));
+            });
     // [Pre-Assert確認_正常系] - cplat_fopen() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fopen() から fake_unit_fp を返す。
     EXPECT_CALL(mock_cplat, cplat_fopen(_, _, _)).WillOnce(Return(fake_unit_fp));
     // [Pre-Assert確認_正常系] - fake_unit_fp を指定して cplat_fclose() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&written_unit](FILE *fp, cplat_error *)
             {
                 std::fflush(fp);
@@ -411,7 +410,7 @@ TEST_F(serviceLinuxTest, install_honors_disable_options_and_empty_run_args)
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            }));
+            });
     // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 2 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
@@ -448,12 +447,12 @@ TEST_F(serviceLinuxTest, install_fails_when_unit_file_close_fails)
             Return(
                 CPLAT_OK))); // [状態] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            })); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
+            }); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_fopen() がユニット ファイル パスと "w" を指定して 1 回呼び出されること。
@@ -463,13 +462,13 @@ TEST_F(serviceLinuxTest, install_fails_when_unit_file_close_fails)
     // [Pre-Assert確認_異常系] - cplat_fclose() が一時ファイルを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - 一時ファイルを閉じ EIO を記録して EOF を返す。
     EXPECT_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](FILE *fp, cplat_error *err) -> int
             {
                 (void)std::fclose(fp);
                 cplat_error_capture_errno(err, EIO);
                 return EOF;
-            }));
+            });
     // [Pre-Assert確認_異常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(AnyNumber()).WillRepeatedly(Return(CPLAT_OK));
@@ -482,7 +481,7 @@ TEST_F(serviceLinuxTest, install_fails_when_unit_file_close_fails)
     // [Pre-Assert確認_異常系] - cplat_process_run_sync() が systemctl --version のための 1 回だけ呼び出されること。
     // [Pre-Assert手順] - cplat_process_run_sync() から、渡された指定を記録し、終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
-        .WillOnce(Invoke(systemctl_stub(&calls, "systemd 252 (252-1)\n", "", CPLAT_OK)));
+        .WillOnce(systemctl_stub(&calls, "systemd 252 (252-1)\n", "", CPLAT_OK));
 
     // Act
     int actual_ret = cplat_service_install(&def, nullptr); // [手順] - cplat_service_install() を呼び出す。
@@ -509,17 +508,17 @@ TEST_F(serviceLinuxTest, install_writes_start_limit_in_unit_section)
             Return(
                 CPLAT_OK))); // [状態] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            })); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
+            }); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fopen(_, _, _))
         .WillByDefault(
             Return(fake_unit_fp)); // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&written_unit](FILE *fp, cplat_error *)
             {
                 std::fflush(fp);
@@ -530,7 +529,7 @@ TEST_F(serviceLinuxTest, install_writes_start_limit_in_unit_section)
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            }));
+            });
     // [状態] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
         .WillByDefault(DoAll(SetArgPointee<2>(cplat_test_process_exit_status_exited(0)), Return(CPLAT_OK)));
@@ -579,17 +578,17 @@ TEST_F(serviceLinuxTest, install_writes_time_settings_in_systemd_units)
             Return(
                 CPLAT_OK))); // [状態] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            })); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
+            }); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fopen(_, _, _))
         .WillByDefault(
             Return(fake_unit_fp)); // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&written_unit](FILE *fp, cplat_error *)
             {
                 std::fflush(fp);
@@ -600,7 +599,7 @@ TEST_F(serviceLinuxTest, install_writes_time_settings_in_systemd_units)
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            }));
+            });
     // [状態] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
         .WillByDefault(DoAll(SetArgPointee<2>(cplat_test_process_exit_status_exited(0)), Return(CPLAT_OK)));
@@ -642,17 +641,17 @@ TEST_F(serviceLinuxTest, install_accepts_zero_restart_delay)
             Return(
                 CPLAT_OK))); // [状態] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            })); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
+            }); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスに "/usr/local/bin/my-service" を設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fopen(_, _, _))
         .WillByDefault(
             Return(fake_unit_fp)); // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&written_unit](FILE *fp, cplat_error *)
             {
                 std::fflush(fp);
@@ -663,7 +662,7 @@ TEST_F(serviceLinuxTest, install_accepts_zero_restart_delay)
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            }));
+            });
     // [状態] - cplat_process_run_sync() から、終了コード 0 を設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
         .WillByDefault(DoAll(SetArgPointee<2>(cplat_test_process_exit_status_exited(0)), Return(CPLAT_OK)));
@@ -702,12 +701,12 @@ TEST_F(serviceLinuxTest, uninstall_succeeds_even_if_unit_file_missing)
     // [Pre-Assert確認_正常系] - "/etc/systemd/system/my-service.service" と等しい文字列を指定して cplat_remove() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_remove() から、errno に ENOENT を記録して -1 を返す。
     EXPECT_CALL(mock_cplat, cplat_remove(StrEq("/etc/systemd/system/my-service.service"), _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, cplat_error *err)
             {
                 cplat_error_capture_errno(err, ENOENT);
                 return -1;
-            }));
+            });
 
     // Act
     int actual_ret =
@@ -732,29 +731,29 @@ TEST_F(serviceLinuxTest, install_runs_systemctl_with_finite_timeout_and_grace)
             Return(
                 CPLAT_OK))); // [状態] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            })); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスを設定して CPLAT_OK を返すように既定動作を設定する。
+            }); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fopen(_, _, _))
         .WillByDefault(
             Return(fake_unit_fp)); // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](FILE *fp, cplat_error *)
             {
                 std::fclose(fp);
                 return 0;
-            })); // [状態] - cplat_fclose() から、ファイルを閉じて 0 を返すように既定動作を設定する。
+            }); // [状態] - cplat_fclose() から、ファイルを閉じて 0 を返すように既定動作を設定する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_process_run_sync() が 3 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_run_sync() から、渡された指定を記録し、終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
         .Times(3)
-        .WillRepeatedly(Invoke(systemctl_stub(&calls, "systemd 252 (252-1)\n", "", CPLAT_OK)));
+        .WillRepeatedly(systemctl_stub(&calls, "systemd 252 (252-1)\n", "", CPLAT_OK));
 
     // Act
     int actual_ret = cplat_service_install(&def, nullptr); // [手順] - cplat_service_install() を呼び出す。
@@ -797,7 +796,7 @@ TEST_F(serviceLinuxTest, uninstall_runs_systemctl_stop_with_longer_timeout)
     // [Pre-Assert手順] - cplat_process_run_sync() から、渡された指定を記録し、終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
         .Times(3)
-        .WillRepeatedly(Invoke(systemctl_stub(&calls, "", "", CPLAT_OK)));
+        .WillRepeatedly(systemctl_stub(&calls, "", "", CPLAT_OK));
 
     // Act
     int actual_ret = cplat_service_uninstall(&def); // [手順] - cplat_service_uninstall() を呼び出す。
@@ -838,29 +837,29 @@ TEST_F(serviceLinuxTest, install_treats_systemctl_timeout_as_command_failure)
             Return(
                 CPLAT_OK))); // [状態] - cplat_elevated_process_is_elevated() から、管理者権限ありを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            })); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスを設定して CPLAT_OK を返すように既定動作を設定する。
+            }); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fopen(_, _, _))
         .WillByDefault(
             Return(fake_unit_fp)); // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](FILE *fp, cplat_error *)
             {
                 std::fclose(fp);
                 return 0;
-            })); // [状態] - cplat_fclose() から、ファイルを閉じて 0 を返すように既定動作を設定する。
+            }); // [状態] - cplat_fclose() から、ファイルを閉じて 0 を返すように既定動作を設定する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_process_run_sync() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_run_sync() から CPLAT_ERR_TIMEOUT を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
         .Times(1)
-        .WillRepeatedly(Invoke(systemctl_stub(&calls, "", "systemctl daemon-reload", CPLAT_ERR_TIMEOUT)));
+        .WillRepeatedly(systemctl_stub(&calls, "", "systemctl daemon-reload", CPLAT_ERR_TIMEOUT));
 
     // Act
     int actual_ret = cplat_service_install(&def, &opts); // [手順] - cplat_service_install() を呼び出す。
@@ -889,34 +888,34 @@ TEST_F(serviceLinuxTest, install_logs_reason_when_systemctl_cannot_be_started)
         .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
     // [状態] - cplat_process_get_executable_path() から、実行ファイル パスを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            }));
+            });
     // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fopen(_, _, _)).WillByDefault(Return(fake_unit_fp));
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](FILE *fp, cplat_error *)
             {
                 std::fclose(fp);
                 return 0;
-            })); // [状態] - cplat_fclose() から、ファイルを閉じて 0 を返すように既定動作を設定する。
+            }); // [状態] - cplat_fclose() から、ファイルを閉じて 0 を返すように既定動作を設定する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_process_run_sync() が、段階と詳細の格納先を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_run_sync() から、段階 EXECUTE と ENOENT の詳細を設定して CPLAT_ERR_NOT_FOUND を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _, NotNull(), NotNull()))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const cplat_process_options *, cplat_timespan, cplat_process_exit_status *,
                cplat_process_start_stage *stage_out, cplat_error *detail_out)
             {
                 *stage_out = CPLAT_PROCESS_START_STAGE_EXECUTE;
                 cplat_error_capture_errno(detail_out, ENOENT);
                 return CPLAT_ERR_NOT_FOUND;
-            }));
+            });
     // [Pre-Assert確認_異常系] - ほかのログが、任意の回数出力されること。
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(testing::AnyNumber());
     // [Pre-Assert確認_異常系] - コマンドと OS の説明を含むエラーのログが 1 回出力されること。
@@ -951,22 +950,22 @@ TEST_F(serviceLinuxTest, install_logs_signal_when_systemctl_ends_abnormally)
 
     // [状態] - cplat_process_get_executable_path() から、実行ファイル パスを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            }));
+            });
 
     // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fopen(_, _, _)).WillByDefault(Return(fake_unit_fp));
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](FILE *fp, cplat_error *)
             {
                 std::fclose(fp);
                 return 0;
-            })); // [状態] - cplat_fclose() から、ファイルを閉じて 0 を返すように既定動作を設定する。
+            }); // [状態] - cplat_fclose() から、ファイルを閉じて 0 を返すように既定動作を設定する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_process_run_sync() が 1 回だけ呼び出されること。
@@ -1011,17 +1010,17 @@ TEST_F(serviceLinuxTest, stop_and_version_timeouts_follow_existing_failure_paths
     ON_CALL(mock_cplat, cplat_remove(_, _))
         .WillByDefault(Return(0)); // [状態] - cplat_remove() から 0 を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](char *buf, size_t size)
             {
                 std::snprintf(buf, size, "/usr/local/bin/my-service");
                 return CPLAT_OK;
-            })); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスを設定して CPLAT_OK を返すように既定動作を設定する。
+            }); // [状態] - cplat_process_get_executable_path() から、実行ファイル パスを設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fopen(_, _, _))
         .WillByDefault(
             Return(fake_unit_fp)); // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&written_unit](FILE *fp, cplat_error *)
             {
                 std::fflush(fp);
@@ -1032,18 +1031,18 @@ TEST_F(serviceLinuxTest, stop_and_version_timeouts_follow_existing_failure_paths
                 written_unit = buf;
                 std::fclose(fp);
                 return 0;
-            })); // [状態] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返すように既定動作を設定する。
+            }); // [状態] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返すように既定動作を設定する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_process_run_sync() が、登録の解除で 3 回、登録で 3 回呼び出されること。
     // [Pre-Assert手順] - cplat_process_run_sync() から、stop と --version には CPLAT_ERR_TIMEOUT を、ほかには終了コード 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_process_run_sync(_, _, _, _, _))
         .Times(6)
-        .WillOnce(Invoke(systemctl_stub(&uninstall_calls, "", "systemctl stop my-service", CPLAT_ERR_TIMEOUT)))
-        .WillOnce(Invoke(systemctl_stub(&uninstall_calls, "", "", CPLAT_OK)))
-        .WillOnce(Invoke(systemctl_stub(&uninstall_calls, "", "", CPLAT_OK)))
-        .WillOnce(Invoke(systemctl_stub(&install_calls, "", "systemctl --version", CPLAT_ERR_TIMEOUT)))
-        .WillRepeatedly(Invoke(systemctl_stub(&install_calls, "", "", CPLAT_OK)));
+        .WillOnce(systemctl_stub(&uninstall_calls, "", "systemctl stop my-service", CPLAT_ERR_TIMEOUT))
+        .WillOnce(systemctl_stub(&uninstall_calls, "", "", CPLAT_OK))
+        .WillOnce(systemctl_stub(&uninstall_calls, "", "", CPLAT_OK))
+        .WillOnce(systemctl_stub(&install_calls, "", "systemctl --version", CPLAT_ERR_TIMEOUT))
+        .WillRepeatedly(systemctl_stub(&install_calls, "", "", CPLAT_OK));
 
     // Act
     int uninstall_ret = cplat_service_uninstall(&def);      // [手順] - cplat_service_uninstall() を呼び出す。

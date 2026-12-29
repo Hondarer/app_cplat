@@ -214,7 +214,7 @@ TEST_F(bench_hashtableTest, main_returns_failure_when_csv_close_fails)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - fclose() が 1 回呼び出されること。
     // [Pre-Assert手順] - fclose() から、実関数で閉じた後に EOF を返す。
-    EXPECT_CALL(mock_stdio_, fclose(_, _, _, _)).WillOnce(Invoke(close_then_fail));
+    EXPECT_CALL(mock_stdio_, fclose(_, _, _, _)).WillOnce(close_then_fail);
 
     // Act
     // [手順] - CSV を閉じる処理が失敗する状態で、測定のループを飛ばす引数を指定して __real_main() を呼び出す。

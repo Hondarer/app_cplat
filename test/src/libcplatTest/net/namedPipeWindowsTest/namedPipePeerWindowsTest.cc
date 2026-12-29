@@ -5,7 +5,6 @@
 using testing::_;
 using testing::DoAll;
 using testing::InSequence;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::SetArgPointee;
@@ -362,7 +361,7 @@ TEST(namedPipePeerClientWindowsTest, client_side_reads_pipe_owner)
             DoAll(SetArgPointee<6>(owner), SetArgPointee<10>(descriptor), Return(static_cast<DWORD>(ERROR_SUCCESS))));
     // [Pre-Assert確認_正常系] - LocalFree() が、記述子を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LocalFree() から、実物へ委譲する。
-    EXPECT_CALL(mocks.windows, LocalFree(_, _, _, descriptor)).WillOnce(Invoke(delegate_real_LocalFree));
+    EXPECT_CALL(mocks.windows, LocalFree(_, _, _, descriptor)).WillOnce(delegate_real_LocalFree);
 
     // Act
     // [手順] - USER を指定して cplat_named_pipe_get_peer_account() を呼び出す。
@@ -441,7 +440,7 @@ TEST(namedPipePeerClientWindowsTest, client_side_reports_missing_owner)
                         Return(static_cast<DWORD>(ERROR_SUCCESS))));
     // [Pre-Assert確認_異常系] - LocalFree() が、記述子を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LocalFree() から、実物へ委譲する。
-    EXPECT_CALL(mocks.windows, LocalFree(_, _, _, descriptor)).WillOnce(Invoke(delegate_real_LocalFree));
+    EXPECT_CALL(mocks.windows, LocalFree(_, _, _, descriptor)).WillOnce(delegate_real_LocalFree);
 
     // Act
     // [手順] - USER を指定して cplat_named_pipe_get_peer_account() を呼び出す。

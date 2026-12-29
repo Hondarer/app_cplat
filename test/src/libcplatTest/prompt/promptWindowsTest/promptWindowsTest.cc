@@ -386,13 +386,13 @@ TEST_F(promptWindowsTest, columns_use_console_window_and_fallback)
     EXPECT_CALL(mock_windows, GetConsoleScreenBufferInfo(_, _, _, _, _))
         .WillOnce(DoAll(SetArgPointee<4>(info), Return(TRUE)))
         .WillOnce(Return(FALSE))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, HANDLE, CONSOLE_SCREEN_BUFFER_INFO *out)
             {
                 out->srWindow.Left = 2;
                 out->srWindow.Right = 1;
                 return TRUE;
-            }));
+            });
     // Act
     size_t columns = platform_columns();  // [手順] - 正常な端末幅を取得する。
     size_t fallback = platform_columns(); // [手順] - 取得失敗時の幅を取得する。
@@ -726,7 +726,7 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_line_completi
     // [Pre-Assert確認_正常系] - cplat_line_buffer_read() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_line_buffer_read() から、dst に "ok" を書き込んで CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [this, &in_line_read, &saw_canceled](cplat_line_buffer *line, FILE *, size_t, cplat_error *) -> int
             {
                 in_line_read.store(true);
@@ -738,7 +738,7 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_line_completi
                 dst[1] = 'k';
                 dst[2] = '\0';
                 return CPLAT_OK;
-            }));
+            });
 
     // Act
     const int read_ret = prompt_platform_read_line(&handle_, &buf, 32U);

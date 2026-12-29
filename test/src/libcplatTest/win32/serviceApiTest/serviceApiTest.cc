@@ -50,13 +50,12 @@ class serviceApiTest : public testing::Test
         // [状態] - 構成変更の W 版 (testfw の mock) が、渡された値を記録して s_config_result を返すようにする。
         ON_CALL(mock_windows,
                 ChangeServiceConfig2W(testing::_, testing::_, testing::_, testing::_, testing::_, testing::_))
-            .WillByDefault(
-                testing::Invoke([](const char *, const int, const char *, SC_HANDLE service, DWORD level, LPVOID info)
-                                { return record_change_service_config2w(service, level, info); }));
+            .WillByDefault([](const char *, const int, const char *, SC_HANDLE service, DWORD level, LPVOID info)
+                           { return record_change_service_config2w(service, level, info); });
         // [状態] - ディスパッチャーの W 版 (testfw の mock) が、渡された値を記録して s_dispatch_result を返すようにする。
         ON_CALL(mock_windows, StartServiceCtrlDispatcherW(testing::_, testing::_, testing::_, testing::_))
-            .WillByDefault(testing::Invoke([](const char *, const int, const char *, const SERVICE_TABLE_ENTRYW *table)
-                                           { return record_start_service_ctrl_dispatcher_w(table); }));
+            .WillByDefault([](const char *, const int, const char *, const SERVICE_TABLE_ENTRYW *table)
+                           { return record_start_service_ctrl_dispatcher_w(table); });
     }
     // [サブ手順終了]
 };

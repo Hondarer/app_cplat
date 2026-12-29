@@ -20,7 +20,6 @@
 
 using testing::_;
 using testing::DoAll;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 
@@ -241,14 +240,14 @@ TEST_F(processPriorityLinuxTest, set_policy_passes_policy_priority_and_reset_fla
 
     // Pre-Assert
     EXPECT_CALL(mock_sched, sched_setscheduler(_, _, _, (pid_t)kThreadId, SCHED_RR | kSchedResetOnFork, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, pid_t, int, const struct sched_param *param)
             {
                 EXPECT_EQ(10,
                           param->sched_priority); // [Pre-Assert確認_正常系] - param->sched_priority が 10 であること。
                 return 0;
-            })); // [Pre-Assert確認_正常系] - sched_setscheduler() が kThreadId、SCHED_RR と SCHED_RESET_ON_FORK の論理和を指定して 1 回呼び出されること。
-                 // [Pre-Assert手順] - sched_setscheduler() から 0 を返す。
+            }); // [Pre-Assert確認_正常系] - sched_setscheduler() が kThreadId、SCHED_RR と SCHED_RESET_ON_FORK の論理和を指定して 1 回呼び出されること。
+                // [Pre-Assert手順] - sched_setscheduler() から 0 を返す。
 
     // Act
     int actual_ret = cplat_process_priority_linux_set_policy(
@@ -319,12 +318,12 @@ TEST_F(processPriorityLinuxTest, get_policy_separates_reset_flag)
     // [Pre-Assert確認_正常系] - sched_getparam() が kThreadId を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - sched_getparam() から、静的優先度に 20 を設定して 0 を返す。
     EXPECT_CALL(mock_sched, sched_getparam(_, _, _, (pid_t)kThreadId, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, pid_t, struct sched_param *param)
             {
                 param->sched_priority = 20;
                 return 0;
-            }));
+            });
 
     // Act
     int actual_ret = cplat_process_priority_linux_get_policy(
@@ -387,13 +386,13 @@ TEST_F(processPriorityLinuxTest, set_deadline_passes_first_version_attr)
     // [Pre-Assert確認_正常系] - syscall() が SYS_sched_setattr、kThreadId、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - syscall() から、渡された sched_attr の先頭 48 バイトを captured へ複写して 0 を返す。
     EXPECT_CALL(mock_unistd, syscall(_, _, _, (long)SYS_sched_setattr, (intptr_t)kThreadId, _, 0, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&captured](const char *, const int, const char *, long, intptr_t, intptr_t attr, intptr_t, intptr_t,
                         intptr_t)
             {
                 std::memcpy(&captured, reinterpret_cast<const void *>(attr), 48U);
                 return 0L;
-            }));
+            });
 
     // Act
     int actual_ret = cplat_process_priority_linux_set_deadline(
@@ -449,7 +448,7 @@ TEST_F(processPriorityLinuxTest, get_deadline_outputs_attr_times)
     // [Pre-Assert確認_正常系] - syscall() が SYS_sched_getattr、kThreadId、48、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - syscall() から、実行時間 0.5 ms、期限 1 ms、周期 4 ms を設定して 0 を返す。
     EXPECT_CALL(mock_unistd, syscall(_, _, _, (long)SYS_sched_getattr, (intptr_t)kThreadId, _, 48, 0, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, long, intptr_t, intptr_t attr, intptr_t, intptr_t, intptr_t)
             {
                 test_sched_attr *out = reinterpret_cast<test_sched_attr *>(attr);
@@ -459,7 +458,7 @@ TEST_F(processPriorityLinuxTest, get_deadline_outputs_attr_times)
                 out->sched_deadline = 1000000U;
                 out->sched_period = 4000000U;
                 return 0L;
-            }));
+            });
 
     // Act
     int actual_ret = cplat_process_priority_linux_get_deadline(
@@ -596,13 +595,13 @@ TEST_F(processPriorityLinuxTest, set_utilization_clamp_keeps_policy_and_params)
     // [Pre-Assert確認_正常系] - syscall() が SYS_sched_setattr、kThreadId、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - syscall() から、渡された sched_attr を captured へ複写して 0 を返す。
     EXPECT_CALL(mock_unistd, syscall(_, _, _, (long)SYS_sched_setattr, (intptr_t)kThreadId, _, 0, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&captured](const char *, const int, const char *, long, intptr_t, intptr_t attr, intptr_t, intptr_t,
                         intptr_t)
             {
                 std::memcpy(&captured, reinterpret_cast<const void *>(attr), sizeof(captured));
                 return 0L;
-            }));
+            });
 
     // Act
     int actual_ret = cplat_process_priority_linux_set_utilization_clamp(
@@ -670,13 +669,13 @@ TEST_F(processPriorityLinuxTest, get_utilization_clamp_checks_kernel_support)
     // [Pre-Assert確認_正常系] - syscall() が SYS_sched_getattr、kThreadId、56、0 を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - syscall() から 1 回目は大きさ 48、2 回目は大きさ 56、下限 64、上限 900 を設定して 0 を返す。
     EXPECT_CALL(mock_unistd, syscall(_, _, _, (long)SYS_sched_getattr, (intptr_t)kThreadId, _, 56, 0, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, long, intptr_t, intptr_t attr, intptr_t, intptr_t, intptr_t)
             {
                 reinterpret_cast<test_sched_attr *>(attr)->size = 48U;
                 return 0L;
-            }))
-        .WillOnce(Invoke(
+            })
+        .WillOnce(
             [](const char *, const int, const char *, long, intptr_t, intptr_t attr, intptr_t, intptr_t, intptr_t)
             {
                 test_sched_attr *out = reinterpret_cast<test_sched_attr *>(attr);
@@ -684,7 +683,7 @@ TEST_F(processPriorityLinuxTest, get_utilization_clamp_checks_kernel_support)
                 out->sched_util_min = 64U;
                 out->sched_util_max = 900U;
                 return 0L;
-            }));
+            });
 
     // Act
     int actual_ret_no_sysctl = cplat_process_priority_linux_get_utilization_clamp(

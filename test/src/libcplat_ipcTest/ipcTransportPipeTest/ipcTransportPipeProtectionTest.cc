@@ -24,7 +24,6 @@
 
 using testing::_;
 using testing::AtLeast;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::StrEq;
 
@@ -208,7 +207,7 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAreCreatedByOwnerOnlyFunction
     // [Pre-Assert手順] - 指定されたフラグを記録し、実体へ委ねる。
     EXPECT_CALL(mock_cplat, cplat_named_pipe_create(StrEq(resolved_.address), _, _, _, _))
         .Times(AtLeast(2))
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&flags_mutex, &create_flags](const char *name, uint32_t flags, const cplat_account_id *allowed_client,
                                           HANDLE *pipe_out, cplat_error *detail_out)
             {
@@ -218,7 +217,7 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAreCreatedByOwnerOnlyFunction
                 }
 
                 return delegate_real_cplat_named_pipe_create(name, flags, allowed_client, pipe_out, detail_out);
-            }));
+            });
 
     // [Pre-Assert確認_異常系] - トランスポートが、CreateNamedPipeU() を直接呼び出さないこと。
     EXPECT_CALL(mock_cplat, CreateNamedPipeU(_, _, _, _, _, _, _, _)).Times(0);
@@ -289,7 +288,7 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAllowClientsOfPolicy)
         // [Pre-Assert手順] - 許可を加えるアカウントを文字列で記録し、実体へ委ねる。
         EXPECT_CALL(mock_cplat, cplat_named_pipe_create(StrEq(resolved_.address), _, _, _, _))
             .Times(AtLeast(2))
-            .WillRepeatedly(Invoke(
+            .WillRepeatedly(
                 [&allowed](const char *name, uint32_t flags, const cplat_account_id *allowed_client, HANDLE *pipe_out,
                            cplat_error *detail_out)
                 {
@@ -301,7 +300,7 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAllowClientsOfPolicy)
 
                     allowed.push_back(text);
                     return delegate_real_cplat_named_pipe_create(name, flags, allowed_client, pipe_out, detail_out);
-                }));
+                });
 
         // Act
         cplat_ipc_internal_transport_conn *client = nullptr;

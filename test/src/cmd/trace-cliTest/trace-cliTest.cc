@@ -488,8 +488,8 @@ TEST_F(trace_cliTest, main_returns_failure_when_help_usage_print_fails)
 {
     // Arrange
     ON_CALL(mock_stdio_, fprintf(_, _, _, stderr, _))
-        .WillByDefault(Invoke(
-            delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(
+            delegate_real_fprintf); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     const char *argv[] = {"trace-cli", "--help"};
     const int argc = (int)(CPLAT_COUNTOF(argv));
 
@@ -517,8 +517,8 @@ TEST_F(trace_cliTest, main_returns_failure_when_help_flush_fails)
 {
     // Arrange
     ON_CALL(mock_stdio_, fprintf(_, _, _, stderr, _))
-        .WillByDefault(Invoke(
-            delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(
+            delegate_real_fprintf); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     const char *argv[] = {"trace-cli", "--help"};
     const int argc = (int)(CPLAT_COUNTOF(argv));
 
@@ -546,8 +546,8 @@ TEST_F(trace_cliTest, main_returns_failure_when_help_stream_has_error)
 {
     // Arrange
     ON_CALL(mock_stdio_, fprintf(_, _, _, stderr, _))
-        .WillByDefault(Invoke(
-            delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(
+            delegate_real_fprintf); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     const char *argv[] = {"trace-cli", "--help"};
     const int argc = (int)(CPLAT_COUNTOF(argv));
 
@@ -575,8 +575,8 @@ TEST_F(trace_cliTest, main_returns_failure_when_final_flush_fails)
 {
     // Arrange
     ON_CALL(mock_stdio_, fprintf(_, _, _, stderr, _))
-        .WillByDefault(Invoke(
-            delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(
+            delegate_real_fprintf); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     cplat_prompt *prompt_handle = reinterpret_cast<cplat_prompt *>(static_cast<uintptr_t>(0x5678));
     ON_CALL(mock_cplat_, cplat_prompt_create(_))
         .WillByDefault(Return(prompt_handle)); // [状態] - cplat_prompt_create() から prompt_handle を返す。
@@ -615,8 +615,8 @@ TEST_F(trace_cliTest, main_returns_failure_when_final_stream_has_error)
 {
     // Arrange
     ON_CALL(mock_stdio_, fprintf(_, _, _, stderr, _))
-        .WillByDefault(Invoke(
-            delegate_real_fprintf)); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(
+            delegate_real_fprintf); // [状態] - 標準エラー出力への fprintf() を libc の処理へ委譲するように既定動作を設定する。
     cplat_prompt *prompt_handle = reinterpret_cast<cplat_prompt *>(static_cast<uintptr_t>(0x5678));
     ON_CALL(mock_cplat_, cplat_prompt_create(_))
         .WillByDefault(Return(prompt_handle)); // [状態] - cplat_prompt_create() から prompt_handle を返す。

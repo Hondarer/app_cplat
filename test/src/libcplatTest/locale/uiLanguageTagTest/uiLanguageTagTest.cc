@@ -14,7 +14,6 @@
     #include <mock_windows.h>
 
 using testing::_;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 #endif /* PLATFORM_WINDOWS */

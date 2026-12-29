@@ -24,7 +24,6 @@
 using testing::_;
 using testing::AnyNumber;
 using testing::HasSubstr;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 
@@ -74,15 +73,15 @@ class serviceWindowsWatchdogTest : public Test
 
         /* テストのプロセスを終了させないため、終了の要求だけを記録する。 */
         ON_CALL(mock_windows_, RaiseFailFastException(_, _, _, _, _, _))
-            .WillByDefault(Invoke([this](const char *, const int, const char *, PEXCEPTION_RECORD, PCONTEXT, DWORD)
-                                  { fail_fast_count_++; }));
+            .WillByDefault([this](const char *, const int, const char *, PEXCEPTION_RECORD, PCONTEXT, DWORD)
+                           { fail_fast_count_++; });
         ON_CALL(mock_windows_, TerminateProcess(_, _, _, _, _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](const char *, const int, const char *, HANDLE, UINT) -> BOOL
                 {
                     terminate_count_++;
                     return TRUE;
-                }));
+                });
 
         ASSERT_EQ(CPLAT_OK, cplat_internal_service_stop_init());
     }
@@ -97,13 +96,13 @@ class serviceWindowsWatchdogTest : public Test
     int start_with_timeout(const DWORD timeout_ms)
     {
         ON_CALL(mock_windows_, RegGetValueW(_, _, _, _, _, _, _, _, _, _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [timeout_ms](const char *, const int, const char *, HKEY, LPCWSTR, LPCWSTR, DWORD, LPDWORD, PVOID data,
                              LPDWORD) -> LSTATUS
                 {
                     std::memcpy(data, &timeout_ms, sizeof(timeout_ms));
                     return ERROR_SUCCESS;
-                }));
+                });
         return cplat_internal_service_windows_watchdog_start("test-win-svc");
     }
 
@@ -158,7 +157,7 @@ TEST_F(serviceWindowsWatchdogTest, start_fails_when_thread_cannot_be_created)
     // [Pre-Assert手順] - 1 回目は CPLAT_ERR_UNKNOWN を返し、2 回目は実際に作成し、3 回目は CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_cplat_, cplat_thread_create(_, _, _))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN))
-        .WillOnce(Invoke(delegate_real_cplat_thread_create))
+        .WillOnce(delegate_real_cplat_thread_create)
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
     EXPECT_CALL(mock_cplat_, cplat_thread_join(_, _))
         .Times(1); // [Pre-Assert確認_異常系] - 作成できた記録のスレッドの終了を待つこと。
@@ -274,12 +273,12 @@ TEST_F(serviceWindowsWatchdogTest, monitor_thread_terminates_process_after_recor
     EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _,
                                                     HasSubstr("on_run の進行がウォッチドッグの期限 (40 [ms]) "
                                                               "までなかったため、プロセスを異常終了します。")))
-        .WillOnce(Invoke(
+        .WillOnce(
             [this](cplat_tracer *, cplat_trace_level, const cplat_utc_time *, const char *) -> int
             {
                 EXPECT_EQ(0, fail_fast_count_.load());
                 return CPLAT_OK;
-            }));
+            });
     // [Pre-Assert確認_異常系] - TerminateProcess() が、終了コード EXIT_FAILURE で 1 回呼び出されること。
     EXPECT_CALL(mock_windows_, TerminateProcess(_, _, _, _, static_cast<UINT>(EXIT_FAILURE))).Times(1);
 
@@ -302,14 +301,14 @@ TEST_F(serviceWindowsWatchdogTest, monitor_thread_terminates_process_even_if_rec
     std::atomic<bool> release_record{false};
     std::atomic<bool> record_started{false};
     ON_CALL(mock_cplat_, cplat_tracer_writef_at(_, _, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&release_record, &record_started](cplat_tracer *, cplat_trace_level, const cplat_utc_time *,
                                                const char *) -> int
             {
                 record_started = true;
                 (void)wait_until([&release_record]() { return release_record.load(); });
                 return CPLAT_OK;
-            })); // [状態] - on_run がトレースのロックを持ったまま止まった状態として、記録が戻らないようにする。
+            }); // [状態] - on_run がトレースのロックを持ったまま止まった状態として、記録が戻らないようにする。
 
     // Pre-Assert
 
@@ -347,13 +346,13 @@ TEST_F(serviceWindowsWatchdogTest, stop_terminates_process_when_thread_does_not_
     // [Pre-Assert確認_異常系] - cplat_thread_join() が任意の回数呼び出されること。
     // [Pre-Assert手順] - 1 回目は待ち時間を記録して CPLAT_ERR_TIMEOUT を返し、2 回目以降は実際に終了を待つ。
     EXPECT_CALL(mock_cplat_, cplat_thread_join(_, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&timeouts_ms](cplat_thread *, cplat_timespan timeout) -> int
             {
                 timeouts_ms.push_back(timeout.tv_sec * 1000 + timeout.tv_nsec / 1000000);
                 return CPLAT_ERR_TIMEOUT;
-            }))
-        .WillRepeatedly(Invoke(delegate_real_cplat_thread_join));
+            })
+        .WillRepeatedly(delegate_real_cplat_thread_join);
 
     // Act
     cplat_internal_service_windows_watchdog_stop(); // [手順] - 監視のスレッドが終わらない状態で終了を要求する。

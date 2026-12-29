@@ -95,15 +95,15 @@ class serviceLinuxSuspendTest : public ServiceLinuxRunBase
     void install_fake_bus()
     {
         ON_CALL(mock_systemd_, sd_bus_open_system(_, _, _, _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](const char *, const int, const char *, sd_bus **bus)
                 {
                     record_.open_count++;
                     *bus = k_dummy_bus;
                     return 0;
-                }));
+                });
         ON_CALL(mock_systemd_, sd_bus_match_signal(_, _, _, k_dummy_bus, _, _, _, _, _, _, _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](const char *, const int, const char *, sd_bus *, sd_bus_slot **, const char *, const char *,
                        const char *, const char *member, sd_bus_message_handler_t handler, void *)
                 {
@@ -113,11 +113,11 @@ class serviceLinuxSuspendTest : public ServiceLinuxRunBase
                         record_.sleep_handler = handler;
                     }
                     return 0;
-                }));
+                });
         ON_CALL(mock_systemd_, sd_bus_message_new_method_call(_, _, _, _, _, _, _, _, _))
             .WillByDefault(DoAll(SetArgPointee<4>(k_dummy_message), Return(0)));
         ON_CALL(mock_systemd_, sd_bus_message_append_basic(_, _, _, k_dummy_message, 's', _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](const char *, const int, const char *, sd_bus_message *, char, const void *value)
                 {
                     const std::string text = static_cast<const char *>(value);
@@ -126,18 +126,18 @@ class serviceLinuxSuspendTest : public ServiceLinuxRunBase
                         record_.inhibit_targets.push_back(text);
                     }
                     return 0;
-                }));
+                });
         ON_CALL(mock_systemd_, sd_bus_call(_, _, _, _, _, _, _, _)).WillByDefault(Return(-EIO));
         ON_CALL(mock_systemd_, sd_bus_call_async(_, _, _, _, _, _, _, _, _)).WillByDefault(Return(-EIO));
         ON_CALL(mock_systemd_, sd_bus_message_unref(_, _, _, _)).WillByDefault(Return(nullptr));
         ON_CALL(mock_systemd_, sd_bus_error_free(_, _, _, _)).WillByDefault(Return());
         ON_CALL(mock_systemd_, sd_get_sessions(_, _, _, _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](const char *, const int, const char *, char ***)
                 {
                     record_.session_list_count++;
                     return 0;
-                }));
+                });
         ON_CALL(mock_systemd_, sd_bus_attach_event(_, _, _, _, _, _)).WillByDefault(Return(0));
         ON_CALL(mock_systemd_, sd_bus_flush_close_unref(_, _, _, _)).WillByDefault(Return(nullptr));
     }
@@ -464,18 +464,18 @@ TEST_F(serviceLinuxSuspendTest, sleep_signal_extends_and_restores_watchdog_while
     // [Pre-Assert確認_正常系] - sd_bus_message_read_basic() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は 1 (開始)、2 回目は 0 (終了) を設定して 1 を返す。
     EXPECT_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, k_dummy_message, SD_BUS_TYPE_BOOLEAN, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, sd_bus_message *, char, void *out)
             {
                 *static_cast<int *>(out) = 1;
                 return 1;
-            }))
-        .WillOnce(Invoke(
+            })
+        .WillOnce(
             [](const char *, const int, const char *, sd_bus_message *, char, void *out)
             {
                 *static_cast<int *>(out) = 0;
                 return 1;
-            }));
+            });
 
     // Act
     int actual_ret = cplat_internal_service_os_run(&def, &exit_code); // [手順] - サービスを実行する。

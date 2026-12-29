@@ -34,7 +34,6 @@ using testing::AnyNumber;
 using testing::AtLeast;
 using testing::DoDefault;
 using testing::Eq;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::StrEq;
@@ -975,7 +974,7 @@ TEST_F(ipcServerTest, StopReturnsJoinRemainingFailureThenCompletes)
     // [状態] - 有効にした後のテスト スレッドの 2 回目 (I/O スレッドの終了を待つ前の残り時間) だけ CPLAT_ERR_UNKNOWN を返す。
     // [状態] - ほかのスレッドの呼び出しと、それ以外の呼び出しは、実体へ委ねる。
     ON_CALL(mock_cplat, cplat_monotonic_time_now(_))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&armed, &test_thread_calls, test_thread](cplat_monotonic_time *now_out) -> int
             {
                 if (armed.load() && (std::this_thread::get_id() == test_thread))
@@ -988,7 +987,7 @@ TEST_F(ipcServerTest, StopReturnsJoinRemainingFailureThenCompletes)
                 }
 
                 return delegate_real_cplat_monotonic_time_now(now_out);
-            }));
+            });
 
     // [状態確認] - サーバー生成が成功すること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server, nullptr));
@@ -1024,7 +1023,7 @@ TEST_F(ipcServerTest, ResponseIsNotSentWhenDeadlineFails)
     // [状態] - 起動の前に、io_timeout の cplat_monotonic_time_add_timespan() (応答の送信の期限) の
     // [状態] - 1 回目だけ CPLAT_ERR_OUT_OF_RANGE を返し、それ以外は実体へ委ねる動作を設定する。
     ON_CALL(mock_cplat, cplat_monotonic_time_add_timespan(_, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&io_deadline_calls, io_timeout](const cplat_monotonic_time *time, const cplat_timespan *span,
                                              cplat_monotonic_time *result_out) -> int
             {
@@ -1034,7 +1033,7 @@ TEST_F(ipcServerTest, ResponseIsNotSentWhenDeadlineFails)
                 }
 
                 return delegate_real_cplat_monotonic_time_add_timespan(time, span, result_out);
-            }));
+            });
 
     // [状態確認] - サーバー生成が成功すること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, &options, &server, nullptr));
@@ -1085,7 +1084,7 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimeDifferenceFails)
 
     // [状態] - 起動の前に、cplat_monotonic_time_difference() を、失敗を有効にした間だけ失敗させ、それ以外は実体へ委ねる。
     ON_CALL(mock_cplat, cplat_monotonic_time_difference(_, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&failing, &failed_calls](const cplat_monotonic_time *lhs, const cplat_monotonic_time *rhs,
                                       cplat_timespan *diff_out) -> int
             {
@@ -1096,7 +1095,7 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimeDifferenceFails)
                 }
 
                 return delegate_real_cplat_monotonic_time_difference(lhs, rhs, diff_out);
-            }));
+            });
 
     // [状態確認] - サーバー生成が成功すること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, &options, &server, nullptr));
@@ -1155,7 +1154,7 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimespanCompareFails)
 
     // [状態] - 起動の前に、cplat_timespan_compare() を、失敗を有効にした間だけ失敗させ、それ以外は実体へ委ねる。
     ON_CALL(mock_cplat, cplat_timespan_compare(_, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&failing, &failed_calls](const cplat_timespan *lhs, const cplat_timespan *rhs, int *order_out) -> int
             {
                 if (failing.load())
@@ -1165,7 +1164,7 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimespanCompareFails)
                 }
 
                 return delegate_real_cplat_timespan_compare(lhs, rhs, order_out);
-            }));
+            });
 
     // [状態確認] - サーバー生成が成功すること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, &options, &server, nullptr));

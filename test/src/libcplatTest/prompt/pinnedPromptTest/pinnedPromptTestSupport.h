@@ -22,7 +22,6 @@
 
 using testing::_;
 using testing::DoAll;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::ReturnArg;
@@ -273,14 +272,14 @@ class PinnedPromptPlatformMock
     void bind_defaults()
     {
         ON_CALL(mock_cplat_, prompt_platform_is_tty())
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this]() -> int
                 {
                     std::lock_guard<std::mutex> lock(mutex_);
                     return is_tty_;
-                }));
+                });
         ON_CALL(mock_cplat_, prompt_platform_get_size(_, _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](int *cols_out, int *rows_out)
                 {
                     std::lock_guard<std::mutex> lock(mutex_);
@@ -292,9 +291,9 @@ class PinnedPromptPlatformMock
                     {
                         *rows_out = rows_;
                     }
-                }));
+                });
         ON_CALL(mock_cplat_, prompt_platform_enter_raw(_))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](prompt_platform_context *context) -> int
                 {
                     std::lock_guard<std::mutex> lock(mutex_);
@@ -303,9 +302,9 @@ class PinnedPromptPlatformMock
                         context->raw_active = 1;
                     }
                     return enter_result_;
-                }));
+                });
         ON_CALL(mock_cplat_, prompt_platform_leave_raw(_))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](prompt_platform_context *context) -> int
                 {
                     std::lock_guard<std::mutex> lock(mutex_);
@@ -314,9 +313,9 @@ class PinnedPromptPlatformMock
                         context->raw_active = 0;
                     }
                     return leave_result_;
-                }));
+                });
         ON_CALL(mock_cplat_, prompt_platform_read_char(_))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](prompt_platform_context *context) -> int
                 {
                     std::lock_guard<std::mutex> lock(mutex_);
@@ -325,9 +324,9 @@ class PinnedPromptPlatformMock
                         return PROMPT_PLATFORM_CANCELED;
                     }
                     return next_char_locked();
-                }));
+                });
         ON_CALL(mock_cplat_, prompt_platform_read_char_nb(_))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](prompt_platform_context *context) -> int
                 {
                     std::lock_guard<std::mutex> lock(mutex_);
@@ -341,18 +340,18 @@ class PinnedPromptPlatformMock
                         return PROMPT_PLATFORM_TIMEOUT;
                     }
                     return next_char_locked();
-                }));
+                });
         ON_CALL(mock_cplat_, prompt_platform_init_cancelable(_))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](prompt_platform_context *) -> int
                 {
                     std::lock_guard<std::mutex> lock(mutex_);
                     return init_result_;
-                }));
+                });
         ON_CALL(mock_cplat_, prompt_platform_dispose(_))
-            .WillByDefault(Invoke([](prompt_platform_context *) {}));
+            .WillByDefault([](prompt_platform_context *) {});
         ON_CALL(mock_cplat_, prompt_platform_stop_input(_))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](prompt_platform_context *context) -> int
                 {
                     if (context == nullptr)
@@ -362,9 +361,9 @@ class PinnedPromptPlatformMock
                     std::lock_guard<std::mutex> lock(mutex_);
                     canceled_contexts_.insert(context);
                     return CPLAT_OK;
-                }));
+                });
         ON_CALL(mock_cplat_, prompt_platform_is_input_canceled(_))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](const prompt_platform_context *context) -> int
                 {
                     if (context == nullptr)
@@ -377,9 +376,9 @@ class PinnedPromptPlatformMock
                         return 1;
                     }
                     return 0;
-                }));
+                });
         ON_CALL(mock_cplat_, prompt_platform_read_line(_, _, _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [this](prompt_platform_context *context, cplat_line_buffer *line, size_t max_size) -> int
                 {
                     ReadLineHandler handler;
@@ -396,7 +395,7 @@ class PinnedPromptPlatformMock
                         return CPLAT_ERR_EOF;
                     }
                     return handler(context, line, max_size);
-                }));
+                });
     }
 
     NiceMock<Mock_cplat> mock_cplat_;

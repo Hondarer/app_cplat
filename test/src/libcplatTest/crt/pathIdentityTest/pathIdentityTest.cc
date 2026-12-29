@@ -25,7 +25,6 @@
 #include <string>
 
 using testing::_;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::StrEq;
 
@@ -133,7 +132,7 @@ DWORD echo_get_full_path_name(const char *, const int, const char *, LPCWSTR fil
 void setup_native_path_mocks(Mock_cplat &mock_cplat, Mock_windows &mock_windows)
 {
     // [状態] - GetFullPathNameW() が入力の絶対パスをそのまま返すように既定動作を設定する。
-    ON_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).WillByDefault(Invoke(echo_get_full_path_name));
+    ON_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).WillByDefault(echo_get_full_path_name);
     // [状態] - CloseHandle() が偽のハンドルに対して TRUE を返すように既定動作を設定する。
     ON_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).WillByDefault(testing::Return(TRUE));
     // [状態] - cplat_internal_file_id_from_handle() が既知の識別子を設定して CPLAT_OK を返すように既定動作を設定する。
@@ -163,11 +162,11 @@ class pathIdentityTest : public testing::Test
 
         // [状態] - cplat_internal_file_id_equals() の既定動作にこのテストの比較補助手順を設定する。
         ON_CALL(mock_cplat_, cplat_internal_file_id_equals(_, _))
-            .WillByDefault(Invoke(compare_file_id_for_test));
+            .WillByDefault(compare_file_id_for_test);
 #if defined(PLATFORM_WINDOWS)
         // [状態] - Windows では cplat_internal_file_id_from_handle() の既定動作に実ハンドル照会の補助手順を設定する。
         ON_CALL(mock_cplat_, cplat_internal_file_id_from_handle(_, _, _))
-            .WillByDefault(Invoke(query_file_id_from_handle_for_test));
+            .WillByDefault(query_file_id_from_handle_for_test);
 #endif /* PLATFORM_WINDOWS */
 
         work_dir_ =

@@ -1401,7 +1401,7 @@ TEST_F(ipcServerEventTest, FirstDataDeadlineIsIoTimeoutInSystemScope)
 
     // [状態] - cplat_monotonic_time_now() は、実際の時刻に advanced_ms を加えた時刻を返す。(実行が遅れても、要求を送る前に期限へ達しないようにするため)
     ON_CALL(mock_cplat, cplat_monotonic_time_now(testing::_))
-        .WillByDefault(testing::Invoke(
+        .WillByDefault(
             [&advanced_ms](cplat_monotonic_time *time_out) -> int
             {
                 const cplat_timespan advanced = {advanced_ms.load() / 1000, 0};
@@ -1410,7 +1410,7 @@ TEST_F(ipcServerEventTest, FirstDataDeadlineIsIoTimeoutInSystemScope)
                 return (rc != CPLAT_OK)
                            ? rc
                            : delegate_real_cplat_monotonic_time_add_timespan(time_out, &advanced, time_out);
-            }));
+            });
 
     // [状態] - 偽のトランスポートでサーバーを起動する。
     // [状態確認] - start_fake_server() の戻り値が CPLAT_OK であること。

@@ -1019,7 +1019,7 @@ TEST_F(promptTest, readline_with_initial_ignores_initial_text_when_not_tty)
     // [Pre-Assert確認_正常系] - cplat_line_buffer_read() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_line_buffer_read() から、"piped" を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
-        .WillOnce(Invoke(returnPromptInput(piped)));
+        .WillOnce(returnPromptInput(piped));
 
     // Act
     int actual_ret = cplat_prompt_readline_with_initial_at(
@@ -1198,13 +1198,13 @@ TEST_F(promptTest, completion_render_clips_and_scrolls_in_display_columns)
     // [Pre-Assert確認_正常系] - 描画する入力と候補を出力すること。
     // [Pre-Assert手順] - 出力バイト列を記録する。
     EXPECT_CALL(mock_stdio, fwrite(_, _, _, _, _, _, _))
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&written](const char *, int, const char *, const void *data, size_t size, size_t count, FILE *)
             {
                 written.append(static_cast<const char *>(data), size * count);
                 written += '|';
                 return count;
-            }));
+            });
     // Act
     int result = cplat_prompt_readline_at(prompt_, &output, "\033[32m\xE3\x81\x82> \033[0m", "width", 1);
     // [手順] - 幅 7 の端末で幅 4 のプロンプトを使い補完を確定する。
@@ -1235,7 +1235,7 @@ TEST_F(promptTest, redirected_output_disables_interactive_input)
     // [Pre-Assert確認_正常系] - 通常の行入力を行うこと。
     // [Pre-Assert手順] - Tab を含む行を返す。
     EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
-        .WillOnce(Invoke(returnPromptInput(input)));
+        .WillOnce(returnPromptInput(input));
     // Act
     auto *handle = cplat_prompt_create(nullptr);
     cplat_prompt_completion_set(handle, complete_path, &probe);

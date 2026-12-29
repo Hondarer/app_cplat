@@ -155,25 +155,24 @@ TEST_F(memoryLockTest, test_lock_self_reports_mlockall_failure)
     // [Pre-Assert確認_異常系] - mlockall() が 1 回呼び出されること。
     // [Pre-Assert手順] - mlockall() から、errno に ENOMEM を設定して -1 を返す。
     EXPECT_CALL(mock_mman, mlockall(_, _, _, _))
-        .WillOnce(testing::Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const int)
             {
                 errno = ENOMEM;
                 return -1;
-            }));
+            });
     // [Pre-Assert確認_異常系] - cplat_call_once() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_call_once() から、渡された初期化関数を実行し、once 状態を完了にして戻る。
     EXPECT_CALL(mock_cplat, cplat_call_once(_, _))
-        .WillOnce(testing::Invoke(
+        .WillOnce(
             [](cplat_once_flag *flag, cplat_once_fn func)
             {
                 func();
                 cplat_atomic_store_i32(&flag->state, 2, CPLAT_MEMORY_ORDER_RELAXED);
-            }));
+            });
     // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_local_lock_create() から製品 (prod) の処理へ委譲する。
-    EXPECT_CALL(mock_cplat, cplat_local_lock_create(_))
-        .WillOnce(testing::Invoke(delegate_real_cplat_local_lock_create));
+    EXPECT_CALL(mock_cplat, cplat_local_lock_create(_)).WillOnce(delegate_real_cplat_local_lock_create);
     // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が 1 回呼び出され、CPLAT_OK を返すこと。
     // [Pre-Assert手順] - cplat_local_lock_lock() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_local_lock_lock(_, _)).WillOnce(Return(CPLAT_OK));
@@ -263,12 +262,11 @@ TEST_F(memoryLockTest, test_prefault_stack_classifies_stack_ranges)
     EXPECT_CALL(mock_pthread, pthread_attr_getstack(_, _, _, _, _, _))
         .WillOnce(Return(EINVAL))
         .WillOnce(DoAll(
-            testing::Invoke(
-                [](const char *, const int, const char *, const pthread_attr_t *, void **stack_addr, size_t *stack_size)
-                {
-                    *stack_addr = nullptr;
-                    *stack_size = static_cast<size_t>(-1);
-                }),
+            [](const char *, const int, const char *, const pthread_attr_t *, void **stack_addr, size_t *stack_size)
+            {
+                *stack_addr = nullptr;
+                *stack_size = static_cast<size_t>(-1);
+            },
             Return(0)));
     // [Pre-Assert確認_正常系] - pthread_attr_destroy() が 2 回呼び出されること。
     // [Pre-Assert手順] - pthread_attr_destroy() から 0 を返す。
@@ -303,12 +301,11 @@ TEST_F(memoryLockTest, test_prefault_stack_rejects_range_above_current_position)
     // [Pre-Assert手順] - pthread_attr_getstack() から、現在位置より上の空 stack 範囲を設定して 0 を返す。
     EXPECT_CALL(mock_pthread, pthread_attr_getstack(_, _, _, _, _, _))
         .WillOnce(DoAll(
-            testing::Invoke(
-                [](const char *, const int, const char *, const pthread_attr_t *, void **stack_addr, size_t *stack_size)
-                {
-                    *stack_addr = reinterpret_cast<void *>(static_cast<uintptr_t>(-1));
-                    *stack_size = 0U;
-                }),
+            [](const char *, const int, const char *, const pthread_attr_t *, void **stack_addr, size_t *stack_size)
+            {
+                *stack_addr = reinterpret_cast<void *>(static_cast<uintptr_t>(-1));
+                *stack_size = 0U;
+            },
             Return(0)));
     // [Pre-Assert確認_異常系] - pthread_attr_destroy() が 1 回呼び出されること。
     // [Pre-Assert手順] - pthread_attr_destroy() から 0 を返す。
@@ -535,12 +532,11 @@ TEST_F(memoryLockTest, test_lock_self_rejects_insufficient_stack_range)
     // [Pre-Assert手順] - pthread_attr_getstack() から、スタック先頭 nullptr、サイズ 1 を設定して 0 を返す。
     EXPECT_CALL(mock_pthread, pthread_attr_getstack(_, _, _, _, _, _))
         .WillOnce(DoAll(
-            testing::Invoke(
-                [](const char *, const int, const char *, const pthread_attr_t *, void **stack_addr, size_t *stack_size)
-                {
-                    *stack_addr = nullptr;
-                    *stack_size = 1U;
-                }),
+            [](const char *, const int, const char *, const pthread_attr_t *, void **stack_addr, size_t *stack_size)
+            {
+                *stack_addr = nullptr;
+                *stack_size = 1U;
+            },
             Return(0)));
     // [Pre-Assert確認_異常系] - pthread_attr_destroy() が 1 回呼び出されること。
     // [Pre-Assert手順] - pthread_attr_destroy() から 0 を返す。

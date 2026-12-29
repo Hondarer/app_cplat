@@ -11,7 +11,6 @@
 
 using testing::_;
 using testing::DoAll;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::SetArgPointee;
@@ -288,21 +287,21 @@ TEST_F(fileApiTest, create_file_preserves_native_failure_after_free)
     // [Pre-Assert確認_異常系] - CreateFileW() が 1 回呼び出されること。
     // [Pre-Assert手順] - ERROR_FILE_NOT_FOUND を設定して失敗を返す。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, LPCWSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE)
             {
                 SetLastError(ERROR_FILE_NOT_FOUND);
                 return INVALID_HANDLE_VALUE;
-            }));
+            });
     // [Pre-Assert確認_異常系] - cplat_free() が 1 回呼び出されること。
     // [Pre-Assert手順] - メモリを解放した後に ERROR_INVALID_HANDLE を設定する。
     EXPECT_CALL(mock_cplat, cplat_free(_))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](void *ptr)
             {
                 delegate_real_cplat_free(ptr);
                 SetLastError(ERROR_INVALID_HANDLE);
-            }));
+            });
 
     // Act
     // [手順] - CreateFileW() が失敗し、解放時に別のエラーを設定する状態で CreateFileU() を呼び出す。

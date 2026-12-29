@@ -25,7 +25,6 @@
 
 using testing::_;
 using testing::Eq;
-using testing::Invoke;
 using testing::IsNull;
 using testing::NiceMock;
 using testing::Return;
@@ -310,20 +309,20 @@ void setup_lsa_success(NiceMock<Mock_windows> &mock_windows, NiceMock<Mock_ntsec
                        NiceMock<Mock_cplat> &mock_cplat)
 {
     reset_captures();
-    ON_CALL(mock_ntsecapi, LsaRegisterLogonProcess(_, _, _, _, _, _)).WillByDefault(Invoke(lsa_register_ok));
-    ON_CALL(mock_ntsecapi, LsaLookupAuthenticationPackage(_, _, _, _, _, _)).WillByDefault(Invoke(lsa_lookup_ok));
+    ON_CALL(mock_ntsecapi, LsaRegisterLogonProcess(_, _, _, _, _, _)).WillByDefault(lsa_register_ok);
+    ON_CALL(mock_ntsecapi, LsaLookupAuthenticationPackage(_, _, _, _, _, _)).WillByDefault(lsa_lookup_ok);
     ON_CALL(mock_ntsecapi, LsaLogonUser(_, _, _, _, _, _, _, _, _, _, _, _, _, _, _))
-        .WillByDefault(Invoke(lsa_logon_ok));
+        .WillByDefault(lsa_logon_ok);
     ON_CALL(mock_ntsecapi, LsaFreeReturnBuffer(_, _, _, _)).WillByDefault(Return(0));
     ON_CALL(mock_ntsecapi, LsaDeregisterLogonProcess(_, _, _, _)).WillByDefault(Return(0));
-    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, TokenType, _, _, _)).WillByDefault(Invoke(get_token_type));
-    ON_CALL(mock_windows, AllocateLocallyUniqueId(_, _, _, _)).WillByDefault(Invoke(allocate_luid_ok));
-    ON_CALL(mock_windows, DuplicateTokenEx(_, _, _, _, _, _, _, _, _)).WillByDefault(Invoke(duplicate_token_ok));
-    ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).WillByDefault(Invoke(lookup_sid_ok));
-    ON_CALL(mock_windows, GetComputerNameExW(_, _, _, _, _, _)).WillByDefault(Invoke(computer_name_ok));
+    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, TokenType, _, _, _)).WillByDefault(get_token_type);
+    ON_CALL(mock_windows, AllocateLocallyUniqueId(_, _, _, _)).WillByDefault(allocate_luid_ok);
+    ON_CALL(mock_windows, DuplicateTokenEx(_, _, _, _, _, _, _, _, _)).WillByDefault(duplicate_token_ok);
+    ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).WillByDefault(lookup_sid_ok);
+    ON_CALL(mock_windows, GetComputerNameExW(_, _, _, _, _, _)).WillByDefault(computer_name_ok);
     ON_CALL(mock_windows, CloseHandle(_, _, _, _)).WillByDefault(Return(TRUE));
-    ON_CALL(mock_cplat, cplat_secure_zero(_, _)).WillByDefault(Invoke(secure_zero_record));
-    ON_CALL(mock_cplat, cplat_calloc(_, _)).WillByDefault(Invoke(counting_calloc));
+    ON_CALL(mock_cplat, cplat_secure_zero(_, _)).WillByDefault(secure_zero_record);
+    ON_CALL(mock_cplat, cplat_calloc(_, _)).WillByDefault(counting_calloc);
 }
 
 } // namespace

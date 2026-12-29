@@ -30,7 +30,6 @@ using testing::AnyNumber;
 using testing::DoAll;
 using testing::HasSubstr;
 using testing::InSequence;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::SetArgPointee;
@@ -234,14 +233,13 @@ class serviceWindowsSessionTest : public ::testing::Test
                 Return(
                     CPLAT_OK))); // [状態] - cplat_account_lookup_name() から alice の識別子と CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_wtsapi32_, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _))
-            .WillByDefault(Invoke(
-                fake_wts_enumerate)); // [状態] - WTSEnumerateSessionsW() を偽のセッションの一覧を返す動作にする。
-        ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _))
-            .WillByDefault(Invoke(
-                fake_wts_query)); // [状態] - WTSQuerySessionInformationW() を偽のセッションの名前を返す動作にする。
-        ON_CALL(mock_wtsapi32_, WTSFreeMemory(_, _, _, _))
             .WillByDefault(
-                Invoke(fake_wts_free_memory)); // [状態] - WTSFreeMemory() を、確保した領域を解放する動作にする。
+                fake_wts_enumerate); // [状態] - WTSEnumerateSessionsW() を偽のセッションの一覧を返す動作にする。
+        ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _))
+            .WillByDefault(
+                fake_wts_query); // [状態] - WTSQuerySessionInformationW() を偽のセッションの名前を返す動作にする。
+        ON_CALL(mock_wtsapi32_, WTSFreeMemory(_, _, _, _))
+            .WillByDefault(fake_wts_free_memory); // [状態] - WTSFreeMemory() を、確保した領域を解放する動作にする。
     }
     // [サブ手順終了]
 
@@ -378,7 +376,7 @@ TEST_F(serviceWindowsSessionTest, logoff_uses_recorded_user_and_removes_record)
     ASSERT_EQ(CPLAT_OK,
               cplat_internal_service_session_users_put(&session_id, &bob_id_, CPLAT_SERVICE_EVENT_FLAG_REMOTE));
     ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _))
-        .WillByDefault(Invoke(fake_wts_query_fails)); // [状態] - OS の問い合わせが失敗する状態にする。
+        .WillByDefault(fake_wts_query_fails); // [状態] - OS の問い合わせが失敗する状態にする。
 
     // Pre-Assert
     EXPECT_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _))
@@ -457,7 +455,7 @@ TEST_F(serviceWindowsSessionTest, lock_updates_record_or_uses_recorded_value)
     // [状態確認] - bob の記録へ戻せること。
     ASSERT_EQ(CPLAT_OK, cplat_internal_service_session_users_put(&session_id, &bob_id_, 0U));
     ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _))
-        .WillByDefault(Invoke(fake_wts_query_fails)); // [状態] - OS の問い合わせが失敗する状態にする。
+        .WillByDefault(fake_wts_query_fails); // [状態] - OS の問い合わせが失敗する状態にする。
 
     // Act_2
     notify_session_change(WTS_SESSION_LOCK, 5); // [手順] - 問い合わせが失敗する状態で WTS_SESSION_LOCK を処理する。
@@ -480,7 +478,7 @@ TEST_F(serviceWindowsSessionTest, session_change_without_record_and_query_dispat
     cplat_session_id session_id = make_session_id("5");
     cplat_account_id actual_user = {};
     ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _))
-        .WillByDefault(Invoke(fake_wts_query_fails)); // [状態] - OS の問い合わせが失敗する状態にする。
+        .WillByDefault(fake_wts_query_fails); // [状態] - OS の問い合わせが失敗する状態にする。
 
     // Pre-Assert
 
@@ -575,7 +573,7 @@ TEST_F(serviceWindowsSessionTest, record_session_users_continues_when_enumeratio
     g_wts_sessions.push_back(
         make_wts_session(1, WTSActive, L"alice", L"HOST")); // [状態] - alice のセッション 1 を用意する。
     ON_CALL(mock_wtsapi32_, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _))
-        .WillByDefault(Invoke(fake_wts_enumerate_fails)); // [状態] - 列挙が失敗する状態にする。
+        .WillByDefault(fake_wts_enumerate_fails); // [状態] - 列挙が失敗する状態にする。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - 列挙に失敗した旨の警告が 1 回出ること。

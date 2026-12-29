@@ -403,7 +403,7 @@ TEST_F(fileTest, file_id_matches_between_handle_and_path)
 
     cplat_file_init(&file); // [状態] - 未オープンのハンドルを用意する。
     ON_CALL(mock_cplat, cplat_internal_file_id_equals(_, _))
-        .WillByDefault(testing::Invoke(compare_file_id_for_test));
+        .WillByDefault(compare_file_id_for_test);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が kFakeFd を指定して 1 回呼び出されること。
@@ -458,7 +458,7 @@ TEST_F(fileTest, file_id_differs_when_path_stat_differs)
 
     cplat_file_init(&file); // [状態] - 未オープンのハンドルを用意する。
     ON_CALL(mock_cplat, cplat_internal_file_id_equals(_, _))
-        .WillByDefault(testing::Invoke(compare_file_id_for_test));
+        .WillByDefault(compare_file_id_for_test);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が kFakeFd を指定して 1 回呼び出されること。
@@ -980,7 +980,7 @@ void setup_windows_path_id_mocks(Mock_cplat &mock_cplat, Mock_windows &mock_wind
 {
     // [状態] - GetFullPathNameW() が入力の絶対パスをそのまま返すように既定動作を設定する。
     ON_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _))
-        .WillByDefault(testing::Invoke(echo_get_full_path_name));
+        .WillByDefault(echo_get_full_path_name);
     // [状態] - CloseHandle() が偽のハンドルに対して TRUE を返すように既定動作を設定する。
     ON_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).WillByDefault(Return(TRUE));
     // [状態] - cplat_internal_file_id_from_handle() が既知の識別子を設定して CPLAT_OK を返すように既定動作を設定する。

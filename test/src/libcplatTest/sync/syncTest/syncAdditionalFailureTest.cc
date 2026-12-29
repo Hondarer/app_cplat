@@ -24,7 +24,6 @@
 
 using testing::_;
 using testing::DoDefault;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 
@@ -97,13 +96,13 @@ TEST(syncAdditionalFailureTest, condvar_maps_wait_signal_and_broadcast_errors)
     // [Pre-Assert確認_正常系] - 有限待機の期限作成で cplat_monotonic_time_now() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_monotonic_time_now() から時刻 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](cplat_monotonic_time *time)
             {
                 time->tv_sec = 0;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            }));
+            });
 
     // Act
     int wait_result = cplat_condvar_wait(
@@ -807,12 +806,12 @@ TEST(syncAdditionalFailureTest, interprocess_lock_maps_busy_and_retries_eintr)
     // [Pre-Assert確認_正常系] - flock() が LOCK_EX | LOCK_NB を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - flock() から、errno に EWOULDBLOCK を設定して -1 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, _, LOCK_EX | LOCK_NB))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const int, const int)
             {
                 errno = EWOULDBLOCK;
                 return -1;
-            }));
+            });
 
     // Act
     int busy_result = cplat_interprocess_lock_lock(
@@ -823,12 +822,12 @@ TEST(syncAdditionalFailureTest, interprocess_lock_maps_busy_and_retries_eintr)
     // [Pre-Assert確認_正常系] - flock() が LOCK_EX を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - flock() から、1 回目は errno に EINTR を設定して -1、2 回目は 0 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, _, LOCK_EX))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const int, const int)
             {
                 errno = EINTR;
                 return -1;
-            }))
+            })
         .WillOnce(Return(0));
 
     // Act_2
@@ -893,18 +892,18 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_finite_wait_classifies_resul
     // [Pre-Assert手順] - flock() から、1 回目は 0、2 回目は errno に EIO を設定して -1、3 回目は errno に EWOULDBLOCK を設定して -1 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, _, LOCK_SH | LOCK_NB))
         .WillOnce(Return(0))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const int, const int)
             {
                 errno = EIO;
                 return -1;
-            }))
-        .WillOnce(Invoke(
+            })
+        .WillOnce(
             [](const char *, const int, const char *, const int, const int)
             {
                 errno = EWOULDBLOCK;
                 return -1;
-            }));
+            });
     // [Pre-Assert確認_正常系] - 取得した共有ロックの unlock で flock() が LOCK_UN を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - flock() から、LOCK_UN に対して 0 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, _, LOCK_UN)).WillOnce(Return(0));
@@ -912,13 +911,13 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_finite_wait_classifies_resul
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、3 回目まで時刻 0、4 回目は時刻 1 秒を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(4)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&clock_count](cplat_monotonic_time *time)
             {
                 time->tv_sec = (clock_count++ < 3) ? 0 : 1;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            }));
+            });
 
     // Act
     int null_result = cplat_interprocess_rwlock_lock_shared(
@@ -973,27 +972,27 @@ TEST(syncAdditionalFailureTest, interprocess_lock_finite_and_forever_wait_classi
     // [Pre-Assert手順] - flock() から、1 回目は 0、2 回目は errno に EIO を設定して -1、3 回目は errno に EWOULDBLOCK を設定して -1 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, _, LOCK_EX | LOCK_NB))
         .WillOnce(Return(0))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const int, const int)
             {
                 errno = EIO;
                 return -1;
-            }))
-        .WillOnce(Invoke(
+            })
+        .WillOnce(
             [](const char *, const int, const char *, const int, const int)
             {
                 errno = EWOULDBLOCK;
                 return -1;
-            }));
+            });
     // [Pre-Assert確認_異常系] - flock() が LOCK_EX を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - flock() から、errno に EIO を設定して -1 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, _, LOCK_EX))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const int, const int)
             {
                 errno = EIO;
                 return -1;
-            }));
+            });
     // [Pre-Assert確認_正常系] - 取得したロックの unlock で flock() が LOCK_UN を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - flock() から、LOCK_UN に対して 0 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, _, LOCK_UN)).WillOnce(Return(0));
@@ -1001,13 +1000,13 @@ TEST(syncAdditionalFailureTest, interprocess_lock_finite_and_forever_wait_classi
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、3 回目まで時刻 0、4 回目は時刻 1 秒を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(4)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&clock_count](cplat_monotonic_time *time)
             {
                 time->tv_sec = (clock_count++ < 3) ? 0 : 1;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            }));
+            });
 
     // Act
     int success_result = cplat_interprocess_lock_lock(
@@ -1066,13 +1065,13 @@ TEST(syncAdditionalFailureTest, local_lock_finite_wait_classifies_results)
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、3 回目まで時刻 0、4 回目は時刻 1 秒を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(4)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&clock_count](cplat_monotonic_time *time)
             {
                 time->tv_sec = (clock_count++ < 3) ? 0 : 1;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            }));
+            });
 
     // Act
     int success_result = cplat_local_lock_lock(
@@ -1361,12 +1360,12 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_wait_forever_retries_eintr)
     // [Pre-Assert確認_正常系] - flock() が LOCK_EX を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - flock() から、1 回目は errno に EINTR を設定して -1、2 回目は 0 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, _, LOCK_EX))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const int, const int)
             {
                 errno = EINTR;
                 return -1;
-            }))
+            })
         .WillOnce(Return(0));
 
     // Act
@@ -1405,12 +1404,12 @@ TEST(syncAdditionalFailureTest, interprocess_rwlock_wait_forever_reports_flock_f
     // [Pre-Assert確認_異常系] - flock() が LOCK_SH を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - flock() から、errno に EIO を設定して -1 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, _, LOCK_SH))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const int, const int)
             {
                 errno = EIO;
                 return -1;
-            }));
+            });
 
     // Act
     int result = cplat_interprocess_rwlock_lock_shared(
@@ -1546,32 +1545,32 @@ TEST(syncAdditionalFailureTest, interprocess_locks_cover_locked_and_finite_retry
 
     // Pre-Assert
     ON_CALL(mock_cplat, cplat_monotonic_time_now(_))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](cplat_monotonic_time *time)
             {
                 time->tv_sec = 0;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            })); // [状態] - finite deadline 判定の時計を時刻 0 に固定する。
+            }); // [状態] - finite deadline 判定の時計を時刻 0 に固定する。
     // [Pre-Assert確認_正常系] - flock() が LOCK_EX | LOCK_NB を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - flock() から、1 回目は errno に EINTR を設定して -1、2 回目は 0 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, _, LOCK_EX | LOCK_NB))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const int, const int)
             {
                 errno = EINTR;
                 return -1;
-            }))
+            })
         .WillOnce(Return(0));
     // [Pre-Assert確認_正常系] - flock() が LOCK_SH | LOCK_NB を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - flock() から、1 回目は errno に EINTR を設定して -1、2 回目は 0 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, _, LOCK_SH | LOCK_NB))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const int, const int)
             {
                 errno = EINTR;
                 return -1;
-            }))
+            })
         .WillOnce(Return(0));
 
     // Act
@@ -1725,12 +1724,12 @@ TEST(syncAdditionalFailureTest, local_rwlock_reader_resumes_after_writer_state_c
     // [Pre-Assert確認_正常系] - waiting writer 待ちの pthread_cond_wait() が 1 回呼び出されること。
     // [Pre-Assert手順] - pthread_cond_wait() から、通知時に待機中の writer を消して 0 を返す。
     EXPECT_CALL(mock_pthread, pthread_cond_wait(_, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [rwlock](const char *, const int, const char *, pthread_cond_t *, pthread_mutex_t *)
             {
                 test_sync_set_local_rwlock_state(rwlock, 0, 0U, 0U);
                 return 0;
-            }));
+            });
 
     // Act
     int lock_result = cplat_local_rwlock_lock_shared(
@@ -1811,13 +1810,13 @@ TEST(syncAdditionalFailureTest, thread_join_finite_retry_uses_monotonic_deadline
     // [Pre-Assert手順] - pthread_tryjoin_np() から 1 回目は EBUSY、2 回目は 0 を返す。
     EXPECT_CALL(mock_pthread, pthread_tryjoin_np(_, _, _, _, _)).WillOnce(Return(EBUSY)).WillOnce(Return(0));
     ON_CALL(mock_cplat, cplat_monotonic_time_now(_))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](cplat_monotonic_time *time)
             {
                 time->tv_sec = 0;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            })); // [状態] - finite deadline 判定の時計を時刻 0 に固定する。
+            }); // [状態] - finite deadline 判定の時計を時刻 0 に固定する。
 
     // Act
     int result = cplat_thread_join(
@@ -1848,13 +1847,13 @@ TEST(syncAdditionalFailureTest, thread_join_finite_wait_reports_deadline_timeout
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、1 回目は時刻 0、2 回目は時刻 1 秒を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(2)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&clock_count](cplat_monotonic_time *time)
             {
                 time->tv_sec = clock_count++;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            }));
+            });
 
     // Act
     int result = cplat_thread_join(
@@ -1924,23 +1923,23 @@ TEST(syncAdditionalFailureTest, sleep_retries_interrupted_nanosleep)
     // [Pre-Assert手順] - 最後の cplat_monotonic_time_now() で期限到達時刻 1 ms を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(4)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&clock_count](cplat_monotonic_time *time)
             {
                 time->tv_sec = 0;
                 time->tv_nsec = (clock_count++ < 3) ? 0 : 1000000;
                 return CPLAT_OK;
-            }));
+            });
     // [Pre-Assert確認_正常系] - nanosleep() が 2 回呼び出されること。
     // [Pre-Assert手順] - nanosleep() から、1 回目は errno に EINTR を設定して -1、2 回目は 0 を返す。
     EXPECT_CALL(mock_time, nanosleep(_, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const struct timespec *, struct timespec *rem)
             {
                 EXPECT_EQ(nullptr, rem);
                 errno = EINTR;
                 return -1;
-            }))
+            })
         .WillOnce(Return(0));
 
     // Act
@@ -1968,13 +1967,13 @@ TEST(syncAdditionalFailureTest, local_lock_finite_wait_retries_before_deadline)
     EXPECT_CALL(mock_pthread, pthread_mutex_trylock(_, _, _, _)).WillOnce(Return(EBUSY)).WillOnce(DoDefault());
     // 2 回目を取得済みに見せるだけにすると、後続の本物の unlock が mutex の状態を壊し、破棄が EBUSY で失敗する。
     ON_CALL(mock_cplat, cplat_monotonic_time_now(_))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](cplat_monotonic_time *time)
             {
                 time->tv_sec = 0;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            })); // [状態] - finite deadline 判定の時計を時刻 0 に固定する。
+            }); // [状態] - finite deadline 判定の時計を時刻 0 に固定する。
 
     // Act
     int result = cplat_local_lock_lock(
@@ -2000,12 +1999,12 @@ TEST(syncAdditionalFailureTest, sleep_stops_after_non_interrupt_error)
     // [Pre-Assert確認_異常系] - nanosleep() が 1 回呼び出されること。
     // [Pre-Assert手順] - nanosleep() から、errno に EINVAL を設定して -1 を返す。
     EXPECT_CALL(mock_time, nanosleep(_, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const struct timespec *, struct timespec *)
             {
                 errno = EINVAL;
                 return -1;
-            }));
+            });
 
     // Act
     cplat_sleep(cplat_test_timespan_from_milliseconds(
@@ -2143,12 +2142,12 @@ TEST(syncAdditionalFailureTest, indefinite_and_timed_wait_cover_remaining_paths)
     // [Pre-Assert確認_正常系] - cplat_interprocess_lock_lock(cplat_test_timespan_zero()) で LOCK_EX | LOCK_NB の flock() が 1 回呼び出されること。
     // [Pre-Assert手順] - flock() から errno に EWOULDBLOCK を設定して -1 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, kFakeFd, LOCK_EX | LOCK_NB))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const int, const int)
             {
                 errno = EWOULDBLOCK;
                 return -1;
-            }));
+            });
     // [Pre-Assert確認_正常系] - 解放で LOCK_UN の flock() が 2 回呼び出されること。
     // [Pre-Assert手順] - flock() から 0 を返す。
     EXPECT_CALL(mock_sys_file, flock(_, _, _, kFakeFd, LOCK_UN)).Times(2).WillRepeatedly(Return(0));

@@ -31,7 +31,6 @@ using testing::AnyNumber;
 using testing::DoAll;
 using testing::HasSubstr;
 using testing::InSequence;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::SetArgPointee;
@@ -176,7 +175,7 @@ void replace_registry(NiceMock<Mock_windows> &mock_windows)
     ON_CALL(mock_windows, RegCreateKeyExW(_, _, _, _, _, _, _, _, _, _, _, _))
         .WillByDefault(DoAll(SetArgPointee<10>(k_fake_registry_key), Return(ERROR_SUCCESS)));
     ON_CALL(mock_windows, RegSetValueExW(_, _, _, _, _, _, _, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](const char *, const int, const char *, HKEY, LPCWSTR, DWORD, DWORD, const BYTE *data,
                DWORD data_size) -> LSTATUS
             {
@@ -187,7 +186,7 @@ void replace_registry(NiceMock<Mock_windows> &mock_windows)
                 }
                 g_saved_watchdog_timeouts.push_back(value);
                 return ERROR_SUCCESS;
-            }));
+            });
     ON_CALL(mock_windows, RegCloseKey(_, _, _, _)).WillByDefault(Return(ERROR_SUCCESS));
     ON_CALL(mock_windows, RegGetValueW(_, _, _, _, _, _, _, _, _, _)).WillByDefault(Return(ERROR_FILE_NOT_FOUND));
 }
@@ -196,13 +195,13 @@ void replace_registry(NiceMock<Mock_windows> &mock_windows)
 void set_saved_watchdog_timeout(NiceMock<Mock_windows> &mock_windows, const DWORD timeout_ms)
 {
     ON_CALL(mock_windows, RegGetValueW(_, _, _, _, _, _, _, _, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [timeout_ms](const char *, const int, const char *, HKEY, LPCWSTR, LPCWSTR, DWORD, LPDWORD, PVOID data,
                          LPDWORD) -> LSTATUS
             {
                 std::memcpy(data, &timeout_ms, sizeof(timeout_ms));
                 return ERROR_SUCCESS;
-            }));
+            });
 }
 
 /**
@@ -216,18 +215,18 @@ void arrange_service_install(NiceMock<Mock_cplat> &mock_cplat, NiceMock<Mock_win
     ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
         .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK)));
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](char *path, size_t size) -> int
             {
                 (void)strncpy_s(path, size, "C:\\service-sample.exe", _TRUNCATE);
                 return CPLAT_OK;
-            }));
+            });
     ON_CALL(mock_cplat, OpenSCManagerU(_, _, _))
-        .WillByDefault(Invoke([](const char *, const char *, DWORD) -> SC_HANDLE
-                              { return OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT); }));
+        .WillByDefault([](const char *, const char *, DWORD) -> SC_HANDLE
+                       { return OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT); });
     ON_CALL(mock_cplat, CreateServiceU(_, _, _, _, _, _, _, _, _, _, _, _, _))
-        .WillByDefault(Invoke([](SC_HANDLE scm, auto &&...) -> SC_HANDLE
-                              { return OpenServiceW(scm, L"EventLog", SERVICE_QUERY_STATUS); }));
+        .WillByDefault([](SC_HANDLE scm, auto &&...) -> SC_HANDLE
+                       { return OpenServiceW(scm, L"EventLog", SERVICE_QUERY_STATUS); });
     ON_CALL(mock_cplat, ChangeServiceConfig2U(_, _, _)).WillByDefault(Return(TRUE));
     ON_CALL(mock_windows, ChangeServiceConfig2W(_, _, _, _, _, _)).WillByDefault(Return(TRUE));
     ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
@@ -240,35 +239,35 @@ void arrange_service_dispatch(NiceMock<Mock_cplat> &mock_cplat, NiceMock<Mock_wi
     replace_registry(mock_windows);
     g_status_records.clear();
     g_ctrl_handler = nullptr;
-    ON_CALL(mock_cplat, cplat_local_lock_create(_)).WillByDefault(Invoke(delegate_real_cplat_local_lock_create));
-    ON_CALL(mock_cplat, cplat_local_lock_lock(_, _)).WillByDefault(Invoke(delegate_real_cplat_local_lock_lock));
-    ON_CALL(mock_cplat, cplat_local_lock_unlock(_)).WillByDefault(Invoke(delegate_real_cplat_local_lock_unlock));
-    ON_CALL(mock_cplat, cplat_local_lock_dispose(_)).WillByDefault(Invoke(delegate_real_cplat_local_lock_dispose));
+    ON_CALL(mock_cplat, cplat_local_lock_create(_)).WillByDefault(delegate_real_cplat_local_lock_create);
+    ON_CALL(mock_cplat, cplat_local_lock_lock(_, _)).WillByDefault(delegate_real_cplat_local_lock_lock);
+    ON_CALL(mock_cplat, cplat_local_lock_unlock(_)).WillByDefault(delegate_real_cplat_local_lock_unlock);
+    ON_CALL(mock_cplat, cplat_local_lock_dispose(_)).WillByDefault(delegate_real_cplat_local_lock_dispose);
     ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
     ON_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
     ON_CALL(mock_cplat, RegisterServiceCtrlHandlerExU(_, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [status_handle](const char *, LPHANDLER_FUNCTION_EX handler, LPVOID) -> SERVICE_STATUS_HANDLE
             {
                 g_ctrl_handler = handler;
                 return status_handle;
-            }));
+            });
     ON_CALL(mock_cplat, StartServiceCtrlDispatcherU(_))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](const SERVICE_TABLE_ENTRYU *table) -> BOOL
             {
                 table[0].lpServiceProc(0, nullptr);
                 return TRUE;
-            }));
+            });
     ON_CALL(mock_windows, SetServiceStatus(_, _, _, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](const char *, const int, const char *, SERVICE_STATUS_HANDLE, LPSERVICE_STATUS status) -> BOOL
             {
                 g_status_records.push_back({status->dwCurrentState, status->dwCheckPoint, status->dwWaitHint,
                                             status->dwWin32ExitCode, status->dwServiceSpecificExitCode,
                                             status->dwControlsAccepted});
                 return TRUE;
-            }));
+            });
 }
 
 } // namespace
@@ -473,12 +472,12 @@ TEST(serviceWindowsTest, install_rounds_up_time_settings_to_milliseconds)
     ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
         .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK))); // [状態] - 管理者権限ありの状態とする。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](char *path, size_t size) -> int
             {
                 (void)strncpy_s(path, size, "C:\\service-sample.exe", _TRUNCATE);
                 return CPLAT_OK;
-            })); // [状態] - 実行ファイル パスを返すように既定動作を設定する。
+            }); // [状態] - 実行ファイル パスを返すように既定動作を設定する。
     ON_CALL(mock_cplat, OpenSCManagerU(_, _, _))
         .WillByDefault(
             Return(scm_handle)); // [状態] - OpenSCManagerU() から scm_handle を返すように既定動作を設定する。
@@ -497,23 +496,23 @@ TEST(serviceWindowsTest, install_rounds_up_time_settings_to_milliseconds)
     // [Pre-Assert確認_正常系] - SERVICE_CONFIG_PRESHUTDOWN_INFO の設定が 1 回呼び出されること。
     // [Pre-Assert手順] - 渡された dwPreshutdownTimeout を保存して TRUE を返す。
     EXPECT_CALL(mock_windows, ChangeServiceConfig2W(_, _, _, service_handle, SERVICE_CONFIG_PRESHUTDOWN_INFO, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&](const char *, const int, const char *, SC_HANDLE, DWORD, LPVOID info) -> BOOL
             {
                 preshutdown_timeout_ms = static_cast<SERVICE_PRESHUTDOWN_INFO *>(info)->dwPreshutdownTimeout;
                 return TRUE;
-            }));
+            });
     // [Pre-Assert確認_正常系] - SERVICE_CONFIG_FAILURE_ACTIONS の設定が 1 回呼び出されること。
     // [Pre-Assert手順] - 渡された cActions と先頭の Delay を保存して TRUE を返す。
     EXPECT_CALL(mock_windows, ChangeServiceConfig2W(_, _, _, service_handle, SERVICE_CONFIG_FAILURE_ACTIONS, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&](const char *, const int, const char *, SC_HANDLE, DWORD, LPVOID info) -> BOOL
             {
                 SERVICE_FAILURE_ACTIONSW *actions = static_cast<SERVICE_FAILURE_ACTIONSW *>(info);
                 action_count = actions->cActions;
                 restart_delay_ms = actions->lpsaActions[0].Delay;
                 return TRUE;
-            }));
+            });
     // [Pre-Assert確認_正常系] - SERVICE_CONFIG_FAILURE_ACTIONS_FLAG の設定が 1 回呼び出されること。
     // [Pre-Assert手順] - ChangeServiceConfig2W() から TRUE を返す。
     EXPECT_CALL(mock_windows, ChangeServiceConfig2W(_, _, _, service_handle, SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, _))
@@ -557,12 +556,12 @@ TEST(serviceWindowsTest, install_continues_when_description_setting_fails)
     ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
         .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK))); // [状態] - 管理者権限ありの状態とする。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](char *path, size_t size) -> int
             {
                 (void)strncpy_s(path, size, "C:\\service-sample.exe", _TRUNCATE);
                 return CPLAT_OK;
-            })); // [状態] - 実行ファイル パスを返すように既定動作を設定する。
+            }); // [状態] - 実行ファイル パスを返すように既定動作を設定する。
     ON_CALL(mock_cplat, OpenSCManagerU(_, _, _))
         .WillByDefault(
             Return(scm_handle)); // [状態] - OpenSCManagerU() から scm_handle を返すように既定動作を設定する。
@@ -829,13 +828,13 @@ TEST(serviceWindowsTest, run_fails_when_watchdog_timeout_is_invalid)
     // [Pre-Assert手順] - 1 回目は 0 を設定して ERROR_SUCCESS、2 回目は ERROR_UNSUPPORTED_TYPE、3 回目は ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, RegGetValueW(_, _, _, HKEY_LOCAL_MACHINE, StrEq(k_watchdog_key_path),
                                            StrEq(k_watchdog_value_name), RRF_RT_REG_DWORD, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, HKEY, LPCWSTR, LPCWSTR, DWORD, LPDWORD, PVOID data,
                LPDWORD) -> LSTATUS
             {
                 std::memset(data, 0, sizeof(DWORD));
                 return ERROR_SUCCESS;
-            }))
+            })
         .WillOnce(Return(ERROR_UNSUPPORTED_TYPE))
         .WillOnce(Return(ERROR_ACCESS_DENIED));
     EXPECT_CALL(mock_cplat, cplat_thread_create(_, _, _))
@@ -887,12 +886,12 @@ TEST(serviceWindowsTest, run_returns_unknown_when_dispatcher_fails)
     // [Pre-Assert確認_異常系] - StartServiceCtrlDispatcherU() が 1 回呼び出されること。
     // [Pre-Assert手順] - StartServiceCtrlDispatcherU() から ERROR_FAILED_SERVICE_CONTROLLER_CONNECT を設定して FALSE を返す。
     EXPECT_CALL(mock_cplat, StartServiceCtrlDispatcherU(_))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const SERVICE_TABLE_ENTRYU *)
             {
                 SetLastError(ERROR_FAILED_SERVICE_CONTROLLER_CONNECT);
                 return FALSE;
-            }));
+            });
 
     // Act
     int actual_ret = cplat_service_run(&def, &exit_code); // [手順] - cplat_service_run() を呼び出す。
@@ -915,12 +914,12 @@ TEST(serviceWindowsTest, run_does_not_record_service_connected_when_dispatcher_f
     // [Pre-Assert確認_異常系] - StartServiceCtrlDispatcherU() が 1 回呼び出されること。
     // [Pre-Assert手順] - StartServiceCtrlDispatcherU() から ERROR_FAILED_SERVICE_CONTROLLER_CONNECT を設定して FALSE を返す。
     EXPECT_CALL(mock_cplat, StartServiceCtrlDispatcherU(_))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const SERVICE_TABLE_ENTRYU *)
             {
                 SetLastError(ERROR_FAILED_SERVICE_CONTROLLER_CONNECT);
                 return FALSE;
-            }));
+            });
 
     // Act
     int actual_ret = cplat_service_run(&def, &exit_code); // [手順] - cplat_service_run() を呼び出す。
@@ -1012,12 +1011,12 @@ TEST(serviceWindowsTest, ready_after_stop_pending_is_not_reported)
     // [Pre-Assert確認_正常系] - SetServiceStatus() が fake_status_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetServiceStatus() から状態を記録して TRUE を返す。
     EXPECT_CALL(mock_windows, SetServiceStatus(_, _, _, fake_status_handle, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&states](const char *, const int, const char *, SERVICE_STATUS_HANDLE, LPSERVICE_STATUS status)
             {
                 states.push_back(status->dwCurrentState);
                 return TRUE;
-            }));
+            });
 
     // Act
     cplat_internal_service_os_notify_stopping(); // [手順] - cplat_internal_service_os_notify_stopping() を呼び出す。
@@ -1054,12 +1053,12 @@ TEST(serviceWindowsTest, ready_after_reload_in_running_is_reported)
     // [Pre-Assert手順] - SetServiceStatus() から状態を記録して TRUE を返す。
     EXPECT_CALL(mock_windows, SetServiceStatus(_, _, _, fake_status_handle, _))
         .Times(2)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&states](const char *, const int, const char *, SERVICE_STATUS_HANDLE, LPSERVICE_STATUS status)
             {
                 states.push_back(status->dwCurrentState);
                 return TRUE;
-            }));
+            });
 
     // Act
     cplat_internal_service_os_notify_ready();     // [手順] - cplat_internal_service_os_notify_ready() を呼び出す。
@@ -1125,7 +1124,7 @@ TEST(serviceWindowsTest, status_failure_trace_is_written_after_unlock)
         // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_local_lock_lock() から製品 (prod) の処理へ委譲しロック保持を記録する。
         EXPECT_CALL(mock_cplat, cplat_local_lock_lock(status_lock, _))
-            .WillOnce(Invoke(
+            .WillOnce(
                 [](cplat_local_lock *lock, const cplat_timespan timeout)
                 {
                     int result = delegate_real_cplat_local_lock_lock(lock, timeout);
@@ -1135,7 +1134,7 @@ TEST(serviceWindowsTest, status_failure_trace_is_written_after_unlock)
                     }
                     g_status_lock_held = true;
                     return result;
-                }));
+                });
         // [Pre-Assert確認_異常系] - SetServiceStatus() が 1 回呼び出されること。
         // [Pre-Assert手順] - SetServiceStatus() から FALSE を返す。
         EXPECT_CALL(mock_windows, SetServiceStatus(_, _, _, fake_status_handle, _)).WillOnce(Return(FALSE));
@@ -1145,22 +1144,22 @@ TEST(serviceWindowsTest, status_failure_trace_is_written_after_unlock)
         // [Pre-Assert確認_異常系] - cplat_local_lock_unlock() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_local_lock_unlock() から製品 (prod) の処理へ委譲しロック解放を記録する。
         EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(status_lock))
-            .WillOnce(Invoke(
+            .WillOnce(
                 [](cplat_local_lock *lock)
                 {
                     delegate_real_cplat_local_lock_unlock(lock);
                     g_status_lock_held = false;
-                }));
+                });
         // [Pre-Assert確認_異常系] - ロック解放後に SetServiceStatus() 失敗の ERROR トレースが 1 回出力されること。
         // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
         EXPECT_CALL(mock_cplat,
                     cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _, HasSubstr("SetServiceStatus が失敗しました")))
-            .WillOnce(Invoke(
+            .WillOnce(
                 [](auto &&...)
                 {
                     EXPECT_FALSE(g_status_lock_held);
                     return CPLAT_OK;
-                }));
+                });
     }
 
     // Act

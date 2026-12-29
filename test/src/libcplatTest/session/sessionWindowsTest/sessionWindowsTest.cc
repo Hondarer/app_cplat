@@ -30,7 +30,6 @@ using testing::_;
 using testing::AnyNumber;
 using testing::DoAll;
 using testing::Eq;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::SetArgPointee;
@@ -187,9 +186,9 @@ BOOL fake_wts_enumerate_fails(const char *, int, const char *, HANDLE, DWORD, DW
 void install_fake_wts(NiceMock<Mock_wtsapi32> &mock_wtsapi32)
 {
     g_free_count = 0;
-    ON_CALL(mock_wtsapi32, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _)).WillByDefault(Invoke(fake_wts_enumerate));
-    ON_CALL(mock_wtsapi32, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _)).WillByDefault(Invoke(fake_wts_query));
-    ON_CALL(mock_wtsapi32, WTSFreeMemory(_, _, _, _)).WillByDefault(Invoke(fake_wts_free_memory));
+    ON_CALL(mock_wtsapi32, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _)).WillByDefault(fake_wts_enumerate);
+    ON_CALL(mock_wtsapi32, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _)).WillByDefault(fake_wts_query);
+    ON_CALL(mock_wtsapi32, WTSFreeMemory(_, _, _, _)).WillByDefault(fake_wts_free_memory);
 }
 
 /** 情報の配列をすべて同じ値で埋める。書き換えられたかの判定に使う。 */
@@ -441,11 +440,11 @@ void install_fake_token_api(NiceMock<Mock_windows> &mock_windows, NiceMock<Mock_
 {
     reset_token_fakes();
     ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _))
-        .WillByDefault(Invoke(fake_get_token_information));
-    ON_CALL(mock_windows, DuplicateTokenEx(_, _, _, _, _, _, _, _, _)).WillByDefault(Invoke(fake_duplicate_token_ex));
-    ON_CALL(mock_windows, SetTokenInformation(_, _, _, _, _, _, _)).WillByDefault(Invoke(fake_set_token_information));
+        .WillByDefault(fake_get_token_information);
+    ON_CALL(mock_windows, DuplicateTokenEx(_, _, _, _, _, _, _, _, _)).WillByDefault(fake_duplicate_token_ex);
+    ON_CALL(mock_windows, SetTokenInformation(_, _, _, _, _, _, _)).WillByDefault(fake_set_token_information);
     ON_CALL(mock_windows, CloseHandle(_, _, _, _)).WillByDefault(Return(TRUE));
-    ON_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).WillByDefault(Invoke(fake_wts_query_user_token));
+    ON_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, _, _)).WillByDefault(fake_wts_query_user_token);
 }
 
 /** ログオン SID の内容を、バイト列として取り出す。 */
@@ -787,7 +786,7 @@ TEST(sessionWindowsTest, enumerate_reports_error_when_wts_enumerate_fails)
     // [Pre-Assert確認_異常系] - WTSEnumerateSessionsW() が 1 回呼び出されること。
     // [Pre-Assert手順] - WTSEnumerateSessionsW() から FALSE を返す。
     EXPECT_CALL(mock_wtsapi32, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _))
-        .WillOnce(Invoke(fake_wts_enumerate_fails));
+        .WillOnce(fake_wts_enumerate_fails);
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));

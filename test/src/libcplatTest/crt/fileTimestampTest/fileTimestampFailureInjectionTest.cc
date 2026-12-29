@@ -177,7 +177,6 @@ TEST_F(fileTimestampFailureInjectionTest, get_path_reports_stat_failure)
 
 using testing::_;
 using testing::DoAll;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 
@@ -357,8 +356,7 @@ TEST_F(fileTimestampFailureInjectionTest, get_path_reports_CloseHandle_failure)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から、対象のハンドルを閉じたうえで FALSE を返す。
-    EXPECT_CALL(mock_windows_, CloseHandle(_, _, _, _))
-        .WillOnce(DoAll(Invoke(delegate_real_CloseHandle), Return(FALSE)));
+    EXPECT_CALL(mock_windows_, CloseHandle(_, _, _, _)).WillOnce(DoAll(delegate_real_CloseHandle, Return(FALSE)));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_IO_DEVICE を返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(ERROR_IO_DEVICE));
@@ -389,8 +387,7 @@ TEST_F(fileTimestampFailureInjectionTest, set_path_reports_CloseHandle_failure)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から、対象のハンドルを閉じたうえで FALSE を返す。
-    EXPECT_CALL(mock_windows_, CloseHandle(_, _, _, _))
-        .WillOnce(DoAll(Invoke(delegate_real_CloseHandle), Return(FALSE)));
+    EXPECT_CALL(mock_windows_, CloseHandle(_, _, _, _)).WillOnce(DoAll(delegate_real_CloseHandle, Return(FALSE)));
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_IO_DEVICE を返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(ERROR_IO_DEVICE));

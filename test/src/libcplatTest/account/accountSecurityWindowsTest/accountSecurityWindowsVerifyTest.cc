@@ -3,7 +3,6 @@
 #if defined(PLATFORM_WINDOWS)
 
 using testing::_;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::TestParamInfo;
@@ -80,7 +79,7 @@ TEST_P(accountSecurityWindowsVerifyTest, verify_classifies_descriptor)
                   { return fill_security_info(descriptor, information, owner, dacl, descriptor_out); });
     // [Pre-Assert確認_正常系 回数=PARAM] - LocalFree() が、記述子を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LocalFree() から、実物へ委譲する。
-    EXPECT_CALL(mock_windows, LocalFree(_, _, _, descriptor)).WillOnce(Invoke(delegate_real_LocalFree));
+    EXPECT_CALL(mock_windows, LocalFree(_, _, _, descriptor)).WillOnce(delegate_real_LocalFree);
 
     // Act
     // [手順] - cplat_internal_security_verify_owner_only() を呼び出す。
@@ -206,7 +205,7 @@ TEST_P(accountSecurityWindowsVerifyApiFailureTest, verify_reports_failure_and_re
                   { return fill_security_info(descriptor, information, owner, dacl, descriptor_out); });
     // [Pre-Assert確認_異常系 回数=PARAM] - LocalFree() が、記述子を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LocalFree() から、実物へ委譲する。
-    EXPECT_CALL(mock_windows, LocalFree(_, _, _, descriptor)).WillOnce(Invoke(delegate_real_LocalFree));
+    EXPECT_CALL(mock_windows, LocalFree(_, _, _, descriptor)).WillOnce(delegate_real_LocalFree);
 
     // Act
     // [手順] - cplat_internal_security_verify_owner_only() を呼び出す。

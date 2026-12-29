@@ -25,7 +25,6 @@ using testing::_;
 using testing::ElementsAre;
 using testing::Eq;
 using testing::InSequence;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::StrEq;
@@ -407,7 +406,7 @@ TEST(accountLinuxTest, lookup_name_returns_user_id)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getpwnam_r() が "alice" と 1024 [byte] の領域を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getpwnam_r() から、uid 1234 の結果を設定して 0 を返す。
-    EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("alice"), _, _, Eq(1024U), _)).WillOnce(Invoke(pwnam_found));
+    EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("alice"), _, _, Eq(1024U), _)).WillOnce(pwnam_found);
 
     // Act
     int actual_ret =
@@ -440,7 +439,7 @@ TEST(accountLinuxTest, lookup_name_returns_group_id)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getgrnam_r() が "staff" と 1024 [byte] の領域を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getgrnam_r() から、gid 4321 の結果を設定して 0 を返す。
-    EXPECT_CALL(mock_grp, getgrnam_r(_, _, _, StrEq("staff"), _, _, Eq(1024U), _)).WillOnce(Invoke(grnam_found));
+    EXPECT_CALL(mock_grp, getgrnam_r(_, _, _, StrEq("staff"), _, _, Eq(1024U), _)).WillOnce(grnam_found);
 
     // Act
     int actual_ret =
@@ -470,7 +469,7 @@ TEST(accountLinuxTest, lookup_name_returns_not_found_for_user_when_result_is_nul
     // Pre-Assert
     // [Pre-Assert確認_異常系] - getpwnam_r() が 1 回呼び出されること。
     // [Pre-Assert手順] - getpwnam_r() から、結果に nullptr を設定して 0 を返す。
-    EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("nobody_such"), _, _, _, _)).WillOnce(Invoke(pwnam_not_found));
+    EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("nobody_such"), _, _, _, _)).WillOnce(pwnam_not_found);
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -499,7 +498,7 @@ TEST(accountLinuxTest, lookup_name_returns_not_found_for_group_when_result_is_nu
     // Pre-Assert
     // [Pre-Assert確認_異常系] - getgrnam_r() が 1 回呼び出されること。
     // [Pre-Assert手順] - getgrnam_r() から、結果に nullptr を設定して 0 を返す。
-    EXPECT_CALL(mock_grp, getgrnam_r(_, _, _, StrEq("nogroup_such"), _, _, _, _)).WillOnce(Invoke(grnam_not_found));
+    EXPECT_CALL(mock_grp, getgrnam_r(_, _, _, StrEq("nogroup_such"), _, _, _, _)).WillOnce(grnam_not_found);
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -535,7 +534,7 @@ TEST(accountLinuxTest, lookup_name_retries_with_doubled_buffer_after_erange)
     EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("alice"), _, _, Eq(1024U), _)).WillOnce(Return(ERANGE));
     // [Pre-Assert確認_正常系] - 2 回目の getpwnam_r() が 2048 [byte] の領域を指定して呼び出されること。
     // [Pre-Assert手順] - 2 回目の getpwnam_r() から、uid 1234 の結果を設定して 0 を返す。
-    EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("alice"), _, _, Eq(2048U), _)).WillOnce(Invoke(pwnam_found));
+    EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("alice"), _, _, Eq(2048U), _)).WillOnce(pwnam_found);
 
     // Act
     int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id,
@@ -565,9 +564,7 @@ TEST(accountLinuxTest, lookup_name_returns_limit_exceeded_when_erange_continues)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - getpwnam_r() が 7 回呼び出されること。
     // [Pre-Assert手順] - getpwnam_r() から、領域の大きさを記録して ERANGE を返す。
-    EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("alice"), _, _, _, _))
-        .Times(7)
-        .WillRepeatedly(Invoke(pwnam_erange_record));
+    EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("alice"), _, _, _, _)).Times(7).WillRepeatedly(pwnam_erange_record);
 
     // Act
     int actual_ret =
@@ -751,8 +748,7 @@ TEST(accountLinuxTest, get_name_returns_user_name)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getpwuid_r() が uid 1234 と 1024 [byte] の領域を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、名前 "alice" の結果を設定して 0 を返す。
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, Eq(static_cast<uid_t>(1234)), _, _, Eq(1024U), _))
-        .WillOnce(Invoke(pwuid_found));
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, Eq(static_cast<uid_t>(1234)), _, _, Eq(1024U), _)).WillOnce(pwuid_found);
 
     // Act
     int actual_ret = cplat_account_get_name(
@@ -782,8 +778,7 @@ TEST(accountLinuxTest, get_name_returns_group_name)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getgrgid_r() が gid 4321 と 1024 [byte] の領域を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getgrgid_r() から、名前 "staff" の結果を設定して 0 を返す。
-    EXPECT_CALL(mock_grp, getgrgid_r(_, _, _, Eq(static_cast<gid_t>(4321)), _, _, Eq(1024U), _))
-        .WillOnce(Invoke(grgid_found));
+    EXPECT_CALL(mock_grp, getgrgid_r(_, _, _, Eq(static_cast<gid_t>(4321)), _, _, Eq(1024U), _)).WillOnce(grgid_found);
 
     // Act
     int actual_ret = cplat_account_get_name(
@@ -812,7 +807,7 @@ TEST(accountLinuxTest, get_name_returns_not_found_when_result_is_null)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - getpwuid_r() が 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、結果に nullptr を設定して 0 を返す。
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Invoke(pwuid_not_found));
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(pwuid_not_found);
 
     // Act
     int actual_ret = cplat_account_get_name(
@@ -841,7 +836,7 @@ TEST(accountLinuxTest, get_name_returns_buffer_too_small_when_name_does_not_fit)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - getpwuid_r() が 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、名前 "alice" の結果を設定して 0 を返す。
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Invoke(pwuid_found));
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(pwuid_found);
 
     // Act
     int actual_ret = cplat_account_get_name(
@@ -872,7 +867,7 @@ TEST(accountLinuxTest, get_name_succeeds_when_name_fits_exactly)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getpwuid_r() が 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、名前 "alice" の結果を設定して 0 を返す。
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Invoke(pwuid_found));
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(pwuid_found);
 
     // Act
     int actual_ret = cplat_account_get_name(

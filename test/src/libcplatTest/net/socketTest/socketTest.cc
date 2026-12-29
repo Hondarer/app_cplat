@@ -2689,13 +2689,13 @@ TEST_F(socketTest, wait_multi_rejects_invalid_and_waits_without_valid_socket)
     // [Pre-Assert手順] - poll() から 0 を返す。
     EXPECT_CALL(mock_poll_, poll(_, _, _, nullptr, 0, _))
         .Times(testing::AtLeast(1))
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [](const char *, const int, const char *, struct pollfd *, nfds_t, int timeout_ms)
             {
                 EXPECT_GE(timeout_ms, 0);
                 EXPECT_LE(timeout_ms, 5);
                 return 0;
-            }));
+            });
 #endif
 
     // Act

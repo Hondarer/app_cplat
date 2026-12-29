@@ -137,8 +137,8 @@ TEST_F(promptCoverageTest, readline_fallback_paths_return_input)
     // [Pre-Assert確認_正常系] - cplat_line_buffer_read() が 2 回呼び出されること。
     // [Pre-Assert手順] - cplat_line_buffer_read() から、1 回目は "first"、2 回目は "second" を出力引数に設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
-        .WillOnce(Invoke(returnPromptInput(first_input)))
-        .WillOnce(Invoke(returnPromptInput(second_input)));
+        .WillOnce(returnPromptInput(first_input))
+        .WillOnce(returnPromptInput(second_input));
     // [Pre-Assert確認_異常系] - cplat_realloc() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));

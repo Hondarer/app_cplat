@@ -115,11 +115,11 @@ TEST_F(regexCoverageTest, public_apis_translate_decode_exceptions)
 
     // [状態] - cplat_internal_regex_utf8_decode() から bad_alloc を送出するように既定動作を設定する。
     ON_CALL(utf8_mock_.mock(), cplat_internal_regex_utf8_decode(_, _, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](const char *, std::size_t, std::wstring &, std::vector<std::size_t> &) -> bool
             {
                 throw std::bad_alloc();
-            }));
+            });
 
     // Pre-Assert
 
@@ -150,11 +150,11 @@ TEST_F(regexCoverageTest, public_apis_translate_decode_exceptions)
     // Arrange_2
     // [状態] - cplat_internal_regex_utf8_decode() から std::regex_error を送出するように既定動作を設定する。
     ON_CALL(utf8_mock_.mock(), cplat_internal_regex_utf8_decode(_, _, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](const char *, std::size_t, std::wstring &, std::vector<std::size_t> &) -> bool
             {
                 throw std::regex_error(std::regex_constants::error_stack);
-            }));
+            });
 
     // Act_2
     int search_regex_result = cplat_regex_search(
@@ -168,11 +168,11 @@ TEST_F(regexCoverageTest, public_apis_translate_decode_exceptions)
     // Arrange_3
     // [状態] - cplat_internal_regex_utf8_decode() から未知例外を送出するように既定動作を設定する。
     ON_CALL(utf8_mock_.mock(), cplat_internal_regex_utf8_decode(_, _, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](const char *, std::size_t, std::wstring &, std::vector<std::size_t> &) -> bool
             {
                 throw 1;
-            }));
+            });
 
     // Act_3
     int search_unknown_result = cplat_regex_search(
@@ -222,11 +222,11 @@ TEST_F(regexCoverageTest, replace_encode_failure_and_iter_position_past_end)
     // Arrange_2
     // [状態] - cplat_internal_regex_utf8_encode() から bad_alloc を送出するように既定動作を設定する。
     ON_CALL(utf8_mock_.mock(), cplat_internal_regex_utf8_encode(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](const std::wstring &, std::string &) -> bool
             {
                 throw std::bad_alloc();
-            }));
+            });
 
     // Act_2
     int encode_throw_result = cplat_regex_replace(

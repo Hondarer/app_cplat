@@ -91,12 +91,12 @@ TEST(promptLinuxFailureTest, read_and_poll_errors_are_distinct_from_timeout)
     // [Pre-Assert確認_異常系] - poll() が 1 と -1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(poll_mock, poll(_, _, _, _, 1U, -1))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }));
+            });
     // [Pre-Assert確認_異常系] - read() が 1 回呼び出されること。
     // [Pre-Assert手順] - read() から、errno に EIO を設定して -1 を返す。
     EXPECT_CALL(unistd_mock, read(_, _, _, _, _, _)).WillOnce(DoAll(Assign(&errno, EIO), Return(-1)));
@@ -253,39 +253,39 @@ TEST(promptLinuxFailureTest, read_line_handles_cancel_errors_and_invalid_limit)
     // [Pre-Assert確認_異常系] - poll() が 2 と -1 を指定して 3 回呼び出されること。
     // [Pre-Assert手順] - poll() から 1 回目、2 回目は、fds[0].revents に POLLIN を設定して 1 を返し、3 回目は、fds[1].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(poll_mock, poll(_, _, _, _, 2U, -1))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }))
-        .WillOnce(Invoke(
+            })
+        .WillOnce(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[0].revents = POLLIN;
                 return 1;
-            }))
-        .WillOnce(Invoke(
+            })
+        .WillOnce(
             [](const char *, int, const char *, struct pollfd *fds, nfds_t, int)
             {
                 fds[1].revents = POLLIN;
                 return 1;
-            }));
+            });
     // [Pre-Assert確認_異常系] - read() が STDIN_FILENO と 1 を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - read() から 1 回目は 'a'、2 回目は 'b' を出力引数に設定して 1 を返す。
     EXPECT_CALL(unistd_mock, read(_, _, _, STDIN_FILENO, _, 1U))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, int, void *out, size_t) -> ssize_t
             {
                 *static_cast<unsigned char *>(out) = 'a';
                 return 1;
-            }))
-        .WillOnce(Invoke(
+            })
+        .WillOnce(
             [](const char *, int, const char *, int, void *out, size_t) -> ssize_t
             {
                 *static_cast<unsigned char *>(out) = 'b';
                 return 1;
-            }));
+            });
 
     // Act / Assert: 部分行でも中止なら空文字と CPLAT_ERR_CANCELED
     // [確認_異常系] - 部分行を読んだ後に中止された prompt_platform_read_line() の戻り値が CPLAT_ERR_CANCELED であること。

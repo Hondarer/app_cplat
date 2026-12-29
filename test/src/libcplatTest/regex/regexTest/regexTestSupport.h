@@ -11,7 +11,6 @@
 #include <vector>
 
 using testing::_;
-using testing::Invoke;
 using testing::NiceMock;
 
 /**
@@ -45,14 +44,14 @@ class RegexTestUtf8Mock
 
     void bind_defaults()
     {
-        ON_CALL(mock_cplat_, cplat_internal_regex_utf8_decode(_, _, _, _)).WillByDefault(Invoke(decode_utf8_for_test));
-        ON_CALL(mock_cplat_, cplat_internal_regex_utf8_encode(_, _)).WillByDefault(Invoke(encode_utf8_for_test));
+        ON_CALL(mock_cplat_, cplat_internal_regex_utf8_decode(_, _, _, _)).WillByDefault(decode_utf8_for_test);
+        ON_CALL(mock_cplat_, cplat_internal_regex_utf8_encode(_, _)).WillByDefault(encode_utf8_for_test);
         ON_CALL(mock_cplat_, cplat_internal_regex_offset_of_begin(_, _, _))
-            .WillByDefault(Invoke(offset_of_begin_for_test));
+            .WillByDefault(offset_of_begin_for_test);
         ON_CALL(mock_cplat_, cplat_internal_regex_offset_of_end(_, _, _))
-            .WillByDefault(Invoke(offset_of_end_for_test));
+            .WillByDefault(offset_of_end_for_test);
         ON_CALL(mock_cplat_, cplat_internal_regex_index_of_offset(_, _, _))
-            .WillByDefault(Invoke(index_of_offset_for_test));
+            .WillByDefault(index_of_offset_for_test);
     }
 
   private:

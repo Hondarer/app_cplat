@@ -21,7 +21,6 @@
 
 using testing::_;
 using testing::InSequence;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::StrEq;
@@ -49,17 +48,17 @@ TEST_P(accountTokenLinuxAllocationTest, from_id_returns_out_of_memory_and_releas
 
     // Pre-Assert
     // [状態] - getpwuid_r() から、uid 1234 の結果を設定して 0 を返すように既定動作を設定する。
-    ON_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillByDefault(Invoke(pwuid_found));
+    ON_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillByDefault(pwuid_found);
     if (GetParam() == 7)
     {
         // [Pre-Assert確認_異常系] - 7 番目の確保の失敗では、getgrouplist() が 1 回だけ呼び出されること。
         // [Pre-Assert手順] - getgrouplist() から -1 と要素数 40 を返す。
-        EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillOnce(Invoke(grouplist_too_small));
+        EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillOnce(grouplist_too_small);
     }
     else
     {
         // [状態] - getgrouplist() から、補助グループ 3 個を設定して 3 を返すように既定動作を設定する。
-        ON_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillByDefault(Invoke(grouplist_three));
+        ON_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillByDefault(grouplist_three);
     }
 
     // Act

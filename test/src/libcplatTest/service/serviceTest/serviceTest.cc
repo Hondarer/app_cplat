@@ -16,7 +16,6 @@
 using testing::_;
 using testing::AnyNumber;
 using testing::HasSubstr;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 
@@ -684,14 +683,14 @@ TEST_F(serviceTest, on_run_progress_is_alive_while_waiting)
                                                               (timeout.tv_sec != 0 || timeout.tv_nsec != 0) &&
                                                               (timeout.tv_sec != 10 || timeout.tv_nsec == 0);
                                                    })))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&progress_while_waiting](cplat_condvar *, cplat_local_lock *, const cplat_timespan) -> int
             {
                 uint32_t seen_count = 0U;
                 (void)cplat_internal_service_on_run_made_progress(&seen_count);
                 progress_while_waiting = cplat_internal_service_on_run_made_progress(&seen_count);
                 return CPLAT_ERR_TIMEOUT;
-            }));
+            });
 
     // Act
     int actual_ret = cplat_service_run_console(&def, &exit_code); // [手順] - cplat_service_run_console() を呼び出す。

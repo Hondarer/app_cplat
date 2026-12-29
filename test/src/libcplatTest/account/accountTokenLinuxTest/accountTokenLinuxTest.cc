@@ -21,7 +21,6 @@
 
 using testing::_;
 using testing::InSequence;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::StrEq;
@@ -122,10 +121,10 @@ TEST(accountTokenLinuxTest, from_id_returns_token_holding_user_information)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getpwuid_r() が uid 1234 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、名前 alice、gid 100、ホーム、シェルを設定して 0 を返す。
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, kAliceUid, _, _, _, _)).WillOnce(Invoke(pwuid_found));
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, kAliceUid, _, _, _, _)).WillOnce(pwuid_found);
     // [Pre-Assert確認_正常系] - getgrouplist() が名前 alice と gid 100 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getgrouplist() から、補助グループ 3 個を設定して 3 を返す。
-    EXPECT_CALL(mock_grp, getgrouplist(_, _, _, StrEq("alice"), kAliceGid, _, _)).WillOnce(Invoke(grouplist_three));
+    EXPECT_CALL(mock_grp, getgrouplist(_, _, _, StrEq("alice"), kAliceGid, _, _)).WillOnce(grouplist_three);
 
     // Act
     int actual_ret = cplat_account_token_from_id(
@@ -175,12 +174,10 @@ TEST(accountTokenLinuxTest, from_id_retries_getgrouplist_once_with_returned_coun
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getpwuid_r() が 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、uid 1234 の結果を設定して 0 を返す。
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Invoke(pwuid_found));
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(pwuid_found);
     // [Pre-Assert確認_正常系] - getgrouplist() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は -1 と要素数 40 を返し、2 回目は 40 個を設定して 40 を返す。
-    EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _))
-        .WillOnce(Invoke(grouplist_too_small))
-        .WillOnce(Invoke(grouplist_forty));
+    EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).WillOnce(grouplist_too_small).WillOnce(grouplist_forty);
 
     // Act
     int actual_ret =
@@ -215,10 +212,10 @@ TEST(accountTokenLinuxTest, from_id_returns_limit_exceeded_when_getgrouplist_fai
     // Pre-Assert
     // [Pre-Assert確認_異常系] - getpwuid_r() が 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、uid 1234 の結果を設定して 0 を返す。
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Invoke(pwuid_found));
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(pwuid_found);
     // [Pre-Assert確認_異常系] - getgrouplist() が 2 回だけ呼び出されること (再試行は 1 回)。
     // [Pre-Assert手順] - getgrouplist() から -1 と要素数 40 を返す。
-    EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).Times(2).WillRepeatedly(Invoke(grouplist_too_small));
+    EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).Times(2).WillRepeatedly(grouplist_too_small);
 
     // Act
     int actual_ret =
@@ -333,7 +330,7 @@ TEST(accountTokenLinuxTest, from_id_returns_not_found_when_user_does_not_exist)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - getpwuid_r() が 1 回呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、結果を NULL にして 0 を返す。
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(Invoke(pwuid_not_found));
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(pwuid_not_found);
     // [Pre-Assert確認_異常系] - getgrouplist() が呼び出されないこと。
     EXPECT_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _)).Times(0);
 
@@ -394,7 +391,7 @@ TEST(accountTokenLinuxTest, from_id_returns_limit_exceeded_when_erange_continues
     // Pre-Assert
     // [Pre-Assert確認_異常系] - getpwuid_r() が呼び出されること。
     // [Pre-Assert手順] - getpwuid_r() から、領域の大きさを記録して ERANGE を返す。
-    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillRepeatedly(Invoke(pwuid_erange_record));
+    EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillRepeatedly(pwuid_erange_record);
 
     // Act
     int actual_ret =
@@ -443,9 +440,9 @@ TEST(accountTokenLinuxTest, get_id_returns_user_id_of_token_uid)
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     install_allocation_tracking(mock_cplat, 0); // [状態] - 確保と解放の数を記録する。
     ON_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _))
-        .WillByDefault(Invoke(pwuid_found)); // [状態] - ユーザーが見つかる状態にする。
+        .WillByDefault(pwuid_found); // [状態] - ユーザーが見つかる状態にする。
     ON_CALL(mock_grp, getgrouplist(_, _, _, _, _, _, _))
-        .WillByDefault(Invoke(grouplist_three));       // [状態] - 補助グループが 3 個の状態にする。
+        .WillByDefault(grouplist_three);               // [状態] - 補助グループが 3 個の状態にする。
     cplat_account_token *token = create_alice_token(); // [状態] - uid 1234 のトークンを作る。
     cplat_account_id id = make_filled_id();            // [状態] - 出力先を、識別できる値で埋めて用意する。
     cplat_account_id expected = make_number_id(kAliceUid, CPLAT_ACCOUNT_KIND_USER); // [状態] - 期待する識別子を作る。

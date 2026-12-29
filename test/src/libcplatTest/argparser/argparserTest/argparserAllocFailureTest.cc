@@ -498,17 +498,17 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
         // [Pre-Assert確認_正常系] - cplat_malloc() が任意の回数呼び出されること。
         // [Pre-Assert手順] - cplat_malloc() から、確保したポインターを custom_ptrs に記録し、製品 (prod) の処理の結果を返す。
         EXPECT_CALL(mock_cplat_, cplat_malloc(_))
-            .WillRepeatedly(testing::Invoke(
+            .WillRepeatedly(
                 [&custom_ptrs](size_t size) -> void *
                 {
                     void *ptr = delegate_real_cplat_malloc(size);
                     custom_ptrs.push_back(ptr);
                     return ptr;
-                }));
+                });
         // [Pre-Assert確認_正常系] - cplat_free() が任意の回数呼び出されること。
         // [Pre-Assert手順] - cplat_free() から、nullptr 以外のポインターを freed_ptrs に記録し、製品 (prod) の処理へ委譲して戻る。
         EXPECT_CALL(mock_cplat_, cplat_free(_))
-            .WillRepeatedly(testing::Invoke(
+            .WillRepeatedly(
                 [&freed_ptrs](void *ptr)
                 {
                     if (ptr != nullptr)
@@ -516,7 +516,7 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
                         freed_ptrs.push_back(ptr);
                     }
                     delegate_real_cplat_free(ptr);
-                }));
+                });
 
         // [確認_正常系] - cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK,
@@ -545,17 +545,17 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
         // [Pre-Assert確認_正常系] - cplat_malloc() が任意の回数呼び出されること。
         // [Pre-Assert手順] - cplat_malloc() から、確保したポインターを custom_ptrs に記録し、製品 (prod) の処理の結果を返す。
         EXPECT_CALL(mock_cplat_, cplat_malloc(_))
-            .WillRepeatedly(testing::Invoke(
+            .WillRepeatedly(
                 [&custom_ptrs](size_t size) -> void *
                 {
                     void *ptr = delegate_real_cplat_malloc(size);
                     custom_ptrs.push_back(ptr);
                     return ptr;
-                }));
+                });
         // [Pre-Assert確認_正常系] - cplat_free() が任意の回数呼び出されること。
         // [Pre-Assert手順] - cplat_free() から、nullptr 以外のポインターを freed_ptrs に記録し、製品 (prod) の処理へ委譲して戻る。
         EXPECT_CALL(mock_cplat_, cplat_free(_))
-            .WillRepeatedly(testing::Invoke(
+            .WillRepeatedly(
                 [&freed_ptrs](void *ptr)
                 {
                     if (ptr != nullptr)
@@ -563,7 +563,7 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
                         freed_ptrs.push_back(ptr);
                     }
                     delegate_real_cplat_free(ptr);
-                }));
+                });
 
         // [確認_正常系] - cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK,
@@ -602,17 +602,17 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
         // [Pre-Assert確認_正常系] - cplat_malloc() が任意の回数呼び出されること。
         // [Pre-Assert手順] - cplat_malloc() から、確保したポインターを custom_ptrs に記録し、製品 (prod) の処理の結果を返す。
         EXPECT_CALL(mock_cplat_, cplat_malloc(_))
-            .WillRepeatedly(testing::Invoke(
+            .WillRepeatedly(
                 [&custom_ptrs](size_t size) -> void *
                 {
                     void *ptr = delegate_real_cplat_malloc(size);
                     custom_ptrs.push_back(ptr);
                     return ptr;
-                }));
+                });
         // [Pre-Assert確認_正常系] - cplat_free() が任意の回数呼び出されること。
         // [Pre-Assert手順] - cplat_free() から、nullptr 以外のポインターを freed_ptrs に記録し、製品 (prod) の処理へ委譲して戻る。
         EXPECT_CALL(mock_cplat_, cplat_free(_))
-            .WillRepeatedly(testing::Invoke(
+            .WillRepeatedly(
                 [&freed_ptrs](void *ptr)
                 {
                     if (ptr != nullptr)
@@ -620,7 +620,7 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
                         freed_ptrs.push_back(ptr);
                     }
                     delegate_real_cplat_free(ptr);
-                }));
+                });
         // [確認_正常系] - cplat_argparser_set_validation_error() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_argparser_set_validation_error(CPLAT_ERR_MISSING_REQUIRED, "--def", "def msg"));
         // [確認_正常系] - custom_ptrs.size() の戻り値が 2 であること。(対象名と文の 2 件を確保したことの確認)

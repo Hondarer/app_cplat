@@ -31,7 +31,6 @@ using testing::AnyNumber;
 using testing::AtLeast;
 using testing::DoAll;
 using testing::InSequence;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::SetArgPointee;
@@ -250,12 +249,12 @@ TEST_F(ipcTransportPipeTest, TimedOutReadWaitsForCancelledIoBeforeReturning)
 
         // [Pre-Assert確認_異常系] - WaitForMultipleObjects() の後に CancelIoEx() が 1 回呼び出されること。
         // [Pre-Assert手順] - 実際に入出力を取り消す。
-        EXPECT_CALL(mock_windows, CancelIoEx(_, _, _, _, _)).WillOnce(Invoke(delegate_real_CancelIoEx));
+        EXPECT_CALL(mock_windows, CancelIoEx(_, _, _, _, _)).WillOnce(delegate_real_CancelIoEx);
 
         // [Pre-Assert確認_異常系] - CancelIoEx() の後に、完了を待つ指定 (TRUE) の GetOverlappedResult() が 1 回呼び出されること。
         // [Pre-Assert手順] - 実際に取り消した入出力の完了を待つ。
         EXPECT_CALL(mock_windows, GetOverlappedResult(_, _, _, _, _, _, TRUE))
-            .WillOnce(Invoke(delegate_real_GetOverlappedResult));
+            .WillOnce(delegate_real_GetOverlappedResult);
     }
 
     // Act
@@ -396,12 +395,12 @@ TEST_F(ipcTransportPipeTest, TimerFailureCancelsIoAndReportsOsError)
 
             // [Pre-Assert確認_異常系 回数=3] - CancelIoEx() が 1 回呼び出されること。
             // [Pre-Assert手順] - 実際に入出力を取り消す。
-            EXPECT_CALL(mock_windows, CancelIoEx(_, _, _, _, _)).WillOnce(Invoke(delegate_real_CancelIoEx));
+            EXPECT_CALL(mock_windows, CancelIoEx(_, _, _, _, _)).WillOnce(delegate_real_CancelIoEx);
 
             // [Pre-Assert確認_異常系 回数=3] - CancelIoEx() の後に、完了を待つ指定 (TRUE) の GetOverlappedResult() が 1 回呼び出されること。
             // [Pre-Assert手順] - 実際に取り消した入出力の完了を待つ。
             EXPECT_CALL(mock_windows, GetOverlappedResult(_, _, _, _, _, _, TRUE))
-                .WillOnce(Invoke(delegate_real_GetOverlappedResult));
+                .WillOnce(delegate_real_GetOverlappedResult);
         }
 
         // Act
@@ -499,8 +498,8 @@ TEST_F(ipcTransportPipeTest, DrainTimesOutThenResumes)
     // [Pre-Assert確認_異常系] - GetQueuedCompletionStatus() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 1 回目は完了通知を取り出せずに期限切れ (WAIT_TIMEOUT) を返し、以後は実体へ委ねる。
     EXPECT_CALL(mock_windows, GetQueuedCompletionStatus(_, _, _, _, _, _, _, _))
-        .WillOnce(Invoke(gqcs_timed_out))
-        .WillRepeatedly(Invoke(delegate_real_GetQueuedCompletionStatus));
+        .WillOnce(gqcs_timed_out)
+        .WillRepeatedly(delegate_real_GetQueuedCompletionStatus);
 
     // Act
     const int first_rc = ops_->reactor_drain(reactor_, deadline_after_ms(10000), nullptr);
@@ -606,7 +605,7 @@ TEST_F(ipcTransportPipeTest, PeerUserIsAvailableToAcceptedSideAfterFirstByte)
     // [Pre-Assert手順] - 実体へ委ねる。
     EXPECT_CALL(mock_cplat, cplat_named_pipe_get_peer_account(_, CPLAT_ACCOUNT_KIND_USER, _, _))
         .Times(2)
-        .WillRepeatedly(Invoke(delegate_real_cplat_named_pipe_get_peer_account));
+        .WillRepeatedly(delegate_real_cplat_named_pipe_get_peer_account);
 
     // Act
     const int server_rc = ops_->conn_get_peer_user(client_, &server_id, nullptr);
@@ -777,7 +776,7 @@ TEST_F(ipcTransportPipeTest, AcceptResumesAfterPipeInstanceCreationFailure)
     EXPECT_CALL(mock_cplat, cplat_named_pipe_create(StrEq(resolved_.address), CPLAT_NAMED_PIPE_OWNER_ONLY, _, _, _))
         .Times(AtLeast(2))
         .WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY))
-        .WillRepeatedly(Invoke(delegate_real_cplat_named_pipe_create));
+        .WillRepeatedly(delegate_real_cplat_named_pipe_create);
 
     // Act
     RecoveryResult result;
@@ -813,12 +812,12 @@ TEST_F(ipcTransportPipeTest, AcceptResumesAfterCompletionPostFailure)
     // [Pre-Assert手順] - 1 回目は接続済み (ERROR_PIPE_CONNECTED) を返し、以後は実体へ委ねる。
     EXPECT_CALL(mock_windows, ConnectNamedPipe(_, _, _, _, _))
         .Times(AtLeast(2))
-        .WillOnce(Invoke(connect_named_pipe_already_connected))
-        .WillRepeatedly(Invoke(delegate_real_ConnectNamedPipe));
+        .WillOnce(connect_named_pipe_already_connected)
+        .WillRepeatedly(delegate_real_ConnectNamedPipe);
 
     // [Pre-Assert確認_異常系] - PostQueuedCompletionStatus() が 1 回呼び出されること。
     // [Pre-Assert手順] - 失敗 (FALSE) を返す。
-    EXPECT_CALL(mock_windows, PostQueuedCompletionStatus(_, _, _, _, _, _, _)).WillOnce(Invoke(post_completion_fails));
+    EXPECT_CALL(mock_windows, PostQueuedCompletionStatus(_, _, _, _, _, _, _)).WillOnce(post_completion_fails);
 
     // Act
     RecoveryResult result;
@@ -894,7 +893,7 @@ TEST_F(ipcTransportPipeTest, AcceptFailureKeepsNameUntilNextPipeIsCreated)
 
     // [Pre-Assert確認_異常系] - 受け付けに失敗したパイプを、DisconnectNamedPipe() で 1 回切断すること。
     // [Pre-Assert手順] - 実際に切断する。
-    EXPECT_CALL(mock_windows, DisconnectNamedPipe(_, _, _, _)).WillOnce(Invoke(delegate_real_DisconnectNamedPipe));
+    EXPECT_CALL(mock_windows, DisconnectNamedPipe(_, _, _, _)).WillOnce(delegate_real_DisconnectNamedPipe);
 
     // Act
     cplat_ipc_internal_reactor_event events[4];

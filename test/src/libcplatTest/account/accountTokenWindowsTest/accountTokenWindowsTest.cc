@@ -24,7 +24,6 @@
 using testing::_;
 using testing::DoAll;
 using testing::Eq;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::SetArgPointee;
@@ -225,7 +224,7 @@ TEST(accountTokenWindowsTest, logon_splits_domain_and_user_at_backslash)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - LogonUserW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LogonUserW() から、引数を記録してトークンを設定し、TRUE を返す。
-    EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).WillOnce(Invoke(logon_user_ok));
+    EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).WillOnce(logon_user_ok);
     // [Pre-Assert確認_正常系] - CloseHandle() が呼び出されないこと。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
@@ -264,7 +263,7 @@ TEST(accountTokenWindowsTest, logon_passes_upn_as_user_with_null_domain)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - LogonUserW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LogonUserW() から、引数を記録してトークンを設定し、TRUE を返す。
-    EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).WillOnce(Invoke(logon_user_ok));
+    EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).WillOnce(logon_user_ok);
 
     // Act
     int actual_ret =
@@ -292,7 +291,7 @@ TEST(accountTokenWindowsTest, logon_uses_dot_domain_when_name_has_no_separator)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - LogonUserW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LogonUserW() から、引数を記録してトークンを設定し、TRUE を返す。
-    EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).WillOnce(Invoke(logon_user_ok));
+    EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).WillOnce(logon_user_ok);
 
     // Act
     int actual_ret =
@@ -373,9 +372,9 @@ TEST(accountTokenWindowsTest, logon_returns_permission_denied_when_logon_failure
     // [Pre-Assert手順] - GetLastError() から ERROR_LOGON_FAILURE を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_LOGON_FAILURE)));
     // [状態] - cplat_secure_zero() の呼び出しを記録するように既定動作を設定する。
-    ON_CALL(mock_cplat, cplat_secure_zero(_, _)).WillByDefault(Invoke(secure_zero_record));
+    ON_CALL(mock_cplat, cplat_secure_zero(_, _)).WillByDefault(secure_zero_record);
     // [状態] - cplat_free() の呼び出しを記録するように既定動作を設定する。
-    ON_CALL(mock_cplat, cplat_free(_)).WillByDefault(Invoke(free_record));
+    ON_CALL(mock_cplat, cplat_free(_)).WillByDefault(free_record);
 
     // Act
     int actual_ret = cplat_account_token_windows_logon(
@@ -489,12 +488,12 @@ TEST(accountTokenWindowsTest, logon_zeroes_wide_password_before_free_on_success)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - LogonUserW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LogonUserW() から、引数を記録してトークンを設定し、TRUE を返す。
-    EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).WillOnce(Invoke(logon_user_ok));
+    EXPECT_CALL(mock_windows, LogonUserW(_, _, _, _, _, _, _, _, _)).WillOnce(logon_user_ok);
     // [Pre-Assert確認_正常系] - cplat_secure_zero() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_secure_zero() から、消去の時点の内容を記録する。
-    EXPECT_CALL(mock_cplat, cplat_secure_zero(_, _)).WillOnce(Invoke(secure_zero_record));
+    EXPECT_CALL(mock_cplat, cplat_secure_zero(_, _)).WillOnce(secure_zero_record);
     // [状態] - cplat_free() の呼び出しを記録するように既定動作を設定する。
-    ON_CALL(mock_cplat, cplat_free(_)).WillByDefault(Invoke(free_record));
+    ON_CALL(mock_cplat, cplat_free(_)).WillByDefault(free_record);
 
     // Act
     int actual_ret = cplat_account_token_windows_logon("alice", "secret", &token,

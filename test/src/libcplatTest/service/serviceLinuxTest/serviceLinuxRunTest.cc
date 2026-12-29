@@ -301,22 +301,22 @@ TEST_F(serviceLinuxRunTest, notification_trace_is_written_after_unlock)
     // [Pre-Assert手順] - cplat_tracer_write_with_source() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat_,
                 cplat_tracer_write_with_source(_, CPLAT_TRACE_LEVEL_INFO, _, _, _, HasSubstr("READY=1 を送りません")))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](auto &&...)
             {
                 EXPECT_EQ(nullptr, g_notification_lock_held);
                 return CPLAT_OK;
-            }));
+            });
     // [Pre-Assert確認_正常系] - sd_notify() 失敗トレース時に通知ロックを保持していないこと。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat_,
                 cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _, HasSubstr("STOPPING=1 の送信に失敗しました")))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](auto &&...)
             {
                 EXPECT_EQ(nullptr, g_notification_lock_held);
                 return CPLAT_OK;
-            }));
+            });
 
     // Act
     int actual_ret = cplat_internal_service_os_run(&def, &exit_code); // [手順] - 抑止と送信失敗のトレースを発生させる。

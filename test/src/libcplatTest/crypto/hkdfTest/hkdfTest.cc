@@ -259,7 +259,7 @@ TEST(hkdfTest, aborts_on_BCryptDestroyHash_failure)
     // [状態] - BCryptDestroyHash() が失敗するように設定する。
     ON_CALL(bcrypt, BCryptDestroyHash(_, _, _, _)).WillByDefault(Return(static_cast<NTSTATUS>(0xC0000008L)));
     // [状態] - cplat_abort_at() が終了コード 3 で終了するように設定する。
-    ON_CALL(cplat, cplat_abort_at(_, _, _, _, _)).WillByDefault(InvokeWithoutArgs([] { std::_Exit(3); }));
+    ON_CALL(cplat, cplat_abort_at(_, _, _, _, _)).WillByDefault([] { std::_Exit(3); });
 
     // Pre-Assert
 
@@ -279,7 +279,7 @@ TEST(hkdfTest, aborts_on_BCryptCloseAlgorithmProvider_failure)
     ON_CALL(bcrypt, BCryptCloseAlgorithmProvider(_, _, _, _, _))
         .WillByDefault(Return(static_cast<NTSTATUS>(0xC0000008L)));
     // [状態] - cplat_abort_at() が終了コード 3 で終了するように設定する。
-    ON_CALL(cplat, cplat_abort_at(_, _, _, _, _)).WillByDefault(InvokeWithoutArgs([] { std::_Exit(3); }));
+    ON_CALL(cplat, cplat_abort_at(_, _, _, _, _)).WillByDefault([] { std::_Exit(3); });
 
     // Pre-Assert
 

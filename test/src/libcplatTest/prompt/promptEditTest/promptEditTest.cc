@@ -931,9 +931,9 @@ TEST_F(promptEditTest, completion_allocation_and_acceptance)
     // [Pre-Assert手順] - 候補の初回と入力の初回の拡張を失敗させる。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, 1U))
         .WillOnce(Return(nullptr))
-        .WillOnce(Invoke(delegate_real_cplat_realloc))
+        .WillOnce(delegate_real_cplat_realloc)
         .WillOnce(Return(nullptr))
-        .WillOnce(Invoke(delegate_real_cplat_realloc));
+        .WillOnce(delegate_real_cplat_realloc);
     // Act
     int failed = cplat_prompt_completions_add(&candidates, 0U, "start "); // [手順] - 候補の確保を失敗させる。
     int absent = cplat_internal_prompt_edit_completion_accept(&candidates, &buffer, &cap, 16U, &len, &cursor);

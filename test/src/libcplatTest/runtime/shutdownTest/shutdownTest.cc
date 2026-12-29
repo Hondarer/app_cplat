@@ -310,7 +310,7 @@ TEST_F(shutdownTest, test_cplat_exit_preserves_exit_code)
     testing::Mock::AllowLeak(&mock_stdlib_);
     ON_CALL(mock_stdlib_, atexit(_, _, _, _))
         .WillByDefault(
-            Invoke(delegate_real_atexit)); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
+            delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
 
     // Pre-Assert
 
@@ -339,7 +339,7 @@ TEST_F(shutdownTest, test_cplat_exit_clamps_code_above_range)
     testing::Mock::AllowLeak(&mock_stdlib_);
     ON_CALL(mock_stdlib_, atexit(_, _, _, _))
         .WillByDefault(
-            Invoke(delegate_real_atexit)); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
+            delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
 
     // Pre-Assert
 
@@ -369,7 +369,7 @@ TEST_F(shutdownTest, test_cplat_exit_clamps_negative_code)
     testing::Mock::AllowLeak(&mock_stdlib_);
     ON_CALL(mock_stdlib_, atexit(_, _, _, _))
         .WillByDefault(
-            Invoke(delegate_real_atexit)); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
+            delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
 
     // Pre-Assert
 
@@ -399,7 +399,7 @@ TEST_F(shutdownTest, test_cplat_exit_preserves_upper_bound_code)
     testing::Mock::AllowLeak(&mock_stdlib_);
     ON_CALL(mock_stdlib_, atexit(_, _, _, _))
         .WillByDefault(
-            Invoke(delegate_real_atexit)); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
+            delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
 
     // Pre-Assert
 
@@ -428,7 +428,7 @@ TEST_F(shutdownTest, test_explicit_invoke_prevents_atexit_double_execution)
     testing::Mock::AllowLeak(&mock_stdlib_);
     ON_CALL(mock_stdlib_, atexit(_, _, _, _))
         .WillByDefault(
-            Invoke(delegate_real_atexit)); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
+            delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
 
     // Pre-Assert
 
@@ -1074,7 +1074,7 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_signal_arrives_after_regis
                 test_shutdown_signal_handler(SIGTERM);
                 test_shutdown_wait_signal_worker();
             })
-        .WillRepeatedly(Invoke(delegate_real_cplat_local_lock_unlock));
+        .WillRepeatedly(delegate_real_cplat_local_lock_unlock);
     // [Pre-Assert確認_正常系] - signal() が SIGTERM、SIG_DFL を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - signal() から SIG_DFL を返す。
     EXPECT_CALL(mock_signal, signal(_, _, _, SIGTERM, SIG_DFL)).WillOnce(Return(SIG_DFL));
@@ -1360,7 +1360,7 @@ TEST_F(shutdownTest, test_forked_child_exit_skips_parent_callbacks_and_internal_
     // 子プロセスが exit(0) で終わるため、テスト フィクスチャが持つ mock_stdlib_ は破棄されない。
     testing::Mock::AllowLeak(&mock_stdlib_);
     // [状態] - 子の exit() で実際に atexit が走るよう、atexit() の委譲を実関数へ切り替える。
-    ON_CALL(mock_stdlib_, atexit(_, _, _, _)).WillByDefault(Invoke(delegate_real_atexit));
+    ON_CALL(mock_stdlib_, atexit(_, _, _, _)).WillByDefault(delegate_real_atexit);
     // [状態確認] - 観測用のパイプを作成できること。
     ASSERT_EQ(0, pipe(fds));
     g_exit_notify_fd = fds[1];
@@ -1429,7 +1429,7 @@ TEST_F(shutdownTest, test_forked_child_cplat_exit_skips_parent_callbacks_and_int
     // 子プロセスが cplat_exit(0) で終わるため、テスト フィクスチャが持つ mock_stdlib_ は破棄されない。
     testing::Mock::AllowLeak(&mock_stdlib_);
     // [状態] - 子の cplat_exit() で実際に atexit() の登録が動くよう、atexit() の委譲を実関数へ切り替える。
-    ON_CALL(mock_stdlib_, atexit(_, _, _, _)).WillByDefault(Invoke(delegate_real_atexit));
+    ON_CALL(mock_stdlib_, atexit(_, _, _, _)).WillByDefault(delegate_real_atexit);
     // [状態確認] - 観測用のパイプを作成できること。
     ASSERT_EQ(0, pipe(fds));
     g_exit_notify_fd = fds[1];
@@ -1829,7 +1829,7 @@ TEST_F(shutdownTest, test_relay_begin_is_canceled_when_console_event_arrives_dur
                 handler.join();
                 return delegate_real_cplat_local_lock_lock(lock, timeout);
             })
-        .WillOnce(Invoke(delegate_real_cplat_local_lock_lock));
+        .WillOnce(delegate_real_cplat_local_lock_lock);
     EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, _, _))
         .Times(0); // [Pre-Assert確認_正常系] - TerminateJobObject() が呼び出されないこと。
 
@@ -1880,7 +1880,7 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_console_event_arrives_afte
                 delegate_real_cplat_local_lock_unlock(lock);
                 handler = std::thread([]() { test_shutdown_relay_hold(CTRL_C_EVENT); });
             })
-        .WillRepeatedly(Invoke(delegate_real_cplat_local_lock_unlock));
+        .WillRepeatedly(delegate_real_cplat_local_lock_unlock);
     EXPECT_CALL(mock_windows, TerminateJobObject(_, _, _, _, _))
         .Times(0); // [Pre-Assert確認_正常系] - TerminateJobObject() が呼び出されないこと。
 

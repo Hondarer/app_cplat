@@ -11,7 +11,6 @@
 using testing::Assign;
 using testing::DoAll;
 using testing::DoDefault;
-using testing::Invoke;
 
 // deadline の開始時と残時間取得時に時計取得が失敗しても出力値を変更しないことの確認
 TEST(syncClockFailureTest, failed_clock_preserves_wait_deadline_outputs)
@@ -62,13 +61,13 @@ TEST(syncClockFailureTest, local_lock_reports_initial_and_retry_clock_failures)
     // [Pre-Assert手順] - 1 回目と 3 回目は CPLAT_ERR_UNKNOWN、2 回目は時刻 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](cplat_monotonic_time *time)
             {
                 time->tv_sec = 0;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            }))
+            })
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
     // [Pre-Assert確認_異常系] - pthread_mutex_trylock() が 2 回呼び出されること。
     // [Pre-Assert手順] - 最初は EBUSY を返し、再取得では実関数へ委譲する。
@@ -108,13 +107,13 @@ TEST(syncClockFailureTest, interprocess_lock_preserves_state_on_clock_failures)
     // [Pre-Assert手順] - 1 回目と 3 回目は CPLAT_ERR_UNKNOWN、2 回目は時刻 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](cplat_monotonic_time *time)
             {
                 time->tv_sec = 0;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            }))
+            })
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
     // [Pre-Assert確認_異常系] - kFakeFd と LOCK_EX | LOCK_NB を指定した flock() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は errno に EWOULDBLOCK を設定して失敗し、再取得は成功する。
@@ -160,13 +159,13 @@ TEST(syncClockFailureTest, interprocess_rwlock_shared_preserves_state_on_clock_f
     // [Pre-Assert手順] - 1 回目と 3 回目は CPLAT_ERR_UNKNOWN、2 回目は時刻 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](cplat_monotonic_time *time)
             {
                 time->tv_sec = 0;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            }))
+            })
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
     // [Pre-Assert確認_異常系] - kFakeFd と LOCK_SH | LOCK_NB を指定した flock() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は errno に EWOULDBLOCK を設定して失敗し、再取得は成功する。
@@ -212,13 +211,13 @@ TEST(syncClockFailureTest, interprocess_rwlock_exclusive_preserves_state_on_cloc
     // [Pre-Assert手順] - 1 回目と 3 回目は CPLAT_ERR_UNKNOWN、2 回目は時刻 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](cplat_monotonic_time *time)
             {
                 time->tv_sec = 0;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            }))
+            })
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
     // [Pre-Assert確認_異常系] - kFakeFd と LOCK_EX | LOCK_NB を指定した flock() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は errno に EWOULDBLOCK を設定して失敗し、再取得は成功する。
@@ -345,13 +344,13 @@ TEST(syncClockFailureTest, join_clock_failures_preserve_thread_for_later_join)
     // [Pre-Assert手順] - 1 回目と 3 回目は CPLAT_ERR_UNKNOWN、2 回目は時刻 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](cplat_monotonic_time *time)
             {
                 time->tv_sec = 0;
                 time->tv_nsec = 0;
                 return CPLAT_OK;
-            }))
+            })
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
     // [Pre-Assert確認_異常系] - pthread_tryjoin_np() が 1 回呼び出されること。
     // [Pre-Assert手順] - 終了待ちが継続するよう EBUSY を返す。

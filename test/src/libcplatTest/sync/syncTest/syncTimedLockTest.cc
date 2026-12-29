@@ -14,7 +14,6 @@
 #endif
 
 using testing::_;
-using testing::Invoke;
 using testing::NiceMock;
 
 // 期限付きの待機の対象とするロックの種類
@@ -57,12 +56,12 @@ class syncTimedLockTest : public testing::TestWithParam<TimedLockParam>
 #if defined(PLATFORM_LINUX)
         // [状態] - open() から、1 回目は kFakeFd、2 回目以降は kFakeFd2 を返すように既定動作を設定する。
         ON_CALL(os_.fcntl, open(_, _, _, _, _, _))
-            .WillByDefault(Invoke([this](const char *, int, const char *, const char *, int, mode_t)
-                                  { return (open_count_++ == 0) ? kFakeFd : kFakeFd2; }));
+            .WillByDefault([this](const char *, int, const char *, const char *, int, mode_t)
+                           { return (open_count_++ == 0) ? kFakeFd : kFakeFd2; });
         // [状態] - flock() から、ほかの記述子がロックを保持している間は errno に EWOULDBLOCK を設定して -1、それ以外は 0 を返すように既定動作を設定する。
         ON_CALL(sys_file_, flock(_, _, _, _, _))
-            .WillByDefault(Invoke([this](const char *, int, const char *, int fd, int operation)
-                                  { return FakeFlock(fd, operation); }));
+            .WillByDefault([this](const char *, int, const char *, int fd, int operation)
+                           { return FakeFlock(fd, operation); });
         const char *path = kLockIdentity;
 #else
         make_test_interprocess_path(path_, sizeof(path_), "timed_lock");
@@ -240,7 +239,7 @@ TEST_P(syncTimedLockTest, acquires_lock_released_during_wait)
     // [Pre-Assert手順] - cplat_monotonic_time_now() から製品 (prod) の処理へ委譲し、5 回目は保持しているロックを解放してから委譲する。
     EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
         .Times(5)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [this](cplat_monotonic_time *time)
             {
                 clock_count_++;
@@ -249,7 +248,7 @@ TEST_P(syncTimedLockTest, acquires_lock_released_during_wait)
                     ReleaseHeldLock();
                 }
                 return delegate_real_cplat_monotonic_time_now(time);
-            }));
+            });
 
     // Act
     // 期限は、4 回の短い待機が CI の負荷で延びても達しない長さにする。取得できた時点で戻るため、所要時間は延びない。
@@ -271,7 +270,7 @@ TEST_P(syncTimedLockTest, acquires_lock_released_during_last_wait)
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、2 回目までは時刻 0、3 回目以降は時刻 1 秒を設定して CPLAT_OK を返す。2 回目は、保持しているロックを解放してから返す。
     EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
         .Times(2)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [this](cplat_monotonic_time *time)
             {
                 clock_count_++;
@@ -280,7 +279,7 @@ TEST_P(syncTimedLockTest, acquires_lock_released_during_last_wait)
                     ReleaseHeldLock();
                 }
                 return set_test_time(time, (clock_count_ <= 2) ? 0 : 1);
-            }));
+            });
 
     // Act
     int actual_ret = LockWithTimeout(
@@ -301,12 +300,12 @@ TEST_P(syncTimedLockTest, reports_timeout_when_lock_is_not_released)
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、2 回目までは時刻 0、3 回目は時刻 1 秒を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
         .Times(3)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [this](cplat_monotonic_time *time)
             {
                 clock_count_++;
                 return set_test_time(time, (clock_count_ <= 2) ? 0 : 1);
-            }));
+            });
 
     // Act
     int actual_ret = LockWithTimeout(
@@ -509,24 +508,24 @@ TEST(syncTimedLockIntervalTest, waits_for_shorter_of_remaining_and_interval)
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、clock_ns の時刻を順に設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(4)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&clock_count, &clock_ns](cplat_monotonic_time *time)
             {
                 time->tv_sec = 0;
                 time->tv_nsec = clock_ns[(clock_count < 3) ? clock_count : 3];
                 clock_count++;
                 return CPLAT_OK;
-            }));
+            });
     // [Pre-Assert確認_正常系] - nanosleep() が 2 回呼び出されること。
     // [Pre-Assert手順] - nanosleep() から、指定された長さを記録して 0 を返す。
     EXPECT_CALL(mock_time, nanosleep(_, _, _, _, _))
         .Times(2)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&actual_waits](const char *, int, const char *, const struct timespec *req, struct timespec *)
             {
                 actual_waits.push_back(req->tv_sec * 1000000000L + req->tv_nsec);
                 return 0;
-            }));
+            });
 
     // Act
     int actual_ret =
@@ -561,19 +560,19 @@ TEST(syncTimedJoinTest, joins_thread_finished_during_last_wait)
     // [Pre-Assert手順] - pthread_tryjoin_np() から、時計の 2 回目の取得より前は EBUSY を返し、以降は thread の終了を待って回収した結果を返す。
     EXPECT_CALL(mock_pthread, pthread_tryjoin_np(_, _, _, _, _))
         .Times(2)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&clock_count](const char *file, int line, const char *func, pthread_t native, void **value) -> int
-            { return (clock_count < 2) ? EBUSY : delegate_real_pthread_join(file, line, func, native, value); }));
+            { return (clock_count < 2) ? EBUSY : delegate_real_pthread_join(file, line, func, native, value); });
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 2 回呼び出されること。(待機の後は、期限の確認より先に終了を確認することの確認)
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、2 回目までは時刻 0、3 回目以降は時刻 1 秒を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(2)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&clock_count](cplat_monotonic_time *time)
             {
                 clock_count++;
                 return set_test_time(time, (clock_count <= 2) ? 0 : 1);
-            }));
+            });
 
     // Act
     int actual_ret = cplat_thread_join(
@@ -610,12 +609,12 @@ TEST(syncTimedJoinTest, reports_timeout_after_final_check)
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、2 回目までは時刻 0、3 回目は時刻 1 秒を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(3)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&clock_count](cplat_monotonic_time *time)
             {
                 clock_count++;
                 return set_test_time(time, (clock_count <= 2) ? 0 : 1);
-            }));
+            });
 
     // Act
     int actual_ret = cplat_thread_join(

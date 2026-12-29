@@ -35,7 +35,6 @@ using testing::AnyNumber;
 using testing::DoAll;
 using testing::HasSubstr;
 using testing::InSequence;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Not;
 using testing::Return;
@@ -124,17 +123,16 @@ class FakePropertiesMessage
     {
         ON_CALL(mock, sd_bus_message_get_path(_, _, _, k_dummy_message)).WillByDefault(Return(path_.c_str()));
         ON_CALL(mock, sd_bus_message_read_basic(_, _, _, k_dummy_message, _, _))
-            .WillByDefault(Invoke([this](const char *, const int, const char *, sd_bus_message *, char type, void *out)
-                                  { return read_basic(type, out); }));
+            .WillByDefault([this](const char *, const int, const char *, sd_bus_message *, char type, void *out)
+                           { return read_basic(type, out); });
         ON_CALL(mock, sd_bus_message_enter_container(_, _, _, k_dummy_message, _, _))
-            .WillByDefault(Invoke([this](const char *, const int, const char *, sd_bus_message *, char type,
-                                         const char *contents) { return enter_container(type, contents); }));
+            .WillByDefault([this](const char *, const int, const char *, sd_bus_message *, char type,
+                                  const char *contents) { return enter_container(type, contents); });
         ON_CALL(mock, sd_bus_message_exit_container(_, _, _, k_dummy_message))
-            .WillByDefault(
-                Invoke([this](const char *, const int, const char *, sd_bus_message *) { return next_result(1); }));
+            .WillByDefault([this](const char *, const int, const char *, sd_bus_message *) { return next_result(1); });
         ON_CALL(mock, sd_bus_message_skip(_, _, _, k_dummy_message, _))
-            .WillByDefault(Invoke([this](const char *, const int, const char *, sd_bus_message *, const char *)
-                                  { return next_result(0); }));
+            .WillByDefault([this](const char *, const int, const char *, sd_bus_message *, const char *)
+                           { return next_result(0); });
     }
 
   private:
@@ -254,24 +252,24 @@ class serviceLinuxSessionTest : public ::testing::Test
     void install_session_signal(const char *session_text)
     {
         ON_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, k_dummy_message, _, _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [session_text](const char *, const int, const char *, sd_bus_message *, char type, void *out)
                 {
                     *static_cast<const char **>(out) = (type == 's') ? session_text : k_session_object_path;
                     return 1;
-                }));
+                });
     }
 
     /** セッションのユーザーの問い合わせ (sd_session_get_uid、sd_session_is_remote) の結果を設定する。 */
     void install_session_user(const char *session_text, const uid_t uid, const int remote)
     {
         ON_CALL(mock_systemd_, sd_session_get_uid(_, _, _, StrEq(session_text), _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [uid](const char *, const int, const char *, const char *, uid_t *uid_out)
                 {
                     *uid_out = uid;
                     return 0;
-                }));
+                });
         ON_CALL(mock_systemd_, sd_session_is_remote(_, _, _, StrEq(session_text))).WillByDefault(Return(remote));
     }
 };
@@ -638,7 +636,7 @@ TEST_F(serviceLinuxSessionTest, session_signal_read_failure_dispatches_nothing)
         // Arrange_2
         const char failing_char = (failing_type == 0) ? 's' : 'o';
         ON_CALL(mock_systemd_, sd_bus_message_read_basic(_, _, _, k_dummy_message, _, _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [failing_char](const char *, const int, const char *, sd_bus_message *, char type, void *out)
                 {
                     if (type == failing_char)
@@ -647,7 +645,7 @@ TEST_F(serviceLinuxSessionTest, session_signal_read_failure_dispatches_nothing)
                     }
                     *static_cast<const char **>(out) = (type == 's') ? "c1" : k_session_object_path;
                     return 1;
-                })); // [状態] - sd_bus_message_read_basic() から、failing_char の型だけ -EIO、それ以外は値を設定して 1 を返すように既定動作を設定する。
+                }); // [状態] - sd_bus_message_read_basic() から、failing_char の型だけ -EIO、それ以外は値を設定して 1 を返すように既定動作を設定する。
 
         // Pre-Assert_2
 
@@ -685,7 +683,7 @@ TEST_F(serviceLinuxSessionTest, record_existing_sessions_records_users_of_two_se
     // [Pre-Assert確認_正常系] - sd_get_sessions() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_get_sessions() から、セッション "c1" と "c2" を返す。
     EXPECT_CALL(mock_systemd_, sd_get_sessions(_, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, char ***sessions_out)
             {
                 char **sessions = static_cast<char **>(std::malloc(sizeof(char *) * 3U));
@@ -694,7 +692,7 @@ TEST_F(serviceLinuxSessionTest, record_existing_sessions_records_users_of_two_se
                 sessions[2] = nullptr;
                 *sessions_out = sessions;
                 return 2;
-            }));
+            });
 
     // Act
     test_svc_linux_events_record_existing_sessions(); // [手順] - 開始時の記録を呼び出す。

@@ -16,7 +16,6 @@
 
 using testing::_;
 #if defined(PLATFORM_LINUX)
-using testing::Invoke;
 #endif
 
 #if defined(PLATFORM_LINUX)
@@ -68,13 +67,13 @@ TEST(syncBoundaryTest, wait_deadline_normalizes_nanoseconds)
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、基準時刻 10 秒 900000000 ナノ秒を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](cplat_monotonic_time *time)
             {
                 time->tv_sec = 10;
                 time->tv_nsec = 900000000;
                 return CPLAT_OK;
-            }));
+            });
 
     // Act
     int result = cplat_deadline_from_timespan(&timeout, &deadline);

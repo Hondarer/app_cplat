@@ -17,7 +17,6 @@
 
 using testing::_;
 using testing::DoAll;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 
@@ -150,7 +149,7 @@ TEST_F(stackLimitTest, get_converts_infinity_to_unlimited)
     // [Pre-Assert確認_正常系] - getrlimit() が RLIMIT_STACK を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getrlimit() からソフト リミット 8 MiB、ハード リミット RLIM_INFINITY を返す。
     EXPECT_CALL(mock_sys_resource, getrlimit(_, _, _, RLIMIT_STACK, _))
-        .WillOnce(Invoke(fill_limit(kSoftLimitSize, RLIM_INFINITY)));
+        .WillOnce(fill_limit(kSoftLimitSize, RLIM_INFINITY));
 
     // Act
     int actual_ret = cplat_stack_limit_linux_get(&soft_limit_bytes, &hard_limit_bytes,
@@ -207,10 +206,10 @@ TEST_F(stackLimitTest, raise_sets_soft_limit_to_hard_limit)
     // [Pre-Assert確認_正常系] - getrlimit() が RLIMIT_STACK を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - getrlimit() から 1 回目はハード リミット 64 MiB、2 回目は RLIM_INFINITY を返す。ソフト リミットはいずれも 8 MiB とする。
     EXPECT_CALL(mock_sys_resource, getrlimit(_, _, _, RLIMIT_STACK, _))
-        .WillOnce(Invoke(fill_limit(kSoftLimitSize, kHardLimitSize)))
-        .WillOnce(Invoke(fill_limit(kSoftLimitSize, RLIM_INFINITY)));
+        .WillOnce(fill_limit(kSoftLimitSize, kHardLimitSize))
+        .WillOnce(fill_limit(kSoftLimitSize, RLIM_INFINITY));
     EXPECT_CALL(mock_sys_resource, setrlimit(_, _, _, RLIMIT_STACK, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, int, const struct rlimit *rlim)
             {
                 EXPECT_EQ(kHardLimitSize,
@@ -218,8 +217,8 @@ TEST_F(stackLimitTest, raise_sets_soft_limit_to_hard_limit)
                 EXPECT_EQ(kHardLimitSize,
                           rlim->rlim_max); // [Pre-Assert確認_正常系] - 1 回目の rlim->rlim_max が 64 MiB であること。
                 return 0;
-            }))
-        .WillOnce(Invoke(
+            })
+        .WillOnce(
             [](const char *, const int, const char *, int, const struct rlimit *rlim)
             {
                 EXPECT_EQ(
@@ -229,8 +228,8 @@ TEST_F(stackLimitTest, raise_sets_soft_limit_to_hard_limit)
                     RLIM_INFINITY,
                     rlim->rlim_max); // [Pre-Assert確認_正常系] - 2 回目の rlim->rlim_max が RLIM_INFINITY であること。
                 return 0;
-            })); // [Pre-Assert確認_正常系] - setrlimit() が RLIMIT_STACK を指定して 2 回呼び出されること。
-                 // [Pre-Assert手順] - setrlimit() から 0 を返す。
+            }); // [Pre-Assert確認_正常系] - setrlimit() が RLIMIT_STACK を指定して 2 回呼び出されること。
+                // [Pre-Assert手順] - setrlimit() から 0 を返す。
 
     // Act
     int actual_ret = cplat_stack_limit_linux_raise_to_hard_limit(
@@ -266,7 +265,7 @@ TEST_F(stackLimitTest, raise_skips_when_soft_limit_equals_hard_limit)
     // [Pre-Assert確認_正常系] - getrlimit() が RLIMIT_STACK を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getrlimit() からソフト リミットとハード リミットに 64 MiB を返す。
     EXPECT_CALL(mock_sys_resource, getrlimit(_, _, _, RLIMIT_STACK, _))
-        .WillOnce(Invoke(fill_limit(kHardLimitSize, kHardLimitSize)));
+        .WillOnce(fill_limit(kHardLimitSize, kHardLimitSize));
     EXPECT_CALL(mock_sys_resource, setrlimit(_, _, _, _, _))
         .Times(0); // [Pre-Assert確認_正常系] - setrlimit() が呼び出されないこと。
 
@@ -295,7 +294,7 @@ TEST_F(stackLimitTest, raise_reports_permission_denied)
     // [Pre-Assert確認_異常系] - getrlimit() が RLIMIT_STACK を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getrlimit() からソフト リミット 8 MiB、ハード リミット 64 MiB を返す。
     EXPECT_CALL(mock_sys_resource, getrlimit(_, _, _, RLIMIT_STACK, _))
-        .WillOnce(Invoke(fill_limit(kSoftLimitSize, kHardLimitSize)));
+        .WillOnce(fill_limit(kSoftLimitSize, kHardLimitSize));
     // [Pre-Assert確認_異常系] - setrlimit() が RLIMIT_STACK を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - setrlimit() から errno に EPERM を設定して -1 を返す。
     EXPECT_CALL(mock_sys_resource, setrlimit(_, _, _, RLIMIT_STACK, _))

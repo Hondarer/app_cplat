@@ -107,13 +107,13 @@ TEST(promptWindowsFailureTest, stop_input_and_init_report_sync_io_and_resource_f
         // Pre-Assert_2
         // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_local_lock_create() から製品 (prod) の処理へ委譲する。
-        EXPECT_CALL(mock_cplat, cplat_local_lock_create(_)).WillOnce(Invoke(delegate_real_cplat_local_lock_create));
+        EXPECT_CALL(mock_cplat, cplat_local_lock_create(_)).WillOnce(delegate_real_cplat_local_lock_create);
         // [Pre-Assert確認_異常系] - cplat_condvar_create() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_condvar_create() から CPLAT_ERR_UNKNOWN を返す。
         EXPECT_CALL(mock_cplat, cplat_condvar_create(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
         // [Pre-Assert確認_異常系] - cplat_local_lock_dispose() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_local_lock_dispose() から製品 (prod) の処理へ委譲する。
-        EXPECT_CALL(mock_cplat, cplat_local_lock_dispose(_)).WillOnce(Invoke(delegate_real_cplat_local_lock_dispose));
+        EXPECT_CALL(mock_cplat, cplat_local_lock_dispose(_)).WillOnce(delegate_real_cplat_local_lock_dispose);
         // [確認_異常系] - 条件変数作成失敗時の prompt_platform_init_cancelable() の戻り値が -1 であること。
         EXPECT_EQ(-1, prompt_platform_init_cancelable(&fail_ctx));
         EXPECT_EQ(nullptr, fail_ctx.input_lock); // [確認_異常系] - fail_ctx.input_lock が nullptr であること。

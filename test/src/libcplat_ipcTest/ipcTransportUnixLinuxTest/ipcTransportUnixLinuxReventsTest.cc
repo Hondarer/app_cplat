@@ -48,7 +48,7 @@ TEST_P(ipcTransportUnixLinuxReventsTest, ReactorWaitClassifiesConnEvents)
     // [Pre-Assert確認_正常系] - unix_linux_reactor_wait() の中の poll() が 1 回呼び出されること。
     // [Pre-Assert手順] - 実際の poll() を呼んだ後、監視中の接続の結果をパラメーターの値に書き換える。
     EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [revents](const char *file, const int line, const char *func, struct pollfd *fds, nfds_t nfds, int timeout)
             {
                 const int rc = delegate_real_poll(file, line, func, fds, nfds, timeout);
@@ -58,7 +58,7 @@ TEST_P(ipcTransportUnixLinuxReventsTest, ReactorWaitClassifiesConnEvents)
                 }
 
                 return rc;
-            }));
+            });
 
     // Act
     cplat_ipc_internal_reactor_event events[4];

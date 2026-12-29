@@ -86,12 +86,12 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptFailureProducesNoEvent)
     // [Pre-Assert確認_異常系] - SOCK_NONBLOCK と SOCK_CLOEXEC の論理和を指定した accept4() が 1 回呼び出されること。
     // [Pre-Assert手順] - EMFILE で失敗する。
     EXPECT_CALL(mock_socket, accept4(_, _, _, _, _, _, SOCK_NONBLOCK | SOCK_CLOEXEC))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, int, struct sockaddr *, socklen_t *, int)
             {
                 errno = EMFILE;
                 return -1;
-            }));
+            });
 
     // Act
     cplat_ipc_internal_reactor_event events[4];
@@ -121,15 +121,15 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllHandlesEintrAndPartialReads)
     // [Pre-Assert確認_正常系] - recv() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 最初の呼び出しは EINTR で失敗し、以後は 1 回に最大 3 バイトだけを受信する。
     EXPECT_CALL(mock_socket, recv(_, _, _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, int, void *, size_t, int)
             {
                 errno = EINTR;
                 return static_cast<ssize_t>(-1);
-            }))
+            })
         .WillRepeatedly(
-            Invoke([](const char *file, const int line, const char *func, int fd, void *buf, size_t len, int flags)
-                   { return delegate_real_recv(file, line, func, fd, buf, (len > 3U) ? 3U : len, flags); }));
+            [](const char *file, const int line, const char *func, int fd, void *buf, size_t len, int flags)
+            { return delegate_real_recv(file, line, func, fd, buf, (len > 3U) ? 3U : len, flags); });
 
     // Act
     char received[8] = {};
@@ -155,9 +155,9 @@ TEST_F(ipcTransportUnixLinuxTest, SendAllHandlesPartialWrites)
     // [Pre-Assert手順] - 1 回に最大 2 バイトだけを送信する。
     EXPECT_CALL(mock_socket, send(_, _, _, _, _, _, _))
         .Times(4)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [](const char *file, const int line, const char *func, int fd, const void *buf, size_t len, int flags)
-            { return delegate_real_send(file, line, func, fd, buf, (len > 2U) ? 2U : len, flags); }));
+            { return delegate_real_send(file, line, func, fd, buf, (len > 2U) ? 2U : len, flags); });
 
     // Act
     const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr);
@@ -496,9 +496,9 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectCompletesInProgressConnection)
     // [Pre-Assert手順] - 実際に接続した後、EINPROGRESS で -1 を返す。
     EXPECT_CALL(mock_socket, connect(_, _, _, _, _, _))
         .WillOnce(
-            Invoke([](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
-                      socklen_t addrlen)
-                   { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINPROGRESS); }));
+            [](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
+               socklen_t addrlen)
+            { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINPROGRESS); });
 
     // Act
     const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr);
@@ -527,9 +527,9 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectCompletesAfterEagain)
     // [Pre-Assert確認_正常系] - connect() が 1 回呼び出されること。
     // [Pre-Assert手順] - 実際に接続した後、EAGAIN で -1 を返す。
     EXPECT_CALL(mock_socket, connect(_, _, _, _, _, _))
-        .WillOnce(Invoke([](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
-                            socklen_t addrlen)
-                         { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EAGAIN); }));
+        .WillOnce([](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
+                     socklen_t addrlen)
+                  { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EAGAIN); });
 
     // Act
     const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr);
@@ -550,9 +550,9 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectCompletesAfterEintr)
     // [Pre-Assert確認_正常系] - connect() が 1 回だけ呼び出されること。
     // [Pre-Assert手順] - 実際に接続した後、EINTR で -1 を返す。
     EXPECT_CALL(mock_socket, connect(_, _, _, _, _, _))
-        .WillOnce(Invoke([](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
-                            socklen_t addrlen)
-                         { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINTR); }));
+        .WillOnce([](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
+                     socklen_t addrlen)
+                  { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINTR); });
 
     // Act
     const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr);
@@ -575,15 +575,15 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectRetriesWaitAfterEintr)
     // [Pre-Assert手順] - 実際に接続した後、EINPROGRESS で -1 を返す。
     EXPECT_CALL(mock_socket, connect(_, _, _, _, _, _))
         .WillOnce(
-            Invoke([](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
-                      socklen_t addrlen)
-                   { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINPROGRESS); }));
+            [](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
+               socklen_t addrlen)
+            { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINPROGRESS); });
 
     // [Pre-Assert確認_正常系] - wait_fd_ready() の中の poll() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は EINTR で失敗し、2 回目は実際の poll() を呼ぶ。
     EXPECT_CALL(mock_poll, poll(_, _, StrEq("wait_fd_ready"), _, _, _))
         .WillOnce(fail_with_errno(EINTR))
-        .WillOnce(Invoke(delegate_real_poll));
+        .WillOnce(delegate_real_poll);
 
     // Act
     const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr);
@@ -655,9 +655,9 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectSoErrorQueryFailure)
     // [Pre-Assert手順] - 実際に接続した後、EINPROGRESS で -1 を返す。
     EXPECT_CALL(mock_socket, connect(_, _, _, _, _, _))
         .WillOnce(
-            Invoke([](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
-                      socklen_t addrlen)
-                   { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINPROGRESS); }));
+            [](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
+               socklen_t addrlen)
+            { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINPROGRESS); });
 
     // [Pre-Assert確認_異常系] - SOL_SOCKET と SO_ERROR を指定した getsockopt() が 1 回呼び出されること。
     // [Pre-Assert手順] - EACCES で失敗する。
@@ -684,19 +684,19 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectReportsSoError)
     // [Pre-Assert手順] - 実際に接続した後、EINPROGRESS で -1 を返す。
     EXPECT_CALL(mock_socket, connect(_, _, _, _, _, _))
         .WillOnce(
-            Invoke([](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
-                      socklen_t addrlen)
-                   { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINPROGRESS); }));
+            [](const char *file, const int line, const char *func, int sockfd, const struct sockaddr *addr,
+               socklen_t addrlen)
+            { return connect_then_report_in_progress(file, line, func, sockfd, addr, addrlen, EINPROGRESS); });
 
     // [Pre-Assert確認_異常系] - SOL_SOCKET と SO_ERROR を指定した getsockopt() が 1 回呼び出されること。
     // [Pre-Assert手順] - 接続の結果に ETIMEDOUT を格納して 0 を返す。
     EXPECT_CALL(mock_socket, getsockopt(_, _, _, _, SOL_SOCKET, SO_ERROR, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, int, int, int, void *optval, socklen_t *)
             {
                 *static_cast<int *>(optval) = ETIMEDOUT;
                 return 0;
-            }));
+            });
 
     // Act
     const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, &detail);
@@ -737,7 +737,7 @@ TEST_F(ipcTransportUnixLinuxTest, SendAllRetriesAfterEintr)
     // [Pre-Assert手順] - 1 回目は EINTR で失敗し、2 回目は実際の send() を呼ぶ。
     EXPECT_CALL(mock_socket, send(_, _, _, _, _, _, _))
         .WillOnce(fail_with_errno(EINTR))
-        .WillOnce(Invoke(delegate_real_send));
+        .WillOnce(delegate_real_send);
 
     // Act
     const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr);
@@ -764,7 +764,7 @@ TEST_F(ipcTransportUnixLinuxTest, SendAllWaitsWhenWouldBlock)
     // [Pre-Assert手順] - 1 回目は EAGAIN で失敗し、2 回目は実際の send() を呼ぶ。
     EXPECT_CALL(mock_socket, send(_, _, _, _, _, _, _))
         .WillOnce(fail_with_errno(EAGAIN))
-        .WillOnce(Invoke(delegate_real_send));
+        .WillOnce(delegate_real_send);
 
     // Act
     const int rc = ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr);
@@ -923,7 +923,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllWaitsWhenWouldBlock)
     // [Pre-Assert手順] - 1 回目は EAGAIN で失敗し、2 回目は実際の recv() を呼ぶ。
     EXPECT_CALL(mock_socket, recv(_, _, _, _, _, _, _))
         .WillOnce(fail_with_errno(EAGAIN))
-        .WillOnce(Invoke(delegate_real_recv));
+        .WillOnce(delegate_real_recv);
 
     // Act
     char received[4] = {};
@@ -964,7 +964,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllPollsWithoutWaitWhenRemainingTimeFails)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - wait_fd_ready() の中の poll() が、待ち時間 0 で 1 回呼び出されること。
     // [Pre-Assert手順] - 実際の poll() を呼ぶ。
-    EXPECT_CALL(mock_poll, poll(_, _, StrEq("wait_fd_ready"), _, _, 0)).WillOnce(Invoke(delegate_real_poll));
+    EXPECT_CALL(mock_poll, poll(_, _, StrEq("wait_fd_ready"), _, _, 0)).WillOnce(delegate_real_poll);
 
     // Act
     // [手順] - データが届かない接続から、期限 10 秒で受信する。
@@ -1090,7 +1090,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvSomeRetriesAfterEintr)
     // [Pre-Assert手順] - 1 回目は EINTR で失敗し、2 回目は実際の recv() を呼ぶ。
     EXPECT_CALL(mock_socket, recv(_, _, _, _, _, _, _))
         .WillOnce(fail_with_errno(EINTR))
-        .WillOnce(Invoke(delegate_real_recv));
+        .WillOnce(delegate_real_recv);
 
     // Act
     char received[4] = {};
@@ -1163,7 +1163,7 @@ TEST_F(ipcTransportUnixLinuxTest, PeerAliveRetriesAfterEintr)
     // [Pre-Assert手順] - 1 回目は EINTR で失敗し、2 回目は実際の recv() を呼ぶ。
     EXPECT_CALL(mock_socket, recv(_, _, _, _, _, _, MSG_PEEK | MSG_DONTWAIT))
         .WillOnce(fail_with_errno(EINTR))
-        .WillOnce(Invoke(delegate_real_recv));
+        .WillOnce(delegate_real_recv);
 
     // Act
     const int alive = ops_->conn_peer_alive(client_);
@@ -1314,7 +1314,7 @@ TEST_F(ipcTransportUnixLinuxTest, ListenerOpenListenFailure)
     // [Pre-Assert手順] - 1 回目は EADDRINUSE で失敗し、以後は実際の listen() を呼ぶ。
     EXPECT_CALL(mock_socket, listen(_, _, _, _, SOMAXCONN))
         .WillOnce(fail_with_errno(EADDRINUSE))
-        .WillRepeatedly(Invoke(delegate_real_listen));
+        .WillRepeatedly(delegate_real_listen);
 
     // Act
     const int rc = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
@@ -1462,7 +1462,7 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitKeepsWaitingAfterEintr)
 
     // [Pre-Assert確認_正常系] - 待ち直す poll() が、残り時間の 30 ミリ秒で 1 回呼び出されること。
     // [Pre-Assert手順] - 実際の poll() を呼ぶ。
-    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, 30)).WillOnce(Invoke(delegate_real_poll));
+    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, 30)).WillOnce(delegate_real_poll);
 
     // Act
     cplat_ipc_internal_reactor_event events[4];
@@ -1492,7 +1492,7 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitPollsWithoutWaitWhenRemainingTimeFa
 
     // [Pre-Assert確認_異常系] - 待ち直す poll() が、待ち時間 0 で 1 回呼び出されること。
     // [Pre-Assert手順] - 実際の poll() を呼ぶ。
-    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, 0)).WillOnce(Invoke(delegate_real_poll));
+    EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, 0)).WillOnce(delegate_real_poll);
 
     // Act
     cplat_ipc_internal_reactor_event events[4];
@@ -1676,13 +1676,13 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitSkipsConnRemovedDuringPoll)
     // [Pre-Assert確認_正常系] - unix_linux_reactor_wait() の中の poll() が 1 回呼び出されること。
     // [Pre-Assert手順] - サーバー側の接続を監視対象から外した後、実際の poll() を呼ぶ。
     EXPECT_CALL(mock_poll, poll(_, _, StrEq("unix_linux_reactor_wait"), _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [ops, reactor, server_conn](const char *file, const int line, const char *func, struct pollfd *fds,
                                         nfds_t nfds, int timeout)
             {
                 ops->reactor_remove_conn(reactor, server_conn);
                 return delegate_real_poll(file, line, func, fds, nfds, timeout);
-            }));
+            });
 
     // Act
     cplat_ipc_internal_reactor_event events[4];
@@ -1709,7 +1709,7 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptRetriesAfterEintr)
     // [Pre-Assert手順] - 1 回目は EINTR で失敗し、以後は実際の accept4() を呼ぶ。
     EXPECT_CALL(mock_socket, accept4(_, _, _, _, _, _, SOCK_NONBLOCK | SOCK_CLOEXEC))
         .WillOnce(fail_with_errno(EINTR))
-        .WillRepeatedly(Invoke(delegate_real_accept4));
+        .WillRepeatedly(delegate_real_accept4);
 
     // Act
     cplat_ipc_internal_reactor_event events[4];

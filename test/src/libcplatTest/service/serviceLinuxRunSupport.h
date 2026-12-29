@@ -151,9 +151,9 @@ class ServiceLinuxRunBase : public ::testing::Test
     void install_real_sync_defaults()
     {
         ON_CALL(mock_cplat_, cplat_local_lock_create(_))
-            .WillByDefault(Invoke([](cplat_local_lock **lock) { return delegate_real_cplat_local_lock_create(lock); }));
+            .WillByDefault([](cplat_local_lock **lock) { return delegate_real_cplat_local_lock_create(lock); });
         ON_CALL(mock_cplat_, cplat_local_lock_lock(_, _))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [](cplat_local_lock *lock, cplat_timespan timeout)
                 {
                     if ((g_track_watchdog_lock.load() != 0) && (lock == notification_lock()))
@@ -166,9 +166,9 @@ class ServiceLinuxRunBase : public ::testing::Test
                         g_notification_lock_held = lock;
                     }
                     return result;
-                }));
+                });
         ON_CALL(mock_cplat_, cplat_local_lock_unlock(_))
-            .WillByDefault(Invoke(
+            .WillByDefault(
                 [](cplat_local_lock *lock)
                 {
                     delegate_real_cplat_local_lock_unlock(lock);
@@ -176,20 +176,20 @@ class ServiceLinuxRunBase : public ::testing::Test
                     {
                         g_notification_lock_held = nullptr;
                     }
-                }));
+                });
         ON_CALL(mock_cplat_, cplat_local_lock_dispose(_))
-            .WillByDefault(Invoke([](cplat_local_lock *lock) { delegate_real_cplat_local_lock_dispose(lock); }));
+            .WillByDefault([](cplat_local_lock *lock) { delegate_real_cplat_local_lock_dispose(lock); });
         ON_CALL(mock_cplat_, cplat_condvar_create(_))
-            .WillByDefault(Invoke([](cplat_condvar **cv) { return delegate_real_cplat_condvar_create(cv); }));
+            .WillByDefault([](cplat_condvar **cv) { return delegate_real_cplat_condvar_create(cv); });
         ON_CALL(mock_cplat_, cplat_condvar_wait(_, _, _))
-            .WillByDefault(Invoke([](cplat_condvar *cv, cplat_local_lock *lock, cplat_timespan timeout)
-                                  { return delegate_real_cplat_condvar_wait(cv, lock, timeout); }));
+            .WillByDefault([](cplat_condvar *cv, cplat_local_lock *lock, cplat_timespan timeout)
+                           { return delegate_real_cplat_condvar_wait(cv, lock, timeout); });
         ON_CALL(mock_cplat_, cplat_condvar_signal(_))
-            .WillByDefault(Invoke([](cplat_condvar *cv) { delegate_real_cplat_condvar_signal(cv); }));
+            .WillByDefault([](cplat_condvar *cv) { delegate_real_cplat_condvar_signal(cv); });
         ON_CALL(mock_cplat_, cplat_condvar_broadcast(_))
-            .WillByDefault(Invoke([](cplat_condvar *cv) { delegate_real_cplat_condvar_broadcast(cv); }));
+            .WillByDefault([](cplat_condvar *cv) { delegate_real_cplat_condvar_broadcast(cv); });
         ON_CALL(mock_cplat_, cplat_condvar_dispose(_))
-            .WillByDefault(Invoke([](cplat_condvar *cv) { delegate_real_cplat_condvar_dispose(cv); }));
+            .WillByDefault([](cplat_condvar *cv) { delegate_real_cplat_condvar_dispose(cv); });
     }
 
     // [サブ手順 名前=serviceLinuxRunTest.SetUp]

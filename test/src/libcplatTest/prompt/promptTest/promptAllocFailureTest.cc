@@ -284,7 +284,7 @@ TEST_F(promptAllocFailureTest, completion_allocation_failure_keeps_input)
     // [Pre-Assert確認_正常系] - 履歴コンテキストの領域を 1 回確保すること。
     // [Pre-Assert手順] - 実際のメモリ確保へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, 4U, sizeof(prompt_history_context)))
-        .WillOnce(Invoke(delegate_real_cplat_realloc));
+        .WillOnce(delegate_real_cplat_realloc);
     // [Pre-Assert確認_異常系] - 候補の領域を 1 回拡張すること。
     // [Pre-Assert手順] - メモリ不足を返す。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, 1U)).WillOnce(Return(nullptr));

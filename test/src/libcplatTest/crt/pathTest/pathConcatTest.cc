@@ -368,12 +368,12 @@ TEST_F(pathConcatTest, get_temp_dir_uses_default_when_tmpdir_is_empty)
     // [Pre-Assert確認_正常系] - cplat_getenv() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_getenv() から、TMPDIR として空文字列を書き込んで CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_getenv(_, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, char *buffer, size_t, int *, cplat_error *)
             {
                 buffer[0] = '\0';
                 return CPLAT_OK;
-            }));
+            });
 
     // Act
     int result =
@@ -397,12 +397,12 @@ TEST_F(pathConcatTest, get_temp_dir_removes_trailing_separators)
     // [Pre-Assert確認_正常系] - cplat_getenv() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_getenv() から、TMPDIR として末尾セパレーター付きの "/var/tmp///" を書き込んで CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_getenv(_, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, char *buffer, size_t, int *, cplat_error *)
             {
                 std::memcpy(buffer, "/var/tmp///", sizeof("/var/tmp///"));
                 return CPLAT_OK;
-            }));
+            });
 
     // Act
     int result = cplat_path_get_temp_dir(
@@ -426,12 +426,12 @@ TEST_F(pathConcatTest, get_temp_dir_preserves_root_directory)
     // [Pre-Assert確認_正常系] - cplat_getenv() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_getenv() から、TMPDIR としてルート ディレクトリ "/" を書き込んで CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_getenv(_, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, char *buffer, size_t, int *, cplat_error *)
             {
                 std::memcpy(buffer, "/", sizeof("/"));
                 return CPLAT_OK;
-            }));
+            });
 
     // Act
     int result = cplat_path_get_temp_dir(
@@ -477,12 +477,12 @@ TEST_F(pathConcatTest, get_temp_dir_reports_formatting_failure)
     // [Pre-Assert確認_正常系] - cplat_getenv() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_getenv() から、TMPDIR として "/tmp" を書き込んで CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_getenv(_, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, char *buffer, size_t, int *, cplat_error *)
             {
                 std::memcpy(buffer, "/tmp", sizeof("/tmp"));
                 return CPLAT_OK;
-            }));
+            });
     // [Pre-Assert確認_異常系] - cplat_snprintf() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_snprintf() から CPLAT_ERR_BUFFER_TOO_SMALL を返す。
     EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, _)).WillOnce(Return(CPLAT_ERR_BUFFER_TOO_SMALL));

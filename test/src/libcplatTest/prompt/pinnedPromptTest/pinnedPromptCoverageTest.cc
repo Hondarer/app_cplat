@@ -16,7 +16,6 @@
 using testing::_;
 using testing::DoAll;
 using testing::DoDefault;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::ReturnArg;
@@ -216,18 +215,18 @@ TEST(pinnedPromptCoverageTest, history_context_reports_allocation_failures)
     // [Pre-Assert手順] - cplat_realloc() から 1 回目は nullptr を返し、2 回目は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _))
         .WillOnce(Return(nullptr)) // realloc.c: 配列確保失敗
-        .WillOnce(Invoke(delegate_real_cplat_realloc));
+        .WillOnce(delegate_real_cplat_realloc);
     // malloc.c: 要素配列確保は成功させる
     // [Pre-Assert確認_異常系] - cplat_calloc() が 2 回呼び出されること。
     // [Pre-Assert手順] - cplat_calloc() から 1 回目は nullptr を返し、2 回目は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_calloc(_, _))
         .WillOnce(Return(nullptr)) // calloc.c: 要素配列確保失敗
-        .WillOnce(Invoke(delegate_real_cplat_calloc));
+        .WillOnce(delegate_real_cplat_calloc);
     // malloc.c: saved_line 確保失敗
     // [Pre-Assert確認_異常系] - cplat_malloc() が 2 回呼び出されること。
     // [Pre-Assert手順] - cplat_malloc() から 1 回目は製品 (prod) の処理へ委譲し、2 回目は nullptr を返す。
     EXPECT_CALL(mock_cplat, cplat_malloc(_))
-        .WillOnce(Invoke(delegate_real_cplat_malloc)) // calloc.c: saved_line 確保は成功 (calloc 失敗と対で必ず呼ばれる)
+        .WillOnce(delegate_real_cplat_malloc) // calloc.c: saved_line 確保は成功 (calloc 失敗と対で必ず呼ばれる)
         .WillOnce(Return(nullptr));
 
     // Act
@@ -304,7 +303,7 @@ TEST(pinnedPromptCoverageTest, format_helper_handles_allocation_and_format_failu
     // [Pre-Assert手順] - cplat_malloc() から 1 回目は nullptr を返し、2 回目は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_malloc(_))
         .WillOnce(Return(nullptr)) // 1 回目: 初回確保失敗
-        .WillOnce(Invoke(delegate_real_cplat_malloc));
+        .WillOnce(delegate_real_cplat_malloc);
     // 3 回目: fmt_cap(256) を超える長さを返し realloc を誘発する
     // [Pre-Assert確認_異常系] - vsnprintf() が 2 回呼び出されること。
     // [Pre-Assert手順] - vsnprintf() から 1 回目は -1、2 回目は 500 を返す。
@@ -353,16 +352,16 @@ TEST(pinnedPromptCoverageTest, create_reports_each_resource_failure)
     // [Pre-Assert手順] - cplat_calloc() から 1 回目は nullptr を返し、以降は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_calloc(_, _))
         .WillOnce(Return(nullptr))
-        .WillRepeatedly(Invoke(delegate_real_cplat_calloc));
+        .WillRepeatedly(delegate_real_cplat_calloc);
     // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_local_lock_create() から 1 回目は CPLAT_ERR_OUT_OF_MEMORY を返し、以降は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_local_lock_create(_))
         .WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY))
-        .WillRepeatedly(Invoke(delegate_real_cplat_local_lock_create));
+        .WillRepeatedly(delegate_real_cplat_local_lock_create);
     // [Pre-Assert確認_異常系] - cplat_malloc() が任意の回数呼び出されること。
     // [Pre-Assert手順] - cplat_malloc() から対象回は nullptr を返し、それ以外は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_malloc(_))
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&allocation_call, &failure_target](size_t size)
             {
                 allocation_call++;
@@ -371,7 +370,7 @@ TEST(pinnedPromptCoverageTest, create_reports_each_resource_failure)
                     return static_cast<void *>(nullptr);
                 }
                 return delegate_real_cplat_malloc(size);
-            }));
+            });
 
     // Act
     calloc_failure = cplat_pinned_prompt_create(
@@ -423,8 +422,8 @@ TEST(pinnedPromptCoverageTest, readline_reports_setup_failures)
     // [Pre-Assert確認_異常系] - cplat_realloc() が 3 回呼び出されること。
     // [Pre-Assert手順] - cplat_realloc() から 1 回目と 3 回目は nullptr を返し、2 回目は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(platform.mock(), cplat_realloc(_, _, _))
-        .WillOnce(Return(nullptr))                     // history-failure.c: 履歴コンテキスト配列確保失敗
-        .WillOnce(Invoke(delegate_real_cplat_realloc)) // prompt-failure.c の事前生成: 配列確保は成功させる
+        .WillOnce(Return(nullptr))             // history-failure.c: 履歴コンテキスト配列確保失敗
+        .WillOnce(delegate_real_cplat_realloc) // prompt-failure.c の事前生成: 配列確保は成功させる
         .WillOnce(Return(nullptr));
 
     // Act
@@ -556,7 +555,7 @@ TEST(pinnedPromptCoverageTest, tty_write_and_printf_cover_empty_short_and_failur
     // [Pre-Assert手順] - cplat_malloc() から 1 回目は nullptr を返し、2 回目は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_malloc(_))
         .WillOnce(Return(nullptr)) // malloc_failure: 出力バッファー確保失敗
-        .WillOnce(Invoke(delegate_real_cplat_malloc));
+        .WillOnce(delegate_real_cplat_malloc);
 
     // Act
     int empty_result = cplat_pinned_prompt_write(
@@ -813,7 +812,7 @@ TEST(pinnedPromptCoverageTest, remaining_five_branches)
         // [Pre-Assert手順] - cplat_malloc() から 1 回目は nullptr を返し、以降は製品 (prod) の処理へ委譲する。
         EXPECT_CALL(mock_cplat, cplat_malloc(_))
             .WillOnce(Return(nullptr))
-            .WillRepeatedly(Invoke(delegate_real_cplat_malloc));
+            .WillRepeatedly(delegate_real_cplat_malloc);
 
         // Act_2
         test_pinned_prompt_history_add_after_null_last(
@@ -847,7 +846,7 @@ TEST(pinnedPromptCoverageTest, format_helper_grows_buffer_when_realloc_succeeds)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_realloc() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_realloc() から、新しいバッファーを返す。
-    EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _)).WillOnce(Invoke(delegate_real_cplat_realloc));
+    EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _)).WillOnce(delegate_real_cplat_realloc);
     // [Pre-Assert確認_正常系] - vsnprintf() が 2 回以上呼び出されること。
     // [Pre-Assert手順] - vsnprintf() から 2 回目は 500 を返し、それ以外は libc の処理へ委譲する。
     EXPECT_CALL(mock_stdio, vsnprintf(_, _, _, _, _, _))

@@ -77,7 +77,7 @@ struct InterfaceList
         // [Pre-Assert確認_正常系] - GetAdaptersAddresses() に AF_INET が渡ること。
         // [Pre-Assert手順] - GetAdaptersAddresses() からアダプターの一覧を返す。
         EXPECT_CALL(mock, GetAdaptersAddresses(_, _, _, AF_INET, _, nullptr, NotNull(), NotNull()))
-            .WillOnce(WithArg<6>(Invoke(
+            .WillOnce(WithArg<6>(
                 [this](PIP_ADAPTER_ADDRESSES head) -> ULONG
                 {
                     *head = {};
@@ -85,7 +85,7 @@ struct InterfaceList
                     head->FirstUnicastAddress = items;
                     head->Next = &down;
                     return NO_ERROR;
-                })));
+                }));
 #else
         // [Pre-Assert確認_正常系] - getifaddrs() が 1 回呼ばれること。
         // [Pre-Assert手順] - getifaddrs() から指定した一覧を返す。
@@ -199,12 +199,12 @@ struct MtuInterfaces
         // [Pre-Assert確認_正常系] - GetAdaptersAddresses() が AF_INET を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - GetAdaptersAddresses() から用意した一覧を返す。
         EXPECT_CALL(mock, GetAdaptersAddresses(_, _, _, AF_INET, _, nullptr, NotNull(), NotNull()))
-            .WillOnce(WithArg<6>(Invoke(
+            .WillOnce(WithArg<6>(
                 [this](PIP_ADAPTER_ADDRESSES head) -> ULONG
                 {
                     *head = adapters.front();
                     return NO_ERROR;
-                })));
+                }));
 #else
         // [Pre-Assert確認_正常系] - getifaddrs() が 1 回呼び出されること。
         // [Pre-Assert手順] - getifaddrs() から用意した一覧を返す。
@@ -268,14 +268,14 @@ struct MtuInterfaces
         // [Pre-Assert確認_正常系] - GetIpInterfaceEntry() が AF_INET を指定して任意の回数呼び出されること。
         // [Pre-Assert手順] - GetIpInterfaceEntry() から、LUID が一致するインターフェイスの MTU を返す。
         EXPECT_CALL(mock, GetIpInterfaceEntry(_, _, _, Pointee(Field(&MIB_IPINTERFACE_ROW::Family, AF_INET))))
-            .WillRepeatedly(WithArg<3>(Invoke([this](PMIB_IPINTERFACE_ROW row) { return answerMtu(row); })));
+            .WillRepeatedly(WithArg<3>([this](PMIB_IPINTERFACE_ROW row) { return answerMtu(row); }));
 #else
         expectList();   // [サブ手順参照 名前=MtuInterfaces.expectList]
         expectSocket(); // [サブ手順参照 名前=MtuInterfaces.expectSocket]
         // [Pre-Assert確認_正常系] - ioctl() が kFakeFd、SIOCGIFMTU を指定して任意の回数呼び出されること。
         // [Pre-Assert手順] - ioctl() から、名前が一致するインターフェイスの MTU を返す。
         EXPECT_CALL(mock_ioctl, ioctl(_, _, _, kFakeFd, SIOCGIFMTU, NotNull()))
-            .WillRepeatedly(WithArg<5>(Invoke([this](void *arg) { return answerMtu(arg); })));
+            .WillRepeatedly(WithArg<5>([this](void *arg) { return answerMtu(arg); }));
 #endif
     }
     // [サブ手順終了]
@@ -1030,7 +1030,7 @@ TEST(localIpv4Test, mtu_any_queries_only_targets)
         GetIpInterfaceEntry(_, _, _,
                             Pointee(AllOf(Field(&MIB_IPINTERFACE_ROW::Family, AF_INET),
                                           Field(&MIB_IPINTERFACE_ROW::InterfaceLuid, Field(&NET_LUID::Value, 3U))))))
-        .WillOnce(WithArg<3>(Invoke([&interfaces](PMIB_IPINTERFACE_ROW row) { return interfaces.answerMtu(row); })));
+        .WillOnce(WithArg<3>([&interfaces](PMIB_IPINTERFACE_ROW row) { return interfaces.answerMtu(row); }));
 
     // Act
     // [手順] - 任意のアドレスを指定して、cplat_net_local_ipv4_mtu() を呼び出す。
@@ -1083,7 +1083,7 @@ TEST(localIpv4Test, mtu_interface_removed)
     // [Pre-Assert手順] - GetIpInterfaceEntry() から、1 回目は ERROR_NOT_FOUND、2 回目は eth1 の MTU を返す。
     EXPECT_CALL(interfaces.mock, GetIpInterfaceEntry(_, _, _, Pointee(Field(&MIB_IPINTERFACE_ROW::Family, AF_INET))))
         .WillOnce(Return(ERROR_NOT_FOUND))
-        .WillOnce(WithArg<3>(Invoke([&interfaces](PMIB_IPINTERFACE_ROW row) { return interfaces.answerMtu(row); })));
+        .WillOnce(WithArg<3>([&interfaces](PMIB_IPINTERFACE_ROW row) { return interfaces.answerMtu(row); }));
 
     // Act
     // [手順] - 任意のアドレスを指定して、cplat_net_local_ipv4_mtu() を呼び出す。
@@ -1193,7 +1193,7 @@ TEST(localIpv4Test, mtu_interface_removed)
     // [Pre-Assert手順] - ioctl() から、1 回目は ENODEV の失敗、2 回目は eth1 の MTU を返す。
     EXPECT_CALL(interfaces.mock_ioctl, ioctl(_, _, _, kFakeFd, SIOCGIFMTU, NotNull()))
         .WillOnce(SetErrnoAndReturn(ENODEV, -1))
-        .WillOnce(WithArg<5>(Invoke([&interfaces](void *arg) { return interfaces.answerMtu(arg); })));
+        .WillOnce(WithArg<5>([&interfaces](void *arg) { return interfaces.answerMtu(arg); }));
 
     // Act
     // [手順] - 任意のアドレスを指定して、cplat_net_local_ipv4_mtu() を呼び出す。

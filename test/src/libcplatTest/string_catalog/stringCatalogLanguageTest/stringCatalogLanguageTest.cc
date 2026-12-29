@@ -11,7 +11,6 @@
 
 using testing::_;
 using testing::DoAll;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 
@@ -29,7 +28,7 @@ void expect_ui_language_tag(NiceMock<Mock_cplat> &mock, const char *const tag)
     // [Pre-Assert確認_正常系] - cplat_ui_language_get_tag() が任意の回数呼び出されること。
     // [Pre-Assert手順] - cplat_ui_language_get_tag() から、指定した表示言語タグを出力バッファーへコピーして CPLAT_OK を返し、出力バッファーが nullptr または容量が不足する場合は CPLAT_ERR_BUFFER_TOO_SMALL を返す。
     EXPECT_CALL(mock, cplat_ui_language_get_tag(_, _))
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [tag](char *tag_out, size_t tag_size)
             {
                 const size_t length = strlen(tag);
@@ -40,7 +39,7 @@ void expect_ui_language_tag(NiceMock<Mock_cplat> &mock, const char *const tag)
                 }
                 memcpy(tag_out, tag, length + 1U);
                 return CPLAT_OK;
-            }));
+            });
 }
 // [サブ手順終了]
 

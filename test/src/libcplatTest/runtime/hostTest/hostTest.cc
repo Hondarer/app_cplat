@@ -11,7 +11,6 @@
 #include <string.h>
 
 using testing::_;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::StrEq;
@@ -104,7 +103,7 @@ TEST_F(hostTest, CopiesMockedGethostname)
     // [Pre-Assert確認_正常系] - gethostname() が 1 回呼び出されること。
     // [Pre-Assert手順] - gethostname() から、"testhost" を書き込んで 0 を返す。
     EXPECT_CALL(mock_unistd, gethostname(_, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, char *buf, size_t len)
             {
                 const char *host = "testhost";
@@ -116,7 +115,7 @@ TEST_F(hostTest, CopiesMockedGethostname)
                 }
                 memcpy(buf, host, host_len + 1u);
                 return 0;
-            }));
+            });
 
     // Act
     // [手順] - gethostname() が "testhost" を返す状態で cplat_host_get_name() を呼び出す。
@@ -187,7 +186,7 @@ TEST_F(hostTest, CopiesMockedComputerName)
     // [Pre-Assert確認_正常系] - GetComputerNameExW() が ComputerNameDnsHostname を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetComputerNameExW() から、L"testhost" を書き込んで TRUE を返す。
     EXPECT_CALL(mock_windows, GetComputerNameExW(_, _, _, ComputerNameDnsHostname, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, COMPUTER_NAME_FORMAT, LPWSTR buffer, LPDWORD size)
             {
                 const wchar_t kName[] = L"testhost";
@@ -204,11 +203,11 @@ TEST_F(hostTest, CopiesMockedComputerName)
                 memcpy(buffer, kName, sizeof(kName));
                 *size = needed - 1u;
                 return TRUE;
-            }));
+            });
     // [Pre-Assert確認_正常系] - cplat_wstr_to_utf8() が sizeof(name)、L"testhost" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_wstr_to_utf8() から、"testhost" を出力して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_wstr_to_utf8(_, sizeof(name), _, StrEq(L"testhost")))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](char *dest, size_t dest_size, size_t *count_out, const wchar_t *)
             {
                 const char kName[] = "testhost";
@@ -223,7 +222,7 @@ TEST_F(hostTest, CopiesMockedComputerName)
                     *count_out = sizeof(kName);
                 }
                 return CPLAT_OK;
-            }));
+            });
 
     // Act
     // [手順] - GetComputerNameExW() が L"testhost" を返す状態で cplat_host_get_name() を呼び出す。
@@ -246,7 +245,7 @@ TEST_F(hostTest, ReportsWstrToUtf8OsError)
     // [Pre-Assert確認_異常系] - GetComputerNameExW() が ComputerNameDnsHostname を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetComputerNameExW() から、L"testhost" を書き込んで TRUE を返す。
     EXPECT_CALL(mock_windows, GetComputerNameExW(_, _, _, ComputerNameDnsHostname, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, COMPUTER_NAME_FORMAT, LPWSTR buffer, LPDWORD size)
             {
                 const wchar_t kName[] = L"testhost";
@@ -254,11 +253,11 @@ TEST_F(hostTest, ReportsWstrToUtf8OsError)
                 memcpy(buffer, kName, sizeof(kName));
                 *size = (DWORD)(CPLAT_COUNTOF(kName)) - 1u;
                 return TRUE;
-            }));
+            });
     // [Pre-Assert手順] - 変換関数が出力先を空にして CPLAT_ERR_PERMISSION_DENIED を返す。
     // [Pre-Assert確認_異常系] - cplat_wstr_to_utf8() が CPLAT_ERR_PERMISSION_DENIED を返すこと。
     EXPECT_CALL(mock_cplat, cplat_wstr_to_utf8(_, sizeof(name), _, StrEq(L"testhost")))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](char *dest, size_t dest_size, size_t *, const wchar_t *)
             {
                 if (dest != nullptr && dest_size > 0U)
@@ -266,7 +265,7 @@ TEST_F(hostTest, ReportsWstrToUtf8OsError)
                     dest[0] = '\0';
                 }
                 return CPLAT_ERR_PERMISSION_DENIED;
-            }));
+            });
 
     // Act
     // [手順] - UTF-8 変換が失敗する状態で cplat_host_get_name() を呼び出す。

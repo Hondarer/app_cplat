@@ -25,7 +25,7 @@ inline void override_peer_account(testing::NiceMock<Mock_cplat> &mock_cplat, con
 {
 #if defined(PLATFORM_LINUX)
     ON_CALL(mock_cplat, cplat_socket_linux_get_peer_account(testing::_, testing::_, testing::_, testing::_))
-        .WillByDefault(testing::Invoke(
+        .WillByDefault(
             [override_peer](cplat_socket sock, cplat_account_kind kind, cplat_account_id *id_out,
                             cplat_error *detail_out) -> int
             {
@@ -34,10 +34,10 @@ inline void override_peer_account(testing::NiceMock<Mock_cplat> &mock_cplat, con
                 return override_peer(id_out, &rc)
                            ? rc
                            : delegate_real_cplat_socket_linux_get_peer_account(sock, kind, id_out, detail_out);
-            }));
+            });
 #elif defined(PLATFORM_WINDOWS)
     ON_CALL(mock_cplat, cplat_named_pipe_get_peer_account(testing::_, testing::_, testing::_, testing::_))
-        .WillByDefault(testing::Invoke(
+        .WillByDefault(
             [override_peer](HANDLE pipe, cplat_account_kind kind, cplat_account_id *id_out,
                             cplat_error *detail_out) -> int
             {
@@ -46,7 +46,7 @@ inline void override_peer_account(testing::NiceMock<Mock_cplat> &mock_cplat, con
                 return override_peer(id_out, &rc)
                            ? rc
                            : delegate_real_cplat_named_pipe_get_peer_account(pipe, kind, id_out, detail_out);
-            }));
+            });
 #endif /* PLATFORM_ */
 }
 

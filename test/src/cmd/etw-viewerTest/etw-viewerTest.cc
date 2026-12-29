@@ -12,7 +12,6 @@
 
 using testing::_;
 using testing::HasSubstr;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::StrEq;
@@ -98,14 +97,14 @@ TEST_F(etw_viewerTest, main_accepts_pid_filter)
     // [Pre-Assert確認_正常系] - cplat_etw_session_start() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_etw_session_start() から、渡された context を捕捉して CPLAT_ERR_INVALID_ARGUMENT を返す。
     EXPECT_CALL(mock_cplat_, cplat_etw_session_start(_, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&captured_context](const char *, const char *, cplat_etw_event_fn, void *context,
                                 cplat_etw_session **session_out)
             {
                 captured_context = *static_cast<const etw_viewer_context *>(context);
                 *session_out = nullptr;
                 return CPLAT_ERR_INVALID_ARGUMENT;
-            }));
+            });
 
     // Act
     int rc = __real_main(argc, (char **)&argv); // [手順] - pid フィルターを指定して __real_main() を呼び出す。
@@ -451,29 +450,29 @@ TEST_F(etw_viewerTest, main_returns_failure_when_final_flush_fails)
     ON_CALL(mock_cplat_, cplat_etw_session_check_access())
         .WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_etw_session_check_access() から CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_shutdown_request_register(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&captured_callback, &captured_callback_context](cplat_shutdown_fn callback, void *context)
             {
                 captured_callback = callback;
                 captured_callback_context = context;
                 return CPLAT_OK;
-            })); // [状態] - cplat_shutdown_request_register() から、渡されたコールバックを捕えて CPLAT_OK を返す。
+            }); // [状態] - cplat_shutdown_request_register() から、渡されたコールバックを捕えて CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_etw_session_start(_, _, _, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [session](const char *, const char *, cplat_etw_event_fn, void *, cplat_etw_session **session_out)
             {
                 *session_out = session;
                 return CPLAT_OK;
-            })); // [状態] - cplat_etw_session_start() から、偽のセッションを格納して CPLAT_OK を返す。
+            }); // [状態] - cplat_etw_session_start() から、偽のセッションを格納して CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_sleep(_))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&captured_callback, &captured_callback_context](cplat_timespan)
             {
                 cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT,
                                               CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE, 0};
                 captured_callback(&event, captured_callback_context);
                 return CPLAT_OK;
-            })); // [状態] - cplat_sleep() から、捕えた終了要求のコールバックを呼び出して CPLAT_OK を返す。
+            }); // [状態] - cplat_sleep() から、捕えた終了要求のコールバックを呼び出して CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_etw_session_stop(session))
         .WillByDefault(Return()); // [状態] - cplat_etw_session_stop() から戻る。
     const char *argv[] = {"etw-viewer"};
@@ -508,29 +507,29 @@ TEST_F(etw_viewerTest, main_returns_failure_when_final_stream_has_error)
     ON_CALL(mock_cplat_, cplat_etw_session_check_access())
         .WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_etw_session_check_access() から CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_shutdown_request_register(_, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&captured_callback, &captured_callback_context](cplat_shutdown_fn callback, void *context)
             {
                 captured_callback = callback;
                 captured_callback_context = context;
                 return CPLAT_OK;
-            })); // [状態] - cplat_shutdown_request_register() から、渡されたコールバックを捕えて CPLAT_OK を返す。
+            }); // [状態] - cplat_shutdown_request_register() から、渡されたコールバックを捕えて CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_etw_session_start(_, _, _, _, _))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [session](const char *, const char *, cplat_etw_event_fn, void *, cplat_etw_session **session_out)
             {
                 *session_out = session;
                 return CPLAT_OK;
-            })); // [状態] - cplat_etw_session_start() から、偽のセッションを格納して CPLAT_OK を返す。
+            }); // [状態] - cplat_etw_session_start() から、偽のセッションを格納して CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_sleep(_))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&captured_callback, &captured_callback_context](cplat_timespan)
             {
                 cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_SIGNAL_OR_CONSOLE_EVENT,
                                               CPLAT_SHUTDOWN_CODE_KIND_CONSOLE_CTRL_TYPE, 0};
                 captured_callback(&event, captured_callback_context);
                 return CPLAT_OK;
-            })); // [状態] - cplat_sleep() から、捕えた終了要求のコールバックを呼び出して CPLAT_OK を返す。
+            }); // [状態] - cplat_sleep() から、捕えた終了要求のコールバックを呼び出して CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_etw_session_stop(session))
         .WillByDefault(Return()); // [状態] - cplat_etw_session_stop() から戻る。
     const char *argv[] = {"etw-viewer"};
@@ -615,14 +614,14 @@ TEST_F(etw_viewerTest, main_distinguishes_specified_pid_from_omitted_pid)
     // [Pre-Assert手順] - cplat_etw_session_start() から、渡された context を捕捉して CPLAT_ERR_INVALID_ARGUMENT を返す。
     EXPECT_CALL(mock_cplat_, cplat_etw_session_start(_, _, _, _, _))
         .Times(3)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&captured_contexts, &captured_count](const char *, const char *, cplat_etw_event_fn, void *context,
                                                   cplat_etw_session **session_out)
             {
                 captured_contexts[captured_count++] = *static_cast<const etw_viewer_context *>(context);
                 *session_out = nullptr;
                 return CPLAT_ERR_INVALID_ARGUMENT;
-            }));
+            });
 
     // Act
     // [手順] - --pid 4294967295 を指定して __real_main() を呼び出す。

@@ -22,7 +22,6 @@
 using testing::_;
 using testing::DoAll;
 using testing::DoDefault;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::SetArgPointee;
@@ -341,16 +340,16 @@ TEST_P(pathDiskSpaceWindowsDirectoryTest, directory_accepted_by_os_is_queried)
     // [Pre-Assert確認_正常系] - GetFileAttributesExW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetFileAttributesExW() から、選んだ組の属性を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetFileAttributesExW(_, _, _, _, GetFileExInfoStandard, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&param](const char *, const int, const char *, LPCWSTR, GET_FILEEX_INFO_LEVELS, LPVOID information)
             {
                 static_cast<WIN32_FILE_ATTRIBUTE_DATA *>(information)->dwFileAttributes = param.attributes;
                 return TRUE;
-            }));
+            });
     // [Pre-Assert確認_正常系] - GetDiskFreeSpaceExW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetDiskFreeSpaceExW() から、使える空きに 1、全体に 3、空きに 2 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetDiskFreeSpaceExW(_, _, _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&queried_directory](const char *, const int, const char *, LPCWSTR directory, PULARGE_INTEGER available,
                                  PULARGE_INTEGER total, PULARGE_INTEGER total_free)
             {
@@ -359,7 +358,7 @@ TEST_P(pathDiskSpaceWindowsDirectoryTest, directory_accepted_by_os_is_queried)
                 total->QuadPart = 3U;
                 total_free->QuadPart = 2U;
                 return TRUE;
-            }));
+            });
 
     // Act
     // [手順] - 選んだ組のパスを指定して cplat_path_get_disk_space() を呼び出す。
@@ -422,12 +421,12 @@ TEST_P(pathDiskSpaceWindowsMissingLocationTest, missing_location_returns_not_fou
     // [Pre-Assert確認_異常系 回数=PARAM] - GetFileAttributesExW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetFileAttributesExW() から、選んだ組のエラーを設定して FALSE を返す。
     EXPECT_CALL(mock_windows, GetFileAttributesExW(_, _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [&param](const char *, const int, const char *, LPCWSTR, GET_FILEEX_INFO_LEVELS, LPVOID)
             {
                 SetLastError(param.error_code);
                 return FALSE;
-            }));
+            });
     // [Pre-Assert確認_異常系 回数=PARAM] - GetDiskFreeSpaceExW() が呼び出されないこと。
     EXPECT_CALL(mock_windows, GetDiskFreeSpaceExW(_, _, _, _, _, _, _)).Times(0);
 
@@ -466,22 +465,22 @@ TEST_F(pathDiskSpaceTest, windows_failures_are_reported)
     // [Pre-Assert確認_異常系] - GetFileAttributesExW() が 2 回呼び出されること。
     // [Pre-Assert手順] - GetFileAttributesExW() から 1 回目は ERROR_ACCESS_DENIED で FALSE を返し、2 回目は実際の処理へ委譲する。
     EXPECT_CALL(mock_windows, GetFileAttributesExW(_, _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, LPCWSTR, GET_FILEEX_INFO_LEVELS, LPVOID)
             {
                 SetLastError(ERROR_ACCESS_DENIED);
                 return FALSE;
-            }))
+            })
         .WillOnce(DoDefault());
     // [Pre-Assert確認_異常系] - GetDiskFreeSpaceExW() が 1 回だけ呼び出されること。
     // [Pre-Assert手順] - GetDiskFreeSpaceExW() から、ERROR_NOT_READY を設定して FALSE を返す。
     EXPECT_CALL(mock_windows, GetDiskFreeSpaceExW(_, _, _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, LPCWSTR, PULARGE_INTEGER, PULARGE_INTEGER, PULARGE_INTEGER)
             {
                 SetLastError(ERROR_NOT_READY);
                 return FALSE;
-            }));
+            });
 
     // Act
     // [手順] - 属性の取得が失敗する状態で cplat_path_get_disk_space() を呼び出す。

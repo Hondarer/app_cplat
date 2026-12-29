@@ -18,7 +18,6 @@
 #endif /* PLATFORM_LINUX */
 
 using testing::_;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::StrEq;
@@ -50,22 +49,22 @@ TEST(stdioFailureInjectionTest, fopen_reports_mocked_os_failure)
     // [Pre-Assert確認_異常系] - fopen() が 1 回呼び出されること。
     // [Pre-Assert手順] - fopen() から、errno に EACCES を設定して nullptr を返す。
     EXPECT_CALL(mock_stdio, fopen(_, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const char *, const char *)
             {
                 errno = EACCES;
                 return nullptr;
-            }));
+            });
 #elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_異常系] - _wfsopen() が 1 回呼び出されること。
     // [Pre-Assert手順] - _wfsopen() から、errno に EACCES を設定して nullptr を返す。
     EXPECT_CALL(mock_stdio, _wfsopen(_, _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const wchar_t *, const wchar_t *, int)
             {
                 errno = EACCES;
                 return nullptr;
-            }));
+            });
 #endif /* PLATFORM_ */
 
     // Act
@@ -227,12 +226,12 @@ TEST(stdioFailureInjectionTest, fclose_preserves_nonzero_errno)
     // [Pre-Assert確認_異常系] - fclose() が stream を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fclose() から、errno に EACCES を設定して EOF を返す。
     EXPECT_CALL(mock_stdio, fclose(_, _, _, stream))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, FILE *)
             {
                 errno = EACCES;
                 return EOF;
-            }));
+            });
 
     // Act
     int result = cplat_fclose(
@@ -256,12 +255,12 @@ TEST(stdioFailureInjectionTest, fflush_preserves_nonzero_errno)
     // [Pre-Assert確認_異常系] - fflush() が stream を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fflush() から、errno に EACCES を設定して EOF を返す。
     EXPECT_CALL(mock_stdio, fflush(_, _, _, stream))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, FILE *)
             {
                 errno = EACCES;
                 return EOF;
-            }));
+            });
 
     // Act
     int result = cplat_fflush(
@@ -633,24 +632,24 @@ TEST(stdioFailureInjectionTest, short_io_preserves_nonzero_errno)
     // [Pre-Assert確認_異常系] - fread() が data、1u、1u、read_stream を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fread() から、errno に EACCES を設定して 0 を返す。
     EXPECT_CALL(mock_stdio, fread(_, _, _, data, 1u, 1u, read_stream))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, void *, size_t, size_t, FILE *)
             {
                 errno = EACCES;
                 return 0u;
-            }));
+            });
     // [Pre-Assert確認_異常系] - fread() の後に ferror() が read_stream を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ferror() からエラーありを示す値を返す。
     EXPECT_CALL(mock_stdio, ferror(_, _, _, read_stream)).WillOnce(Return(1));
     // [Pre-Assert確認_異常系] - fwrite() が data、1u、1u、write_stream を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fwrite() から、errno に ENOSPC を設定して 0 を返す。
     EXPECT_CALL(mock_stdio, fwrite(_, _, _, data, 1u, 1u, write_stream))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, const int, const char *, const void *, size_t, size_t, FILE *)
             {
                 errno = ENOSPC;
                 return 0u;
-            }));
+            });
     // [Pre-Assert確認_異常系] - getc() が EOF を返した後に ferror() が line_stream を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ferror() からエラーありを示す値を返す。
     EXPECT_CALL(mock_stdio, ferror(_, _, _, line_stream)).WillOnce(Return(1));

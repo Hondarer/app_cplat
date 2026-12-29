@@ -27,7 +27,6 @@
 
 using testing::_;
 using testing::DoAll;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::SetArgPointee;
@@ -1003,8 +1002,8 @@ TEST_F(ipcEndpointTest, VerifyOwnUserComparesOnlyInSystemScope)
     // [Pre-Assert確認_異常系] - 実効ユーザーを指定した cplat_account_get_current() が 3 回呼び出されること。
     // [Pre-Assert手順] - 2 回目までは実体へ委譲し、3 回目は CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_cplat, cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, _, _))
-        .WillOnce(Invoke(delegate_real_cplat_account_get_current))
-        .WillOnce(Invoke(delegate_real_cplat_account_get_current))
+        .WillOnce(delegate_real_cplat_account_get_current)
+        .WillOnce(delegate_real_cplat_account_get_current)
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act

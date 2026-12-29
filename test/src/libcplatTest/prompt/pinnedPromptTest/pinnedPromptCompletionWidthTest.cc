@@ -12,7 +12,6 @@
 #include <string>
 
 using testing::_;
-using testing::Invoke;
 using testing::NiceMock;
 
 #include "pinnedPromptTestSupport.h"
@@ -43,13 +42,13 @@ TEST_P(pinnedPromptCompletionWidthTest, clips_at_right_edge)
     // [Pre-Assert確認_正常系] - 描画バイト列を出力すること。
     // [Pre-Assert手順] - 出力を記録する。
     EXPECT_CALL(mock_stdio, fwrite(_, _, _, _, _, _, _))
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [&written](const char *, int, const char *, const void *data, size_t size, size_t count, FILE *)
             {
                 written.append(static_cast<const char *>(data), size * count);
                 written += '|';
                 return count;
-            }));
+            });
     // Act
     int result = cplat_pinned_prompt_readline(screen, &output, "\033[32m\xE3\x81\x82> \033[0m");
     // [手順] - 日本語のプロンプトでパラメーターの端末幅の入力を読む。

@@ -18,7 +18,6 @@ using testing::_;
 using testing::Assign;
 using testing::DoAll;
 using testing::DoDefault;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 
@@ -102,7 +101,7 @@ TEST_F(traceSyslogFailureInjectionTest, write_reconnects_after_backoff_elapsed)
     int realtime_call = 0;
     NiceMock<Mock_sys_socket> mock_sys_socket;
     ON_CALL(mock_cplat_, cplat_utc_time_now(_))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&realtime_call](cplat_utc_time *timestamp)
             {
                 if (realtime_call == 0)
@@ -116,7 +115,7 @@ TEST_F(traceSyslogFailureInjectionTest, write_reconnects_after_backoff_elapsed)
                 timestamp->tv_nsec = 0;
                 ++realtime_call;
                 return CPLAT_OK;
-            })); // [状態] - cplat_utc_time_now() から、初回は 0 秒、以降は 10 秒を設定して戻るように既定動作を設定する。
+            }); // [状態] - cplat_utc_time_now() から、初回は 0 秒、以降は 10 秒を設定して戻るように既定動作を設定する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - socket() が 2 回呼び出されること。(初回接続とバックオフ経過後の再接続であることの確認)
@@ -233,13 +232,13 @@ TEST_F(traceSyslogFailureInjectionTest, write_returns_unknown_when_fallback_time
         cplat_syslog_sink_create("traceSyslogFailureInjectionTest", LOG_USER); // [状態] - syslog sink を生成する。
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_syslog_sink_create() の戻り値が nullptr 以外であること。
     ON_CALL(mock_cplat_, cplat_utc_time_now(_))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [](cplat_utc_time *timestamp)
             {
                 timestamp->tv_sec = 1;
                 timestamp->tv_nsec = 1000000000L;
                 return CPLAT_OK;
-            })); // [状態] - cplat_utc_time_now() から、不正なナノ秒値 1000000000 を設定して戻るように既定動作を設定する。
+            }); // [状態] - cplat_utc_time_now() から、不正なナノ秒値 1000000000 を設定して戻るように既定動作を設定する。
 
     // Pre-Assert
 
@@ -757,7 +756,7 @@ TEST_F(traceSyslogFailureInjectionTest, socket_failure_caps_backoff_interval)
     int realtime_call = 0;
     NiceMock<Mock_sys_socket> mock_sys_socket;
     ON_CALL(mock_cplat_, cplat_utc_time_now(_))
-        .WillByDefault(Invoke(
+        .WillByDefault(
             [&realtime_call](cplat_utc_time *timestamp)
             {
                 if (realtime_call == 0)
@@ -779,7 +778,7 @@ TEST_F(traceSyslogFailureInjectionTest, socket_failure_caps_backoff_interval)
                 timestamp->tv_nsec = 0;
                 ++realtime_call;
                 return CPLAT_OK;
-            })); // [状態] - cplat_utc_time_now() から、0 秒、10 秒、20 秒、40 秒を順に設定して戻るように既定動作を設定する。
+            }); // [状態] - cplat_utc_time_now() から、0 秒、10 秒、20 秒、40 秒を順に設定して戻るように既定動作を設定する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - socket() が 4 回呼び出されること。(連続するソケット生成を失敗させることの確認)

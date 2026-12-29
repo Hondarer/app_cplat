@@ -22,7 +22,6 @@
 #include <vector>
 
 using testing::_;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::StrEq;
@@ -190,12 +189,12 @@ int fake_seat_get_active(const char *, int, const char *, const char *, char **s
 /** sd-login の mock の既定の動作を、偽のセッションの参照へ差し替える。 */
 void install_fake_systemd(NiceMock<Mock_systemd> &mock_systemd)
 {
-    ON_CALL(mock_systemd, sd_get_sessions(_, _, _, _)).WillByDefault(Invoke(fake_get_sessions));
-    ON_CALL(mock_systemd, sd_session_get_class(_, _, _, _, _)).WillByDefault(Invoke(fake_get_class));
-    ON_CALL(mock_systemd, sd_session_get_state(_, _, _, _, _)).WillByDefault(Invoke(fake_get_state));
-    ON_CALL(mock_systemd, sd_session_get_uid(_, _, _, _, _)).WillByDefault(Invoke(fake_get_uid));
-    ON_CALL(mock_systemd, sd_session_is_remote(_, _, _, _)).WillByDefault(Invoke(fake_is_remote));
-    ON_CALL(mock_systemd, sd_seat_get_active(_, _, _, _, _, _)).WillByDefault(Invoke(fake_seat_get_active));
+    ON_CALL(mock_systemd, sd_get_sessions(_, _, _, _)).WillByDefault(fake_get_sessions);
+    ON_CALL(mock_systemd, sd_session_get_class(_, _, _, _, _)).WillByDefault(fake_get_class);
+    ON_CALL(mock_systemd, sd_session_get_state(_, _, _, _, _)).WillByDefault(fake_get_state);
+    ON_CALL(mock_systemd, sd_session_get_uid(_, _, _, _, _)).WillByDefault(fake_get_uid);
+    ON_CALL(mock_systemd, sd_session_is_remote(_, _, _, _)).WillByDefault(fake_is_remote);
+    ON_CALL(mock_systemd, sd_seat_get_active(_, _, _, _, _, _)).WillByDefault(fake_seat_get_active);
 }
 
 /** 情報の配列をすべて同じ値で埋める。書き換えられたかの判定に使う。 */
@@ -692,7 +691,7 @@ TEST(sessionLinuxTest, enumerate_reports_error_when_get_sessions_fails)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - sd_get_sessions() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_get_sessions() から -ENOENT を返す。
-    EXPECT_CALL(mock_systemd, sd_get_sessions(_, _, _, _)).WillOnce(Invoke(fake_get_sessions_enoent));
+    EXPECT_CALL(mock_systemd, sd_get_sessions(_, _, _, _)).WillOnce(fake_get_sessions_enoent);
 
     // Act
     int actual_ret =
@@ -943,10 +942,10 @@ TEST(sessionLinuxTest, token_open_user_returns_token_with_session_env)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - セッション "2" の sd_session_get_class() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_session_get_class() は、"user" を返す。
-    EXPECT_CALL(mock_systemd, sd_session_get_class(_, _, _, StrEq("2"), _)).WillOnce(Invoke(fake_get_class));
+    EXPECT_CALL(mock_systemd, sd_session_get_class(_, _, _, StrEq("2"), _)).WillOnce(fake_get_class);
     // [Pre-Assert確認_正常系] - セッション "2" の sd_session_get_display() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_session_get_display() は、":0" を返す。
-    EXPECT_CALL(mock_systemd, sd_session_get_display(_, _, _, StrEq("2"), _)).WillOnce(Invoke(fake_get_display));
+    EXPECT_CALL(mock_systemd, sd_session_get_display(_, _, _, StrEq("2"), _)).WillOnce(fake_get_display);
 
     // Act
     int actual_ret = cplat_session_token_open_user(&session_id, &token,
@@ -989,11 +988,11 @@ TEST(sessionLinuxTest, token_open_user_omits_display_when_get_display_fails)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - セッション "c1" の sd_session_get_class() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_session_get_class() は、"user" を返す。
-    EXPECT_CALL(mock_systemd, sd_session_get_class(_, _, _, StrEq("c1"), _)).WillOnce(Invoke(fake_get_class));
+    EXPECT_CALL(mock_systemd, sd_session_get_class(_, _, _, StrEq("c1"), _)).WillOnce(fake_get_class);
     // [Pre-Assert確認_正常系] - セッション "c1" の sd_session_get_display() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_session_get_display() は、-ENOENT を返す。
     EXPECT_CALL(mock_systemd, sd_session_get_display(_, _, _, StrEq("c1"), _))
-        .WillOnce(Invoke(fake_get_display_enoent));
+        .WillOnce(fake_get_display_enoent);
 
     // Act
     int actual_ret = cplat_session_token_open_user(&session_id, &token,

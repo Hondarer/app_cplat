@@ -38,7 +38,6 @@
 using testing::_;
 using testing::AtLeast;
 using testing::DoDefault;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::StrEq;
@@ -446,7 +445,7 @@ TEST_F(ipcClientTest, ClientOpenClientAllocationFailure)
     // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_calloc() が 1 回呼び出されること。
     // [Pre-Assert手順] - NULL を返す。
     EXPECT_CALL(mock_cplat, cplat_calloc_caller(_, _, StrEq("cplat_ipc_client_open"), _, _))
-        .WillOnce(Invoke([](const char *, const int, const char *, size_t, size_t) -> void * { return nullptr; }));
+        .WillOnce([](const char *, const int, const char *, size_t, size_t) -> void * { return nullptr; });
 
     // Act
     const int rc = cplat_ipc_client_open(&endpoint_, span_ms(10000), &client, nullptr);

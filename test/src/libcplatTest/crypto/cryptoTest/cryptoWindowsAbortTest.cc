@@ -46,7 +46,7 @@ class cryptoWindowsAbortTest : public Test
         std::memset(cipher_, 0, sizeof(cipher_));
         // [状態] - 鍵、ノンス、平文、暗号文のバッファーを用意する。
         // [状態] - cplat_abort_at() から、呼び出し元の関数名を標準エラー出力へ出して終了するように既定動作を設定する。
-        ON_CALL(mock_cplat_, cplat_abort_at(_, _, _, _, _)).WillByDefault(Invoke(report_abort_and_exit));
+        ON_CALL(mock_cplat_, cplat_abort_at(_, _, _, _, _)).WillByDefault(report_abort_and_exit);
     }
     // [サブ手順終了]
 };

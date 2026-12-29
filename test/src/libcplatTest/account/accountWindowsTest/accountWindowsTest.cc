@@ -20,7 +20,6 @@
 using testing::_;
 using testing::DoAll;
 using testing::Eq;
-using testing::Invoke;
 using testing::IsNull;
 using testing::NiceMock;
 using testing::Return;
@@ -142,7 +141,7 @@ TEST(accountWindowsTest, get_current_reads_user_from_process_token_for_real)
     // [Pre-Assert確認_正常系] - OpenProcessToken() が TOKEN_QUERY を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenProcessToken() から、プロセスのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), _))
-        .WillOnce(Invoke(open_process_token_ok));
+        .WillOnce(open_process_token_ok);
     // [Pre-Assert確認_正常系] - OpenThreadToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、kProcessToken と CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
@@ -184,7 +183,7 @@ TEST(accountWindowsTest, get_current_reads_group_from_process_token_for_real)
     // [Pre-Assert確認_正常系] - OpenProcessToken() が TOKEN_QUERY を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenProcessToken() から、プロセスのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), _))
-        .WillOnce(Invoke(open_process_token_ok));
+        .WillOnce(open_process_token_ok);
     // [Pre-Assert確認_正常系] - OpenThreadToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、kProcessToken と CPLAT_ACCOUNT_KIND_GROUP を指定して 1 回呼び出されること。
@@ -226,7 +225,7 @@ TEST(accountWindowsTest, get_current_uses_thread_token_for_effective)
     // [Pre-Assert確認_正常系] - OpenThreadToken() が TOKEN_QUERY と TRUE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenThreadToken() から、スレッドのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), TRUE, _))
-        .WillOnce(Invoke(open_thread_token_ok));
+        .WillOnce(open_thread_token_ok);
     // [Pre-Assert確認_正常系] - OpenProcessToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).Times(0);
     // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、kThreadToken と CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
@@ -274,7 +273,7 @@ TEST(accountWindowsTest, get_current_falls_back_to_process_token_when_thread_has
     // [Pre-Assert確認_正常系] - OpenProcessToken() が TOKEN_QUERY を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenProcessToken() から、プロセスのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), _))
-        .WillOnce(Invoke(open_process_token_ok));
+        .WillOnce(open_process_token_ok);
     // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、kProcessToken と CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、S-1-5-18 の識別子を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kProcessToken, CPLAT_ACCOUNT_KIND_USER, _, _))
@@ -387,7 +386,7 @@ TEST(accountWindowsTest, get_current_closes_token_when_reading_token_fails)
     // [Pre-Assert確認_正常系] - OpenProcessToken() が TOKEN_QUERY を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenProcessToken() から、プロセスのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), _))
-        .WillOnce(Invoke(open_process_token_ok));
+        .WillOnce(open_process_token_ok);
     // [Pre-Assert確認_異常系] - cplat_internal_account_id_from_token() が、kProcessToken と CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、詳細を設定して CPLAT_ERR_PERMISSION_DENIED を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kProcessToken, CPLAT_ACCOUNT_KIND_USER, _, _))
@@ -429,7 +428,7 @@ TEST(accountWindowsTest, get_current_closes_thread_token_when_reading_token_fail
     // [Pre-Assert確認_正常系] - OpenThreadToken() が TOKEN_QUERY と TRUE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenThreadToken() から、スレッドのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), TRUE, _))
-        .WillOnce(Invoke(open_thread_token_ok));
+        .WillOnce(open_thread_token_ok);
     // [Pre-Assert確認_異常系] - cplat_internal_account_id_from_token() が、kThreadToken と CPLAT_ACCOUNT_KIND_GROUP を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、詳細を設定して CPLAT_ERR_PERMISSION_DENIED を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kThreadToken, CPLAT_ACCOUNT_KIND_GROUP, _, _))
@@ -565,13 +564,13 @@ TEST(accountWindowsTest, lookup_name_returns_user_for_sid_type_user)
     // [Pre-Assert確認_正常系] - LookupAccountNameW() が NULL のシステム名と "alice" を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountNameW() から、SID と種別 SidTypeUser を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"alice"), _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
                LPDWORD domain_size, PSID_NAME_USE use)
             {
                 return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeUser, kSystemSid,
                                         sizeof(kSystemSid));
-            }));
+            });
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -604,13 +603,13 @@ TEST(accountWindowsTest, lookup_name_returns_user_for_local_system_well_known_gr
     // [Pre-Assert確認_正常系] - LookupAccountNameW() が NULL のシステム名と "SYSTEM" を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountNameW() から、LocalSystem の SID と種別 SidTypeWellKnownGroup を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"SYSTEM"), _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
                LPDWORD domain_size, PSID_NAME_USE use)
             {
                 return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeWellKnownGroup, kSystemSid,
                                         sizeof(kSystemSid));
-            }));
+            });
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -641,13 +640,13 @@ TEST(accountWindowsTest, lookup_name_returns_unknown_when_sid_is_invalid)
     // [Pre-Assert確認_正常系] - LookupAccountNameW() が NULL のシステム名と "alice" を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountNameW() から、不正な形の SID と種別 SidTypeUser を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"alice"), _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
                LPDWORD domain_size, PSID_NAME_USE use)
             {
                 return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeUser, kInvalidSid,
                                         sizeof(kInvalidSid));
-            }));
+            });
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -680,13 +679,13 @@ TEST(accountWindowsTest, lookup_name_returns_group_for_sid_type_group)
     // [Pre-Assert確認_正常系] - LookupAccountNameW() が NULL のシステム名と "alice" を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountNameW() から、SID と種別 SidTypeGroup を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"alice"), _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
                LPDWORD domain_size, PSID_NAME_USE use)
             {
                 return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeGroup, kDomainGroupSid,
                                         sizeof(kDomainGroupSid));
-            }));
+            });
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -719,13 +718,13 @@ TEST(accountWindowsTest, lookup_name_returns_group_for_sid_type_alias)
     // [Pre-Assert確認_正常系] - LookupAccountNameW() が NULL のシステム名と "alice" を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountNameW() から、SID と種別 SidTypeAlias を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"alice"), _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
                LPDWORD domain_size, PSID_NAME_USE use)
             {
                 return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeAlias, kDomainGroupSid,
                                         sizeof(kDomainGroupSid));
-            }));
+            });
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -758,13 +757,13 @@ TEST(accountWindowsTest, lookup_name_returns_group_for_sid_type_well_known_group
     // [Pre-Assert確認_正常系] - LookupAccountNameW() が NULL のシステム名と "alice" を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountNameW() から、SID と種別 SidTypeWellKnownGroup を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"alice"), _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
                LPDWORD domain_size, PSID_NAME_USE use)
             {
                 return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeWellKnownGroup, kDomainGroupSid,
                                         sizeof(kDomainGroupSid));
-            }));
+            });
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -794,13 +793,13 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_user_is_requested_fo
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountNameW() から、種別 SidTypeGroup を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"alice"), _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
                LPDWORD domain_size, PSID_NAME_USE use)
             {
                 return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeGroup, kDomainGroupSid,
                                         sizeof(kDomainGroupSid));
-            }));
+            });
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -832,13 +831,13 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_group_is_requested_f
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountNameW() から、LocalSystem の SID と種別 SidTypeWellKnownGroup を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"SYSTEM"), _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
                LPDWORD domain_size, PSID_NAME_USE use)
             {
                 return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeWellKnownGroup, kSystemSid,
                                         sizeof(kSystemSid));
-            }));
+            });
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -870,13 +869,13 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_group_is_requested_f
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountNameW() から、種別 SidTypeUser を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"alice"), _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
                LPDWORD domain_size, PSID_NAME_USE use)
             {
                 return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeUser, kDomainGroupSid,
                                         sizeof(kDomainGroupSid));
-            }));
+            });
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -908,13 +907,13 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_sid_type_is_computer
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountNameW() から、種別 SidTypeComputer を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"alice"), _, _, _, _, _))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](const char *, int, const char *, LPCWSTR, LPCWSTR, PSID sid, LPDWORD sid_size, LPWSTR domain,
                LPDWORD domain_size, PSID_NAME_USE use)
             {
                 return fill_lookup_name(sid, sid_size, domain, domain_size, use, SidTypeComputer, kDomainGroupSid,
                                         sizeof(kDomainGroupSid));
-            }));
+            });
 
     // Act
     int actual_ret = cplat_account_lookup_name(
@@ -1164,9 +1163,9 @@ TEST(accountWindowsTest, get_name_returns_domain_and_name)
     // [Pre-Assert確認_正常系] - LookupAccountSidW() が NULL のシステム名を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountSidW() から、名前 "alice"、ドメイン名 "DOMAIN" を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, IsNull(), _, _, _, _, _, _))
-        .WillOnce(Invoke([](const char *, int, const char *, LPCWSTR, PSID, LPWSTR name, LPDWORD name_size,
-                            LPWSTR domain, LPDWORD domain_size, PSID_NAME_USE use)
-                         { return fill_lookup_sid(name, name_size, domain, domain_size, use, L"alice", L"DOMAIN"); }));
+        .WillOnce([](const char *, int, const char *, LPCWSTR, PSID, LPWSTR name, LPDWORD name_size, LPWSTR domain,
+                     LPDWORD domain_size, PSID_NAME_USE use)
+                  { return fill_lookup_sid(name, name_size, domain, domain_size, use, L"alice", L"DOMAIN"); });
 
     // Act
     int actual_ret =
@@ -1197,9 +1196,9 @@ TEST(accountWindowsTest, get_name_returns_only_name_when_domain_is_empty)
     // [Pre-Assert確認_正常系] - LookupAccountSidW() が NULL のシステム名を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountSidW() から、名前 "alice"、ドメイン名 "" を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, IsNull(), _, _, _, _, _, _))
-        .WillOnce(Invoke([](const char *, int, const char *, LPCWSTR, PSID, LPWSTR name, LPDWORD name_size,
-                            LPWSTR domain, LPDWORD domain_size, PSID_NAME_USE use)
-                         { return fill_lookup_sid(name, name_size, domain, domain_size, use, L"alice", L""); }));
+        .WillOnce([](const char *, int, const char *, LPCWSTR, PSID, LPWSTR name, LPDWORD name_size, LPWSTR domain,
+                     LPDWORD domain_size, PSID_NAME_USE use)
+                  { return fill_lookup_sid(name, name_size, domain, domain_size, use, L"alice", L""); });
 
     // Act
     int actual_ret =
@@ -1230,9 +1229,9 @@ TEST(accountWindowsTest, get_name_succeeds_when_name_fits_exactly)
     // [Pre-Assert確認_正常系] - LookupAccountSidW() が NULL のシステム名を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountSidW() から、名前 "alice"、ドメイン名 "DOMAIN" を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, IsNull(), _, _, _, _, _, _))
-        .WillOnce(Invoke([](const char *, int, const char *, LPCWSTR, PSID, LPWSTR name, LPDWORD name_size,
-                            LPWSTR domain, LPDWORD domain_size, PSID_NAME_USE use)
-                         { return fill_lookup_sid(name, name_size, domain, domain_size, use, L"alice", L"DOMAIN"); }));
+        .WillOnce([](const char *, int, const char *, LPCWSTR, PSID, LPWSTR name, LPDWORD name_size, LPWSTR domain,
+                     LPDWORD domain_size, PSID_NAME_USE use)
+                  { return fill_lookup_sid(name, name_size, domain, domain_size, use, L"alice", L"DOMAIN"); });
 
     // Act
     int actual_ret = cplat_account_get_name(name, 13U, &detail, &id); // [手順] - cplat_account_get_name() を呼び出す。
@@ -1262,9 +1261,9 @@ TEST(accountWindowsTest, get_name_returns_buffer_too_small_when_name_does_not_fi
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountSidW() から、名前 "alice"、ドメイン名 "DOMAIN" を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, IsNull(), _, _, _, _, _, _))
-        .WillOnce(Invoke([](const char *, int, const char *, LPCWSTR, PSID, LPWSTR name, LPDWORD name_size,
-                            LPWSTR domain, LPDWORD domain_size, PSID_NAME_USE use)
-                         { return fill_lookup_sid(name, name_size, domain, domain_size, use, L"alice", L"DOMAIN"); }));
+        .WillOnce([](const char *, int, const char *, LPCWSTR, PSID, LPWSTR name, LPDWORD name_size, LPWSTR domain,
+                     LPDWORD domain_size, PSID_NAME_USE use)
+                  { return fill_lookup_sid(name, name_size, domain, domain_size, use, L"alice", L"DOMAIN"); });
 
     // Act
     int actual_ret = cplat_account_get_name(

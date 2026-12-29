@@ -44,7 +44,7 @@ struct AllocationRecord
 inline void record_free(testing::NiceMock<Mock_cplat> &mock_cplat, AllocationRecord &record)
 {
     ON_CALL(mock_cplat, cplat_free_caller(testing::_, testing::_, testing::_, testing::_))
-        .WillByDefault(testing::Invoke(
+        .WillByDefault(
             [&record](const char *, int, const char *, void *ptr)
             {
                 {
@@ -58,7 +58,7 @@ inline void record_free(testing::NiceMock<Mock_cplat> &mock_cplat, AllocationRec
                 }
 
                 delegate_real_cplat_free(ptr);
-            }));
+            });
 }
 
 // 指定した関数の中の nth 回目 (1 始まり) の cplat_calloc だけを失敗させ、それ以外は実体へ委ねて結果を記録する。
@@ -74,7 +74,7 @@ inline void fail_nth_calloc(testing::NiceMock<Mock_cplat> &mock_cplat, const cha
         .Times(testing::AnyNumber());
     EXPECT_CALL(mock_cplat, cplat_calloc_caller(testing::_, testing::_, testing::StrEq(func), testing::_, testing::_))
         .Times(testing::AtLeast(nth))
-        .WillRepeatedly(testing::Invoke(
+        .WillRepeatedly(
             [count, &record, target](const char *, int, const char *, size_t elem_count, size_t size) -> void *
             {
                 *count += 1;
@@ -88,7 +88,7 @@ inline void fail_nth_calloc(testing::NiceMock<Mock_cplat> &mock_cplat, const cha
                 record.allocated.push_back(ptr);
                 record.live.push_back(ptr);
                 return ptr;
-            }));
+            });
     record_free(mock_cplat, record);
 }
 
@@ -105,7 +105,7 @@ inline void fail_nth_malloc(testing::NiceMock<Mock_cplat> &mock_cplat, const cha
         .Times(testing::AnyNumber());
     EXPECT_CALL(mock_cplat, cplat_malloc_caller(testing::_, testing::_, testing::StrEq(func), testing::_))
         .Times(testing::AtLeast(nth))
-        .WillRepeatedly(testing::Invoke(
+        .WillRepeatedly(
             [count, &record, target](const char *, int, const char *, size_t size) -> void *
             {
                 *count += 1;
@@ -119,7 +119,7 @@ inline void fail_nth_malloc(testing::NiceMock<Mock_cplat> &mock_cplat, const cha
                 record.allocated.push_back(ptr);
                 record.live.push_back(ptr);
                 return ptr;
-            }));
+            });
     record_free(mock_cplat, record);
 }
 

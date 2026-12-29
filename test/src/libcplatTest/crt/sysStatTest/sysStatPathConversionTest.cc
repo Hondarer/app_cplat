@@ -16,7 +16,6 @@
     #include <cerrno>
 
 using testing::_;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::StrEq;
 
@@ -57,7 +56,7 @@ TEST(sysStatPathConversionTest, sys_stat_path_apis_report_invalid_encoding_and_e
     // [Pre-Assert手順] - cplat_utf8_to_wstr_alloc() から CPLAT_ERR_INVALID_ENCODING を返す。
     EXPECT_CALL(mock_cplat, cplat_utf8_to_wstr_alloc(_, StrEq(invalid_path)))
         .Times(8)
-        .WillRepeatedly(Invoke(
+        .WillRepeatedly(
             [](wchar_t **wtext_out, const char *)
             {
                 if (wtext_out != nullptr)
@@ -65,7 +64,7 @@ TEST(sysStatPathConversionTest, sys_stat_path_apis_report_invalid_encoding_and_e
                     *wtext_out = nullptr;
                 }
                 return CPLAT_ERR_INVALID_ENCODING;
-            }));
+            });
     EXPECT_CALL(mock_sys_stat, wstat64(_, _, _, _, _))
         .Times(0); // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき _wstat64() が呼び出されないこと。
     EXPECT_CALL(mock_direct, wmkdir(_, _, _, _))
@@ -120,7 +119,7 @@ TEST(sysStatPathConversionTest, makedirs_intermediate_invalid_encoding_skips_os_
     // [Pre-Assert確認_異常系] - invalid_nested と等しい文字列を指定した cplat_utf8_to_wstr_alloc() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_utf8_to_wstr_alloc() から、出力を nullptr にして CPLAT_ERR_INVALID_ENCODING を返す。
     EXPECT_CALL(mock_cplat, cplat_utf8_to_wstr_alloc(_, StrEq(invalid_nested)))
-        .WillOnce(Invoke(
+        .WillOnce(
             [](wchar_t **wtext_out, const char *)
             {
                 if (wtext_out != nullptr)
@@ -128,7 +127,7 @@ TEST(sysStatPathConversionTest, makedirs_intermediate_invalid_encoding_skips_os_
                     *wtext_out = nullptr;
                 }
                 return CPLAT_ERR_INVALID_ENCODING;
-            }));
+            });
     EXPECT_CALL(mock_sys_stat, wstat64(_, _, _, _, _))
         .Times(0);                                         // [Pre-Assert確認_異常系] - wstat64() が呼び出されないこと。
     EXPECT_CALL(mock_direct, wmkdir(_, _, _, _)).Times(0); // [Pre-Assert確認_異常系] - wmkdir() が呼び出されないこと。

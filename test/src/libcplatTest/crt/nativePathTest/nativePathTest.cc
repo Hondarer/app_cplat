@@ -17,7 +17,6 @@
     #include <string>
 
 using testing::_;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 
@@ -55,7 +54,7 @@ void setup_full_path(NiceMock<Mock_windows> &mock_windows, const std::wstring &f
 {
     g_full_path = full_path;
     g_full_path_input.clear();
-    ON_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).WillByDefault(Invoke(fake_get_full_path_name));
+    ON_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).WillByDefault(fake_get_full_path_name);
 }
 
 // 変換した領域を取り出して解放する。wpath が NULL の場合は空を返す。

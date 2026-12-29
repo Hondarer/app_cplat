@@ -24,7 +24,6 @@
 
 using testing::_;
 using testing::InSequence;
-using testing::Invoke;
 using testing::NiceMock;
 using testing::Return;
 using testing::StrEq;
@@ -122,9 +121,9 @@ void tracked_free(void *ptr)
 void install_allocation_tracking(NiceMock<Mock_cplat> &mock_cplat, int fail_at)
 {
     reset_allocation_tracking(fail_at);
-    ON_CALL(mock_cplat, cplat_calloc(_, _)).WillByDefault(Invoke(tracked_calloc));
-    ON_CALL(mock_cplat, cplat_strdup(_)).WillByDefault(Invoke(tracked_strdup));
-    ON_CALL(mock_cplat, cplat_free(_)).WillByDefault(Invoke(tracked_free));
+    ON_CALL(mock_cplat, cplat_calloc(_, _)).WillByDefault(tracked_calloc);
+    ON_CALL(mock_cplat, cplat_strdup(_)).WillByDefault(tracked_strdup);
+    ON_CALL(mock_cplat, cplat_free(_)).WillByDefault(tracked_free);
 }
 
 /** 4 [byte] の数値の識別子を作る。 */
