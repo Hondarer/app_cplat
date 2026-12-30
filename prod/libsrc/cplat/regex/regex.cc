@@ -95,6 +95,7 @@ class regex_traits : public std::regex_traits<wchar_t>
     typedef std::locale locale_type;
     typedef unsigned int char_class_type;
 
+    /* 文字列の大きさの例外: function-name - std::basic_regex が traits に求めるメンバーの名前である。 */
     static size_type length(const char_type *text)
     {
         return std::char_traits<wchar_t>::length(text);

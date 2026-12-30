@@ -69,7 +69,7 @@ static size_t utf8_lead_rule(unsigned char lead, unsigned char *second_min, unsi
 
 /* Doxygen コメントは、宣言に記載 */
 
-size_t cplat_internal_utf8_trimmed_length(const char *text, const size_t len)
+size_t cplat_internal_utf8_trimmed_len(const char *text, const size_t len)
 {
     size_t pos;
     size_t cont_count;

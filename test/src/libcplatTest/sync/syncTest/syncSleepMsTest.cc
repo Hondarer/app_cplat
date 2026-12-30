@@ -99,18 +99,19 @@ TEST(syncSleepMsTest, elapses_at_least_specified_duration)
                 value_out->tv_nsec = 50000000;
                 return CPLAT_OK;
             });
+    // [Pre-Assert確認_正常系] - nanosleep() が 1 回呼び出されること。
+    // [Pre-Assert手順] - nanosleep() から 0 を返す。
     EXPECT_CALL(mock_time, nanosleep(_, _, _, _, _))
         .WillOnce(
             [](const char *, int, const char *, const struct timespec *req, struct timespec *) -> int
             {
-                EXPECT_EQ(0, req->tv_sec);
                 // [Pre-Assert確認_正常系] - req->tv_sec が 0 であること。(50 ms の秒部が 0 であることの確認)
-                EXPECT_EQ(50000000L, req->tv_nsec);
+                EXPECT_EQ(0, req->tv_sec);
                 // [Pre-Assert確認_正常系] - req->tv_nsec が 50000000L であること。(50 ms が 50000000 ナノ秒であることの確認)
+                EXPECT_EQ(50000000L, req->tv_nsec);
                 return 0;
-            }); // [Pre-Assert確認_正常系] - nanosleep() が 1 回呼び出されること。
-                // [Pre-Assert手順] - nanosleep() から 0 を返す。
-#endif          /* PLATFORM_LINUX */
+            });
+#endif /* PLATFORM_LINUX */
 
     // Act
 #if defined(PLATFORM_LINUX)

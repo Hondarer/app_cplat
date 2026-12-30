@@ -277,8 +277,8 @@ TEST(pinnedPromptCoverageTest, edit_helpers_preserve_text_when_capacity_is_exhau
     // Assert
     // [確認_正常系] - test_pinned_prompt_edit_text() の戻り値が "l" であること。(最大容量内の先頭文字だけが保持されたことの確認)
     EXPECT_STREQ("l", test_pinned_prompt_edit_text(screen));
-    // [確認_正常系] - test_pinned_prompt_edit_length() の戻り値が 1 であること。(編集行の長さが 1 のままであることの確認)
-    EXPECT_EQ(1U, test_pinned_prompt_edit_length(screen));
+    // [確認_正常系] - test_pinned_prompt_edit_len() の戻り値が 1 であること。(編集行の長さが 1 のままであることの確認)
+    EXPECT_EQ(1U, test_pinned_prompt_edit_len(screen));
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);

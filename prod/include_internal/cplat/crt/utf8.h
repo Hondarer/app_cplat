@@ -40,7 +40,7 @@ extern "C"
      *  @par            スレッド セーフ
      *  本関数はスレッド セーフです。
      */
-    size_t cplat_internal_utf8_trimmed_length(const char *text, size_t len);
+    size_t cplat_internal_utf8_trimmed_len(const char *text, size_t len);
 
     /**
      *  @brief          バイト列が UTF-8 として正しい並びかを判定します。

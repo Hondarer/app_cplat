@@ -22,10 +22,10 @@ std::string temp_dir()
 {
 #if defined(_WIN32)
     char *dir = nullptr;
-    size_t length = 0;
+    size_t size = 0;
     std::string result = ".";
 
-    if (_dupenv_s(&dir, &length, "TEMP") == 0 && dir != nullptr && dir[0] != '\0')
+    if (_dupenv_s(&dir, &size, "TEMP") == 0 && dir != nullptr && dir[0] != '\0')
     {
         result = dir;
     }

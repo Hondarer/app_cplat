@@ -431,7 +431,7 @@ int string_catalog_filter_describe_record(const string_catalog_filter_describe_s
 
 static void append(describe_writer *writer, const char *text, const size_t len)
 {
-    size_t copy_length = len;
+    size_t copy_len = len;
     size_t available;
 
     if (writer->len >= (writer->size - 1U))
@@ -446,14 +446,14 @@ static void append(describe_writer *writer, const char *text, const size_t len)
 
     available = writer->size - 1U - writer->len;
 
-    if (copy_length > available)
+    if (copy_len > available)
     {
-        copy_length = available;
+        copy_len = available;
         writer->is_truncated = true;
     }
 
-    memcpy(writer->dest + writer->len, text, copy_length);
-    writer->len += copy_length;
+    memcpy(writer->dest + writer->len, text, copy_len);
+    writer->len += copy_len;
     writer->dest[writer->len] = '\0';
 }
 
@@ -467,23 +467,23 @@ static void append_text(describe_writer *writer, const char *text)
 static void append_sentence(describe_writer *writer, const char *text)
 {
     static const char japanese_period[] = "\xE3\x80\x82"; /* 「。」の UTF-8 表現 */
-    size_t length = strlen(text);
+    size_t len = strlen(text);
 
-    if ((length >= (sizeof(japanese_period) - 1U)) &&
-        (memcmp(text + (length - (sizeof(japanese_period) - 1U)), japanese_period, sizeof(japanese_period) - 1U) == 0))
+    if ((len >= (sizeof(japanese_period) - 1U)) &&
+        (memcmp(text + (len - (sizeof(japanese_period) - 1U)), japanese_period, sizeof(japanese_period) - 1U) == 0))
     {
-        length -= sizeof(japanese_period) - 1U;
+        len -= sizeof(japanese_period) - 1U;
     }
-    else if ((length > 0U) && (text[length - 1U] == '.'))
+    else if ((len > 0U) && (text[len - 1U] == '.'))
     {
-        length--;
+        len--;
     }
     else
     {
         /* 句点で終わらない説明は、そのまま書き出す。 */
     }
 
-    append(writer, text, length);
+    append(writer, text, len);
 }
 
 /* Doxygen コメントは、宣言に記載 */

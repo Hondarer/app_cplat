@@ -309,8 +309,8 @@ TEST_F(promptAllocFailureTest, confirmed_line_growth_failure_preserves_allocatio
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    // [Pre-Assert確認_正常系] - 履歴コンテキストの確保を実装へ委譲すること。
-    EXPECT_CALL(mock_cplat, cplat_realloc(nullptr, _, sizeof(prompt_history_context))).WillOnce(DoDefault());
+    // [Pre-Assert確認_正常系] - cplat_realloc() が nullptr、sizeof(prompt_history_context) を指定して 1 回呼び出されること。(履歴コンテキストを確保することの確認)
+    EXPECT_CALL(mock_cplat, cplat_realloc(nullptr, _, sizeof(prompt_history_context))).Times(1);
     // [Pre-Assert確認_異常系] - 確定した行の領域を 1 回広げようとすること。
     // [Pre-Assert手順] - 元の領域を保持したまま確保に失敗させる。
     EXPECT_CALL(mock_cplat, cplat_realloc(original, _, 1U)).WillOnce(Return(nullptr));

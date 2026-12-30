@@ -670,31 +670,31 @@ static int session_windows_is_remote(const DWORD session_number)
 static int session_windows_is_valid_session_id(const cplat_session_id *session_id)
 {
     uint64_t value = 0U;
-    size_t length = 0U;
+    size_t len = 0U;
 
     if (session_id == NULL)
     {
         return 0;
     }
 
-    while (length < CPLAT_SESSION_ID_TEXT_SIZE && session_id->text[length] != '\0')
+    while (len < CPLAT_SESSION_ID_TEXT_SIZE && session_id->text[len] != '\0')
     {
-        if (session_id->text[length] < '0' || session_id->text[length] > '9')
+        if (session_id->text[len] < '0' || session_id->text[len] > '9')
         {
             return 0;
         }
 
-        length++;
+        len++;
 
-        if (length > SESSION_WINDOWS_ID_MAX_LEN)
+        if (len > SESSION_WINDOWS_ID_MAX_LEN)
         {
             return 0;
         }
 
-        value = value * 10U + (uint64_t)(session_id->text[length - 1U] - '0');
+        value = value * 10U + (uint64_t)(session_id->text[len - 1U] - '0');
     }
 
-    if (length == 0U || length >= CPLAT_SESSION_ID_TEXT_SIZE || value > (uint64_t)UINT32_MAX)
+    if (len == 0U || len >= CPLAT_SESSION_ID_TEXT_SIZE || value > (uint64_t)UINT32_MAX)
     {
         return 0;
     }

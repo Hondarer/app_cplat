@@ -123,11 +123,9 @@ TEST_F(stringCatalogFilterSourceTest, republished_conditions_replace_previous)
     EXPECT_EQ(4U, second_revision);
     // [確認_正常系] - actual_matched が 0 であること。(2 回目の条件で判定し、一致しないことの確認)
     EXPECT_EQ(0, actual_matched);
-    EXPECT_EQ(
-        second_revision,
-        // [サブ手順参照 名前=stringCatalogFilterSourceTest.source_status]
-        source_status()
-            .taken_revision); // [確認_正常系] - source_status().taken_revision が second_revision と一致すること。(2 回目の版番号を取り込み済みとしたことの確認)
+    // [サブ手順参照 名前=stringCatalogFilterSourceTest.source_status]
+    // [確認_正常系] - source_status().taken_revision が second_revision と一致すること。(2 回目の版番号を取り込み済みとしたことの確認)
+    EXPECT_EQ(second_revision, source_status().taken_revision);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 

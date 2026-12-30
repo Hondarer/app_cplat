@@ -40,14 +40,14 @@ inline auto returnPromptInput(const char *text)
 {
     return [text](cplat_line_buffer *line, FILE *, size_t, cplat_error *) -> int
     {
-        const size_t length = std::strlen(text);
-        if (length >= line->size)
+        const size_t len = std::strlen(text);
+        if (len >= line->size)
         {
             return CPLAT_ERR_LIMIT_EXCEEDED;
         }
 
-        std::memcpy(line->data, text, length + 1U);
-        line->len = length;
+        std::memcpy(line->data, text, len + 1U);
+        line->len = len;
         return CPLAT_OK;
     };
 }

@@ -59,7 +59,8 @@ TEST(hashtableArenaTest, store_and_release_cover_variable_fixed_and_binary)
     EXPECT_EQ(1U, test_arena_value_free_count(&var_tbl)); // [確認_正常系] - 全値解放後に空きブロックが 1 個に結合されること。
     EXPECT_EQ(1, fix_fk); // [確認_正常系] - 固定長キーで常に 1 を返すこと。
     EXPECT_EQ(1, fix_fv); // [確認_正常系] - 固定長値で常に 1 を返すこと。
-    EXPECT_EQ(0U, test_arena_entry_key_length(&bin_tbl, 0)); // [確認_正常系] - バイナリ キー解放後に有効長が 0 になること。
+    // [確認_正常系] - バイナリ キー解放後に有効長が 0 になること。
+    EXPECT_EQ(0U, test_arena_entry_key_size(&bin_tbl, 0));
 }
 
 // 置き換え時の隣接空き結合、分割、圧縮、および検証の正常経路が動くことの確認
@@ -140,12 +141,12 @@ TEST(hashtableArenaTest, validate_detects_corrupt_free_lists_and_overlaps)
     // Act & Assert
     EXPECT_EQ(-1, test_arena_validate_free_list_case(TEST_ARENA_CAP + 2U, nullptr, nullptr, 32, 0,
                                                      TEST_ARENA_CAP)); // [確認_異常系] - free_count が上限超過で -1 を返すこと。
-    EXPECT_EQ(-1, test_arena_validate_free_list_case(1, zero_off, zero_sz, 32, 32,
-                                                     TEST_ARENA_CAP)); // [確認_異常系] - size == 0 の空きブロックで -1 を返すこと。
-    EXPECT_EQ(-1, test_arena_validate_free_list_case(1, oob_off, oob_sz, 32, 28,
-                                                     TEST_ARENA_CAP)); // [確認_異常系] - offset が領域外で -1 を返すこと。
-    EXPECT_EQ(-1, test_arena_validate_free_list_case(1, ovf_off, ovf_sz, 32, 16,
-                                                     TEST_ARENA_CAP)); // [確認_異常系] - offset + size が領域外で -1 を返すこと。
+    // [確認_異常系] - 大きさが 0 の空きブロックで -1 を返すこと。
+    EXPECT_EQ(-1, test_arena_validate_free_list_case(1, zero_off, zero_sz, 32, 32, TEST_ARENA_CAP));
+    // [確認_異常系] - オフセットが領域外で -1 を返すこと。
+    EXPECT_EQ(-1, test_arena_validate_free_list_case(1, oob_off, oob_sz, 32, 28, TEST_ARENA_CAP));
+    // [確認_異常系] - オフセットと大きさの和が領域外で -1 を返すこと。
+    EXPECT_EQ(-1, test_arena_validate_free_list_case(1, ovf_off, ovf_sz, 32, 16, TEST_ARENA_CAP));
     EXPECT_EQ(-1, test_arena_validate_free_list_case(2, adj_off, adj_sz, 32, 16,
                                                      TEST_ARENA_CAP)); // [確認_異常系] - 未結合の隣接空きブロックで -1 を返すこと。
     EXPECT_EQ(-1, test_arena_validate_free_list_case(1, zero_off, mismatch_sz, 32, 16,

@@ -489,19 +489,19 @@ TEST_F(promptEditTest, ensure_capacity_caps_at_max_after_overflow)
 TEST_F(promptEditTest, validate_initial_text_accepts_null_as_empty)
 {
     // Arrange
-    size_t length = 99u; // [状態] - 長さの格納先に 0 以外を入れておく。
+    size_t len = 99u; // [状態] - 長さの格納先に 0 以外を入れておく。
 
     // Pre-Assert
 
     // Act
     int actual_ret = cplat_internal_prompt_edit_validate_initial_text(
         nullptr, 16u,
-        &length); // [手順] - nullptr の初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
+        &len); // [手順] - nullptr の初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
 
     // Assert
     // [確認_正常系] - cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
-    EXPECT_EQ(0u, length); // [確認_正常系] - length が 0 であること。
+    EXPECT_EQ(0u, len); // [確認_正常系] - len が 0 であること。
 }
 
 // ASCII と UTF-8 の多バイト文字を含む初期値を受け入れることの確認
@@ -509,39 +509,39 @@ TEST_F(promptEditTest, validate_initial_text_accepts_ascii_and_utf8)
 {
     // Arrange
     const char text[] = "edit 1 \xE3\x81\x82"; // [状態] - ASCII 7 バイトと 3 バイトの日本語 1 文字を用意する。
-    size_t length = 0u;
+    size_t len = 0u;
 
     // Pre-Assert
 
     // Act
     int actual_ret = cplat_internal_prompt_edit_validate_initial_text(
         text, 16u,
-        &length); // [手順] - 初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
+        &len); // [手順] - 初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
 
     // Assert
     // [確認_正常系] - cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
-    EXPECT_EQ(10u, length); // [確認_正常系] - length が 10 であること。(NUL を除くバイト数であることの確認)
+    EXPECT_EQ(10u, len); // [確認_正常系] - len が 10 であること。(NUL を除くバイト数であることの確認)
 }
 
 // 改行、タブ、DEL を含む初期値を拒否することの確認
 TEST_F(promptEditTest, validate_initial_text_rejects_control_characters)
 {
     // Arrange
-    size_t length = 0u;
+    size_t len = 0u;
 
     // Pre-Assert
 
     // Act
     int actual_ret_newline = cplat_internal_prompt_edit_validate_initial_text(
         "a\nb", 16u,
-        &length); // [手順] - 改行を含む初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
+        &len); // [手順] - 改行を含む初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
     int actual_ret_tab = cplat_internal_prompt_edit_validate_initial_text(
         "a\tb", 16u,
-        &length); // [手順] - タブを含む初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
+        &len); // [手順] - タブを含む初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
     int actual_ret_delete = cplat_internal_prompt_edit_validate_initial_text(
         "a\x7F", 16u,
-        &length); // [手順] - DEL を含む初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
+        &len); // [手順] - DEL を含む初期値を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
 
     // Assert
     // [確認_異常系] - 改行を含む初期値に対する cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -550,7 +550,7 @@ TEST_F(promptEditTest, validate_initial_text_rejects_control_characters)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_tab);
     // [確認_異常系] - DEL を含む初期値に対する cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_delete);
-    EXPECT_EQ(0u, length); // [確認_異常系] - length が 0 であること。
+    EXPECT_EQ(0u, len); // [確認_異常系] - len が 0 であること。
 }
 
 // 上限ちょうどの初期値を受け入れ、1 バイト超える初期値を拒否することの確認
@@ -583,14 +583,14 @@ TEST_F(promptEditTest, validate_initial_text_checks_max_bytes_boundary)
 TEST_F(promptEditTest, validate_initial_text_rejects_zero_max_bytes)
 {
     // Arrange
-    size_t length = 0u;
+    size_t len = 0u;
 
     // Pre-Assert
 
     // Act
     int actual_ret = cplat_internal_prompt_edit_validate_initial_text(
         "", 0u,
-        &length); // [手順] - 上限 0 と空文字列を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
+        &len); // [手順] - 上限 0 と空文字列を指定して cplat_internal_prompt_edit_validate_initial_text() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_internal_prompt_edit_validate_initial_text() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。

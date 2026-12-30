@@ -141,8 +141,7 @@ TEST_F(argparserTest, default_shutdown_callback_keeps_process_lifetime_lock)
     cplat_argparser *parser = test_argparser_default_acquire(
         0, nullptr, nullptr, 0); // [状態] - 内部クリーンアップを登録した default ハンドルを用意する。
     ASSERT_NE(nullptr, parser);  // [状態確認] - test_argparser_default_acquire() の戻り値が nullptr 以外であること。
-    // [状態確認] - s_registered_cleanup が nullptr 以外であること。(後始末が登録されたことの確認)
-    ASSERT_NE(nullptr, s_registered_cleanup);
+    ASSERT_NE(nullptr, s_registered_cleanup); // [状態確認] - s_registered_cleanup が nullptr 以外であること。
     ON_CALL(mock_cplat_, cplat_local_lock_dispose(_))
         .WillByDefault(
             [](cplat_local_lock *) {}); // [状態] - cplat_local_lock_dispose() から戻るように既定動作を設定する。

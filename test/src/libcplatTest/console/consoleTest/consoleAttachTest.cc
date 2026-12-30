@@ -29,8 +29,8 @@ std::wstring diag_log_path()
 {
     constexpr size_t kTempPathWcharCount = MAX_PATH + 1U;
     wchar_t temp_path[kTempPathWcharCount] = {};
-    DWORD length = GetTempPathW(static_cast<DWORD>(CPLAT_COUNTOF(temp_path)), temp_path);
-    if (length == 0 || length >= CPLAT_COUNTOF(temp_path))
+    DWORD wchar_len = GetTempPathW(static_cast<DWORD>(CPLAT_COUNTOF(temp_path)), temp_path);
+    if (wchar_len == 0 || wchar_len >= CPLAT_COUNTOF(temp_path))
     {
         return std::wstring();
     }

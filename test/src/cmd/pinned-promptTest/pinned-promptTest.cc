@@ -178,9 +178,13 @@ TEST_F(pinned_promptTest, main_keeps_read_argument_while_reading_answer)
     char program[] = "pinned-prompt";
     char *argv[] = {program, nullptr};
     const std::string answer(1500U, 'x');
+    // [状態] - cplat_pinned_prompt_create() から screen_ を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_create(_)).WillByDefault(Return(screen_));
+    // [状態] - cplat_pinned_prompt_completion_set() から CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_completion_set(_, _, _)).WillByDefault(Return(CPLAT_OK));
+    // [状態] - cplat_pinned_prompt_dispose() から戻るように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_dispose(_)).WillByDefault(Return());
+    // [状態] - cplat_pinned_prompt_printf() から 0 を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).WillByDefault(Return(0));
 
     // Pre-Assert
@@ -209,9 +213,13 @@ TEST_F(pinned_promptTest, main_continues_when_line_copy_fails)
     // Arrange
     char program[] = "pinned-prompt";
     char *argv[] = {program, nullptr};
+    // [状態] - cplat_pinned_prompt_create() から screen_ を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_create(_)).WillByDefault(Return(screen_));
+    // [状態] - cplat_pinned_prompt_completion_set() から CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_completion_set(_, _, _)).WillByDefault(Return(CPLAT_OK));
+    // [状態] - cplat_pinned_prompt_dispose() から戻るように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_dispose(_)).WillByDefault(Return());
+    // [状態] - cplat_pinned_prompt_printf() から 0 を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).WillByDefault(Return(0));
 
     // Pre-Assert

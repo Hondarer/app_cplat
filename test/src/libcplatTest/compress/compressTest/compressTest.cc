@@ -563,28 +563,28 @@ TEST_F(compressTest, rejects_length_mismatch_and_truncated_stream)
     // Arrange
     const uint8_t input[] = {'a', 'b', 'c'};
     uint8_t compressed[64] = {};
-    size_t compressed_length = sizeof(compressed);
+    size_t compressed_size = sizeof(compressed);
     // [状態確認] - 実際の圧縮データを作成する。
-    ASSERT_EQ(CPLAT_OK, cplat_compress(compressed, &compressed_length, input, sizeof(input)));
+    ASSERT_EQ(CPLAT_OK, cplat_compress(compressed, &compressed_size, input, sizeof(input)));
     uint8_t shorter[64];
     uint8_t longer[64];
-    memcpy(shorter, compressed, compressed_length);
-    memcpy(longer, compressed, compressed_length);
+    memcpy(shorter, compressed, compressed_size);
+    memcpy(longer, compressed, compressed_size);
     shorter[7] = 2;
     longer[7] = 4; // [状態] - ネットワーク バイト オーダーの宣言長を前後へ変更する。
     uint8_t output[8] = {0, 0, 42, 43, 44, 45, 46, 47};
     uint8_t other[8] = {};
-    size_t short_length = sizeof(output);
-    size_t long_length = sizeof(other);
-    size_t truncated_length = sizeof(other);
+    size_t short_size = sizeof(output);
+    size_t long_size = sizeof(other);
+    size_t truncated_size = sizeof(other);
 
     // Pre-Assert
 
     // Act
-    int short_ret = cplat_decompress(output, &short_length, shorter, compressed_length);
-    int long_ret = cplat_decompress(other, &long_length, longer, compressed_length);
-    int truncated_ret = cplat_decompress(other, &truncated_length, compressed,
-                                         compressed_length - 1); // [手順] - 不一致と途中切れを展開する。
+    int short_ret = cplat_decompress(output, &short_size, shorter, compressed_size);
+    int long_ret = cplat_decompress(other, &long_size, longer, compressed_size);
+    int truncated_ret = cplat_decompress(other, &truncated_size, compressed,
+                                         compressed_size - 1); // [手順] - 不一致と途中切れを展開する。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DATA, short_ret); // [確認_異常系] - 宣言より長い展開を拒否すること。
@@ -594,7 +594,7 @@ TEST_F(compressTest, rejects_length_mismatch_and_truncated_stream)
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DATA, truncated_ret);
     EXPECT_EQ(42, output[2]); // [確認_異常系] - 宣言長を超えた書き込みがないこと。
     EXPECT_EQ(43, output[3]); // [確認_異常系] - output[3] が 43 であること。(宣言長を超えた書き込みがないことの確認)
-    EXPECT_EQ(sizeof(output), short_length);    // [確認_異常系] - 出力長を保持すること。
-    EXPECT_EQ(sizeof(other), long_length);      // [確認_異常系] - long_length が sizeof(other) と一致すること。
-    EXPECT_EQ(sizeof(other), truncated_length); // [確認_異常系] - truncated_length が sizeof(other) と一致すること。
+    EXPECT_EQ(sizeof(output), short_size);    // [確認_異常系] - 出力長を保持すること。
+    EXPECT_EQ(sizeof(other), long_size);      // [確認_異常系] - long_size が sizeof(other) と一致すること。
+    EXPECT_EQ(sizeof(other), truncated_size); // [確認_異常系] - truncated_size が sizeof(other) と一致すること。
 }

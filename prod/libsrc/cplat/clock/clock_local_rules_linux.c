@@ -1096,16 +1096,16 @@ static int clock_tz_read_configured_rules(clock_tz_rules *rules_out, unsigned ch
         else
         {
             const char *directory = has_zone_dir != 0 ? zone_dir : "/usr/share/zoneinfo";
-            size_t dir_length = strlen(directory);
+            size_t dir_len = strlen(directory);
             zone_len = strlen(zone_name);
-            if (dir_length + zone_len + 2U > sizeof(path))
+            if (dir_len + zone_len + 2U > sizeof(path))
             {
                 return CPLAT_ERR_BUFFER_TOO_SMALL;
             }
 
-            (void)memcpy(path, directory, dir_length);
-            path[dir_length] = '/';
-            (void)memcpy(path + dir_length + 1U, zone_name, zone_len + 1U);
+            (void)memcpy(path, directory, dir_len);
+            path[dir_len] = '/';
+            (void)memcpy(path + dir_len + 1U, zone_name, zone_len + 1U);
         }
 
         ret = clock_tz_try_zone_file(path, rules_out, owned_data_out);

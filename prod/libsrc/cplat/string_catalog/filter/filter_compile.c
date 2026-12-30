@@ -612,7 +612,7 @@ static int read_quoted_byte(compiler *state)
  */
 static bool lex_string(compiler *state, token *token_out)
 {
-    uint32_t length = 0U;
+    uint32_t len = 0U;
 
     state->position++; /* 開きの引用符 */
 
@@ -638,12 +638,12 @@ static bool lex_string(compiler *state, token *token_out)
             return fail(state, CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL, state->position);
         }
 
-        state->string_buffer[length++] = (char)byte;
+        state->string_buffer[len++] = (char)byte;
     }
 
-    state->string_buffer[length] = '\0';
+    state->string_buffer[len] = '\0';
     token_out->kind = TOKEN_KIND_STRING;
-    token_out->text_len = length;
+    token_out->text_len = len;
 
     return true;
 }
@@ -783,12 +783,12 @@ static bool lex_number(compiler *state, token *token_out)
         if (is_float)
         {
             char *end = NULL;
-            const size_t length = position - start;
+            const size_t len = position - start;
 
-            memcpy(state->string_buffer, state->text + start, length);
-            state->string_buffer[length] = '\0';
+            memcpy(state->string_buffer, state->text + start, len);
+            state->string_buffer[len] = '\0';
             token_out->real = strtod(state->string_buffer, &end);
-            if ((end != (state->string_buffer + length)) || !isfinite(token_out->real))
+            if ((end != (state->string_buffer + len)) || !isfinite(token_out->real))
             {
                 return fail(state, CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LEXICAL, start);
             }
@@ -981,10 +981,10 @@ static bool advance(compiler *state)
 
 static bool is_word(const compiler *state, const char *word)
 {
-    const size_t length = strlen(word);
+    const size_t len = strlen(word);
 
-    return (state->current.kind == TOKEN_KIND_IDENTIFIER) && (state->current.len == length) &&
-           (memcmp(state->text + state->current.column, word, length) == 0);
+    return (state->current.kind == TOKEN_KIND_IDENTIFIER) && (state->current.len == len) &&
+           (memcmp(state->text + state->current.column, word, len) == 0);
 }
 
 /*

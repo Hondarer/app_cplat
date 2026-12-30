@@ -110,11 +110,11 @@ void hashtable_arena_compact(cplat_hashtable *ht, struct hashtable_arena *arena,
     /* 空きブロックを飛ばしながら使用中区間を左へ詰める。 */
     for (i = 0; i < count; i++)
     {
-        uint64_t run_length = arena->free_list[i].offset - prev_end;
+        uint64_t run_size = arena->free_list[i].offset - prev_end;
 
-        if ((run_length != 0) && (shift != 0))
+        if ((run_size != 0) && (shift != 0))
         {
-            memmove(arena->storage + (size_t)(prev_end - shift), arena->storage + (size_t)prev_end, (size_t)run_length);
+            memmove(arena->storage + (size_t)(prev_end - shift), arena->storage + (size_t)prev_end, (size_t)run_size);
         }
 
         shift += arena->free_list[i].size;
@@ -202,7 +202,7 @@ void hashtable_release_key(cplat_hashtable *ht, size_t rec)
 
         if (ht->hdr->config.key_type == CPLAT_HASHTABLE_FIELD_BINARY)
         {
-            *hashtable_entry_key_length(ht, rec) = 0;
+            *hashtable_entry_key_size(ht, rec) = 0;
         }
     }
 }
@@ -264,7 +264,7 @@ void hashtable_key_store(cplat_hashtable *ht, size_t rec, const void *key, size_
         memset(dst + key_size, 0, ht->hdr->config.key_size - key_size);
 
         /* key_size は UINT32_MAX 以下を設定検査で保証するため、有効長は uint32_t に収まる。 */
-        *hashtable_entry_key_length(ht, rec) = (uint32_t)key_size;
+        *hashtable_entry_key_size(ht, rec) = (uint32_t)key_size;
     }
 }
 

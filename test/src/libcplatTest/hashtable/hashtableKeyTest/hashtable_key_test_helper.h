@@ -21,7 +21,7 @@ extern "C"
                                     size_t key_size, size_t key_storage_size);
     extern void test_key_table_set_key_type(test_key_table *tbl, cplat_hashtable_field_type key_type);
     extern char *test_key_table_entry_key(const test_key_table *tbl, size_t rec);
-    extern uint32_t *test_key_table_entry_key_length(const test_key_table *tbl, size_t rec);
+    extern uint32_t *test_key_table_entry_key_size(const test_key_table *tbl, size_t rec);
     extern size_t test_hashtable_hash_key(const test_key_table *tbl, const void *key, size_t key_size);
     extern int test_hashtable_key_equal(const test_key_table *tbl, size_t rec, const void *key, size_t key_size);
     extern int test_hashtable_key_fits(const test_key_table *tbl, const void *key, size_t key_size);

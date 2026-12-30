@@ -303,6 +303,8 @@ TEST_F(serviceLinuxRunTest, run_service_does_not_send_watchdog_while_on_run_is_b
 
     // Pre-Assert
     allow_any_trace();
+    // [Pre-Assert確認_異常系] - cplat_tracer_write_with_source() が CPLAT_TRACE_LEVEL_WARNING、"WATCHDOG=1 を送りません" を含む文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_tracer_write_with_source() から、is_warned を true に設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat_, cplat_tracer_write_with_source(_, CPLAT_TRACE_LEVEL_WARNING, _, _, _,
                                                             HasSubstr("WATCHDOG=1 を送りません")))
         .WillOnce(
@@ -574,6 +576,8 @@ TEST_F(serviceLinuxRunTest, sighup_without_on_reload_is_traced)
 
     // Pre-Assert
     allow_any_trace();
+    // [Pre-Assert確認_異常系] - cplat_tracer_write_with_source() が CPLAT_TRACE_LEVEL_WARNING、"SIGHUP を無視します" を含む文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_tracer_write_with_source() から、is_warned を true に設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat_,
                 cplat_tracer_write_with_source(_, CPLAT_TRACE_LEVEL_WARNING, _, _, _, HasSubstr("SIGHUP を無視します")))
         .WillOnce(

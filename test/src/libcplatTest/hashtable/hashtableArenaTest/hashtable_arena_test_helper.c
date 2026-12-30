@@ -13,7 +13,7 @@ void test_arena_table_init(test_arena_table *tbl, cplat_hashtable_field_type key
 {
     struct hashtable_persist_header *hdr;
     cplat_hashtable *ht;
-    size_t key_bytes;
+    size_t key_field_size;
 
     memset(tbl->mgmt, 0, sizeof(tbl->mgmt));
     memset(tbl->data, 0, sizeof(tbl->data));
@@ -39,8 +39,8 @@ void test_arena_table_init(test_arena_table *tbl, cplat_hashtable_field_type key
     ht->off_bucket_head = (sizeof(*hdr) + 7U) & ~(size_t)7U;
     ht->off_entries = ht->off_bucket_head + (TEST_ARENA_CAP * sizeof(uint64_t));
     ht->key_offset = ENTRY_BINARY_KEY_OFFSET;
-    key_bytes = (ht->key_is_variable != 0U) ? sizeof(struct hashtable_string_ref) : key_size;
-    ht->entry_stride = (ht->key_offset + key_bytes + 7U) & ~(size_t)7U;
+    key_field_size = (ht->key_is_variable != 0U) ? sizeof(struct hashtable_string_ref) : key_size;
+    ht->entry_stride = (ht->key_offset + key_field_size + 7U) & ~(size_t)7U;
     ht->value_stride = value_size;
     ht->free_list_size = (TEST_ARENA_CAP + 1U) * sizeof(struct hashtable_free_block);
     ht->mgmt_size = ht->off_entries + (TEST_ARENA_CAP * ht->entry_stride) +
@@ -184,9 +184,9 @@ uint64_t test_arena_key_storage_used(const test_arena_table *tbl)
     return tbl->ht->hdr->key_storage_used;
 }
 
-uint32_t test_arena_entry_key_length(const test_arena_table *tbl, size_t rec)
+uint32_t test_arena_entry_key_size(const test_arena_table *tbl, size_t rec)
 {
-    return *hashtable_entry_key_length(tbl->ht, rec);
+    return *hashtable_entry_key_size(tbl->ht, rec);
 }
 
 int test_arena_validate_free_list_case(uint64_t free_count, const uint64_t *offsets, const uint64_t *sizes,

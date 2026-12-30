@@ -241,7 +241,7 @@ TEST_F(hashtableKeyLengthTest, string_key_table_rejects_key_length_variants)
     cplat_hashtable *ht = nullptr;
     const int value = 1;
     const void *key_ref = nullptr;
-    size_t key_length = 0;
+    size_t key_size = 0;
     uint64_t record = 0;
 
     fill_binary_config(&config, CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE);
@@ -253,7 +253,7 @@ TEST_F(hashtableKeyLengthTest, string_key_table_rejects_key_length_variants)
 
     // Act
     int actual_ret_ref = cplat_hashtable_get_key_ref(
-        ht, 1, &key_ref, &key_length); // [手順] - レコード 1 を指定して cplat_hashtable_get_key_ref() を呼び出す。
+        ht, 1, &key_ref, &key_size); // [手順] - レコード 1 を指定して cplat_hashtable_get_key_ref() を呼び出す。
     int actual_ret_add = cplat_hashtable_add_with_key_size(
         ht, "xyz", 3, &value,
         CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 有効長 3 のキー "xyz" を指定して cplat_hashtable_add_with_key_size() を呼び出す。
@@ -267,8 +267,8 @@ TEST_F(hashtableKeyLengthTest, string_key_table_rejects_key_length_variants)
     // Assert
     // [確認_正常系] - cplat_hashtable_get_key_ref() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_ref);
-    // [確認_正常系] - key_length が 4 であること。(文字列長と終端 NUL の合計であることの確認)
-    EXPECT_EQ(4u, key_length);
+    // [確認_正常系] - key_size が 4 であること。(文字列長と終端 NUL の合計であることの確認)
+    EXPECT_EQ(4u, key_size);
     // [確認_異常系] - 文字列キーのテーブルへの cplat_hashtable_add_with_key_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_add);
     // [確認_異常系] - 文字列キーのテーブルへの cplat_hashtable_find_recno_with_key_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。

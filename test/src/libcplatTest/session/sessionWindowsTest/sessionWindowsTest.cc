@@ -450,10 +450,10 @@ void install_fake_token_api(NiceMock<Mock_windows> &mock_windows, NiceMock<Mock_
 /** ログオン SID の内容を、バイト列として取り出す。 */
 std::vector<BYTE> copy_sid(PSID sid)
 {
-    const DWORD length = GetLengthSid(sid);
+    const DWORD sid_size = GetLengthSid(sid);
     const BYTE *bytes = static_cast<const BYTE *>(sid);
 
-    return std::vector<BYTE>(bytes, bytes + length);
+    return std::vector<BYTE>(bytes, bytes + sid_size);
 }
 
 /** kLogonSid の内容を、バイト列として返す。 */

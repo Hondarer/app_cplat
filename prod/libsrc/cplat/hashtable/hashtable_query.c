@@ -46,7 +46,7 @@ static int find_generation(const cplat_hashtable *ht, const void *key, size_t ke
 
 int cplat_hashtable_find_value_ref(const cplat_hashtable *ht, const void *key, const void **value_out)
 {
-    return find_value_ref(ht, key, hashtable_default_key_length(ht), value_out);
+    return find_value_ref(ht, key, hashtable_default_key_size(ht), value_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -54,7 +54,7 @@ int cplat_hashtable_find_value_ref(const cplat_hashtable *ht, const void *key, c
 int cplat_hashtable_find_value_ref_with_key_size(const cplat_hashtable *ht, const void *key, size_t key_size,
                                                  const void **value_out)
 {
-    if (hashtable_rejects_key_length(ht) != 0)
+    if (hashtable_rejects_key_size(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -67,7 +67,7 @@ int cplat_hashtable_find_value_ref_with_key_size(const cplat_hashtable *ht, cons
 int cplat_hashtable_find_value_copy(const cplat_hashtable *ht, const void *key, void *dest, size_t dest_size,
                                     size_t *required_size_out)
 {
-    return find_value_copy(ht, key, hashtable_default_key_length(ht), dest, dest_size, required_size_out);
+    return find_value_copy(ht, key, hashtable_default_key_size(ht), dest, dest_size, required_size_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -75,7 +75,7 @@ int cplat_hashtable_find_value_copy(const cplat_hashtable *ht, const void *key, 
 int cplat_hashtable_find_value_copy_with_key_size(const cplat_hashtable *ht, const void *key, size_t key_size,
                                                   void *dest, size_t dest_size, size_t *required_size_out)
 {
-    if (hashtable_rejects_key_length(ht) != 0)
+    if (hashtable_rejects_key_size(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -87,7 +87,7 @@ int cplat_hashtable_find_value_copy_with_key_size(const cplat_hashtable *ht, con
 
 int cplat_hashtable_find_recno(const cplat_hashtable *ht, const void *key, uint64_t *record_out)
 {
-    return find_recno(ht, key, hashtable_default_key_length(ht), record_out);
+    return find_recno(ht, key, hashtable_default_key_size(ht), record_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -95,7 +95,7 @@ int cplat_hashtable_find_recno(const cplat_hashtable *ht, const void *key, uint6
 int cplat_hashtable_find_recno_with_key_size(const cplat_hashtable *ht, const void *key, size_t key_size,
                                              uint64_t *record_out)
 {
-    if (hashtable_rejects_key_length(ht) != 0)
+    if (hashtable_rejects_key_size(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -107,7 +107,7 @@ int cplat_hashtable_find_recno_with_key_size(const cplat_hashtable *ht, const vo
 
 int cplat_hashtable_find_timestamp_ref(const cplat_hashtable *ht, const void *key, const cplat_utc_time **timestamp_out)
 {
-    return find_timestamp_ref(ht, key, hashtable_default_key_length(ht), timestamp_out);
+    return find_timestamp_ref(ht, key, hashtable_default_key_size(ht), timestamp_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -115,7 +115,7 @@ int cplat_hashtable_find_timestamp_ref(const cplat_hashtable *ht, const void *ke
 int cplat_hashtable_find_timestamp_ref_with_key_size(const cplat_hashtable *ht, const void *key, size_t key_size,
                                                      const cplat_utc_time **timestamp_out)
 {
-    if (hashtable_rejects_key_length(ht) != 0)
+    if (hashtable_rejects_key_size(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -127,7 +127,7 @@ int cplat_hashtable_find_timestamp_ref_with_key_size(const cplat_hashtable *ht, 
 
 int cplat_hashtable_find_timestamp_val(const cplat_hashtable *ht, const void *key, cplat_utc_time *timestamp_out)
 {
-    return find_timestamp_val(ht, key, hashtable_default_key_length(ht), timestamp_out);
+    return find_timestamp_val(ht, key, hashtable_default_key_size(ht), timestamp_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -135,7 +135,7 @@ int cplat_hashtable_find_timestamp_val(const cplat_hashtable *ht, const void *ke
 int cplat_hashtable_find_timestamp_val_with_key_size(const cplat_hashtable *ht, const void *key, size_t key_size,
                                                      cplat_utc_time *timestamp_out)
 {
-    if (hashtable_rejects_key_length(ht) != 0)
+    if (hashtable_rejects_key_size(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -147,7 +147,7 @@ int cplat_hashtable_find_timestamp_val_with_key_size(const cplat_hashtable *ht, 
 
 int cplat_hashtable_find_generation(const cplat_hashtable *ht, const void *key, uint64_t *generation_out)
 {
-    return find_generation(ht, key, hashtable_default_key_length(ht), generation_out);
+    return find_generation(ht, key, hashtable_default_key_size(ht), generation_out);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -155,7 +155,7 @@ int cplat_hashtable_find_generation(const cplat_hashtable *ht, const void *key, 
 int cplat_hashtable_find_generation_with_key_size(const cplat_hashtable *ht, const void *key, size_t key_size,
                                                   uint64_t *generation_out)
 {
-    if (hashtable_rejects_key_length(ht) != 0)
+    if (hashtable_rejects_key_size(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -650,7 +650,7 @@ static size_t stored_key_size(const cplat_hashtable *ht, size_t rec)
         return strlen(hashtable_entry_key(ht, rec)) + 1u;
     }
 
-    return hashtable_stored_key_length(ht, rec);
+    return hashtable_stored_key_size(ht, rec);
 }
 
 /*

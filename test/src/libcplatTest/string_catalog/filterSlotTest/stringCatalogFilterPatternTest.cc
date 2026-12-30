@@ -187,18 +187,14 @@ TEST_F(stringCatalogFilterPatternTest, id_pattern_is_resolved_at_apply)
     // Assert
     // [確認_正常系] - ID の末尾に一致するパターンに対する apply_line() の戻り値が 0U であること。(無効行数が 0 で、コンパイルと適用が成功したことの確認)
     ASSERT_EQ(0U, actual_ret_id);
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH,
-        // [サブ手順参照 名前=stringCatalogFilterPatternTest.state_of]
-        state_of(
-            FILTER_TEST_TRACE_KEY_JOB_FAILED)); // [確認_正常系] - FILTER_TEST_TRACE_KEY_JOB_FAILED に対する state_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。
+    // [サブ手順参照 名前=stringCatalogFilterPatternTest.state_of]
+    // [確認_正常系] - FILTER_TEST_TRACE_KEY_JOB_FAILED に対する state_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。
     // [確認_正常系] - FILTER_TEST_TRACE_KEY_JOB_FAILED に対する state_of() 内の cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(
-        CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH,
-        // [サブ手順参照 名前=stringCatalogFilterPatternTest.state_of]
-        state_of(
-            FILTER_TEST_TRACE_KEY_JOB_RECEIVED)); // [確認_正常系] - FILTER_TEST_TRACE_KEY_JOB_RECEIVED に対する state_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, state_of(FILTER_TEST_TRACE_KEY_JOB_FAILED));
+    // [サブ手順参照 名前=stringCatalogFilterPatternTest.state_of]
+    // [確認_正常系] - FILTER_TEST_TRACE_KEY_JOB_RECEIVED に対する state_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。
     // [確認_正常系] - FILTER_TEST_TRACE_KEY_JOB_RECEIVED に対する state_of() 内の cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, state_of(FILTER_TEST_TRACE_KEY_JOB_RECEIVED));
 }
 // [サブ手順参照 名前=stringCatalogFilterPatternTest.TearDown]
 
@@ -325,10 +321,10 @@ TEST_F(stringCatalogFilterPatternTest, pattern_on_non_string_argument_is_never_s
     EXPECT_EQ(1U, actual_invalid); // [確認_異常系] - 行を無効にすること。
     // [確認_異常系] - 原因が成立し得ない条件であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NEVER_SATISFIABLE, actual_error);
-    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH,
-              // [サブ手順参照 名前=stringCatalogFilterPatternTest.state_of]
-              state_of(FILTER_TEST_TRACE_KEY_JOB_RECEIVED)); // [確認_異常系] - どの項目にも一致しないこと。
+    // [サブ手順参照 名前=stringCatalogFilterPatternTest.state_of]
+    // [確認_異常系] - どの項目にも一致しないこと。
     // [確認_正常系] - FILTER_TEST_TRACE_KEY_JOB_RECEIVED に対する state_of() 内の cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, state_of(FILTER_TEST_TRACE_KEY_JOB_RECEIVED));
 }
 // [サブ手順参照 名前=stringCatalogFilterPatternTest.TearDown]
 

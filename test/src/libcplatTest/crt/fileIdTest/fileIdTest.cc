@@ -457,7 +457,7 @@ TEST_F(fileIdTest, from_handle_no_fallback_on_access_denied_on_windows)
                 SetLastError(ERROR_ACCESS_DENIED);
                 return FALSE;
             });
-    // GetFileInformationByHandle() は呼び出されないこと
+    // [Pre-Assert確認_異常系] - GetFileInformationByHandle() が呼び出されないこと。
     EXPECT_CALL(mock_windows, GetFileInformationByHandle(_, _, _, _, _)).Times(0);
 
     // Act
@@ -490,7 +490,7 @@ TEST_F(fileIdTest, from_handle_no_fallback_on_gen_failure_on_windows)
                 SetLastError(ERROR_GEN_FAILURE);
                 return FALSE;
             });
-    // GetFileInformationByHandle() は呼び出されないこと
+    // [Pre-Assert確認_異常系] - GetFileInformationByHandle() が呼び出されないこと。
     EXPECT_CALL(mock_windows, GetFileInformationByHandle(_, _, _, _, _)).Times(0);
 
     // Act

@@ -43,7 +43,7 @@ TEST(hashtableKeyTest, key_equal_compares_string_and_binary_with_length)
     int eq_str = test_hashtable_key_equal(&tbl, 0, "hello", 0); // [手順] - 同じ文字列を比較する。
     int ne_str = test_hashtable_key_equal(&tbl, 0, "world", 0); // [手順] - 異なる文字列を比較する。
     test_key_table_set_key_type(&tbl, CPLAT_HASHTABLE_FIELD_BINARY);
-    *test_key_table_entry_key_length(&tbl, 0) = 5U;
+    *test_key_table_entry_key_size(&tbl, 0) = 5U;
     memcpy(test_key_table_entry_key(&tbl, 0), "ab\0cd", 5);
     int eq_bin = test_hashtable_key_equal(&tbl, 0, "ab\0cd", 5); // [手順] - 同じ有効長と内容のバイナリ キーを比較する。
     int ne_len = test_hashtable_key_equal(&tbl, 0, "ab\0cd\0", 6); // [手順] - 有効長が異なるバイナリ キーを比較する。

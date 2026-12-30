@@ -350,7 +350,7 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_cal
     cplat_thread *thread = nullptr; // [状態] - スレッド ハンドルの格納先を用意する。
     void *fake_handle = reinterpret_cast<void *>(0x12345678);
 
-    // dladdr は成功させる
+    // [状態] - dladdr() から、共有ライブラリのパスを設定して 1 を返すように既定動作を設定する。
     ON_CALL(mock_dlfcn, dladdr(_, _, _, _, _))
         .WillByDefault(
             [](const char *, int, const char *, const void *, void *info)
@@ -362,13 +362,15 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_cal
                 dl->dli_saddr = nullptr;
                 return 1;
             });
-    // dlopen は成功させる (偽のハンドルを返す)
+    // [状態] - dlopen() から偽のハンドルを返すように既定動作を設定する。
     ON_CALL(mock_dlfcn, dlopen(_, _, _, _, _)).WillByDefault(Return(fake_handle));
-    // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
+    // [状態] - cplat_calloc() から nullptr を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_calloc(_, _)).WillByDefault(Return(nullptr));
-    // [Pre-Assert確認_異常系] - dlclose() が 1 回呼び出されること。(クリーンアップの確認)
+
+    // Pre-Assert
     // 偽のハンドルを実際の dlclose に渡すとクラッシュするため、成功 (0) を返す。
+    // [Pre-Assert確認_異常系] - dlclose() が 1 回呼び出されること。(クリーンアップの確認)
+    // [Pre-Assert手順] - dlclose() から 0 を返す。
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1).WillRepeatedly(Return(0));
 
     // Act
@@ -391,7 +393,7 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_mal
     cplat_thread *thread = nullptr; // [状態] - スレッド ハンドルの格納先を用意する。
     void *fake_handle = reinterpret_cast<void *>(0x12345678);
 
-    // dladdr は成功させる
+    // [状態] - dladdr() から、共有ライブラリのパスを設定して 1 を返すように既定動作を設定する。
     ON_CALL(mock_dlfcn, dladdr(_, _, _, _, _))
         .WillByDefault(
             [](const char *, int, const char *, const void *, void *info)
@@ -403,14 +405,16 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_mal
                 dl->dli_saddr = nullptr;
                 return 1;
             });
-    // dlopen は成功させる (偽のハンドルを返す)
+    // [状態] - dlopen() から偽のハンドルを返すように既定動作を設定する。
     ON_CALL(mock_dlfcn, dlopen(_, _, _, _, _)).WillByDefault(Return(fake_handle));
     // cplat_calloc は製品コードへ委譲 (スレッド ハンドル用の実メモリ確保)
-    // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回以上呼び出されること。
-    // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
+    // [状態] - cplat_malloc() から nullptr を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_malloc(_)).WillByDefault(Return(nullptr));
-    // [Pre-Assert確認_異常系] - dlclose() が 1 回呼び出されること。(クリーンアップの確認)
+
+    // Pre-Assert
     // 偽のハンドルを実際の dlclose に渡すとクラッシュするため、成功 (0) を返す。
+    // [Pre-Assert確認_異常系] - dlclose() が 1 回呼び出されること。(クリーンアップの確認)
+    // [Pre-Assert手順] - dlclose() から 0 を返す。
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1).WillRepeatedly(Return(0));
 
     // Act
@@ -433,7 +437,7 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_pth
     cplat_thread *thread = nullptr; // [状態] - スレッド ハンドルの格納先を用意する。
     void *fake_handle = reinterpret_cast<void *>(0x12345678);
 
-    // dladdr は成功させる
+    // [状態] - dladdr() から、共有ライブラリのパスを設定して 1 を返すように既定動作を設定する。
     ON_CALL(mock_dlfcn, dladdr(_, _, _, _, _))
         .WillByDefault(
             [](const char *, int, const char *, const void *, void *info)
@@ -445,13 +449,16 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_pth
                 dl->dli_saddr = nullptr;
                 return 1;
             });
-    // dlopen は成功させる (偽のハンドルを返す)
+    // [状態] - dlopen() から偽のハンドルを返すように既定動作を設定する。
     ON_CALL(mock_dlfcn, dlopen(_, _, _, _, _)).WillByDefault(Return(fake_handle));
+
+    // Pre-Assert
     // [Pre-Assert確認_異常系] - pthread_create() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - pthread_create() から 1 回目は EAGAIN を返し、以降は libc の処理へ委譲する。
     EXPECT_CALL(mock_pthread, pthread_create(_, _, _, _, _, _, _)).WillOnce(Return(EAGAIN)).WillRepeatedly(DoDefault());
-    // [Pre-Assert確認_異常系] - dlclose() が 1 回呼び出されること。(クリーンアップの確認)
     // 偽のハンドルを実際の dlclose に渡すとクラッシュするため、成功 (0) を返す。
+    // [Pre-Assert確認_異常系] - dlclose() が 1 回呼び出されること。(クリーンアップの確認)
+    // [Pre-Assert手順] - dlclose() から 0 を返す。
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1).WillRepeatedly(Return(0));
 
     // Act
@@ -528,7 +535,7 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_runs_and_releases_
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - dlclose() が 1 回呼び出されること。(スレッドの終了後に参照を手放すことの確認)
-    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1).WillRepeatedly(DoDefault());
+    EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1);
 
     // Act
     int actual_ret = cplat_thread_create_holding_module(

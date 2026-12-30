@@ -61,7 +61,7 @@ static int is_digit_text(const char *const text, const size_t len);
  *  @param[in]      text  走査する文字列。NULL を渡してはなりません。
  *  @return         区切り文字 (`_` または `-`) または終端までの文字数を返します。
  */
-static size_t subtag_length(const char *const text);
+static size_t subtag_len(const char *const text);
 
 /**
  *  @brief          区別を言語タグへ追加します。
@@ -119,7 +119,7 @@ int cplat_internal_ui_language_normalize(const char *const value, char *const ta
         return CPLAT_OK;
     }
 
-    offset = subtag_length(work);
+    offset = subtag_len(work);
     if ((offset < LANGUAGE_MIN_LEN) || (offset > LANGUAGE_MAX_LEN) || (is_alpha_text(work, offset) == 0))
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
@@ -134,7 +134,7 @@ int cplat_internal_ui_language_normalize(const char *const value, char *const ta
 
         offset++; /* 区切り文字を読み飛ばす */
         subtag = &work[offset];
-        len = subtag_length(subtag);
+        len = subtag_len(subtag);
 
         if (len == 0U)
         {
@@ -210,16 +210,16 @@ static int is_digit_text(const char *const text, const size_t len)
 
 /* Doxygen コメントは、宣言に記載 */
 
-static size_t subtag_length(const char *const text)
+static size_t subtag_len(const char *const text)
 {
-    size_t length = 0U;
+    size_t len = 0U;
 
-    while ((text[length] != '\0') && (text[length] != '_') && (text[length] != '-'))
+    while ((text[len] != '\0') && (text[len] != '_') && (text[len] != '-'))
     {
-        length++;
+        len++;
     }
 
-    return length;
+    return len;
 }
 
 /* Doxygen コメントは、宣言に記載 */

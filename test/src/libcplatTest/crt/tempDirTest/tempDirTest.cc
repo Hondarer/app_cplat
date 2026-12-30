@@ -84,7 +84,7 @@ TEST_F(tempDirTest, uses_resolved_get_temp_path2w_without_calling_get_temp_pathw
 {
     // Arrange
     wchar_t *dir = nullptr;
-    size_t length = 0U;
+    size_t wchar_len = 0U;
     cplat_error detail;
     const HMODULE fake_kernel32 = reinterpret_cast<HMODULE>(static_cast<uintptr_t>(0x1234));
 
@@ -101,15 +101,15 @@ TEST_F(tempDirTest, uses_resolved_get_temp_path2w_without_calling_get_temp_pathw
 
     // Act
     int rc = cplat_internal_get_temp_dir_w(
-        &dir, &length,
+        &dir, &wchar_len,
         &detail); // [手順] - GetTempPath2W を解決できる状態で cplat_internal_get_temp_dir_w() を呼び出す。
 
     // Assert
-    ASSERT_EQ(CPLAT_OK, rc);                                   // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_EQ(1, g_fake_temp_path2_calls);                     // [確認_正常系] - GetTempPath2W が 1 回呼ばれること。
-    ASSERT_NE(nullptr, dir);                                   // [確認_正常系] - dir が nullptr 以外であること。
-    EXPECT_STREQ(L"C:\\CustomSystemTemp\\", dir);              // [確認_正常系] - SystemTemp のパスが返ること。
-    EXPECT_EQ(std::wcslen(L"C:\\CustomSystemTemp\\"), length); // [確認_正常系] - length が一致すること。
+    ASSERT_EQ(CPLAT_OK, rc);                                      // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    EXPECT_EQ(1, g_fake_temp_path2_calls);                        // [確認_正常系] - GetTempPath2W が 1 回呼ばれること。
+    ASSERT_NE(nullptr, dir);                                      // [確認_正常系] - dir が nullptr 以外であること。
+    EXPECT_STREQ(L"C:\\CustomSystemTemp\\", dir);                 // [確認_正常系] - SystemTemp のパスが返ること。
+    EXPECT_EQ(std::wcslen(L"C:\\CustomSystemTemp\\"), wchar_len); // [確認_正常系] - wchar_len が一致すること。
 
     // Cleanup
     cplat_free(dir);
@@ -122,7 +122,7 @@ TEST_F(tempDirTest, falls_back_to_get_temp_pathw_when_get_proc_address_returns_n
 {
     // Arrange
     wchar_t *dir = nullptr;
-    size_t length = 0U;
+    size_t wchar_len = 0U;
     cplat_error detail;
     const HMODULE fake_kernel32 = reinterpret_cast<HMODULE>(static_cast<uintptr_t>(0x1234));
 
@@ -150,14 +150,15 @@ TEST_F(tempDirTest, falls_back_to_get_temp_pathw_when_get_proc_address_returns_n
             });
 
     // Act
-    int rc = cplat_internal_get_temp_dir_w(&dir, &length,
+    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len,
                                            &detail); // [手順] - GetProcAddress() が NULL を返す状態で呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc);                                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     ASSERT_NE(nullptr, dir);                                       // [確認_正常系] - dir が nullptr 以外であること。
     EXPECT_STREQ(L"C:\\Users\\test\\AppData\\Local\\Temp\\", dir); // [確認_正常系] - フォールバック結果が返ること。
-    EXPECT_EQ(std::wcslen(L"C:\\Users\\test\\AppData\\Local\\Temp\\"), length); // [確認_正常系] - 長さが一致すること。
+    // [確認_正常系] - 長さが一致すること。
+    EXPECT_EQ(std::wcslen(L"C:\\Users\\test\\AppData\\Local\\Temp\\"), wchar_len);
 
     // Cleanup
     cplat_free(dir);
@@ -170,20 +171,20 @@ TEST_F(tempDirTest, returns_default_system_temp_via_resolver)
 {
     // Arrange
     wchar_t *dir = reinterpret_cast<wchar_t *>(static_cast<uintptr_t>(0x1));
-    size_t length = 0U;
+    size_t wchar_len = 0U;
     cplat_error detail;
     cplat_internal_temp_dir_set_resolver_for_test(fake_get_temp_path2_default_system_temp);
 
     // Pre-Assert
 
     // Act
-    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail); // [手順] - resolver 差し替えで呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail); // [手順] - resolver 差し替えで呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc);                         // [確認_正常系] - 戻り値が CPLAT_OK であること。
     ASSERT_NE(nullptr, dir);                         // [確認_正常系] - dir が nullptr 以外であること。
     EXPECT_STREQ(L"C:\\Windows\\SystemTemp\\", dir); // [確認_正常系] - 既定の SystemTemp がそのまま返ること。
-    EXPECT_EQ(std::wcslen(L"C:\\Windows\\SystemTemp\\"), length); // [確認_正常系] - 長さが一致すること。
+    EXPECT_EQ(std::wcslen(L"C:\\Windows\\SystemTemp\\"), wchar_len); // [確認_正常系] - 長さが一致すること。
 
     // Cleanup
     cplat_free(dir);
@@ -196,7 +197,7 @@ TEST_F(tempDirTest, returns_windows_error_when_api_returns_zero)
 {
     // Arrange
     wchar_t *dir = reinterpret_cast<wchar_t *>(static_cast<uintptr_t>(0x1));
-    size_t length = 99U;
+    size_t wchar_len = 99U;
     cplat_error detail;
     const HMODULE fake_kernel32 = reinterpret_cast<HMODULE>(static_cast<uintptr_t>(0x1234));
 
@@ -215,12 +216,12 @@ TEST_F(tempDirTest, returns_windows_error_when_api_returns_zero)
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(ERROR_ACCESS_DENIED));
 
     // Act
-    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail); // [手順] - API が 0 を返す状態で呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail); // [手順] - API が 0 を返す状態で呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(nullptr, dir);                    // [確認_異常系] - 失敗時は dir_out に NULL が格納されること。
-    EXPECT_EQ(0U, length);                      // [確認_異常系] - wchar_len_out が 0 であること。
+    EXPECT_EQ(0U, wchar_len);                   // [確認_異常系] - wchar_len_out が 0 であること。
     // [確認_異常系] - domain が Win32 であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&detail));
     // [確認_異常系] - 詳細が保持されること。
@@ -234,7 +235,7 @@ TEST_F(tempDirTest, succeeds_at_capacity_minus_one)
 {
     // Arrange
     wchar_t *dir = nullptr;
-    size_t length = 0U;
+    size_t wchar_len = 0U;
     cplat_error detail;
     const HMODULE fake_kernel32 = reinterpret_cast<HMODULE>(static_cast<uintptr_t>(0x1234));
 
@@ -262,14 +263,14 @@ TEST_F(tempDirTest, succeeds_at_capacity_minus_one)
             });
 
     // Act
-    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail); // [手順] - 境界値 capacity - 1 で呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail); // [手順] - 境界値 capacity - 1 で呼び出す。
 
     // Assert
-    ASSERT_EQ(CPLAT_OK, rc);                  // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    ASSERT_NE(nullptr, dir);                  // [確認_正常系] - dir が nullptr 以外であること。
-    EXPECT_EQ(kInitialWcharLen, length);      // [確認_正常系] - length が MAX_PATH + 1 であること。
-    EXPECT_EQ(L'\\', dir[length - 1U]);       // [確認_正常系] - 末尾の文字が保持されていること。
-    EXPECT_EQ(L'\0', dir[length]);            // [確認_正常系] - NUL 終端されていること。
+    ASSERT_EQ(CPLAT_OK, rc);                // [確認_正常系] - 戻り値が CPLAT_OK であること。
+    ASSERT_NE(nullptr, dir);                // [確認_正常系] - dir が nullptr 以外であること。
+    EXPECT_EQ(kInitialWcharLen, wchar_len); // [確認_正常系] - wchar_len が MAX_PATH + 1 であること。
+    EXPECT_EQ(L'\\', dir[wchar_len - 1U]);  // [確認_正常系] - 末尾の文字が保持されていること。
+    EXPECT_EQ(L'\0', dir[wchar_len]);       // [確認_正常系] - NUL 終端されていること。
 
     // Cleanup
     cplat_free(dir);
@@ -357,7 +358,7 @@ TEST_F(tempDirTest, returns_buffer_too_small_when_retries_exhausted)
 {
     // Arrange
     wchar_t *dir = reinterpret_cast<wchar_t *>(static_cast<uintptr_t>(0x1));
-    size_t length = 99U;
+    size_t wchar_len = 99U;
     cplat_error detail;
     const HMODULE fake_kernel32 = reinterpret_cast<HMODULE>(static_cast<uintptr_t>(0x1234));
 
@@ -386,12 +387,12 @@ TEST_F(tempDirTest, returns_buffer_too_small_when_retries_exhausted)
 
     // Act
     int rc =
-        cplat_internal_get_temp_dir_w(&dir, &length, &detail); // [手順] - 3 回とも領域不足の値を返す状態で呼び出す。
+        cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail); // [手順] - 3 回とも領域不足の値を返す状態で呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(nullptr, dir);                   // [確認_異常系] - 失敗時は dir_out に NULL が格納されること。
-    EXPECT_EQ(0U, length);                     // [確認_異常系] - wchar_len_out が 0 であること。
+    EXPECT_EQ(0U, wchar_len);                  // [確認_異常系] - wchar_len_out が 0 であること。
     // [確認_異常系] - domain が Win32 であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&detail));
     // [確認_異常系] - 詳細が ERROR_INSUFFICIENT_BUFFER であること。
@@ -405,7 +406,7 @@ TEST_F(tempDirTest, returns_out_of_memory_when_malloc_fails)
 {
     // Arrange
     wchar_t *dir = reinterpret_cast<wchar_t *>(static_cast<uintptr_t>(0x1));
-    size_t length = 0U;
+    size_t wchar_len = 0U;
     cplat_error detail_first;
     cplat_error detail_retry;
     const HMODULE fake_kernel32 = reinterpret_cast<HMODULE>(static_cast<uintptr_t>(0x1234));
@@ -425,8 +426,8 @@ TEST_F(tempDirTest, returns_out_of_memory_when_malloc_fails)
     EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _)).WillOnce(Return(kInitialWcharCount));
 
     // Act
-    int rc_first = cplat_internal_get_temp_dir_w(&dir, &length, &detail_first); // [手順] - 初回確保の失敗。
-    int rc_retry = cplat_internal_get_temp_dir_w(&dir, &length, &detail_retry); // [手順] - 再確保時の失敗。
+    int rc_first = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail_first); // [手順] - 初回確保の失敗。
+    int rc_retry = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail_retry); // [手順] - 再確保時の失敗。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc_first); // [確認_異常系] - 初回失敗が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -442,13 +443,13 @@ TEST_F(tempDirTest, returns_out_of_memory_when_malloc_fails)
 TEST_F(tempDirTest, rejects_null_dir_out)
 {
     // Arrange
-    size_t length = 123U;
+    size_t wchar_len = 123U;
     cplat_error detail;
 
     // Pre-Assert
 
     // Act
-    int rc = cplat_internal_get_temp_dir_w(nullptr, &length, &detail); // [手順] - dir_out = nullptr で呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(nullptr, &wchar_len, &detail); // [手順] - dir_out = nullptr で呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc);         // [確認_異常系] - CPLAT_ERR_INVALID_ARGUMENT を返すこと。
@@ -525,7 +526,7 @@ TEST_F(tempDirLongEnvTest, uses_tmp_without_os_call_when_length_is_262)
 {
     // Arrange
     wchar_t *dir = nullptr;
-    size_t length = 0U;
+    size_t wchar_len = 0U;
     cplat_error detail;
     const std::wstring tmp = make_drive_path(258U); // [状態] - 261 文字のドライブのパスを用意する。
     SetEnvironmentVariableW(L"TMP", tmp.c_str());   // [状態] - TMP に 261 文字のパスを設定する。
@@ -534,7 +535,7 @@ TEST_F(tempDirLongEnvTest, uses_tmp_without_os_call_when_length_is_262)
 
     // Act
     // [手順] - TMP が 261 文字の状態で cplat_internal_get_temp_dir_w() を呼び出す。
-    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail);
+    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
@@ -543,7 +544,7 @@ TEST_F(tempDirLongEnvTest, uses_tmp_without_os_call_when_length_is_262)
     ASSERT_NE(nullptr, dir); // [確認_正常系] - dir が nullptr 以外であること。
     // [確認_正常系] - dir が tmp に "\\" を付けた文字列と一致すること。
     EXPECT_EQ(tmp + L"\\", std::wstring(dir));
-    EXPECT_EQ(262U, length); // [確認_正常系] - length が 262 であること。
+    EXPECT_EQ(262U, wchar_len); // [確認_正常系] - wchar_len が 262 であること。
 
     // Cleanup
     cplat_free(dir);
@@ -558,7 +559,7 @@ TEST_F(tempDirLongEnvTest, calls_os_when_length_is_261)
 {
     // Arrange
     wchar_t *dir = nullptr;
-    size_t length = 0U;
+    size_t wchar_len = 0U;
     cplat_error detail;
     const std::wstring tmp = make_drive_path(257U); // [状態] - 260 文字のドライブのパスを用意する。
     SetEnvironmentVariableW(L"TMP", tmp.c_str());   // [状態] - TMP に 260 文字のパスを設定する。
@@ -567,7 +568,7 @@ TEST_F(tempDirLongEnvTest, calls_os_when_length_is_261)
 
     // Act
     // [手順] - TMP が 260 文字の状態で cplat_internal_get_temp_dir_w() を呼び出す。
-    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail);
+    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
@@ -589,7 +590,7 @@ TEST_F(tempDirLongEnvTest, keeps_single_trailing_separator)
 {
     // Arrange
     wchar_t *dir = nullptr;
-    size_t length = 0U;
+    size_t wchar_len = 0U;
     cplat_error detail;
     const std::wstring tmp = make_drive_path(258U) + L"\\"; // [状態] - 末尾が区切りの 262 文字のパスを用意する。
     SetEnvironmentVariableW(L"TMP", tmp.c_str());           // [状態] - TMP に用意したパスを設定する。
@@ -598,14 +599,14 @@ TEST_F(tempDirLongEnvTest, keeps_single_trailing_separator)
 
     // Act
     // [手順] - TMP の末尾が区切りの状態で cplat_internal_get_temp_dir_w() を呼び出す。
-    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail);
+    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, g_fake_temp_path2_calls); // [確認_正常系] - g_fake_temp_path2_calls が 0 であること。
     ASSERT_NE(nullptr, dir);               // [確認_正常系] - dir が nullptr 以外であること。
     EXPECT_EQ(tmp, std::wstring(dir));     // [確認_正常系] - dir が tmp と一致すること。
-    EXPECT_EQ(262U, length);               // [確認_正常系] - length が 262 であること。
+    EXPECT_EQ(262U, wchar_len);            // [確認_正常系] - wchar_len が 262 であること。
 
     // Cleanup
     cplat_free(dir);
@@ -620,7 +621,7 @@ TEST_F(tempDirLongEnvTest, uses_temp_when_tmp_is_undefined)
 {
     // Arrange
     wchar_t *dir = nullptr;
-    size_t length = 0U;
+    size_t wchar_len = 0U;
     cplat_error detail;
     const std::wstring temp = make_drive_path(300U); // [状態] - 303 文字のドライブのパスを用意する。
     SetEnvironmentVariableW(L"TMP", nullptr);        // [状態] - TMP の定義を削除する。
@@ -630,7 +631,7 @@ TEST_F(tempDirLongEnvTest, uses_temp_when_tmp_is_undefined)
 
     // Act
     // [手順] - TMP が未定義で TEMP が長い状態で cplat_internal_get_temp_dir_w() を呼び出す。
-    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail);
+    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
@@ -638,7 +639,7 @@ TEST_F(tempDirLongEnvTest, uses_temp_when_tmp_is_undefined)
     ASSERT_NE(nullptr, dir);               // [確認_正常系] - dir が nullptr 以外であること。
     // [確認_正常系] - dir が temp に "\\" を付けた文字列と一致すること。
     EXPECT_EQ(temp + L"\\", std::wstring(dir));
-    EXPECT_EQ(304U, length); // [確認_正常系] - length が 304 であること。
+    EXPECT_EQ(304U, wchar_len); // [確認_正常系] - wchar_len が 304 であること。
 
     // Cleanup
     cplat_free(dir);
@@ -653,7 +654,7 @@ TEST_F(tempDirLongEnvTest, prefers_short_tmp_over_long_temp)
 {
     // Arrange
     wchar_t *dir = nullptr;
-    size_t length = 0U;
+    size_t wchar_len = 0U;
     cplat_error detail;
     const std::wstring temp = make_drive_path(300U); // [状態] - 303 文字のドライブのパスを用意する。
     SetEnvironmentVariableW(L"TMP", L"C:\\t");       // [状態] - TMP に短いパス "C:\\t" を設定する。
@@ -663,7 +664,7 @@ TEST_F(tempDirLongEnvTest, prefers_short_tmp_over_long_temp)
 
     // Act
     // [手順] - TMP が短く TEMP が長い状態で cplat_internal_get_temp_dir_w() を呼び出す。
-    int rc = cplat_internal_get_temp_dir_w(&dir, &length, &detail);
+    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。

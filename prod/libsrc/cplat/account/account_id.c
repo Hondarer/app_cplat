@@ -354,16 +354,16 @@ static size_t account_id_format(const cplat_account_id *id, char *text)
 {
 #if defined(PLATFORM_WINDOWS)
     uint64_t authority = 0U;
-    size_t length = 0U;
+    size_t len = 0U;
     size_t count = id->value[1];
 
-    text[length] = 'S';
-    length++;
-    text[length] = '-';
-    length++;
-    length = account_id_append_decimal(text, length, id->value[0]);
-    text[length] = '-';
-    length++;
+    text[len] = 'S';
+    len++;
+    text[len] = '-';
+    len++;
+    len = account_id_append_decimal(text, len, id->value[0]);
+    text[len] = '-';
+    len++;
 
     for (size_t i = 2U; i < ACCOUNT_SID_HEADER_SIZE; i++)
     {
@@ -372,7 +372,7 @@ static size_t account_id_format(const cplat_account_id *id, char *text)
 
     if (authority <= UINT32_MAX)
     {
-        length = account_id_append_decimal(text, length, authority);
+        len = account_id_append_decimal(text, len, authority);
     }
     else
     {
@@ -380,12 +380,12 @@ static size_t account_id_format(const cplat_account_id *id, char *text)
          * Windows の ConvertSidToStringSidW() の出力に合わせ、先頭の 0 を付けない大文字の 16 進にする。
          * see: https://learn.microsoft.com/en-us/windows/win32/api/sddl/nf-sddl-convertsidtostringsidw
          */
-        text[length] = '0';
-        length++;
-        text[length] = 'x';
-        length++;
+        text[len] = '0';
+        len++;
+        text[len] = 'x';
+        len++;
 
-        length = account_id_append_hex(text, length, authority);
+        len = account_id_append_hex(text, len, authority);
     }
 
     for (size_t i = 0U; i < count; i++)
@@ -394,19 +394,19 @@ static size_t account_id_format(const cplat_account_id *id, char *text)
         const uint32_t value =
             ((uint32_t)sub[0] | ((uint32_t)sub[1] << 8) | ((uint32_t)sub[2] << 16) | ((uint32_t)sub[3] << 24));
 
-        text[length] = '-';
-        length++;
-        length = account_id_append_decimal(text, length, value);
+        text[len] = '-';
+        len++;
+        len = account_id_append_decimal(text, len, value);
     }
 
-    text[length] = '\0';
+    text[len] = '\0';
 
-    return length;
+    return len;
 #else
     uint32_t number;
     char digits[10];
     size_t digit_count = 0U;
-    size_t length = 0U;
+    size_t len = 0U;
 
     memcpy(&number, id->value, ACCOUNT_NUMBER_SIZE);
 
@@ -420,13 +420,13 @@ static size_t account_id_format(const cplat_account_id *id, char *text)
     while (digit_count > 0U)
     {
         digit_count--;
-        text[length] = digits[digit_count];
-        length++;
+        text[len] = digits[digit_count];
+        len++;
     }
 
-    text[length] = '\0';
+    text[len] = '\0';
 
-    return length;
+    return len;
 #endif /* PLATFORM_ */
 }
 

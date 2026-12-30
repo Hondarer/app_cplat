@@ -504,18 +504,18 @@ static int session_linux_build_session_env(const cplat_session_id *session_id, c
 
 static char *session_linux_make_env_entry(const char *key, const char *value)
 {
-    const size_t key_length = strlen(key);
-    const size_t value_length = strlen(value);
-    char *entry = (char *)cplat_calloc(key_length + value_length + 2U, sizeof(*entry));
+    const size_t key_len = strlen(key);
+    const size_t value_len = strlen(value);
+    char *entry = (char *)cplat_calloc(key_len + value_len + 2U, sizeof(*entry));
 
     if (entry == NULL)
     {
         return NULL;
     }
 
-    memcpy(entry, key, key_length);
-    entry[key_length] = '=';
-    memcpy(&entry[key_length + 1U], value, value_length);
+    memcpy(entry, key, key_len);
+    entry[key_len] = '=';
+    memcpy(&entry[key_len + 1U], value, value_len);
 
     return entry;
 }

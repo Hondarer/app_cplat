@@ -487,7 +487,7 @@ static inline uint64_t *hashtable_entry_generation(const cplat_hashtable *ht, si
  *
  *  バイナリ キーのときだけ意味を持ちます。
  */
-static inline uint32_t *hashtable_entry_key_length(const cplat_hashtable *ht, size_t rec)
+static inline uint32_t *hashtable_entry_key_size(const cplat_hashtable *ht, size_t rec)
 {
     return (uint32_t *)(void *)(hashtable_entries(ht) + rec * ht->entry_stride + (size_t)ENTRY_KEY_LENGTH_OFFSET);
 }
@@ -501,14 +501,14 @@ static inline uint32_t *hashtable_entry_key_length(const cplat_hashtable *ht, si
  *  返す値は @ref hashtable_hash_key などの @p key_size へそのまま渡せます。
  *  文字列キーではそれらの関数が @p key_size を使わないためです。
  */
-static inline size_t hashtable_stored_key_length(const cplat_hashtable *ht, size_t rec)
+static inline size_t hashtable_stored_key_size(const cplat_hashtable *ht, size_t rec)
 {
     if (ht->hdr->config.key_type != CPLAT_HASHTABLE_FIELD_BINARY)
     {
         return 0;
     }
 
-    return (size_t)*hashtable_entry_key_length(ht, rec);
+    return (size_t)*hashtable_entry_key_size(ht, rec);
 }
 
 /**
@@ -519,7 +519,7 @@ static inline size_t hashtable_stored_key_length(const cplat_hashtable *ht, size
  *  バイナリ キーでは key_size を有効長とします。文字列キーでは委譲先が使いません。\n
  *  @p ht が NULL のときは 0 を返し、NULL の判定は委譲先に任せます。
  */
-static inline size_t hashtable_default_key_length(const cplat_hashtable *ht)
+static inline size_t hashtable_default_key_size(const cplat_hashtable *ht)
 {
     if (ht == NULL)
     {
@@ -536,7 +536,7 @@ static inline size_t hashtable_default_key_length(const cplat_hashtable *ht)
  *
  *  @p ht が NULL のときは 0 を返し、NULL の判定は委譲先に任せます。
  */
-static inline int hashtable_rejects_key_length(const cplat_hashtable *ht)
+static inline int hashtable_rejects_key_size(const cplat_hashtable *ht)
 {
     return (ht != NULL) && (ht->hdr->config.key_type != CPLAT_HASHTABLE_FIELD_BINARY);
 }

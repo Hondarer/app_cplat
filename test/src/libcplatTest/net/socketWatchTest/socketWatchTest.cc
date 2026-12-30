@@ -515,16 +515,15 @@ TEST_F(socketWatchTest, watch_transfer_all_preserves_partial_counts_on_cancel)
                 send_calls.fetch_add(1, std::memory_order_release);
                 return (ssize_t)-1;
             });
+    // [Pre-Assert確認_正常系] - poll() が 2、50 を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - poll() から、cancel_requested が true になるまで待機した後、fds[0].revents に POLLIN を設定して 1 を返す。
     EXPECT_CALL(mock_poll_, poll(_, _, _, _, 2, 50))
         .WillOnce(
             [&](const char *, const int, const char *, struct pollfd *fds, nfds_t count, int)
             {
-                EXPECT_EQ(2U, count);
-                // [Pre-Assert確認_正常系] - count が 2 であること。
-                EXPECT_EQ(POLLIN, fds[0].events);
-                // [Pre-Assert確認_正常系] - fds[0].events が POLLIN であること。
-                EXPECT_EQ(POLLOUT, fds[1].events);
-                // [Pre-Assert確認_正常系] - fds[1].events が POLLOUT であること。
+                EXPECT_EQ(2U, count);              // [Pre-Assert確認_正常系] - count が 2 であること。
+                EXPECT_EQ(POLLIN, fds[0].events);  // [Pre-Assert確認_正常系] - fds[0].events が POLLIN であること。
+                EXPECT_EQ(POLLOUT, fds[1].events); // [Pre-Assert確認_正常系] - fds[1].events が POLLOUT であること。
                 poll_wait_started.store(true, std::memory_order_release);
                 while (!cancel_requested.load(std::memory_order_acquire))
                 {
@@ -533,8 +532,6 @@ TEST_F(socketWatchTest, watch_transfer_all_preserves_partial_counts_on_cancel)
                 fds[0].revents = POLLIN;
                 return 1;
             });
-    // [Pre-Assert確認_正常系] - poll() が 2、50 を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - poll() から、cancel_requested が true になるまで待機した後、fds[0].revents に POLLIN を設定して 1 を返す。
 #endif
     std::atomic<bool> send_started{false};
     std::atomic<int> send_result{CPLAT_ERR_UNKNOWN};
@@ -3769,6 +3766,8 @@ TEST_F(socketWatchTest, watch_sendto_multi_returns_partial_count)
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &watch, nullptr));
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - sendmmsg() が kSocket、4U、MSG_NOSIGNAL を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - sendmmsg() から、先頭の 2 個の msg_len に 1 と 2 を設定して 2 を返す。
     EXPECT_CALL(mock_sys_socket_, sendmmsg(_, _, _, (int)kSocket, _, 4U, MSG_NOSIGNAL))
         .WillOnce(
             [](const char *, const int, const char *, int, struct mmsghdr *messages, unsigned int, int)
@@ -3790,8 +3789,7 @@ TEST_F(socketWatchTest, watch_sendto_multi_returns_partial_count)
                 messages[0].msg_len = 1U;
                 messages[1].msg_len = 2U;
                 return 2;
-            }); // [Pre-Assert確認_正常系] - sendmmsg() が kSocket、4U、MSG_NOSIGNAL を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - sendmmsg() から、先頭の 2 個の msg_len に 1 と 2 を設定して 2 を返す。
+            });
     // [サブ手順参照 名前=socketTest.expectMockWatchDetach]
     expectMockWatchDetach();
 

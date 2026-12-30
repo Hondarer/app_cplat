@@ -1559,6 +1559,8 @@ TEST(processTest, ExecutablePathReportsReadlinkLengthOverflow)
     char one_byte[1] = {'x'};
 
     // Pre-Assert
+    // [Pre-Assert確認_異常系] - truncated_path に対して readlink() が "/proc/self/exe" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - readlink() から、8 バイトを書き込んで 8 を返す。
     EXPECT_CALL(mock_unistd, readlink(_, _, _, StrEq("/proc/self/exe"), truncated_path, sizeof(truncated_path)))
         .WillOnce(
             [](const char *, int, const char *, const char *, char *buf, size_t bufsiz) -> ssize_t
@@ -1566,8 +1568,9 @@ TEST(processTest, ExecutablePathReportsReadlinkLengthOverflow)
                 EXPECT_EQ(8U, bufsiz); // [Pre-Assert確認_異常系] - bufsiz が 8U であること。
                 std::memcpy(buf, "/usr/bin", 8U);
                 return 8;
-            }); // [Pre-Assert確認_異常系] - truncated_path に対して readlink() が "/proc/self/exe" と等しい文字列を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - readlink() から、8 バイトを書き込んで 8 を返す。
+            });
+    // [Pre-Assert確認_正常系] - fit_path に対して readlink() が "/proc/self/exe" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - readlink() から、"/a/tool" の 7 バイトを書き込んで 7 を返す。
     EXPECT_CALL(mock_unistd, readlink(_, _, _, StrEq("/proc/self/exe"), fit_path, sizeof(fit_path)))
         .WillOnce(
             [](const char *, int, const char *, const char *, char *buf, size_t bufsiz) -> ssize_t
@@ -1575,12 +1578,13 @@ TEST(processTest, ExecutablePathReportsReadlinkLengthOverflow)
                 EXPECT_EQ(8U, bufsiz); // [Pre-Assert確認_正常系] - bufsiz が 8U であること。
                 std::memcpy(buf, "/a/tool", 7U);
                 return 7;
-            }); // [Pre-Assert確認_正常系] - fit_path に対して readlink() が "/proc/self/exe" と等しい文字列を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - readlink() から、"/a/tool" の 7 バイトを書き込んで 7 を返す。
+            });
     // [Pre-Assert確認_異常系] - zero_path に対して readlink() が "/proc/self/exe" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - readlink() から 0 を返す。
     EXPECT_CALL(mock_unistd, readlink(_, _, _, StrEq("/proc/self/exe"), zero_path, sizeof(zero_path)))
         .WillOnce(Return(static_cast<ssize_t>(0)));
+    // [Pre-Assert確認_異常系] - one_byte に対して readlink() が "/proc/self/exe" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - readlink() から、1 バイトを書き込んで 1 を返す。
     EXPECT_CALL(mock_unistd, readlink(_, _, _, StrEq("/proc/self/exe"), one_byte, sizeof(one_byte)))
         .WillOnce(
             [](const char *, int, const char *, const char *, char *buf, size_t bufsiz) -> ssize_t
@@ -1588,8 +1592,7 @@ TEST(processTest, ExecutablePathReportsReadlinkLengthOverflow)
                 EXPECT_EQ(1U, bufsiz); // [Pre-Assert確認_異常系] - bufsiz が 1U であること。
                 buf[0] = '/';
                 return 1;
-            }); // [Pre-Assert確認_異常系] - one_byte に対して readlink() が "/proc/self/exe" と等しい文字列を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - readlink() から、1 バイトを書き込んで 1 を返す。
+            });
 
     // Act
     int rc_truncated = cplat_process_get_executable_path(
@@ -6140,13 +6143,13 @@ static bool helper_wait_until_ended(const uint32_t pid)
 /** UTF-8 の文字列を UTF-16 へ変換します (テストの補助。確認は含みません)。 */
 static std::wstring windows_widen(const std::string &text)
 {
-    int length = MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, nullptr, 0);
-    std::vector<wchar_t> buffer((length > 0) ? static_cast<size_t>(length) : 1U, L'\0');
+    int capacity = MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, nullptr, 0);
+    std::vector<wchar_t> buffer((capacity > 0) ? static_cast<size_t>(capacity) : 1U, L'\0');
 
-    if (length > 0)
+    if (capacity > 0)
     {
         /* 必要な長さを確かめた後の変換のため、失敗しても空の文字列を返すだけとし、戻り値は明示的に破棄する。 */
-        (void)MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, buffer.data(), length);
+        (void)MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, buffer.data(), capacity);
     }
 
     return std::wstring(buffer.data());
@@ -6939,7 +6942,8 @@ TEST(processTest, CredentialStartSplitsNameAndErasesPassword)
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 成功時に詳細がクリアされること。
     EXPECT_EQ(CPLAT_OK, detail.result);                // [確認_正常系] - 成功時の詳細の結果が CPLAT_OK であること。
     cplat_error last_detail{};
-    cplat_error_get_last(&last_detail);             // [手順] - TLS の直前値を取得する。
+    // TLS の直前値を取り出す。
+    cplat_error_get_last(&last_detail);
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, last_detail.domain); // [確認_正常系] - TLS の直前値もクリアされること。
     EXPECT_EQ(std::wstring(L"user1"), logon_calls[0].user); // [確認_正常系] - 1 件目のユーザー名が user1 であること。
     // [確認_正常系] - 1 件目のドメイン名が DOMAIN であること。
@@ -7083,6 +7087,7 @@ TEST(processTest, CredentialStartReportsInvalidNameLimitAndLogonFailures)
         .WillOnce(Return(ERROR_LOGON_FAILURE))
         .WillOnce(Return(ERROR_FILE_NOT_FOUND));
     // [Pre-Assert確認_正常系] - UTF-16 のパスワードを確保した後の失敗と成功で cplat_secure_zero() が呼ばれること。
+    // [Pre-Assert手順] - cplat_secure_zero() から、呼び出しの回数を数えて製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_secure_zero(_, _))
         .WillRepeatedly(
             [&zero_calls](void *buffer, size_t size)
@@ -7114,6 +7119,7 @@ TEST(processTest, CredentialStartReportsInvalidNameLimitAndLogonFailures)
     options.process.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
     int callback_result = cplat_process_windows_start_with_logon(&options, &process, nullptr, &detail);
     options.process.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+    // [状態確認] - cplat_timespan_from_milliseconds() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(100, &options.process.termination_grace_period));
     int grace_result = cplat_process_windows_start_with_logon(&options, &process, nullptr, &detail);
     options.process.termination_grace_period = {};
@@ -7143,29 +7149,53 @@ TEST(processTest, CredentialStartReportsInvalidNameLimitAndLogonFailures)
     int limit_result = cplat_process_windows_start_with_logon(&options, &limit_process, &limit_stage, &detail);
 
     // Assert
+    // [確認_異常系] - オプションに nullptr を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_options_result);
+    // [確認_異常系] - プロセスの出力先に nullptr を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_process_result);
+    // [確認_異常系] - 名前に nullptr を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_name_result);
+    // [確認_異常系] - 名前に空文字列を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_name_result);
+    // [確認_異常系] - パスワードに nullptr を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_password_result);
+    // [確認_異常系] - flags に未定義のビットを指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_flags_result);
+    // [確認_異常系] - pad に 0 以外を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_pad_result);
+    // [確認_異常系] - identity.token を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, nonzero_identity_result);
+    // [確認_異常系] - 標準出力にコールバックを指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, callback_result);
+    // [確認_異常系] - 終了の猶予時間を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, grace_result);
+    // [確認_異常系] - ドメイン名が空の名前を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_domain_result);
+    // [確認_異常系] - ユーザー名が空の名前を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_user_result);
+    // [確認_異常系] - 1025 文字のコマンド ラインを指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, long_result);
+    // [確認_異常系] - ERROR_LOGON_FAILURE で失敗した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, logon_failure_result);
+    // [確認_異常系] - logon_detail.domain が CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, logon_detail.domain);
+    // [確認_異常系] - logon_detail.result が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, logon_detail.result);
+    // [確認_異常系] - logon_detail.code が ERROR_LOGON_FAILURE であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_LOGON_FAILURE), logon_detail.code);
+    // [確認_異常系] - logon_last.domain が logon_detail.domain と一致すること。(TLS の直前値にも同じ詳細が残ることの確認)
     EXPECT_EQ(logon_detail.domain, logon_last.domain);
+    // [確認_異常系] - logon_last.result が logon_detail.result と一致すること。(TLS の直前値にも同じ詳細が残ることの確認)
     EXPECT_EQ(logon_detail.result, logon_last.result);
+    // [確認_異常系] - logon_last.code が logon_detail.code と一致すること。(TLS の直前値にも同じ詳細が残ることの確認)
     EXPECT_EQ(logon_detail.code, logon_last.code);
+    // [確認_異常系] - 詳細の出力先に nullptr を指定し、ERROR_LOGON_FAILURE で失敗した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, logon_failure_null_detail_result);
+    // [確認_異常系] - null_detail_last.domain が CPLAT_ERROR_DOMAIN_WINDOWS であること。(詳細の出力先がなくても TLS の直前値に残ることの確認)
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, null_detail_last.domain);
+    // [確認_異常系] - null_detail_last.code が ERROR_LOGON_FAILURE であること。(詳細の出力先がなくても TLS の直前値に残ることの確認)
     EXPECT_EQ(static_cast<unsigned long>(ERROR_LOGON_FAILURE), null_detail_last.code);
+    // [確認_異常系] - ERROR_FILE_NOT_FOUND で失敗した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, other_failure_result);
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, pad_stage); // [確認_異常系] - 引数の誤りの段階が PREPARE であること。
     // [確認_異常系] - ログオンの失敗の段階が IDENTITY であること。
@@ -7550,6 +7580,8 @@ TEST(processTest, CredentialStartHandlesBatchFileShellRoute)
     options.process.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - CreateProcessWithLogonW() が 1 回呼び出されること。
+    // [Pre-Assert手順] - CreateProcessWithLogonW() から、アプリケーション名とコマンド ラインを記録し、プロセス ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessWithLogonW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
         .WillOnce(
             [&captured_app, &captured_cmd, process_handle, thread_handle](
@@ -7571,12 +7603,19 @@ TEST(processTest, CredentialStartHandlesBatchFileShellRoute)
     int routed_result = cplat_process_windows_start_with_logon(&options, &process, nullptr, &detail);
 
     // Assert
+    // [確認_異常系] - shell_route が CPLAT_PROCESS_SHELL_ROUTE_NEVER の cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, never_result);
+    // [確認_異常系] - 引数に "a&b" を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_arg_result);
+    // [確認_正常系] - shell_route が CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE の cplat_process_windows_start_with_logon() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, routed_result);
+    // [確認_正常系] - L"cmd.exe" を探した captured_app.find() の戻り値が std::wstring::npos 以外であること。(cmd.exe を経由したことの確認)
     EXPECT_NE(std::wstring::npos, captured_app.find(L"cmd.exe"));
+    // [確認_正常系] - L"/d /s /c" を探した captured_cmd.find() の戻り値が std::wstring::npos 以外であること。
     EXPECT_NE(std::wstring::npos, captured_cmd.find(L"/d /s /c"));
+    // [確認_正常系] - process が nullptr 以外であること。
     EXPECT_NE(nullptr, process);
+    // [確認_正常系] - detail.domain が CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
 
     // Cleanup
@@ -7593,10 +7632,10 @@ static void append_windows_output(cplat_process_output_stream, const char *data,
 static std::string windows_getenv(const char *name)
 {
     char *value = nullptr;
-    size_t length = 0;
+    size_t size = 0;
     std::string result;
 
-    if (_dupenv_s(&value, &length, name) == 0 && value != nullptr)
+    if (_dupenv_s(&value, &size, name) == 0 && value != nullptr)
     {
         result = value;
     }
@@ -8178,14 +8217,14 @@ static std::string windows_process_image_name(const DWORD pid)
 {
     HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
     std::vector<wchar_t> path(32768U, L'\0');
-    DWORD length = static_cast<DWORD>(path.size());
+    DWORD wchar_len = static_cast<DWORD>(path.size());
 
     if (process == nullptr)
     {
         return "?";
     }
 
-    BOOL ok = QueryFullProcessImageNameW(process, 0U, path.data(), &length);
+    BOOL ok = QueryFullProcessImageNameW(process, 0U, path.data(), &wchar_len);
     (void)CloseHandle(process); /* 名前の取得の結果は ok で判定するため、閉じる操作の戻り値は明示的に破棄する。 */
 
     if (!ok)
@@ -8193,7 +8232,7 @@ static std::string windows_process_image_name(const DWORD pid)
         return "?";
     }
 
-    std::wstring wide(path.data(), length);
+    std::wstring wide(path.data(), wchar_len);
     size_t slash = wide.find_last_of(L"\\/");
     std::wstring base = (slash == std::wstring::npos) ? wide : wide.substr(slash + 1U);
     int size = WideCharToMultiByte(CP_UTF8, 0U, base.c_str(), -1, nullptr, 0, nullptr, nullptr);
@@ -9741,8 +9780,9 @@ TEST(processTest, ManagedRunSyncDefersParentTerminationUntilChildrenEnd)
         // [確認_正常系] - 親が OS の既定の処理 (STATUS_CONTROL_C_EXIT) で終了したこと。
         EXPECT_EQ(static_cast<int>(STATUS_CONTROL_C_EXIT), helper.exit_code) << helper.output;
 #else
-        // [確認_正常系] - 親が SIGTERM で終了したこと。
+        // [確認_正常系] - helper.signaled が true であること。(親がシグナルで終了したことの確認)
         EXPECT_TRUE(helper.signaled) << helper.output;
+        // [確認_正常系] - helper.signal_number が SIGTERM であること。
         EXPECT_EQ(SIGTERM, helper.signal_number) << helper.output;
 #endif
         // [確認_正常系] - 終了コールバックが 1 回だけ実行されたこと。
@@ -9797,8 +9837,9 @@ TEST(processTest, ManagedRunSyncReturnsCanceledWhileParentTerminationIsPending)
         // [確認_正常系] - 親が OS の既定の処理 (STATUS_CONTROL_C_EXIT) で終了したこと。
         EXPECT_EQ(static_cast<int>(STATUS_CONTROL_C_EXIT), helper.exit_code) << helper.output;
 #else
-        // [確認_正常系] - 親が SIGTERM で終了したこと。
+        // [確認_正常系] - helper.signaled が true であること。(親がシグナルで終了したことの確認)
         EXPECT_TRUE(helper.signaled) << helper.output;
+        // [確認_正常系] - helper.signal_number が SIGTERM であること。
         EXPECT_EQ(SIGTERM, helper.signal_number) << helper.output;
 #endif
         // [確認_正常系] - 保留の間の中継の対象の実行が CPLAT_ERR_CANCELED と段階 PREPARE を返し、中継の対象でない実行は起動すること。

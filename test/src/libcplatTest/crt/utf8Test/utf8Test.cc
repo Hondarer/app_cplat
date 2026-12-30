@@ -51,17 +51,17 @@ TEST_F(utf8Test, trimmed_length_handles_utf8_boundaries_and_invalid_sequences)
     // Act
     for (size_t i = 0U; i < case_count; i++)
     {
-        actual_lengths[i] = cplat_internal_utf8_trimmed_length(
+        actual_lengths[i] = cplat_internal_utf8_trimmed_len(
             cases[i].text,
             cases[i]
-                .len); // [手順] - 各テスト ケースの文字列と長さを指定して cplat_internal_utf8_trimmed_length() を呼び出す。
+                .len); // [手順] - 各テスト ケースの文字列と長さを指定して cplat_internal_utf8_trimmed_len() を呼び出す。
     }
 
     // Assert
     for (size_t i = 0U; i < case_count; i++)
     {
         SCOPED_TRACE(cases[i].name);
-        // [確認_正常系 回数=22] - cplat_internal_utf8_trimmed_length() の戻り値が各ケースの期待長さと一致すること。
+        // [確認_正常系 回数=22] - cplat_internal_utf8_trimmed_len() の戻り値が各ケースの期待長さと一致すること。
         EXPECT_EQ(cases[i].expected, actual_lengths[i]);
     }
 }

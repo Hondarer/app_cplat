@@ -83,31 +83,27 @@ TEST_F(timeTest, gmtime_zeroes_tm_when_platform_conversion_fails)
     // Pre-Assert
     // OS の時刻変換関数が epoch=0 と有効な出力先で 1 回呼び出されること。
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_異常系] - gmtime_r() が 1 回呼び出されること。
+    // [Pre-Assert手順] - gmtime_r() から、失敗を示す nullptr を返す。
     EXPECT_CALL(mock_time, gmtime_r(_, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, const time_t *timep, struct tm *result)
             {
-                EXPECT_EQ((time_t)0, *timep);
-                // [Pre-Assert確認_正常系] - *timep が 0 であること。
-                EXPECT_NE(nullptr, result);
-                // [Pre-Assert確認_正常系] - result が nullptr 以外であること。
+                EXPECT_EQ((time_t)0, *timep); // [Pre-Assert確認_正常系] - *timep が 0 であること。
+                EXPECT_NE(nullptr, result);   // [Pre-Assert確認_正常系] - result が nullptr 以外であること。
                 return nullptr;
             });
-    // [Pre-Assert確認_異常系] - gmtime_r() が 1 回呼び出されること。
-    // [Pre-Assert手順] - gmtime_r() から、失敗を示す nullptr を返す。
 #elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_異常系] - gmtime_s() が 1 回呼び出されること。
+    // [Pre-Assert手順] - gmtime_s() から、失敗を示す 1 を返す。
     EXPECT_CALL(mock_time, gmtime_s(_, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, struct tm *result, const time_t *timep)
             {
-                EXPECT_EQ((time_t)0, *timep);
-                // [Pre-Assert確認_正常系] - *timep が 0 であること。
-                EXPECT_NE(nullptr, result);
-                // [Pre-Assert確認_正常系] - result が nullptr 以外であること。
+                EXPECT_EQ((time_t)0, *timep); // [Pre-Assert確認_正常系] - *timep が 0 であること。
+                EXPECT_NE(nullptr, result);   // [Pre-Assert確認_正常系] - result が nullptr 以外であること。
                 return 1;
             });
-    // [Pre-Assert確認_異常系] - gmtime_s() が 1 回呼び出されること。
-    // [Pre-Assert手順] - gmtime_s() から、失敗を示す 1 を返す。
 #endif
 
     // Act
@@ -429,33 +425,28 @@ TEST_F(timeTest, ctime_zeroes_buf_when_platform_conversion_fails)
     // Pre-Assert
     // OS の ctime 系関数が epoch=0 と有効な出力先で 1 回呼び出されること。
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_異常系] - ctime_r() が 1 回呼び出されること。
+    // [Pre-Assert手順] - ctime_r() から、失敗を示す nullptr を返す。
     EXPECT_CALL(mock_time, ctime_r(_, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, const time_t *timep, char *result)
             {
-                EXPECT_EQ((time_t)0, *timep);
-                // [Pre-Assert確認_正常系] - *timep が 0 であること。
-                EXPECT_NE(nullptr, result);
-                // [Pre-Assert確認_正常系] - result が nullptr 以外であること。
+                EXPECT_EQ((time_t)0, *timep); // [Pre-Assert確認_正常系] - *timep が 0 であること。
+                EXPECT_NE(nullptr, result);   // [Pre-Assert確認_正常系] - result が nullptr 以外であること。
                 return nullptr;
             });
-    // [Pre-Assert確認_異常系] - ctime_r() が 1 回呼び出されること。
-    // [Pre-Assert手順] - ctime_r() から、失敗を示す nullptr を返す。
 #elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_異常系] - ctime_s() が 1 回呼び出されること。
+    // [Pre-Assert手順] - ctime_s() から、失敗を示す 1 を返す。
     EXPECT_CALL(mock_time, ctime_s(_, _, _, _, _, _))
         .WillOnce(
             [](const char *, const int, const char *, char *result, size_t size, const time_t *timep)
             {
-                EXPECT_EQ((time_t)0, *timep);
-                // [Pre-Assert確認_正常系] - *timep が 0 であること。
-                EXPECT_EQ((size_t)26, size);
-                // [Pre-Assert確認_正常系] - size が 26 であること。
-                EXPECT_NE(nullptr, result);
-                // [Pre-Assert確認_正常系] - result が nullptr 以外であること。
+                EXPECT_EQ((time_t)0, *timep); // [Pre-Assert確認_正常系] - *timep が 0 であること。
+                EXPECT_EQ((size_t)26, size);  // [Pre-Assert確認_正常系] - size が 26 であること。
+                EXPECT_NE(nullptr, result);   // [Pre-Assert確認_正常系] - result が nullptr 以外であること。
                 return 1;
             });
-    // [Pre-Assert確認_異常系] - ctime_s() が 1 回呼び出されること。
-    // [Pre-Assert手順] - ctime_s() から、失敗を示す 1 を返す。
 #endif
 
     // Act

@@ -102,13 +102,13 @@ TEST_F(calendarTest, converts_last_second_before_epoch)
     int hour = 0;
     int minute = 0;
     int second = 0;
-    int length = 0;
+    int day_count = 0;
     int64_t days = 0;
 
     // Act
     // [手順] - エポックの 1 秒前を暦へ変換し、月の日数とエポックからの日数を求める。
     int result = cplat_internal_clock_civil_from_seconds(-1, &year, &month, &day, &hour, &minute, &second);
-    int month_result = cplat_internal_clock_days_in_month(year, month, &length);
+    int month_result = cplat_internal_clock_days_in_month(year, month, &day_count);
     int days_result = cplat_internal_clock_days_from_civil(year, month, day, &days);
 
     // Assert
@@ -120,7 +120,7 @@ TEST_F(calendarTest, converts_last_second_before_epoch)
     EXPECT_EQ(59, minute); // [確認_正常系] - 59 分になる。
     EXPECT_EQ(59, second); // [確認_正常系] - 59 秒になる。
     EXPECT_EQ(CPLAT_OK, month_result); // [確認_正常系] - 月の日数を取得できる。
-    EXPECT_EQ(31, length); // [確認_正常系] - 12 月は 31 日ある。
+    EXPECT_EQ(31, day_count);          // [確認_正常系] - 12 月は 31 日ある。
     EXPECT_EQ(CPLAT_OK, days_result); // [確認_正常系] - 日数への変換に成功する。
     EXPECT_EQ(-1, days); // [確認_正常系] - エポックの前日になる。
 }

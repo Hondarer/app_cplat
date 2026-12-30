@@ -55,7 +55,7 @@ TEST_F(hashtableKeyLengthTest, validate_detects_broken_key_length)
                                             CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 短いキーを追加しておく。
     (void)cplat_hashtable_add_with_key_size(ht_padding, k_short_key, sizeof(k_short_key), &value,
                                             CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 短いキーを追加しておく。
-    *test_hashtable_entry_key_length(ht_long, 0) =
+    *test_hashtable_entry_key_size(ht_long, 0) =
         static_cast<uint32_t>(sizeof(k_full_key) + 1); // [状態] - 有効長へ key_size を超える値を書く。
     test_hashtable_entry_key(ht_padding, 0)[sizeof(k_short_key)] = 0x7F; // [状態] - 有効長の直後へ 0 以外を書く。
 

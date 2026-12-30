@@ -1359,12 +1359,13 @@ TEST_F(shutdownTest, test_forked_child_exit_skips_parent_callbacks_and_internal_
     test_shutdown_internal_cleanup_reset();
     // 子プロセスが exit(0) で終わるため、テスト フィクスチャが持つ mock_stdlib_ は破棄されない。
     testing::Mock::AllowLeak(&mock_stdlib_);
-    // [状態] - 子の exit() で実際に atexit が走るよう、atexit() の委譲を実関数へ切り替える。
+    // [状態] - 子の exit() で実際に atexit() の登録が実行されるよう、atexit() の委譲を実関数へ切り替える。
     ON_CALL(mock_stdlib_, atexit(_, _, _, _)).WillByDefault(delegate_real_atexit);
     // [状態確認] - 観測用のパイプを作成できること。
     ASSERT_EQ(0, pipe(fds));
     g_exit_notify_fd = fds[1];
-    // [状態] - cplat の atexit より先に登録し、LIFO 順で後に実行される目印で atexit の実行を確かめる。
+    // [状態] - cplat の atexit() より先に登録し、LIFO 順で後に実行される目印で atexit() の実行を確かめる。
+    // [状態確認] - delegate_real_atexit() の戻り値が 0 であること。
     ASSERT_EQ(0, delegate_real_atexit(__FILE__, __LINE__, __func__, notify_exit_atexit_marker));
     // [状態] - 親で終了コールバックと内部の後始末を登録する。
     // [状態確認] - cplat_shutdown_register() の戻り値が CPLAT_OK であること。
@@ -1405,8 +1406,9 @@ TEST_F(shutdownTest, test_forked_child_exit_skips_parent_callbacks_and_internal_
     // Assert
     EXPECT_TRUE(WIFEXITED(status));    // [確認_正常系] - 子が通常終了したこと。
     EXPECT_EQ(0, WEXITSTATUS(status)); // [確認_正常系] - 子の終了コードが 0 であること。
-    // [確認_正常系] - 子の exit() で atexit の目印 ('A') だけが届き、親の終了コールバック ('S') と内部の後始末 ('I') が呼ばれないこと。
+    // [確認_正常系] - received が 1U であること。(親の終了コールバック ('S') と内部の後始末 ('I') が呼ばれないことの確認)
     EXPECT_EQ(1U, received);
+    // [確認_正常系] - observed[0] が 'A' であること。(子の exit() で atexit() の目印が届いたことの確認)
     EXPECT_EQ('A', observed[0]);
 
     // Cleanup
@@ -2149,7 +2151,7 @@ TEST_F(shutdownTest, internal_cleanup_called_in_atexit_even_after_signal_path)
 
     // Assert
     EXPECT_EQ(0, call_count_after_signal);       // [確認_正常系] - シグナル経路では内部の後始末は呼ばれないこと。
-    EXPECT_EQ(1, g_internal_cleanup_call_count); // [確認_正常系] - atexit 経路では内部の後始末が呼ばれること。
+    EXPECT_EQ(1, g_internal_cleanup_call_count); // [確認_正常系] - atexit() 経路では内部の後始末が呼ばれること。
 
     // Cleanup
     test_shutdown_internal_cleanup_reset();

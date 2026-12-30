@@ -368,19 +368,20 @@ TEST_F(tracerTest, macro_write_passes_explicit_timestamp)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、正規表現 "\\[tracerTest\\.cc:[0-9]+\\] explicit macro timestamp" に一致する文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_syslog_sink_write() から、渡された時刻を確認して 0 を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(),
                                         MatchesRegex("\\[tracerTest\\.cc:[0-9]+\\] explicit macro timestamp")))
         .WillOnce(
             [&timestamp](cplat_syslog_sink *, int, const cplat_utc_time *actual_timestamp, const char *)
             {
-                EXPECT_EQ(timestamp.tv_sec, actual_timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - actual_timestamp->tv_sec が timestamp.tv_sec と一致すること。
-                EXPECT_EQ(timestamp.tv_nsec, actual_timestamp->tv_nsec);
+                EXPECT_EQ(timestamp.tv_sec, actual_timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - actual_timestamp->tv_nsec が timestamp.tv_nsec と一致すること。
+                EXPECT_EQ(timestamp.tv_nsec, actual_timestamp->tv_nsec);
                 return 0;
-            }); // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、正規表現 "\\[tracerTest\\.cc:[0-9]+\\] explicit macro timestamp" に一致する文字列を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - cplat_syslog_sink_write() から、渡された時刻を確認して 0 を返す。
+            });
 #elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が os_handle_、4、nullptr 以外、正規表現 "\\[tracerTest\\.cc:\\d+\\] explicit macro timestamp" に一致する文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_etw_provider_write() から 0 を返す。
@@ -550,17 +551,18 @@ TEST_F(tracerTest, write_routes_info_to_os_backend)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、"test message" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_syslog_sink_write() から、渡された時刻を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(), StrEq("test message")))
         .WillOnce(
             [](cplat_syslog_sink *, int, const cplat_utc_time *timestamp, const char *)
             {
-                EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_sec が 1714100645LL であること。
-                EXPECT_EQ(678000000, timestamp->tv_nsec);
+                EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_nsec が 678000000 であること。
+                EXPECT_EQ(678000000, timestamp->tv_nsec);
                 return 0;
-            }); // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、"test message" と等しい文字列を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_syslog_sink_write() から、渡された時刻を確認して 0 を返す。
+            });
 #elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が os_handle_、4、nullptr 以外、"test message" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_etw_provider_write() から 0 を返す。
@@ -808,17 +810,18 @@ TEST_F(tracerTest, write_routes_explicit_timestamp_to_os_backend)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、"explicit timestamp" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_syslog_sink_write() から、渡された時刻を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(), StrEq("explicit timestamp")))
         .WillOnce(
             [&timestamp](cplat_syslog_sink *, int, const cplat_utc_time *actual_timestamp, const char *)
             {
-                EXPECT_EQ(timestamp.tv_sec, actual_timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - actual_timestamp->tv_sec が timestamp.tv_sec と一致すること。
-                EXPECT_EQ(timestamp.tv_nsec, actual_timestamp->tv_nsec);
+                EXPECT_EQ(timestamp.tv_sec, actual_timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - actual_timestamp->tv_nsec が timestamp.tv_nsec と一致すること。
+                EXPECT_EQ(timestamp.tv_nsec, actual_timestamp->tv_nsec);
                 return 0;
-            }); // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、"explicit timestamp" と等しい文字列を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_syslog_sink_write() から、渡された時刻を確認して 0 を返す。
+            });
 #elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が os_handle_、4、nullptr 以外、"explicit timestamp" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_etw_provider_write() から 0 を返す。
@@ -892,35 +895,35 @@ TEST_F(tracerTest, write_truncates_utf8_boundary)
     // Pre-Assert
     // UTF-8 境界直前の 1021 バイトだけが backend へ渡ること。
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_syslog_sink_write() から、切り詰め後の 1021 バイト文字列を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(), _))
         .WillOnce(
             [](cplat_syslog_sink *, int, const cplat_utc_time *timestamp, const char *actual)
             {
-                EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_sec が 1714100645LL であること。
-                EXPECT_EQ(678000000, timestamp->tv_nsec);
+                EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_nsec が 678000000 であること。
-                EXPECT_EQ((size_t)1021, strlen(actual));
+                EXPECT_EQ(678000000, timestamp->tv_nsec);
                 // [Pre-Assert確認_正常系] - strlen() の戻り値が 1021 であること。
-                EXPECT_EQ(std::string(1021, 'A'), std::string(actual));
+                EXPECT_EQ((size_t)1021, strlen(actual));
                 // [Pre-Assert確認_正常系] - std::string(actual) が std::string(1021, 'A') と一致すること。
+                EXPECT_EQ(std::string(1021, 'A'), std::string(actual));
                 return 0;
             });
-    // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_syslog_sink_write() から、切り詰め後の 1021 バイト文字列を確認して 0 を返す。
 #elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が os_handle_、4、nullptr 以外を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_etw_provider_write() から、切り詰め後の 1021 バイト文字列を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_etw_provider_write(os_handle_, 4, NotNull(), _))
         .WillOnce(
             [](cplat_etw_provider *, int, const char *, const char *actual)
             {
-                EXPECT_EQ((size_t)1021, strlen(actual));
                 // [Pre-Assert確認_正常系] - strlen() の戻り値が 1021 であること。
-                EXPECT_EQ(std::string(1021, 'A'), std::string(actual));
+                EXPECT_EQ((size_t)1021, strlen(actual));
                 // [Pre-Assert確認_正常系] - std::string(actual) が std::string(1021, 'A') と一致すること。
+                EXPECT_EQ(std::string(1021, 'A'), std::string(actual));
                 return 0;
             });
-    // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が os_handle_、4、nullptr 以外を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_etw_provider_write() から、切り詰め後の 1021 バイト文字列を確認して 0 を返す。
 #endif
 
     // Act
@@ -1151,8 +1154,8 @@ TEST_F(tracerTest, write_hex_fits_one_byte_and_ellipsis_in_six_remaining_bytes)
     std::string label(CPLAT_TRACER_MESSAGE_SIZE - 9, 'L');
     std::string expected = label + ": 48 ...";
 
-    // [状態確認] - expected.size() の戻り値が CPLAT_TRACER_MESSAGE_SIZE - 1 と一致すること。
     const size_t kMessageMaxLen = CPLAT_TRACER_MESSAGE_SIZE - 1U;
+    // [状態確認] - expected.size() の戻り値が CPLAT_TRACER_MESSAGE_SIZE - 1 と一致すること。
     ASSERT_EQ(kMessageMaxLen, expected.size());
 
     // Pre-Assert
@@ -1588,20 +1591,20 @@ TEST_F(tracerTest, explicit_timestamp_is_shared_by_file_and_stderr)
     // Pre-Assert_2
     EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
         .Times(0); // [Pre-Assert確認_正常系] - cplat_utc_time_now() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_trace_file_sink_write() が file_handle_、CPLAT_TRACE_LEVEL_INFO、nullptr 以外、"explicit ts" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_trace_file_sink_write() から、渡された時刻を確認して 0 を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_trace_file_sink_write(file_handle_, CPLAT_TRACE_LEVEL_INFO, NotNull(), StrEq("explicit ts")))
         .WillOnce(
             [](cplat_trace_file_sink *, int, const cplat_utc_time *actual, const char *)
             {
-                EXPECT_NE(nullptr, actual);
-                // [Pre-Assert確認_正常系] - actual が nullptr 以外であること。
-                EXPECT_EQ(1714100645LL, actual->tv_sec);
+                EXPECT_NE(nullptr, actual); // [Pre-Assert確認_正常系] - actual が nullptr 以外であること。
                 // [Pre-Assert確認_正常系] - actual->tv_sec が 1714100645LL であること。
-                EXPECT_EQ(678000000, actual->tv_nsec);
+                EXPECT_EQ(1714100645LL, actual->tv_sec);
                 // [Pre-Assert確認_正常系] - actual->tv_nsec が 678000000 であること。
+                EXPECT_EQ(678000000, actual->tv_nsec);
                 return 0;
-            }); // [Pre-Assert確認_正常系] - cplat_trace_file_sink_write() が file_handle_、CPLAT_TRACE_LEVEL_INFO、nullptr 以外、"explicit ts" と等しい文字列を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - cplat_trace_file_sink_write() から、渡された時刻を確認して 0 を返す。
+            });
 
     // Act
     testing::internal::CaptureStderr();
@@ -1809,35 +1812,36 @@ TEST_F(tracerTest, invalid_explicit_timestamp_falls_back_and_returns_minus_one)
         .Times(1); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回呼び出されること。
     // OS backend へ代替時刻で渡ること。
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_異常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、"invalid ts" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_syslog_sink_write() から、渡された代替時刻を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(), StrEq("invalid ts")))
         .WillOnce(
             [](cplat_syslog_sink *, int, const cplat_utc_time *timestamp, const char *)
             {
-                EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_sec が 1714100645LL であること。
-                EXPECT_EQ(678000000, timestamp->tv_nsec);
+                EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_nsec が 678000000 であること。
+                EXPECT_EQ(678000000, timestamp->tv_nsec);
                 return 0;
             });
-    // [Pre-Assert確認_異常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、"invalid ts" と等しい文字列を指定して 1 回呼び出されること。
-    // [Pre-Assert手順] - cplat_syslog_sink_write() から、渡された代替時刻を確認して 0 を返す。
 #elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_異常系] - cplat_etw_provider_write() が os_handle_、4、"invalid ts" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_etw_provider_write() から、渡された代替時刻を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_etw_provider_write(os_handle_, 4, _, StrEq("invalid ts"))).WillOnce(Return(0));
 #endif
+    // [Pre-Assert確認_異常系] - cplat_trace_file_sink_write() が file_handle_、CPLAT_TRACE_LEVEL_INFO、nullptr 以外、"invalid ts" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_trace_file_sink_write() から、渡された代替時刻を確認して 0 を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_trace_file_sink_write(file_handle_, CPLAT_TRACE_LEVEL_INFO, NotNull(), StrEq("invalid ts")))
         .WillOnce(
             [](cplat_trace_file_sink *, int, const cplat_utc_time *timestamp, const char *)
             {
-                EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_sec が 1714100645LL であること。
-                EXPECT_EQ(678000000, timestamp->tv_nsec);
+                EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_nsec が 678000000 であること。
+                EXPECT_EQ(678000000, timestamp->tv_nsec);
                 return 0;
-            }); // [Pre-Assert確認_異常系] - cplat_trace_file_sink_write() が file_handle_、CPLAT_TRACE_LEVEL_INFO、nullptr 以外、"invalid ts" と等しい文字列を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - cplat_trace_file_sink_write() から、渡された代替時刻を確認して 0 を返す。
+            });
 
     // Act
     testing::internal::CaptureStderr();
@@ -1879,18 +1883,19 @@ TEST_F(tracerTest, write_hex_invalid_explicit_timestamp_falls_back_and_returns_m
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
         .Times(1); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_trace_file_sink_write() が file_handle_、CPLAT_TRACE_LEVEL_INFO、nullptr 以外、"Data: 48 69" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_trace_file_sink_write() から、代替時刻を確認して 0 を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_trace_file_sink_write(file_handle_, CPLAT_TRACE_LEVEL_INFO, NotNull(), StrEq("Data: 48 69")))
         .WillOnce(
             [](cplat_trace_file_sink *, int, const cplat_utc_time *timestamp, const char *)
             {
-                EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_sec が 1714100645LL であること。
-                EXPECT_EQ(678000000, timestamp->tv_nsec);
+                EXPECT_EQ(1714100645LL, timestamp->tv_sec);
                 // [Pre-Assert確認_正常系] - timestamp->tv_nsec が 678000000 であること。
+                EXPECT_EQ(678000000, timestamp->tv_nsec);
                 return 0;
-            }); // [Pre-Assert確認_異常系] - cplat_trace_file_sink_write() が file_handle_、CPLAT_TRACE_LEVEL_INFO、nullptr 以外、"Data: 48 69" と等しい文字列を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - cplat_trace_file_sink_write() から、代替時刻を確認して 0 を返す。
+            });
 
     // Act
     int result = cplat_tracer_write_hex_at(

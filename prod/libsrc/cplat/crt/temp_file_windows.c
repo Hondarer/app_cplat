@@ -93,7 +93,7 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
     wchar_t *dir = NULL;
     wchar_t *path;
     const wchar_t *extended_prefix;
-    size_t dir_length = 0U;
+    size_t dir_wchar_len = 0U;
     size_t prefix_chars;
     size_t separator_chars;
     size_t extended_chars;
@@ -118,7 +118,7 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
      * 限られるため使わず、名前を乱数で作って CREATE_NEW で作成する。
      * see: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettempfilenamew
      */
-    rc = cplat_internal_get_temp_dir_w(&dir, &dir_length, detail_out);
+    rc = cplat_internal_get_temp_dir_w(&dir, &dir_wchar_len, detail_out);
     if (rc != CPLAT_OK)
     {
         return rc;
@@ -127,18 +127,18 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
     normalize_separators(dir);
 
     prefix_chars = count_prefix_chars(prefix);
-    separator_chars = (dir_length > 0U && dir[dir_length - 1U] != L'\\') ? 1U : 0U;
+    separator_chars = (dir_wchar_len > 0U && dir[dir_wchar_len - 1U] != L'\\') ? 1U : 0U;
 
     /* 一時ディレクトリの長さは OS の拡張パスの上限 (32767 文字) で抑えられるが、加算の桁あふれを念のため防ぐ。 */
-    if (dir_length > ((SIZE_MAX / sizeof(wchar_t)) - (TEMP_FILE_EXTENDED_PREFIX_MAX_WCHAR_COUNT +
-                                                      (CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX_CHAR_COUNT * 2U) +
-                                                      TEMP_FILE_RANDOM_WCHAR_LEN + suffix_chars + 1U)))
+    if (dir_wchar_len > ((SIZE_MAX / sizeof(wchar_t)) - (TEMP_FILE_EXTENDED_PREFIX_MAX_WCHAR_COUNT +
+                                                         (CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX_CHAR_COUNT * 2U) +
+                                                         TEMP_FILE_RANDOM_WCHAR_LEN + suffix_chars + 1U)))
     {
         cplat_free(dir);
         return cplat_internal_error_report_errno(detail_out, ENOMEM);
     }
 
-    full_wchar_len = dir_length + separator_chars + prefix_chars + TEMP_FILE_RANDOM_WCHAR_LEN + suffix_chars;
+    full_wchar_len = dir_wchar_len + separator_chars + prefix_chars + TEMP_FILE_RANDOM_WCHAR_LEN + suffix_chars;
 
     /*
      * Win32 のファイル API は、拡張パスの接頭辞 (\\?\) のないパスを MAX_PATH 文字 (終端 NUL を含む) に制限する。
@@ -159,8 +159,8 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
     name_offset = 0U;
     memcpy(path + name_offset, extended_prefix, extended_chars * sizeof(wchar_t));
     name_offset += extended_chars;
-    memcpy(path + name_offset, dir + skip_chars, (dir_length - skip_chars) * sizeof(wchar_t));
-    name_offset += dir_length - skip_chars;
+    memcpy(path + name_offset, dir + skip_chars, (dir_wchar_len - skip_chars) * sizeof(wchar_t));
+    name_offset += dir_wchar_len - skip_chars;
 
     if (separator_chars != 0U)
     {
@@ -223,7 +223,7 @@ int cplat_internal_create_temp_file_w(const wchar_t *prefix, wchar_t **path_out,
 
 static size_t count_prefix_chars(const wchar_t *prefix)
 {
-    size_t length = 0U;
+    size_t wchar_len = 0U;
     size_t chars = 0U;
 
     if (prefix == NULL)
@@ -231,26 +231,26 @@ static size_t count_prefix_chars(const wchar_t *prefix)
         return 0U;
     }
 
-    while (chars < CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX_CHAR_COUNT && prefix[length] != L'\0')
+    while (chars < CPLAT_INTERNAL_TEMP_FILE_PREFIX_MAX_CHAR_COUNT && prefix[wchar_len] != L'\0')
     {
-        const unsigned int unit = (unsigned int)prefix[length];
-        const unsigned int next = (unsigned int)prefix[length + 1U];
+        const unsigned int unit = (unsigned int)prefix[wchar_len];
+        const unsigned int next = (unsigned int)prefix[wchar_len + 1U];
 
         /* 上位サロゲートに下位サロゲートが続く場合は、組を 1 文字として扱う。 */
         if (unit >= CPLAT_UTF16_HIGH_SURROGATE_MIN && unit <= CPLAT_UTF16_HIGH_SURROGATE_MAX &&
             next >= CPLAT_UTF16_LOW_SURROGATE_MIN && next <= CPLAT_UTF16_LOW_SURROGATE_MAX)
         {
-            length += 2U;
+            wchar_len += 2U;
         }
         else
         {
-            ++length;
+            ++wchar_len;
         }
 
         ++chars;
     }
 
-    return length;
+    return wchar_len;
 }
 
 /* Doxygen コメントは、宣言に記載 */

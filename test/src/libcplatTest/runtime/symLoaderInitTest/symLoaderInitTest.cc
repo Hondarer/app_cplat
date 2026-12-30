@@ -264,9 +264,9 @@ TEST_F(symLoaderInitTest, applies_json_with_comments)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
+    // [Pre-Assert手順] - cplat_fread() から、コメントと末尾カンマを含む JSONC 本文をコピーして読取バイト数を返す。
     expect_config_read("with_comments.json",
                        json); // コメントと末尾カンマを含む JSONC の読取が呼び出されること。
-    // [Pre-Assert手順] - cplat_fread() から、コメントと末尾カンマを含む JSONC 本文をコピーして読取バイト数を返す。
 
     // Act
     cplat_sym_loader_init(
@@ -289,9 +289,9 @@ TEST_F(symLoaderInitTest, applies_matching_func_key)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
+    // [Pre-Assert手順] - cplat_fread() から、一致キー JSON 本文をコピーして読取バイト数を返す。
     expect_config_read("apply_matching.json",
                        json); // 一致キー JSON の読取が呼び出されること。
-    // [Pre-Assert手順] - cplat_fread() から、一致キー JSON 本文をコピーして読取バイト数を返す。
 
     // Act
     cplat_sym_loader_init(entries, 1u,
@@ -313,9 +313,9 @@ TEST_F(symLoaderInitTest, applies_explicit_default)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
+    // [Pre-Assert手順] - cplat_fread() から、明示的既定値 JSON 本文をコピーして読取バイト数を返す。
     expect_config_read("explicit_default.json",
                        json); // 明示的既定値 JSON の読取が呼び出されること。
-    // [Pre-Assert手順] - cplat_fread() から、明示的既定値 JSON 本文をコピーして読取バイト数を返す。
 
     // Act
     cplat_sym_loader_init(
@@ -336,8 +336,8 @@ TEST_F(symLoaderInitTest, ignores_missing_file)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_missing_file]
+    // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
     expect_missing_file("missing.json"); // 存在しない設定の fopen が呼び出されること。
-                                         // [Pre-Assert手順] - cplat_fopen() から nullptr を返す。
 
     // Act
     cplat_sym_loader_init(entries, 1u,
@@ -359,8 +359,8 @@ TEST_F(symLoaderInitTest, ignores_invalid_json)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
-    expect_config_read("invalid.json", json); // 不正 JSON の読取が呼び出されること。
     // [Pre-Assert手順] - cplat_fread() から、不正 JSON 本文をコピーして読取バイト数を返す。
+    expect_config_read("invalid.json", json); // 不正 JSON の読取が呼び出されること。
 
     // Act
     cplat_sym_loader_init(entries, 1u,
@@ -382,8 +382,8 @@ TEST_F(symLoaderInitTest, ignores_non_object_root)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
-    expect_config_read("array_root.json", json); // 配列ルート JSON の読取が呼び出されること。
     // [Pre-Assert手順] - cplat_fread() から、配列ルート JSON 本文をコピーして読取バイト数を返す。
+    expect_config_read("array_root.json", json); // 配列ルート JSON の読取が呼び出されること。
 
     // Act
     cplat_sym_loader_init(
@@ -405,9 +405,9 @@ TEST_F(symLoaderInitTest, ignores_missing_required_fields)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
+    // [Pre-Assert手順] - cplat_fread() から、func 欠落の JSON 本文をコピーして読取バイト数を返す。
     expect_config_read("missing_fields.json",
                        json); // 必須フィールド欠落 JSON の読取が呼び出されること。
-    // [Pre-Assert手順] - cplat_fread() から、func 欠落の JSON 本文をコピーして読取バイト数を返す。
 
     // Act
     cplat_sym_loader_init(
@@ -431,8 +431,8 @@ TEST_F(symLoaderInitTest, ignores_unknown_func_key_and_applies_known)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
-    expect_config_read("partial.json", json); // 複数キー JSON の読取が呼び出されること。
     // [Pre-Assert手順] - cplat_fread() から、既知キーと未知キーを含む JSON 本文をコピーして読取バイト数を返す。
+    expect_config_read("partial.json", json); // 複数キー JSON の読取が呼び出されること。
 
     // Act
     cplat_sym_loader_init(entries, 1u,
@@ -455,9 +455,9 @@ TEST_F(symLoaderInitTest, stores_name_longer_than_configured_limit)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
+    // [Pre-Assert手順] - cplat_fread() から、名称長超過 JSON 本文をコピーして読取バイト数を返す。
     expect_config_read("name_too_long.json",
                        json.c_str()); // 名称長超過 JSON の読取が呼び出されること。
-    // [Pre-Assert手順] - cplat_fread() から、名称長超過 JSON 本文をコピーして読取バイト数を返す。
 
     // Act
     cplat_sym_loader_init(
@@ -485,8 +485,8 @@ TEST_F(symLoaderInitTest, applies_multiple_entries)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
-    expect_config_read("multi.json", json); // 複数エントリ JSON の読取が呼び出されること。
     // [Pre-Assert手順] - cplat_fread() から、複数エントリ JSON 本文をコピーして読取バイト数を返す。
+    expect_config_read("multi.json", json); // 複数エントリ JSON の読取が呼び出されること。
 
     // Act
     cplat_sym_loader_init(
@@ -510,9 +510,8 @@ TEST_F(symLoaderInitTest, ignores_document_when_cjson_parse_fails)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read 区分=異常系]
-    expect_config_read("injected_parse_failure.json",
-                       json); // 正常な JSON の読取が呼び出されること。
-                              // [Pre-Assert手順] - cplat_fread() から、正常な JSON 本文をコピーして読取バイト数を返す。
+    // [Pre-Assert手順] - cplat_fread() から、正常な JSON 本文をコピーして読取バイト数を返す。
+    expect_config_read("injected_parse_failure.json", json); // 正常な JSON の読取が呼び出されること。
     // [Pre-Assert確認_異常系] - cjson_app_cJSON_ParseJSONCWithLength() が json と等しい文字列、std::strlen() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cjson_app_cJSON_ParseJSONCWithLength() から nullptr を返す。
     EXPECT_CALL(mock_cjson, cjson_app_cJSON_ParseJSONCWithLength(_, _, _, StrEq(json), std::strlen(json)))
@@ -545,9 +544,8 @@ TEST_F(symLoaderInitTest, ignores_entry_when_cjson_string_value_is_null)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read 区分=異常系]
-    expect_config_read("injected_string_failure.json",
-                       json); // 正常な JSON の読取が呼び出されること。
-                              // [Pre-Assert手順] - cplat_fread() から、正常な JSON 本文をコピーして読取バイト数を返す。
+    // [Pre-Assert手順] - cplat_fread() から、正常な JSON 本文をコピーして読取バイト数を返す。
+    expect_config_read("injected_string_failure.json", json); // 正常な JSON の読取が呼び出されること。
     // [Pre-Assert確認_異常系] - cjson_app_cJSON_GetStringValue() が 2 回呼び出されること。
     // [Pre-Assert手順] - cjson_app_cJSON_GetStringValue() から 1 回目は nullptr (lib の文字列値の取得失敗) を返し、以降は cJSON の処理へ委譲する。
     EXPECT_CALL(mock_cjson, cjson_app_cJSON_GetStringValue(_, _, _, _)).WillOnce(Return(nullptr)).WillOnce(DoDefault());
@@ -759,9 +757,9 @@ TEST_F(symLoaderInitTest, ignores_invalid_json_entries)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read 区分=異常系]
+    // [Pre-Assert手順] - cplat_fread() から、不正エントリ JSON 本文をコピーして読取バイト数を返す。
     expect_config_read("invalid_entries.json",
                        json); // 不正エントリ JSON の読取が呼び出されること。
-    // [Pre-Assert手順] - cplat_fread() から、不正エントリ JSON 本文をコピーして読取バイト数を返す。
 
     // Act
     cplat_sym_loader_init(
@@ -784,8 +782,8 @@ TEST_F(symLoaderInitTest, ignores_matching_entry_when_object_array_is_null)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
-    expect_config_read("null_array.json", json); // 一致設定 JSON の読取が呼び出されること。
     // [Pre-Assert手順] - cplat_fread() から、一致設定 JSON 本文をコピーして読取バイト数を返す。
+    expect_config_read("null_array.json", json); // 一致設定 JSON の読取が呼び出されること。
 
     // Act
     cplat_sym_loader_init(
@@ -807,9 +805,9 @@ TEST_F(symLoaderInitTest, skips_entry_with_null_key)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read 区分=異常系]
+    // [Pre-Assert手順] - cplat_fread() から、一致設定 JSON 本文をコピーして読取バイト数を返す。
     expect_config_read("null_cache_entries.json",
                        json); // 一致設定 JSON の読取が呼び出されること。
-    // [Pre-Assert手順] - cplat_fread() から、一致設定 JSON 本文をコピーして読取バイト数を返す。
 
     // Act
     cplat_sym_loader_init(
@@ -896,9 +894,9 @@ TEST_F(symLoaderInitTest, ignores_invalid_function_values)
 
     // Pre-Assert_2
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read 区分=異常系]
+    // [Pre-Assert手順] - cplat_fread() から、境界値 JSON 本文をコピーして読取バイト数を返す。
     expect_config_read("invalid_func_values.json",
                        boundary_json.c_str()); // 空または上限超過 func の JSON 読取が呼び出されること。
-    // [Pre-Assert手順] - cplat_fread() から、境界値 JSON 本文をコピーして読取バイト数を返す。
 
     // Act_2
     cplat_sym_loader_init(
@@ -925,8 +923,8 @@ TEST_F(symLoaderInitTest, stores_array_targets_in_write_order)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
-    expect_config_read("array_targets.json", json); // 配列設定の読取が呼び出されること。
     // [Pre-Assert手順] - cplat_fread() から、配列設定の本文をコピーして読取バイト数を返す。
+    expect_config_read("array_targets.json", json); // 配列設定の読取が呼び出されること。
 
     // Act
     cplat_sym_loader_init(entries, 1u,
@@ -953,8 +951,8 @@ TEST_F(symLoaderInitTest, stores_duplicate_keys_before_resolve)
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
-    expect_config_read("duplicate_keys.json", json); // 重複キー JSON の読取が呼び出されること。
     // [Pre-Assert手順] - cplat_fread() から、重複キー JSON 本文をコピーして読取バイト数を返す。
+    expect_config_read("duplicate_keys.json", json); // 重複キー JSON の読取が呼び出されること。
 
     // Act
     cplat_sym_loader_init(
@@ -989,8 +987,8 @@ TEST_F(symLoaderInitTest, keeps_adopted_targets_when_later_duplicate_is_not_obje
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
-    expect_config_read("duplicate_number.json", json); // 数値の重複キー JSON の読取が呼び出されること。
     // [Pre-Assert手順] - cplat_fread() から、数値の重複キー JSON 本文をコピーして読取バイト数を返す。
+    expect_config_read("duplicate_number.json", json); // 数値の重複キー JSON の読取が呼び出されること。
 
     // Act
     cplat_sym_loader_init(

@@ -134,7 +134,7 @@ DWORD GetModuleFileNameU(HMODULE hModule, char *lpFilename, DWORD nSize)
     utf8_len = strlen(utf8);
     if (utf8_len >= (size_t)nSize)
     {
-        size_t keep = cplat_internal_utf8_trimmed_length(utf8, (size_t)nSize - 1U);
+        size_t keep = cplat_internal_utf8_trimmed_len(utf8, (size_t)nSize - 1U);
 
         memcpy(lpFilename, utf8, keep);
         lpFilename[keep] = '\0';

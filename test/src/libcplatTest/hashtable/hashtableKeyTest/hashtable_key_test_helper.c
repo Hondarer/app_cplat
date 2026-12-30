@@ -40,9 +40,9 @@ char *test_key_table_entry_key(const test_key_table *tbl, size_t rec)
     return hashtable_entry_key(tbl->ht, rec);
 }
 
-uint32_t *test_key_table_entry_key_length(const test_key_table *tbl, size_t rec)
+uint32_t *test_key_table_entry_key_size(const test_key_table *tbl, size_t rec)
 {
-    return hashtable_entry_key_length(tbl->ht, rec);
+    return hashtable_entry_key_size(tbl->ht, rec);
 }
 
 size_t test_hashtable_hash_key(const test_key_table *tbl, const void *key, size_t key_size)

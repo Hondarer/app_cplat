@@ -239,6 +239,8 @@ TEST_F(processPriorityLinuxTest, set_policy_passes_policy_priority_and_reset_fla
     cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - sched_setscheduler() が kThreadId、SCHED_RR と SCHED_RESET_ON_FORK の論理和を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - sched_setscheduler() から 0 を返す。
     EXPECT_CALL(mock_sched, sched_setscheduler(_, _, _, (pid_t)kThreadId, SCHED_RR | kSchedResetOnFork, _))
         .WillOnce(
             [](const char *, const int, const char *, pid_t, int, const struct sched_param *param)
@@ -246,8 +248,7 @@ TEST_F(processPriorityLinuxTest, set_policy_passes_policy_priority_and_reset_fla
                 EXPECT_EQ(10,
                           param->sched_priority); // [Pre-Assert確認_正常系] - param->sched_priority が 10 であること。
                 return 0;
-            }); // [Pre-Assert確認_正常系] - sched_setscheduler() が kThreadId、SCHED_RR と SCHED_RESET_ON_FORK の論理和を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - sched_setscheduler() から 0 を返す。
+            });
 
     // Act
     int actual_ret = cplat_process_priority_linux_set_policy(

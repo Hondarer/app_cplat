@@ -208,6 +208,8 @@ TEST_F(stackLimitTest, raise_sets_soft_limit_to_hard_limit)
     EXPECT_CALL(mock_sys_resource, getrlimit(_, _, _, RLIMIT_STACK, _))
         .WillOnce(fill_limit(kSoftLimitSize, kHardLimitSize))
         .WillOnce(fill_limit(kSoftLimitSize, RLIM_INFINITY));
+    // [Pre-Assert確認_正常系] - setrlimit() が RLIMIT_STACK を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - setrlimit() から 0 を返す。
     EXPECT_CALL(mock_sys_resource, setrlimit(_, _, _, RLIMIT_STACK, _))
         .WillOnce(
             [](const char *, const int, const char *, int, const struct rlimit *rlim)
@@ -228,8 +230,7 @@ TEST_F(stackLimitTest, raise_sets_soft_limit_to_hard_limit)
                     RLIM_INFINITY,
                     rlim->rlim_max); // [Pre-Assert確認_正常系] - 2 回目の rlim->rlim_max が RLIM_INFINITY であること。
                 return 0;
-            }); // [Pre-Assert確認_正常系] - setrlimit() が RLIMIT_STACK を指定して 2 回呼び出されること。
-                // [Pre-Assert手順] - setrlimit() から 0 を返す。
+            });
 
     // Act
     int actual_ret = cplat_stack_limit_linux_raise_to_hard_limit(

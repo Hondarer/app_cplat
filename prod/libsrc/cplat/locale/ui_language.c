@@ -165,7 +165,7 @@ static int decide_from_environment(char *const tag_out, const size_t tag_size, i
 static int decide_from_windows(char *const tag_out, const size_t tag_size, int *const decided_out)
 {
     ULONG language_count = 0;
-    ULONG buffer_length = 0;
+    ULONG buffer_capacity = 0;
     char value[CPLAT_UI_LANGUAGE_TAG_SIZE];
     int ret = CPLAT_OK;
     int converted = 0;
@@ -178,14 +178,14 @@ static int decide_from_windows(char *const tag_out, const size_t tag_size, int *
      * バッファーに NULL を渡し pcchLanguagesBuffer を 0 にすると、必要な wchar_t の個数が返る。
      * see: https://learn.microsoft.com/en-us/windows/win32/api/winnls/nf-winnls-getuserpreferreduilanguages
      */
-    if ((GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &language_count, NULL, &buffer_length) != 0) &&
-        (buffer_length > 0U))
+    if ((GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &language_count, NULL, &buffer_capacity) != 0) &&
+        (buffer_capacity > 0U))
     {
-        wchar_t *const names = (wchar_t *)cplat_malloc((size_t)buffer_length * sizeof(wchar_t));
+        wchar_t *const names = (wchar_t *)cplat_malloc((size_t)buffer_capacity * sizeof(wchar_t));
 
         if (names != NULL)
         {
-            if ((GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &language_count, names, &buffer_length) != 0) &&
+            if ((GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &language_count, names, &buffer_capacity) != 0) &&
                 (language_count > 0U))
             {
                 /* 一覧の先頭要素は NUL 終端されているため、そのまま 1 つの文字列として扱える。 */

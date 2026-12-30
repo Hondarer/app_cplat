@@ -402,6 +402,7 @@ TEST_F(fileTest, file_id_matches_between_handle_and_path)
     cplat_file_id path_id;
 
     cplat_file_init(&file); // [状態] - 未オープンのハンドルを用意する。
+    // [状態] - cplat_internal_file_id_equals() から、volume と index の比較の結果を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_internal_file_id_equals(_, _))
         .WillByDefault(compare_file_id_for_test);
 
@@ -457,6 +458,7 @@ TEST_F(fileTest, file_id_differs_when_path_stat_differs)
     cplat_file_id path_id;
 
     cplat_file_init(&file); // [状態] - 未オープンのハンドルを用意する。
+    // [状態] - cplat_internal_file_id_equals() から、volume と index の比較の結果を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_internal_file_id_equals(_, _))
         .WillByDefault(compare_file_id_for_test);
 

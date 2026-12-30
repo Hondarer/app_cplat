@@ -524,7 +524,7 @@ static int hashtable_apply_migration(const cplat_hashtable *src, cplat_hashtable
             next_record++;
         }
 
-        ret = hashtable_insert_direct(dst, record, hashtable_entry_key(src, i), hashtable_stored_key_length(src, i),
+        ret = hashtable_insert_direct(dst, record, hashtable_entry_key(src, i), hashtable_stored_key_size(src, i),
                                       status, hashtable_data_at(src, i), timestamp, generation);
         if (ret != CPLAT_OK)
         {

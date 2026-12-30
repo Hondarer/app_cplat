@@ -241,19 +241,19 @@ static void copy_text(char *dest, size_t size, const char *text)
 
 static void trim_trailing(char *text)
 {
-    size_t length = strlen(text);
+    size_t len = strlen(text);
 
-    while (length > 0U)
+    while (len > 0U)
     {
-        char last = text[length - 1U];
+        char last = text[len - 1U];
 
         if (last != '\n' && last != '\r' && last != ' ' && last != '\t')
         {
             break;
         }
 
-        text[length - 1U] = '\0';
-        length--;
+        text[len - 1U] = '\0';
+        len--;
     }
 }
 

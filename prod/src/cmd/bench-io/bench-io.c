@@ -632,7 +632,7 @@ static int parse_size(const char *text, size_t *size)
 static int list_contains(const char *list, const char *name)
 {
     const char *cursor = list;
-    size_t name_length = strlen(name);
+    size_t name_len = strlen(name);
 
     if (list == NULL)
     {
@@ -653,7 +653,7 @@ static int list_contains(const char *list, const char *name)
             len = (size_t)(separator - cursor);
         }
 
-        if (len == name_length && strncmp(cursor, name, len) == 0)
+        if (len == name_len && strncmp(cursor, name, len) == 0)
         {
             return 1;
         }

@@ -498,7 +498,7 @@ TEST_F(filterImageStructureTest, string_constant_longer_than_line_width_is_rejec
     string_catalog_filter_record_header record_header;
     string_catalog_filter_constant_header constant_header;
     unsigned char *constants;
-    const std::size_t too_long_length = kLineSize + 1U;
+    const std::size_t too_long_len = kLineSize + 1U;
     int actual_ret;
 
     // [サブ手順参照 名前=filterImageStructureTest.prepare]
@@ -509,13 +509,13 @@ TEST_F(filterImageStructureTest, string_constant_longer_than_line_width_is_rejec
     // Act
     constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineSize) - record);
     std::memcpy(&constant_header, constants, sizeof(constant_header));
-    constant_header.len = (uint32_t)too_long_length;
+    constant_header.len = (uint32_t)too_long_len;
     std::memcpy(constants, &constant_header, sizeof(constant_header));
-    std::memset(constants + STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE, 'a', too_long_length);
-    constants[STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE + too_long_length] = '\0';
+    std::memset(constants + STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE, 'a', too_long_len);
+    constants[STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE + too_long_len] = '\0';
     record_header = read_record_header(record);
     record_header.constant_size = (uint16_t)(STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE +
-                                             (((too_long_length + STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) /
+                                             (((too_long_len + STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) /
                                                STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) *
                                               STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT));
     // [手順] - 文字列定数の長さを 161 にしてヘッダーと定数領域を書き換える。

@@ -30,7 +30,7 @@ static int session_id_is_alnum(char ch);
 
 int cplat_session_id_from_string(cplat_session_id *id_out, const char *text)
 {
-    size_t length = 0U;
+    size_t len = 0U;
 
     if (id_out == NULL || text == NULL || text[0] == '\0')
     {
@@ -38,23 +38,23 @@ int cplat_session_id_from_string(cplat_session_id *id_out, const char *text)
     }
 
     /* 長さの超過より、文字の不正を優先して報告する。 */
-    while (text[length] != '\0')
+    while (text[len] != '\0')
     {
-        if (session_id_is_alnum(text[length]) == 0)
+        if (session_id_is_alnum(text[len]) == 0)
         {
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
 
-        length++;
+        len++;
     }
 
-    if (length >= CPLAT_SESSION_ID_TEXT_SIZE)
+    if (len >= CPLAT_SESSION_ID_TEXT_SIZE)
     {
         return CPLAT_ERR_OUT_OF_RANGE;
     }
 
     memset(id_out, 0, sizeof(*id_out));
-    memcpy(id_out->text, text, length);
+    memcpy(id_out->text, text, len);
 
     return CPLAT_OK;
 }

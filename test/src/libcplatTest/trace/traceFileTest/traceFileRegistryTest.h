@@ -53,9 +53,10 @@ class traceFileRegistryTest : public Test
         if (!temporary_directory.empty())
         {
             std::error_code error;
+            // [手順] - 使用した一時ディレクトリを削除する。
             (void)std::filesystem::remove_all(temporary_directory, error);
+            // [状態確認] - error がエラーを示さないこと。
             EXPECT_FALSE(error) << error.message();
-            // [手順] - 使用した一時ディレクトリを削除し、削除エラーを検出する。
         }
     }
     // [サブ手順終了]

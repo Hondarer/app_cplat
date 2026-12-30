@@ -344,16 +344,17 @@ TEST_F(traceFileTest, test_write_formats_info_line)
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_file_write() から、書式化した行を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .WillOnce(
             [](cplat_file *, const void *buf, size_t size, cplat_error *)
             {
                 std::string actual((const char *)buf, size);
-                EXPECT_EQ("2026-04-26T03:04:05.678+09:00 I hello\n", actual);
                 // [Pre-Assert確認_正常系] - actual が "2026-04-26T03:04:05.678+09:00 I hello\n" であること。
+                EXPECT_EQ("2026-04-26T03:04:05.678+09:00 I hello\n", actual);
                 return 0;
-            }); // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
-                // [Pre-Assert手順] - cplat_file_write() から、書式化した行を確認して 0 を返す。
+            });
 
     // Act
     int result = cplat_trace_file_sink_write(
@@ -378,16 +379,17 @@ TEST_F(traceFileTest, test_write_formats_debug_marker)
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_file_write() から、D marker の行を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .WillOnce(
             [](cplat_file *, const void *buf, size_t size, cplat_error *)
             {
                 std::string actual((const char *)buf, size);
-                EXPECT_EQ("2026-04-26T03:04:05.678+09:00 D debug line\n", actual);
                 // [Pre-Assert確認_正常系] - actual が "2026-04-26T03:04:05.678+09:00 D debug line\n" であること。
+                EXPECT_EQ("2026-04-26T03:04:05.678+09:00 D debug line\n", actual);
                 return 0;
-            }); // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
-                // [Pre-Assert手順] - cplat_file_write() から、D marker の行を確認して 0 を返す。
+            });
 
     // Act
     int result = cplat_trace_file_sink_write(
@@ -415,16 +417,17 @@ TEST_F(traceFileTest, test_write_uses_explicit_timestamp_without_internal_clock)
     // Pre-Assert
     EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
         .Times(0); // [Pre-Assert確認_正常系] - 明示タイムスタンプ指定時に cplat_utc_time_now() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_file_write() から、書式化した行を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .WillOnce(
             [](cplat_file *, const void *buf, size_t size, cplat_error *)
             {
                 std::string actual((const char *)buf, size);
-                EXPECT_EQ("2026-04-26T03:04:05.678+09:00 I explicit hello\n", actual);
                 // [Pre-Assert確認_正常系] - actual が "2026-04-26T03:04:05.678+09:00 I explicit hello\n" であること。
+                EXPECT_EQ("2026-04-26T03:04:05.678+09:00 I explicit hello\n", actual);
                 return 0;
-            }); // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
-                // [Pre-Assert手順] - cplat_file_write() から、書式化した行を確認して 0 を返す。
+            });
 
     // Act
     int result = cplat_trace_file_sink_write(
@@ -482,16 +485,17 @@ TEST_F(traceFileTest, test_write_falls_back_from_invalid_explicit_timestamp)
     EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
         .Times(
             1); // [Pre-Assert確認_異常系] - 不正な明示タイムスタンプのとき cplat_utc_time_now() が 1 回呼び出されること。(現在時刻へ代替したことの確認)
+    // [Pre-Assert確認_異常系] - cplat_file_write() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_file_write() から、代替時刻の行を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .WillOnce(
             [](cplat_file *, const void *buf, size_t size, cplat_error *)
             {
                 std::string actual((const char *)buf, size);
-                EXPECT_EQ("2026-04-26T03:04:05.678+09:00 I invalid\n", actual);
                 // [Pre-Assert確認_正常系] - actual が "2026-04-26T03:04:05.678+09:00 I invalid\n" であること。
+                EXPECT_EQ("2026-04-26T03:04:05.678+09:00 I invalid\n", actual);
                 return 0;
-            }); // [Pre-Assert確認_異常系] - cplat_file_write() が 1 回呼び出されること。
-                // [Pre-Assert手順] - cplat_file_write() から、代替時刻の行を確認して 0 を返す。
+            });
 
     // Act
     int result = cplat_trace_file_sink_write(
@@ -1239,16 +1243,17 @@ TEST_F(traceFileTest, test_shared_handle_survives_until_last_dispose)
     ASSERT_EQ(first, second);
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - 1 回目の dispose の後に cplat_file_write() が 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_file_write() から、書き込み内容を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
         .WillOnce(
             [](cplat_file *, const void *buf, size_t size, cplat_error *)
             {
                 std::string actual((const char *)buf, size);
-                EXPECT_NE(std::string::npos, actual.find("after first dispose"));
                 // [Pre-Assert確認_正常系] - "after first dispose" を探した actual.find() の戻り値が std::string::npos 以外であること。
+                EXPECT_NE(std::string::npos, actual.find("after first dispose"));
                 return 0;
-            }); // [Pre-Assert確認_正常系] - 1 回目の dispose の後に cplat_file_write() が 1 回呼び出されること。
-                // [Pre-Assert手順] - cplat_file_write() から、書き込み内容を確認して 0 を返す。
+            });
 
     // Act
     cplat_trace_file_sink_dispose(

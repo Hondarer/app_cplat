@@ -869,6 +869,7 @@ TEST(elevatedProcessTest, extract_and_report_accepts_long_utf8_result_target)
         {
             path += 'a';
         }
+        // [状態確認] - path.size() の戻り値が target_len と一致すること。
         ASSERT_EQ(target_len, path.size());
 
         std::string argument = "--cplat-result-file=" + path;
@@ -899,6 +900,7 @@ TEST(elevatedProcessTest, extract_and_report_accepts_long_utf8_result_target)
                     return TRUE;
                 });
         // [Pre-Assert確認_正常系] - CloseHandle() が 1 回呼び出されること。
+        // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
         EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_handle)).WillOnce(Return(TRUE));
 
         // Act
@@ -945,6 +947,8 @@ TEST(elevatedProcessTest, extract_result_target_replaces_on_re_extract)
     EXPECT_CALL(mock_cplat, CreateFileU(StrEq(second_path), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
                                         FILE_ATTRIBUTE_NORMAL, nullptr))
         .WillOnce(Return(fake_handle));
+    // [Pre-Assert確認_正常系] - WriteFile() が fake_handle を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WriteFile() から、書き込んだ大きさに要求された大きさを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, WriteFile(_, _, _, fake_handle, _, _, _, _))
         .WillOnce(
             [](const char *, int, const char *, HANDLE, LPCVOID, DWORD size, LPDWORD written, LPOVERLAPPED) -> BOOL
@@ -955,6 +959,8 @@ TEST(elevatedProcessTest, extract_result_target_replaces_on_re_extract)
                 }
                 return TRUE;
             });
+    // [Pre-Assert確認_正常系] - CloseHandle() が fake_handle を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_handle)).WillOnce(Return(TRUE));
 
     // Act
@@ -1001,6 +1007,8 @@ TEST(elevatedProcessTest, result_target_is_released_by_internal_cleanup)
     EXPECT_CALL(mock_cplat, CreateFileU(StrEq(second_path), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
                                         FILE_ATTRIBUTE_NORMAL, nullptr))
         .WillOnce(Return(fake_handle));
+    // [Pre-Assert確認_正常系] - WriteFile() が fake_handle を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - WriteFile() から、書き込んだ大きさに要求された大きさを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, WriteFile(_, _, _, fake_handle, _, _, _, _))
         .WillOnce(
             [](const char *, int, const char *, HANDLE, LPCVOID, DWORD size, LPDWORD written, LPOVERLAPPED) -> BOOL
@@ -1011,6 +1019,8 @@ TEST(elevatedProcessTest, result_target_is_released_by_internal_cleanup)
                 }
                 return TRUE;
             });
+    // [Pre-Assert確認_正常系] - CloseHandle() が fake_handle を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_handle)).WillOnce(Return(TRUE));
 
     // Act
@@ -1754,8 +1764,8 @@ class ElevatedTempDirGuard
     {
         constexpr size_t kBaseWcharCount = MAX_PATH + 2U;
         wchar_t base[kBaseWcharCount] = {};
-        const DWORD base_length = GetTempPathW(static_cast<DWORD>(CPLAT_COUNTOF(base)), base);
-        if (base_length == 0U)
+        const DWORD base_wchar_len = GetTempPathW(static_cast<DWORD>(CPLAT_COUNTOF(base)), base);
+        if (base_wchar_len == 0U)
         {
             return;
         }
@@ -1860,8 +1870,8 @@ std::wstring extract_result_path_from_wide_params(LPCWSTR params)
 // 結果ファイルのパスが、dir の直下の "cur" + 16 進 16 文字 + ".tmp" であるかを判定する。
 bool is_result_file_under(const std::wstring &path, const std::wstring &dir)
 {
-    const size_t name_length = 3U + 16U + 4U;
-    if (path.size() != dir.size() + name_length || path.compare(0, dir.size(), dir) != 0)
+    const size_t name_wchar_len = 3U + 16U + 4U;
+    if (path.size() != dir.size() + name_wchar_len || path.compare(0, dir.size(), dir) != 0)
     {
         return false;
     }

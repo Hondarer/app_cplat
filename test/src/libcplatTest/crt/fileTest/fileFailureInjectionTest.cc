@@ -619,8 +619,7 @@ TEST_F(fileFailureInjectionTest, copy_security_reports_chown_failure)
     NiceMock<Mock_unistd> mock_unistd;
     cplat_error detail;
 
-    // Pre-Assert
-    // stat は成功させる
+    // [状態] - stat() から、通常ファイルのモード 0644 と所有者 1000 を設定して 0 を返すように既定動作を設定する。
     ON_CALL(mock_sys_stat, stat(_, _, _, _, _))
         .WillByDefault(
             [](const char *, const int, const char *, const char *, struct stat *buf)
@@ -630,6 +629,8 @@ TEST_F(fileFailureInjectionTest, copy_security_reports_chown_failure)
                 buf->st_gid = 1000;
                 return 0;
             });
+
+    // Pre-Assert
     // [Pre-Assert確認_異常系] - chown() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - chown() から 1 回目は errno に EPERM を設定して -1 を返し、以降は libc の処理へ委譲する。
     EXPECT_CALL(mock_unistd, chown(_, _, _, _, _, _))
@@ -654,8 +655,7 @@ TEST_F(fileFailureInjectionTest, copy_security_reports_chmod_failure)
     NiceMock<Mock_unistd> mock_unistd;
     cplat_error detail;
 
-    // Pre-Assert
-    // stat は成功させる
+    // [状態] - stat() から、通常ファイルのモード 0644 と所有者 1000 を設定して 0 を返すように既定動作を設定する。
     ON_CALL(mock_sys_stat, stat(_, _, _, _, _))
         .WillByDefault(
             [](const char *, const int, const char *, const char *, struct stat *buf)
@@ -665,8 +665,10 @@ TEST_F(fileFailureInjectionTest, copy_security_reports_chmod_failure)
                 buf->st_gid = 1000;
                 return 0;
             });
-    // chown は成功させる
+    // [状態] - chown() から 0 を返すように既定動作を設定する。
     ON_CALL(mock_unistd, chown(_, _, _, _, _, _)).WillByDefault(Return(0));
+
+    // Pre-Assert
     // [Pre-Assert確認_異常系] - chmod() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - chmod() から 1 回目は errno に EPERM を設定して -1 を返し、以降は libc の処理へ委譲する。
     EXPECT_CALL(mock_sys_stat, chmod(_, _, _, _, _))

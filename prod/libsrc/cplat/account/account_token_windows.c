@@ -262,14 +262,14 @@ static int account_token_windows_split_name(const char *name, account_token_wind
     if (backslash != NULL)
     {
         const char *user_start = backslash + 1;
-        const size_t domain_length = (size_t)(backslash - name);
+        const size_t domain_len = (size_t)(backslash - name);
 
-        if (domain_length == 0U || user_start[0] == '\0')
+        if (domain_len == 0U || user_start[0] == '\0')
         {
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
 
-        ret = account_token_windows_convert_part(name, domain_length, &parts_out->domain);
+        ret = account_token_windows_convert_part(name, domain_len, &parts_out->domain);
         if (ret != CPLAT_OK)
         {
             return ret;

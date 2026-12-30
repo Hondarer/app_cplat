@@ -80,7 +80,7 @@ static int validate_binary_key(const cplat_hashtable *ht, size_t rec)
     }
 
     stored_key = (const unsigned char *)hashtable_entry_key(ht, rec);
-    key_size = hashtable_stored_key_length(ht, rec);
+    key_size = hashtable_stored_key_size(ht, rec);
     if (key_size > ht->hdr->config.key_size)
     {
         return -1;
@@ -180,13 +180,13 @@ static int hashtable_validate_impl(const cplat_hashtable *ht, unsigned char *vis
                 return -1;
             }
 
-            if (!hashtable_key_fits(ht, stored_key, hashtable_stored_key_length(ht, rec)))
+            if (!hashtable_key_fits(ht, stored_key, hashtable_stored_key_size(ht, rec)))
             {
                 return -1;
             }
 
             /* キーのハッシュ先と、載っているバケットが一致しなければならない。 */
-            if (hashtable_hash_key(ht, stored_key, hashtable_stored_key_length(ht, rec)) != idx)
+            if (hashtable_hash_key(ht, stored_key, hashtable_stored_key_size(ht, rec)) != idx)
             {
                 return -1;
             }
@@ -219,7 +219,7 @@ static int hashtable_validate_impl(const cplat_hashtable *ht, unsigned char *vis
             }
 
             /* 空スロットのバイナリ キーの有効長は 0 に戻っていなければならない。 */
-            if ((ht->hdr->config.key_type == CPLAT_HASHTABLE_FIELD_BINARY) && (*hashtable_entry_key_length(ht, i) != 0))
+            if ((ht->hdr->config.key_type == CPLAT_HASHTABLE_FIELD_BINARY) && (*hashtable_entry_key_size(ht, i) != 0))
             {
                 return -1;
             }

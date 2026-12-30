@@ -28,11 +28,11 @@ class RealUdpSocket
     {
         struct sockaddr_in address = {};
 #if defined(PLATFORM_WINDOWS)
-        int length = (int)sizeof(address);
-        const int ret = ::getsockname((SOCKET)sock_, (struct sockaddr *)&address, &length);
+        int address_size = (int)sizeof(address);
+        const int ret = ::getsockname((SOCKET)sock_, (struct sockaddr *)&address, &address_size);
 #else
-        socklen_t length = (socklen_t)sizeof(address);
-        const int ret = ::getsockname((int)sock_, (struct sockaddr *)&address, &length);
+        socklen_t address_size = (socklen_t)sizeof(address);
+        const int ret = ::getsockname((int)sock_, (struct sockaddr *)&address, &address_size);
 #endif
 
         return (ret == 0) ? address.sin_port : (uint16_t)0U;
@@ -1124,6 +1124,8 @@ TEST_F(socketTest, set_receive_buffer_size_reports_success_invalid_and_failure)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_異常系] - setsockopt() が kSocket、SOL_SOCKET、SO_RCVBUF、sizeof(int) を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - setsockopt() から、1 回目は *value が 4194304 であることを確認して 0、2 回目は errno に EBADF を設定して -1 を返す。
     EXPECT_CALL(mock_sys_socket_, setsockopt(_, _, _, (int)kSocket, SOL_SOCKET, SO_RCVBUF, _, sizeof(int)))
         .WillOnce(
             [](const char *, const int, const char *, int, int, int, const void *value, socklen_t)
@@ -1133,9 +1135,9 @@ TEST_F(socketTest, set_receive_buffer_size_reports_success_invalid_and_failure)
                 return 0;
             })
         .WillOnce(DoAll(Assign(&errno, EBADF), Return(-1)));
-    // [Pre-Assert確認_異常系] - setsockopt() が kSocket、SOL_SOCKET、SO_RCVBUF、sizeof(int) を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - setsockopt() から、1 回目は *value が 4194304 であることを確認して 0、2 回目は errno に EBADF を設定して -1 を返す。
 #elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_異常系] - setsockopt() が kSocket、SOL_SOCKET、SO_RCVBUF、sizeof(int) を指定して 2 回呼び出されること。
+    // [Pre-Assert手順] - setsockopt() から、1 回目は *value が 4194304 であることを確認して 0、2 回目は SOCKET_ERROR を返す。
     EXPECT_CALL(mock_winsock_, setsockopt(_, _, _, (SOCKET)kSocket, SOL_SOCKET, SO_RCVBUF, _, (int)sizeof(int)))
         .WillOnce(
             [](const char *, const int, const char *, SOCKET, int, int, const char *value, int)
@@ -1146,8 +1148,6 @@ TEST_F(socketTest, set_receive_buffer_size_reports_success_invalid_and_failure)
                 return 0;
             })
         .WillOnce(Return(SOCKET_ERROR));
-    // [Pre-Assert確認_異常系] - setsockopt() が kSocket、SOL_SOCKET、SO_RCVBUF、sizeof(int) を指定して 2 回呼び出されること。
-    // [Pre-Assert手順] - setsockopt() から、1 回目は *value が 4194304 であることを確認して 0、2 回目は SOCKET_ERROR を返す。
     // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - WSAGetLastError() から WSAENOTSOCK を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAENOTSOCK));
@@ -1204,6 +1204,8 @@ TEST_F(socketTest, nonblocking_reports_invalid_and_os_failure)
     // [Pre-Assert手順] - fcntl() から 0 を返す。
     EXPECT_CALL(mock_fcntl_, fcntl(_, _, _, (int)kSocket, F_SETFL, 0)).WillOnce(Return(0));
 #elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_異常系] - ioctlsocket() が kSocket、FIONBIO を指定して 3 回呼び出されること。
+    // [Pre-Assert手順] - ioctlsocket() から 1 回目と 2 回目は 0、3 回目は SOCKET_ERROR を返す。
     EXPECT_CALL(mock_winsock_, ioctlsocket(_, _, _, (SOCKET)kSocket, FIONBIO, _))
         .WillOnce(
             [](const char *, const int, const char *, SOCKET, long, u_long *mode)
@@ -1222,8 +1224,6 @@ TEST_F(socketTest, nonblocking_reports_invalid_and_os_failure)
                 return 0;
             })
         .WillOnce(Return(SOCKET_ERROR));
-    // [Pre-Assert確認_異常系] - ioctlsocket() が kSocket、FIONBIO を指定して 3 回呼び出されること。
-    // [Pre-Assert手順] - ioctlsocket() から 1 回目と 2 回目は 0、3 回目は SOCKET_ERROR を返す。
     // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - WSAGetLastError() から WSAENETDOWN を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAENETDOWN));
@@ -1685,38 +1685,34 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
 #if defined(PLATFORM_WINDOWS)
     {
         testing::InSequence accept_normalization_sequence;
+        // [Pre-Assert確認_正常系] - WSAEventSelect() が nullptr、0 を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - WSAEventSelect() から、渡された引数を確かめて WinSock の処理へ委譲する。
         EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, _, (WSAEVENT) nullptr, 0))
             .WillOnce(
                 [](const char *file, const int line, const char *func, SOCKET accepted, WSAEVENT event,
                    const long network_events)
                 {
-                    EXPECT_EQ(nullptr, event);
-                    // [Pre-Assert確認_正常系] - event が nullptr であること。
-                    EXPECT_EQ(0L, network_events);
-                    // [Pre-Assert確認_正常系] - network_events が 0 であること。
+                    EXPECT_EQ(nullptr, event);     // [Pre-Assert確認_正常系] - event が nullptr であること。
+                    EXPECT_EQ(0L, network_events); // [Pre-Assert確認_正常系] - network_events が 0 であること。
                     return delegate_real_WSAEventSelect(file, line, func, accepted, event, network_events);
                 });
-        // [Pre-Assert確認_正常系] - WSAEventSelect() が nullptr、0 を指定して 1 回呼び出されること。
-        // [Pre-Assert手順] - WSAEventSelect() から、渡された引数を確かめて WinSock の処理へ委譲する。
+        // [Pre-Assert確認_正常系] - ioctlsocket() が FIONBIO を指定して、WSAEventSelect() の後に 1 回呼び出されること。
+        // [Pre-Assert手順] - ioctlsocket() から、渡された引数を確かめて WinSock の処理へ委譲する。
         EXPECT_CALL(mock_winsock_, ioctlsocket(_, _, _, _, FIONBIO, _))
             .WillOnce(
                 [](const char *file, const int line, const char *func, SOCKET accepted, const long command,
                    u_long *nonblocking)
                 {
-                    EXPECT_EQ(FIONBIO, command);
-                    // [Pre-Assert確認_正常系] - command が FIONBIO と一致すること。
-                    EXPECT_NE(nullptr, nonblocking);
+                    EXPECT_EQ(FIONBIO, command); // [Pre-Assert確認_正常系] - command が FIONBIO と一致すること。
                     // [Pre-Assert確認_正常系] - nonblocking が nullptr 以外であること。
+                    EXPECT_NE(nullptr, nonblocking);
                     if (nonblocking == nullptr)
                     {
                         return SOCKET_ERROR;
                     }
-                    EXPECT_EQ(0UL, *nonblocking);
-                    // [Pre-Assert確認_正常系] - *nonblocking が 0 であること。
+                    EXPECT_EQ(0UL, *nonblocking); // [Pre-Assert確認_正常系] - *nonblocking が 0 であること。
                     return delegate_real_ioctlsocket(file, line, func, accepted, command, nonblocking);
                 });
-        // [Pre-Assert確認_正常系] - ioctlsocket() が FIONBIO を指定して、WSAEventSelect() の後に 1 回呼び出されること。
-        // [Pre-Assert手順] - ioctlsocket() から、渡された引数を確かめて WinSock の処理へ委譲する。
     }
 #endif
 
@@ -1901,24 +1897,22 @@ TEST_F(socketTest, accept_closes_socket_when_normalization_fails)
         // [Pre-Assert確認_異常系] - WSAEventSelect() が 42、nullptr、0 を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
         EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)42, (WSAEVENT) nullptr, 0)).WillOnce(Return(0));
+        // [Pre-Assert確認_異常系] - ioctlsocket() が 42、FIONBIO を指定して 1 回呼び出されること。
+        // [Pre-Assert手順] - ioctlsocket() から SOCKET_ERROR を返す。
         EXPECT_CALL(mock_winsock_, ioctlsocket(_, _, _, (SOCKET)42, FIONBIO, _))
             .WillOnce(
                 [](const char *, const int, const char *, SOCKET, const long command, u_long *nonblocking)
                 {
-                    EXPECT_EQ(FIONBIO, command);
-                    // [Pre-Assert確認_異常系] - command が FIONBIO と一致すること。
-                    EXPECT_NE(nullptr, nonblocking);
+                    EXPECT_EQ(FIONBIO, command); // [Pre-Assert確認_異常系] - command が FIONBIO と一致すること。
                     // [Pre-Assert確認_異常系] - nonblocking が nullptr 以外であること。
+                    EXPECT_NE(nullptr, nonblocking);
                     if (nonblocking == nullptr)
                     {
                         return SOCKET_ERROR;
                     }
-                    EXPECT_EQ(0UL, *nonblocking);
-                    // [Pre-Assert確認_異常系] - *nonblocking が 0 であること。
+                    EXPECT_EQ(0UL, *nonblocking); // [Pre-Assert確認_異常系] - *nonblocking が 0 であること。
                     return SOCKET_ERROR;
                 });
-        // [Pre-Assert確認_異常系] - ioctlsocket() が 42、FIONBIO を指定して 1 回呼び出されること。
-        // [Pre-Assert手順] - ioctlsocket() から SOCKET_ERROR を返す。
         // [Pre-Assert確認_異常系] - WSAGetLastError() が 1 回呼び出されること。
         // [Pre-Assert手順] - WSAGetLastError() から WSAEACCES を返す。
         EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAEACCES));
@@ -2069,7 +2063,7 @@ TEST_F(socketTest, send_and_recv_report_results)
     int actual_ret_invalid_send_output =
         cplat_socket_send(kSocket, buffer, sizeof(buffer), nullptr,
                           &detail); // [手順] - 送信バイト数出力先に nullptr を指定して cplat_socket_send() を呼び出す。
-    int actual_ret_invalid_send_length =
+    int actual_ret_invalid_send_size =
         cplat_socket_send(kSocket, buffer, CPLAT_SOCKET_MAX_TRANSFER + (size_t)1U, &sent,
                           &detail); // [手順] - 最大転送量を超える送信長を指定して cplat_socket_send() を呼び出す。
     int actual_ret_invalid_recv_socket =
@@ -2081,7 +2075,7 @@ TEST_F(socketTest, send_and_recv_report_results)
     int actual_ret_invalid_recv_output =
         cplat_socket_recv(kSocket, buffer, sizeof(buffer), nullptr,
                           &detail); // [手順] - 受信バイト数出力先に nullptr を指定して cplat_socket_recv() を呼び出す。
-    int actual_ret_invalid_recv_length =
+    int actual_ret_invalid_recv_size =
         cplat_socket_recv(kSocket, buffer, CPLAT_SOCKET_MAX_TRANSFER + (size_t)1U, &received,
                           &detail); // [手順] - 最大転送量を超える受信長を指定して cplat_socket_recv() を呼び出す。
     int actual_ret_send = cplat_socket_send(kSocket, buffer, sizeof(buffer), &sent,
@@ -2103,7 +2097,7 @@ TEST_F(socketTest, send_and_recv_report_results)
     // [確認_異常系] - nullptr の送信バイト数出力先を指定した cplat_socket_send() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_send_output);
     // [確認_異常系] - 最大転送量を超える長さを指定した cplat_socket_send() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_send_length);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_send_size);
     // [確認_異常系] - 無効なソケットを指定した cplat_socket_recv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_recv_socket);
     // [確認_異常系] - nullptr の受信バッファーを指定した cplat_socket_recv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -2111,7 +2105,7 @@ TEST_F(socketTest, send_and_recv_report_results)
     // [確認_異常系] - nullptr の受信バイト数出力先を指定した cplat_socket_recv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_recv_output);
     // [確認_異常系] - 最大転送量を超える長さを指定した cplat_socket_recv() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_recv_length);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_recv_size);
     // [確認_正常系] - 送信を注入した cplat_socket_send() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_send);
     // [確認_正常系] - 受信を注入した cplat_socket_recv() の戻り値が CPLAT_OK であること。
@@ -2235,7 +2229,7 @@ TEST_F(socketTest, datagram_operations_report_invalid_and_os_failure)
     int actual_ret_send_invalid_output = cplat_socket_sendto(
         kSocket, buffer, sizeof(buffer), &kEndpoint, nullptr,
         &detail); // [手順] - 送信バイト数出力先に nullptr を指定して cplat_socket_sendto() を呼び出す。
-    int actual_ret_send_invalid_length =
+    int actual_ret_send_invalid_size =
         cplat_socket_sendto(kSocket, buffer, CPLAT_SOCKET_MAX_TRANSFER + (size_t)1U, &kEndpoint, &transferred,
                             &detail); // [手順] - 最大転送量を超える長さを指定して cplat_socket_sendto() を呼び出す。
     int actual_ret_send_invalid =
@@ -2247,7 +2241,7 @@ TEST_F(socketTest, datagram_operations_report_invalid_and_os_failure)
     int actual_ret_recv_invalid_buffer = cplat_socket_recvfrom(
         kSocket, nullptr, sizeof(buffer), nullptr, &transferred,
         &detail); // [手順] - 受信バッファーに nullptr を指定して cplat_socket_recvfrom() を呼び出す。
-    int actual_ret_recv_invalid_length = cplat_socket_recvfrom(
+    int actual_ret_recv_invalid_size = cplat_socket_recvfrom(
         kSocket, buffer, CPLAT_SOCKET_MAX_TRANSFER + (size_t)1U, nullptr, &transferred,
         &detail); // [手順] - 最大転送量を超える長さを指定して cplat_socket_recvfrom() を呼び出す。
     int actual_ret_recv_invalid = cplat_socket_recvfrom(
@@ -2268,7 +2262,7 @@ TEST_F(socketTest, datagram_operations_report_invalid_and_os_failure)
     // [確認_異常系] - nullptr の送信バイト数出力先を指定した cplat_socket_sendto() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_send_invalid_output);
     // [確認_異常系] - 最大転送量を超える長さを指定した cplat_socket_sendto() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_send_invalid_length);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_send_invalid_size);
     // [確認_異常系] - nullptr のエンドポイントを指定した cplat_socket_sendto() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_send_invalid);
     // [確認_異常系] - 無効なソケットを指定した cplat_socket_recvfrom() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -2276,7 +2270,7 @@ TEST_F(socketTest, datagram_operations_report_invalid_and_os_failure)
     // [確認_異常系] - nullptr の受信バッファーを指定した cplat_socket_recvfrom() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_recv_invalid_buffer);
     // [確認_異常系] - 最大転送量を超える長さを指定した cplat_socket_recvfrom() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_recv_invalid_length);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_recv_invalid_size);
     // [確認_異常系] - nullptr の出力先を指定した cplat_socket_recvfrom() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_recv_invalid);
     // [確認_異常系] - 失敗を注入した cplat_socket_sendto() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -2341,7 +2335,7 @@ TEST_F(socketTest, send_all_reports_results)
     int actual_ret_invalid_buffer = cplat_socket_send_all(
         kSocket, nullptr, sizeof(buffer),
         &detail); // [手順] - 送信バッファーに nullptr を指定して cplat_socket_send_all() を呼び出す。
-    int actual_ret_invalid_length = cplat_socket_send_all(
+    int actual_ret_invalid_size = cplat_socket_send_all(
         kSocket, buffer, CPLAT_SOCKET_MAX_TRANSFER + (size_t)1U,
         &detail); // [手順] - 最大転送量を超える送信長を指定して cplat_socket_send_all() を呼び出す。
 
@@ -2361,7 +2355,7 @@ TEST_F(socketTest, send_all_reports_results)
     // [確認_異常系] - nullptr の送信バッファーを指定した cplat_socket_send_all() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_buffer);
     // [確認_異常系] - 最大転送量を超える長さを指定した cplat_socket_send_all() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_length);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_size);
 }
 // [サブ手順参照 名前=socketTest.TearDown]
 
@@ -2419,7 +2413,7 @@ TEST_F(socketTest, recv_all_reports_results)
     int actual_ret_invalid_buffer = cplat_socket_recv_all(
         kSocket, nullptr, sizeof(buffer),
         &detail); // [手順] - 受信バッファーに nullptr を指定して cplat_socket_recv_all() を呼び出す。
-    int actual_ret_invalid_length = cplat_socket_recv_all(
+    int actual_ret_invalid_size = cplat_socket_recv_all(
         kSocket, buffer, CPLAT_SOCKET_MAX_TRANSFER + (size_t)1U,
         &detail); // [手順] - 最大転送量を超える受信長を指定して cplat_socket_recv_all() を呼び出す。
 
@@ -2439,7 +2433,7 @@ TEST_F(socketTest, recv_all_reports_results)
     // [確認_異常系] - nullptr の受信バッファーを指定した cplat_socket_recv_all() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_buffer);
     // [確認_異常系] - 最大転送量を超える長さを指定した cplat_socket_recv_all() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_length);
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_size);
 }
 // [サブ手順参照 名前=socketTest.TearDown]
 
@@ -3020,7 +3014,7 @@ TEST_F(socketTest, wait_single_recomputes_remaining_after_interrupt)
     // Pre-Assert
     // 単調時刻を期限の作成、最初の poll、割り込み後の poll の前に取得すること。
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 3 回呼び出されること。
-    // [Pre-Assert手順] - 開始時と最初の poll 前に 1 秒、中断後の poll 前に 1.04 秒を返す。
+    // [Pre-Assert手順] - 開始時と最初の poll() 前に 1 秒、中断後の poll() 前に 1.04 秒を返す。
     EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))
@@ -3058,7 +3052,7 @@ TEST_F(socketTest, wait_single_reports_not_ready_when_deadline_expires_after_int
     // Pre-Assert
     // 単調時刻を期限の作成、各 poll の前、および poll タイムアウト後に取得すること。
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 4 回呼び出されること。
-    // [Pre-Assert手順] - 開始時と最初の poll 前に 1 秒、割り込み後と poll タイムアウト後に 1.1 秒を返す。
+    // [Pre-Assert手順] - 開始時と最初の poll() 前に 1 秒、割り込み後と poll() タイムアウト後に 1.1 秒を返す。
     EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))

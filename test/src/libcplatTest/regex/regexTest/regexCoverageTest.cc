@@ -159,10 +159,10 @@ TEST_F(regexCoverageTest, public_apis_translate_decode_exceptions)
     // Act_2
     int search_regex_result = cplat_regex_search(
         regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, &match, 1U, &matched,
-        nullptr); // [手順] - cplat_internal_regex_utf8_decode() が regex_error を送出する状態で cplat_regex_search() を呼び出す。
+        nullptr); // [手順] - cplat_internal_regex_utf8_decode() が std::regex_error を送出する状態で cplat_regex_search() を呼び出す。
 
     // Assert_2
-    // [確認_異常系] - regex_error 時の cplat_regex_search() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+    // [確認_異常系] - std::regex_error 時の cplat_regex_search() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, search_regex_result);
 
     // Arrange_3

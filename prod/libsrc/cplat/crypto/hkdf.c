@@ -67,15 +67,15 @@ int cplat_hkdf_sha256(uint8_t *key_out, const size_t key_size, const uint8_t *in
     while ((result == CPLAT_OK) && (offset < key_size))
     {
         size_t remaining = key_size - offset;
-        size_t length = remaining < HASH_SIZE ? remaining : HASH_SIZE;
+        size_t copy_size = remaining < HASH_SIZE ? remaining : HASH_SIZE;
 
         /* 連番は 1 ～ 255。前のブロックを読み終えてから同じ領域へ出力する。 */
         result = hmac_sha256(block, prk, sizeof(prk), block, offset == 0 ? 0 : sizeof(block), info, info_size,
                              (uint8_t)(offset / HASH_SIZE + 1U));
         if (result == CPLAT_OK)
         {
-            memcpy(key_out + offset, block, length);
-            offset += length;
+            memcpy(key_out + offset, block, copy_size);
+            offset += copy_size;
         }
     }
 

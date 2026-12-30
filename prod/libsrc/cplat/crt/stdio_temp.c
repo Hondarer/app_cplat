@@ -66,7 +66,7 @@ static_assert((sizeof(s_default_temp_prefix) - 1U) <= CPLAT_TEMP_PREFIX_MAX_CHAR
  *  検査済みの入力では先頭バイトが示す数の後続バイト (`10xxxxxx`) が続くため、後続バイトを確かめずに進めても
  *  文字の途中で切らず、終端 NUL を越えて読みません。
  */
-static size_t stdio_temp_prefix_length(const char *prefix);
+static size_t stdio_temp_prefix_len(const char *prefix);
 #endif /* PLATFORM_LINUX */
 
 /* Doxygen コメントは、宣言に記載 */
@@ -105,7 +105,7 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
             }
 
             /* マルチバイト文字の途中で切らないよう、UTF-8 の文字の境界で先頭 3 文字に切り詰める。 */
-            pfx_len = stdio_temp_prefix_length(prefix);
+            pfx_len = stdio_temp_prefix_len(prefix);
 
             memcpy(pfx_buf, prefix, pfx_len);
             pfx_buf[pfx_len] = '\0';
@@ -262,14 +262,14 @@ FILE *cplat_fopen_temp(const char *prefix, const char *modes, char *path_out, co
 #if defined(PLATFORM_LINUX)
 /* Doxygen コメントは、宣言に記載 */
 
-static size_t stdio_temp_prefix_length(const char *prefix)
+static size_t stdio_temp_prefix_len(const char *prefix)
 {
-    size_t length = 0u;
+    size_t len = 0u;
     size_t chars = 0u;
 
-    while (chars < CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT && prefix[length] != '\0')
+    while (chars < CPLAT_TEMP_PREFIX_MAX_CHAR_COUNT && prefix[len] != '\0')
     {
-        const unsigned char lead = (unsigned char)prefix[length];
+        const unsigned char lead = (unsigned char)prefix[len];
         size_t char_size;
 
         if ((lead & CPLAT_UTF8_LEAD2_MASK) == CPLAT_UTF8_LEAD2_VALUE)
@@ -290,10 +290,10 @@ static size_t stdio_temp_prefix_length(const char *prefix)
         }
 
         /* 検査済みの prefix では、先頭バイトが示す数の後続バイトが続き、終端 NUL を越えない。 */
-        length += char_size;
+        len += char_size;
         ++chars;
     }
 
-    return length;
+    return len;
 }
 #endif /* PLATFORM_LINUX */

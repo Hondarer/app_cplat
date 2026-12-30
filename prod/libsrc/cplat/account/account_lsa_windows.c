@@ -524,11 +524,11 @@ static int account_lsa_report_logon_status(const NTSTATUS status, cplat_error *d
 
 static void account_lsa_set_ansi(LSA_STRING *target, const char *text)
 {
-    const size_t length = strlen(text);
+    const size_t len = strlen(text);
 
     target->Buffer = (PCHAR)text; /* LSA は文字列を読むだけである。 */
-    target->Length = (USHORT)length;
-    target->MaximumLength = (USHORT)(length + 1U);
+    target->Length = (USHORT)len;
+    target->MaximumLength = (USHORT)(len + 1U);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -703,14 +703,14 @@ static int account_lsa_split_name(const char *name, account_lsa_name *parts_out)
     if (backslash != NULL)
     {
         const char *user_start = backslash + 1;
-        const size_t domain_length = (size_t)(backslash - name);
+        const size_t domain_len = (size_t)(backslash - name);
 
-        if (domain_length == 0U || user_start[0] == '\0')
+        if (domain_len == 0U || user_start[0] == '\0')
         {
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
 
-        ret = account_lsa_convert_part(name, domain_length, &parts_out->domain);
+        ret = account_lsa_convert_part(name, domain_len, &parts_out->domain);
         if (ret != CPLAT_OK)
         {
             return ret;

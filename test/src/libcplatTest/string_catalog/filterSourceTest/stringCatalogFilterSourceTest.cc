@@ -162,11 +162,9 @@ TEST_F(stringCatalogFilterSourceTest, publish_continues_from_carried_over_revisi
     EXPECT_EQ(carried_over + 2U, actual_revision);
     // [確認_正常系] - actual_matched が 0 以外であること。(新しい条件を取り込んだことの確認)
     EXPECT_NE(0, actual_matched);
-    EXPECT_EQ(
-        actual_revision,
-        // [サブ手順参照 名前=stringCatalogFilterSourceTest.source_status]
-        source_status()
-            .taken_revision); // [確認_正常系] - source_status().taken_revision が actual_revision と一致すること。(新しい版番号を取り込み済みとしたことの確認)
+    // [サブ手順参照 名前=stringCatalogFilterSourceTest.source_status]
+    // [確認_正常系] - source_status().taken_revision が actual_revision と一致すること。(新しい版番号を取り込み済みとしたことの確認)
+    EXPECT_EQ(actual_revision, source_status().taken_revision);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
 
@@ -216,11 +214,9 @@ TEST_F(stringCatalogFilterSourceTest, publish_wraps_around_at_upper_limit)
         EXPECT_EQ(2U, actual_revision);
         // [確認_正常系 回数=2] - actual_matched が 0 以外であること。(戻った版番号の条件を取り込んだことの確認)
         EXPECT_NE(0, actual_matched);
-        EXPECT_EQ(
-            actual_revision,
-            // [サブ手順参照 名前=stringCatalogFilterSourceTest.source_status 回数=2]
-            source_status()
-                .taken_revision); // [確認_正常系 回数=2] - source_status().taken_revision が actual_revision と一致すること。(戻った版番号を取り込み済みとしたことの確認)
+        // [サブ手順参照 名前=stringCatalogFilterSourceTest.source_status 回数=2]
+        // [確認_正常系 回数=2] - source_status().taken_revision が actual_revision と一致すること。(戻った版番号を取り込み済みとしたことの確認)
+        EXPECT_EQ(actual_revision, source_status().taken_revision);
     }
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]

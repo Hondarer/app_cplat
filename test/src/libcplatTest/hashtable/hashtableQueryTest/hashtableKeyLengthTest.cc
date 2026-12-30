@@ -45,7 +45,7 @@ TEST_F(hashtableKeyLengthTest, get_key_returns_effective_length)
     cplat_hashtable *ht = nullptr;
     const int value = 1;
     const void *key_ref = nullptr;
-    size_t key_length = 0;
+    size_t key_size = 0;
     std::vector<unsigned char> copied(sizeof(k_full_key), 0xFF);
     size_t required = 0;
     uint64_t record = 0;
@@ -61,7 +61,7 @@ TEST_F(hashtableKeyLengthTest, get_key_returns_effective_length)
     // Act
     int actual_ret_ref = cplat_hashtable_get_key_ref(
         ht, record, &key_ref,
-        &key_length); // [手順] - レコード番号を指定して cplat_hashtable_get_key_ref() を呼び出す。
+        &key_size); // [手順] - レコード番号を指定して cplat_hashtable_get_key_ref() を呼び出す。
     int actual_ret_copy = cplat_hashtable_get_key_copy(
         ht, record, copied.data(), copied.size(),
         &required); // [手順] - キーの複製先を指定して cplat_hashtable_get_key_copy() を呼び出す。
@@ -69,8 +69,8 @@ TEST_F(hashtableKeyLengthTest, get_key_returns_effective_length)
     // Assert
     // [確認_正常系] - cplat_hashtable_get_key_ref() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_ref);
-    EXPECT_EQ(sizeof(k_short_key), key_length); // [確認_正常系] - key_length が 2 であること。
-    ASSERT_NE(nullptr, key_ref);                // [確認_正常系] - key_ref が nullptr 以外であること。
+    EXPECT_EQ(sizeof(k_short_key), key_size); // [確認_正常系] - key_size が 2 であること。
+    ASSERT_NE(nullptr, key_ref);              // [確認_正常系] - key_ref が nullptr 以外であること。
     // [確認_正常系] - 参照先の key_size バイトが k_full_key と一致すること。(有効長の外が 0 埋めされたことの確認)
     EXPECT_EQ(0, std::memcmp(k_full_key, key_ref, sizeof(k_full_key)));
     // [確認_正常系] - cplat_hashtable_get_key_copy() の戻り値が CPLAT_OK であること。
@@ -82,4 +82,3 @@ TEST_F(hashtableKeyLengthTest, get_key_returns_effective_length)
     // Cleanup
     cplat_hashtable_dispose(ht);
 }
-

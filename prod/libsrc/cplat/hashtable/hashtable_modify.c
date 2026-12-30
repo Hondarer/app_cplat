@@ -371,7 +371,7 @@ int hashtable_put(cplat_hashtable *ht, const void *key, size_t key_size, const v
 int cplat_hashtable_add(cplat_hashtable *ht, const void *key, const void *value,
                         cplat_hashtable_add_deleted_policy deleted_policy)
 {
-    return hashtable_put_with_growth(ht, key, hashtable_default_key_length(ht), value, deleted_policy, 0, NULL);
+    return hashtable_put_with_growth(ht, key, hashtable_default_key_size(ht), value, deleted_policy, 0, NULL);
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -379,7 +379,7 @@ int cplat_hashtable_add(cplat_hashtable *ht, const void *key, const void *value,
 int cplat_hashtable_add_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size, const void *value,
                                       cplat_hashtable_add_deleted_policy deleted_policy)
 {
-    if (hashtable_rejects_key_length(ht) != 0)
+    if (hashtable_rejects_key_size(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -391,7 +391,7 @@ int cplat_hashtable_add_with_key_size(cplat_hashtable *ht, const void *key, size
 
 int cplat_hashtable_upsert(cplat_hashtable *ht, const void *key, const void *value, int *inserted_out)
 {
-    return hashtable_put_with_growth(ht, key, hashtable_default_key_length(ht), value,
+    return hashtable_put_with_growth(ht, key, hashtable_default_key_size(ht), value,
                                      CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE, 1, inserted_out);
 }
 
@@ -400,7 +400,7 @@ int cplat_hashtable_upsert(cplat_hashtable *ht, const void *key, const void *val
 int cplat_hashtable_upsert_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size, const void *value,
                                          int *inserted_out)
 {
-    if (hashtable_rejects_key_length(ht) != 0)
+    if (hashtable_rejects_key_size(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -413,7 +413,7 @@ int cplat_hashtable_upsert_with_key_size(cplat_hashtable *ht, const void *key, s
 int cplat_hashtable_insert_direct(cplat_hashtable *ht, uint64_t record, const void *key, int status, const void *value,
                                   const cplat_utc_time *timestamp, uint64_t generation)
 {
-    return hashtable_insert_direct(ht, record, key, hashtable_default_key_length(ht), status, value, timestamp,
+    return hashtable_insert_direct(ht, record, key, hashtable_default_key_size(ht), status, value, timestamp,
                                    generation);
 }
 
@@ -423,7 +423,7 @@ int cplat_hashtable_insert_direct_with_key_size(cplat_hashtable *ht, uint64_t re
                                                 int status, const void *value, const cplat_utc_time *timestamp,
                                                 uint64_t generation)
 {
-    if (hashtable_rejects_key_length(ht) != 0)
+    if (hashtable_rejects_key_size(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -645,14 +645,14 @@ int hashtable_update(cplat_hashtable *ht, const void *key, size_t key_size, cons
 
 int cplat_hashtable_update(cplat_hashtable *ht, const void *key, const void *value)
 {
-    return hashtable_update_with_growth(ht, key, hashtable_default_key_length(ht), value);
+    return hashtable_update_with_growth(ht, key, hashtable_default_key_size(ht), value);
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_update_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size, const void *value)
 {
-    if (hashtable_rejects_key_length(ht) != 0)
+    if (hashtable_rejects_key_size(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -728,14 +728,14 @@ int cplat_hashtable_update_rec(cplat_hashtable *ht, uint64_t record, const void 
 
 int cplat_hashtable_delete(cplat_hashtable *ht, const void *key)
 {
-    return hashtable_delete(ht, key, hashtable_default_key_length(ht));
+    return hashtable_delete(ht, key, hashtable_default_key_size(ht));
 }
 
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_hashtable_delete_with_key_size(cplat_hashtable *ht, const void *key, size_t key_size)
 {
-    if (hashtable_rejects_key_length(ht) != 0)
+    if (hashtable_rejects_key_size(ht) != 0)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
@@ -834,7 +834,7 @@ int cplat_hashtable_delete_rec(cplat_hashtable *ht, uint64_t record)
         return CPLAT_ERR_NOT_FOUND;
     }
 
-    return hashtable_delete(ht, hashtable_entry_key(ht, rec), hashtable_stored_key_length(ht, rec));
+    return hashtable_delete(ht, hashtable_entry_key(ht, rec), hashtable_stored_key_size(ht, rec));
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -988,7 +988,7 @@ static void stamp_record(cplat_hashtable *ht, size_t rec, const cplat_utc_time *
 
 static void hashtable_unlink_record(cplat_hashtable *ht, size_t rec)
 {
-    size_t idx = hashtable_hash_key(ht, hashtable_entry_key(ht, rec), hashtable_stored_key_length(ht, rec));
+    size_t idx = hashtable_hash_key(ht, hashtable_entry_key(ht, rec), hashtable_stored_key_size(ht, rec));
     uint64_t *link = &hashtable_bucket_head(ht)[idx];
     uint64_t target = (uint64_t)(rec + 1);
 

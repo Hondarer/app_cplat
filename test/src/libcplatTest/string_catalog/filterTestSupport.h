@@ -66,10 +66,10 @@ inline int compile_lines(const char *const *texts, std::size_t count, void *imag
     std::memset(rows, 0, sizeof(rows));
     for (std::size_t index = 0; index < count; index++)
     {
-        const std::size_t text_length = std::strlen(texts[index]);
-        const std::size_t copy_length = (text_length < (line_size - 1U)) ? text_length : (line_size - 1U);
+        const std::size_t text_len = std::strlen(texts[index]);
+        const std::size_t copy_len = (text_len < (line_size - 1U)) ? text_len : (line_size - 1U);
 
-        std::memcpy(rows[index], texts[index], copy_length);
+        std::memcpy(rows[index], texts[index], copy_len);
     }
 
     return cplat_string_catalog_filter_compile(

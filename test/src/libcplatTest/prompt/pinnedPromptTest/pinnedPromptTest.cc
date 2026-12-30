@@ -464,8 +464,8 @@ TEST(pinnedPromptTest, edit_helpers_update_line_at_boundaries)
         screen); // [手順] - カーソルが編集行末尾にある状態で test_pinned_prompt_delete() を呼び出す。
 
     // Assert
-    // [確認_正常系] - test_pinned_prompt_edit_length() の戻り値が 0 であること。(編集操作の後に編集行が空であることの確認)
-    EXPECT_EQ(0U, test_pinned_prompt_edit_length(screen));
+    // [確認_正常系] - test_pinned_prompt_edit_len() の戻り値が 0 であること。(編集操作の後に編集行が空であることの確認)
+    EXPECT_EQ(0U, test_pinned_prompt_edit_len(screen));
     // [確認_正常系] - test_pinned_prompt_edit_text() の戻り値が "" であること。(編集操作の後に編集行が空であることの確認)
     EXPECT_STREQ("", test_pinned_prompt_edit_text(screen));
 

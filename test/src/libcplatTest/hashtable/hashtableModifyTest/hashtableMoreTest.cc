@@ -454,10 +454,8 @@ TEST_F(hashtableMoreTest, add_reuses_deleted_record_that_is_not_at_chain_head)
     (void)cplat_hashtable_insert_direct(
         ht, 1, base_key, 2, value.data(), &ts_deleted,
         1); // [手順] - 削除中のレコード 1 を指定して cplat_hashtable_insert_direct() を呼び出す。
-    int actual_ret_add_head = cplat_hashtable_add(
-        ht, peer_key, value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - レコード 1 をチェーンの非先頭へ追いやるため、同じバケットの別キーを指定して
-                                                // cplat_hashtable_add() を呼び出す。
+    // [手順] - レコード 1 をチェーンの非先頭へ追いやるため、同じバケットの別キーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add_head = cplat_hashtable_add(ht, peer_key, value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     int actual_ret_add_c = cplat_hashtable_add(
         ht, "z", value.data(),
         CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 空きが無い状態で新しいキーを指定して cplat_hashtable_add() を呼び出す。

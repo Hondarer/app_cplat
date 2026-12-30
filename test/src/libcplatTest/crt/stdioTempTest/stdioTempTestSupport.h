@@ -43,8 +43,8 @@ class TempWorkDir
     {
         constexpr size_t kBaseWcharCount = MAX_PATH + 2U;
         wchar_t base[kBaseWcharCount] = {};
-        const DWORD base_length = GetTempPathW(static_cast<DWORD>(CPLAT_COUNTOF(base)), base);
-        if (base_length == 0U)
+        const DWORD base_wchar_len = GetTempPathW(static_cast<DWORD>(CPLAT_COUNTOF(base)), base);
+        if (base_wchar_len == 0U)
         {
             return;
         }
@@ -129,11 +129,11 @@ class TempWorkDir
 
 std::string to_utf8_with_slashes(const std::wstring &text)
 {
-    const int length = WideCharToMultiByte(CP_UTF8, 0, text.c_str(), -1, nullptr, 0, nullptr, nullptr);
-    std::string result(static_cast<size_t>(length > 0 ? length : 1), '\0');
-    if (length > 0)
+    const int size = WideCharToMultiByte(CP_UTF8, 0, text.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    std::string result(static_cast<size_t>(size > 0 ? size : 1), '\0');
+    if (size > 0)
     {
-        (void)WideCharToMultiByte(CP_UTF8, 0, text.c_str(), -1, &result[0], length, nullptr, nullptr);
+        (void)WideCharToMultiByte(CP_UTF8, 0, text.c_str(), -1, &result[0], size, nullptr, nullptr);
     }
     result.resize(std::strlen(result.c_str()));
     for (char &ch : result)
@@ -148,11 +148,11 @@ std::string to_utf8_with_slashes(const std::wstring &text)
 
 std::wstring utf8_path_to_backslash_wide(const char *path)
 {
-    const int length = MultiByteToWideChar(CP_UTF8, 0, path, -1, nullptr, 0);
-    std::wstring wide(static_cast<size_t>(length > 0 ? length : 1), L'\0');
-    if (length > 0)
+    const int capacity = MultiByteToWideChar(CP_UTF8, 0, path, -1, nullptr, 0);
+    std::wstring wide(static_cast<size_t>(capacity > 0 ? capacity : 1), L'\0');
+    if (capacity > 0)
     {
-        (void)MultiByteToWideChar(CP_UTF8, 0, path, -1, &wide[0], length);
+        (void)MultiByteToWideChar(CP_UTF8, 0, path, -1, &wide[0], capacity);
     }
     wide.resize(std::wcslen(wide.c_str()));
     for (wchar_t &ch : wide)

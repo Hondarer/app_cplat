@@ -31,13 +31,13 @@ void expect_ui_language_tag(NiceMock<Mock_cplat> &mock, const char *const tag)
         .WillRepeatedly(
             [tag](char *tag_out, size_t tag_size)
             {
-                const size_t length = strlen(tag);
+                const size_t len = strlen(tag);
 
-                if (tag_out == nullptr || tag_size <= length)
+                if (tag_out == nullptr || tag_size <= len)
                 {
                     return CPLAT_ERR_BUFFER_TOO_SMALL;
                 }
-                memcpy(tag_out, tag, length + 1U);
+                memcpy(tag_out, tag, len + 1U);
                 return CPLAT_OK;
             });
 }

@@ -241,6 +241,8 @@ TEST_F(trace_cliTest, process_line_write_hex_parses_quoted_hex_and_label)
     session_.handle = handle_; // [状態] - 既存 handle を持つ session とする。
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - cplat_tracer_write_hex_at() が handle_、CPLAT_TRACE_LEVEL_INFO、nullptr、3U、"payload bytes" と等しい文字列を指定して 1 回呼び出されること。
+    // [Pre-Assert手順] - cplat_tracer_write_hex_at() から 0 を返す。
     EXPECT_CALL(mock_cplat_,
                 cplat_tracer_write_hex_at(handle_, CPLAT_TRACE_LEVEL_INFO, nullptr, _, 3U, StrEq("payload bytes")))
         .WillOnce(
@@ -260,8 +262,7 @@ TEST_F(trace_cliTest, process_line_write_hex_parses_quoted_hex_and_label)
                     (unsigned char)0xFF,
                     bytes[2]); // [Pre-Assert確認_正常系] - bytes[2] が 0xFF であること。(3 byte 目であることの確認)
                 return 0;
-            }); // [Pre-Assert確認_正常系] - cplat_tracer_write_hex_at() が handle_、CPLAT_TRACE_LEVEL_INFO、nullptr、3U、"payload bytes" と等しい文字列を指定して 1 回呼び出されること。
-                // [Pre-Assert手順] - cplat_tracer_write_hex_at() から 0 を返す。
+            });
     // [Pre-Assert確認_正常系] - printf() が kRcSuccessTty と等しい文字列を指定して 1 回呼び出されること。(正常戻り値が緑の "rc=0" として表示されることの確認)
     // [Pre-Assert手順] - printf() から 0 を返す。
     EXPECT_CALL(mock_stdio_, printf(_, _, _, StrEq(kRcSuccessTty))).WillOnce(Return(0));

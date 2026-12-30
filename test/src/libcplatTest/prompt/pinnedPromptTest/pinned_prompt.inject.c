@@ -59,7 +59,7 @@ const char *test_pinned_prompt_edit_text(const cplat_pinned_prompt *screen)
     return screen->edit_buf;
 }
 
-size_t test_pinned_prompt_edit_length(const cplat_pinned_prompt *screen)
+size_t test_pinned_prompt_edit_len(const cplat_pinned_prompt *screen)
 {
     return screen->edit_len;
 }

@@ -66,7 +66,7 @@ int hashtable_key_equal(const cplat_hashtable *ht, size_t rec, const void *key, 
     }
 
     /* 有効長が異なれば、末尾の 0 だけが違うキーも別のキーである。 */
-    if ((size_t)*hashtable_entry_key_length(ht, rec) != key_size)
+    if ((size_t)*hashtable_entry_key_size(ht, rec) != key_size)
     {
         return 0;
     }

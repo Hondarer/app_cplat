@@ -53,7 +53,7 @@ extern "C"
     extern void test_pinned_prompt_backspace(cplat_pinned_prompt *screen);
     extern void test_pinned_prompt_delete(cplat_pinned_prompt *screen);
     extern const char *test_pinned_prompt_edit_text(const cplat_pinned_prompt *screen);
-    extern size_t test_pinned_prompt_edit_length(const cplat_pinned_prompt *screen);
+    extern size_t test_pinned_prompt_edit_len(const cplat_pinned_prompt *screen);
 
     /* TTY 描画 static 関数を検証するための状態設定と描画。 */
     extern void test_pinned_prompt_render_state(cplat_pinned_prompt *screen, int is_tty, int prompt_visible,

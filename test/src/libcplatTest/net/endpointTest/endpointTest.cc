@@ -369,6 +369,8 @@ TEST_F(endpointTest, resolve_releases_result_when_lookup_fails)
                 *result = &resolved;
                 return EAI_FAIL;
             });
+    // [Pre-Assert確認_異常系] - freeaddrinfo() が 1 回呼び出されること。
+    // [Pre-Assert手順] - freeaddrinfo() から、渡された解決結果を確かめて戻る。
     EXPECT_CALL(mock_netdb_, freeaddrinfo(_, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, struct addrinfo *actual)
@@ -377,8 +379,6 @@ TEST_F(endpointTest, resolve_releases_result_when_lookup_fails)
                     &resolved,
                     actual); // [Pre-Assert確認_正常系] - actual が &resolved と一致すること。(freeaddrinfo() に渡す解決結果が resolved のアドレスであることの確認)
             });
-    // [Pre-Assert確認_異常系] - freeaddrinfo() が 1 回呼び出されること。
-    // [Pre-Assert手順] - freeaddrinfo() から、渡された解決結果を確かめて戻る。
 #elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_異常系] - getaddrinfo() が 1 回呼び出されること。
     // [Pre-Assert手順] - getaddrinfo() から、解決結果を格納して EAI_FAIL を返す。
@@ -389,6 +389,8 @@ TEST_F(endpointTest, resolve_releases_result_when_lookup_fails)
                 *result = &resolved;
                 return EAI_FAIL;
             });
+    // [Pre-Assert確認_異常系] - freeaddrinfo() が 1 回呼び出されること。
+    // [Pre-Assert手順] - freeaddrinfo() から、渡された解決結果を確かめて戻る。
     EXPECT_CALL(mock_winsock_, freeaddrinfo(_, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, PADDRINFOA actual)
@@ -397,8 +399,6 @@ TEST_F(endpointTest, resolve_releases_result_when_lookup_fails)
                     &resolved,
                     actual); // [Pre-Assert確認_正常系] - actual が &resolved と一致すること。(freeaddrinfo() に渡す解決結果が resolved のアドレスであることの確認)
             });
-    // [Pre-Assert確認_異常系] - freeaddrinfo() が 1 回呼び出されること。
-    // [Pre-Assert手順] - freeaddrinfo() から、渡された解決結果を確かめて戻る。
 #endif /* PLATFORM_ */
 
     // Act
@@ -485,6 +485,8 @@ TEST_F(endpointTest, resolve_returns_first_ipv4_address)
                 *result = &resolved;
                 return 0;
             });
+    // [Pre-Assert確認_正常系] - freeaddrinfo() が 1 回呼び出されること。
+    // [Pre-Assert手順] - freeaddrinfo() から、渡された解決結果を確かめて戻る。
     EXPECT_CALL(mock_netdb_, freeaddrinfo(_, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, struct addrinfo *actual)
@@ -493,8 +495,6 @@ TEST_F(endpointTest, resolve_returns_first_ipv4_address)
                     &resolved,
                     actual); // [Pre-Assert確認_正常系] - actual が &resolved と一致すること。(freeaddrinfo() に渡す解決結果が resolved のアドレスであることの確認)
             });
-    // [Pre-Assert確認_正常系] - freeaddrinfo() が 1 回呼び出されること。
-    // [Pre-Assert手順] - freeaddrinfo() から、渡された解決結果を確かめて戻る。
 #elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_正常系] - getaddrinfo() が 1 回呼び出されること。
     // [Pre-Assert手順] - getaddrinfo() から、有効な IPv4 の解決結果を格納して成功を示す 0 を返す。
@@ -505,6 +505,8 @@ TEST_F(endpointTest, resolve_returns_first_ipv4_address)
                 *result = &resolved;
                 return 0;
             });
+    // [Pre-Assert確認_正常系] - freeaddrinfo() が 1 回呼び出されること。
+    // [Pre-Assert手順] - freeaddrinfo() から、渡された解決結果を確かめて戻る。
     EXPECT_CALL(mock_winsock_, freeaddrinfo(_, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, PADDRINFOA actual)
@@ -513,8 +515,6 @@ TEST_F(endpointTest, resolve_returns_first_ipv4_address)
                     &resolved,
                     actual); // [Pre-Assert確認_正常系] - actual が &resolved と一致すること。(freeaddrinfo() に渡す解決結果が resolved のアドレスであることの確認)
             });
-    // [Pre-Assert確認_正常系] - freeaddrinfo() が 1 回呼び出されること。
-    // [Pre-Assert手順] - freeaddrinfo() から、渡された解決結果を確かめて戻る。
 #endif /* PLATFORM_ */
 
     // Act
@@ -566,6 +566,8 @@ TEST_F(endpointTest, resolve_retries_after_interrupt)
                 *result = &resolved;
                 return 0;
             });
+    // [Pre-Assert確認_正常系] - freeaddrinfo() が 1 回呼び出されること。
+    // [Pre-Assert手順] - freeaddrinfo() から、渡された解決結果を確かめて戻る。
     EXPECT_CALL(mock_netdb_, freeaddrinfo(_, _, _, _))
         .WillOnce(
             [&resolved](const char *, const int, const char *, struct addrinfo *actual)
@@ -574,8 +576,6 @@ TEST_F(endpointTest, resolve_retries_after_interrupt)
                     &resolved,
                     actual); // [Pre-Assert確認_正常系] - actual が &resolved と一致すること。(freeaddrinfo() に渡す解決結果が resolved のアドレスであることの確認)
             });
-    // [Pre-Assert確認_正常系] - freeaddrinfo() が 1 回呼び出されること。
-    // [Pre-Assert手順] - freeaddrinfo() から、渡された解決結果を確かめて戻る。
 
     // Act
     int actual_ret = cplat_ipv4_resolve(

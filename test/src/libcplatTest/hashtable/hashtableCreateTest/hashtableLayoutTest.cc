@@ -101,9 +101,8 @@ TEST_F(hashtableLayoutTest, create_internal_alloc_rejects_combined_size_overflow
 
     fill_config(&config, 1, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);
     (void)cplat_hashtable_required_size(&config, &mgmt_size, &data_size); // [状態] - 管理領域サイズを求めておく。
-    fill_config(&config, 1, 8, SIZE_MAX - mgmt_size + 1, 5,
-                CPLAT_HASHTABLE_KEY_STRING); // [状態] - 内部確保の mgmt_size + data_size 加算が破綻する value_size
-                                             // を用意する (capacity 1 なので data_size 単体はあふれない)。
+    // [状態] - 内部確保の mgmt_size + data_size 加算が破綻する value_size を用意する (capacity 1 なので data_size 単体はあふれない)。
+    fill_config(&config, 1, 8, SIZE_MAX - mgmt_size + 1, 5, CPLAT_HASHTABLE_KEY_STRING);
 
     // Pre-Assert
 

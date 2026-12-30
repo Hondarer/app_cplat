@@ -773,7 +773,7 @@ void cplat_line_buffer_dispose(cplat_line_buffer *buffer)
 
 int cplat_fgets(char *dest, const size_t dest_size, FILE *stream, cplat_error *detail_out)
 {
-    size_t length = 0;
+    size_t len = 0;
 
     if (dest == NULL || dest_size == 0 || stream == NULL || dest_size > (size_t)INT_MAX)
     {
@@ -795,7 +795,7 @@ int cplat_fgets(char *dest, const size_t dest_size, FILE *stream, cplat_error *d
 
         if (value == EOF)
         {
-            if (length == 0)
+            if (len == 0)
             {
                 return CPLAT_ERR_EOF;
             }
@@ -805,15 +805,15 @@ int cplat_fgets(char *dest, const size_t dest_size, FILE *stream, cplat_error *d
 
         if (value == '\n')
         {
-            if (length > 0 && dest[length - 1U] == '\r')
+            if (len > 0 && dest[len - 1U] == '\r')
             {
-                --length;
+                --len;
             }
 
             break;
         }
 
-        if (length == dest_size - 1U)
+        if (len == dest_size - 1U)
         {
             if (value == '\r')
             {
@@ -844,10 +844,10 @@ int cplat_fgets(char *dest, const size_t dest_size, FILE *stream, cplat_error *d
             return CPLAT_ERR_BUFFER_TOO_SMALL;
         }
 
-        dest[length++] = (char)value;
+        dest[len++] = (char)value;
     }
 
-    dest[length] = '\0';
+    dest[len] = '\0';
 
     return cplat_internal_error_report_success(detail_out);
 }

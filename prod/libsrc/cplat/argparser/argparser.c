@@ -1790,7 +1790,7 @@ int cplat_argparser_handle_get_error_message(const cplat_argparser *parser, char
     if ((size_t)written >= buffer_size)
     {
         /* 切り詰め位置が UTF-8 の多バイト文字の途中の場合、不完全な末尾文字を除いて終端する。 */
-        size_t safe_len = cplat_internal_utf8_trimmed_length(buffer, buffer_size - 1U);
+        size_t safe_len = cplat_internal_utf8_trimmed_len(buffer, buffer_size - 1U);
         buffer[safe_len] = '\0';
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
@@ -2131,7 +2131,7 @@ int cplat_argparser_handle_get_register_error_message(const cplat_argparser *par
     if ((size_t)written >= buffer_size)
     {
         /* 切り詰め位置が UTF-8 の多バイト文字の途中の場合、不完全な末尾文字を除いて終端する。 */
-        size_t safe_len = cplat_internal_utf8_trimmed_length(buffer, buffer_size - 1U);
+        size_t safe_len = cplat_internal_utf8_trimmed_len(buffer, buffer_size - 1U);
         buffer[safe_len] = '\0';
         return CPLAT_ERR_BUFFER_TOO_SMALL;
     }
@@ -3055,14 +3055,14 @@ static void argparser_resolve_program_name(cplat_argparser *parser, const char *
         return;
     }
 
-    const size_t base_length = strlen(copied);
-    const size_t extension_length = sizeof(s_executable_extension) - 1u;
+    const size_t base_len = strlen(copied);
+    const size_t extension_len = sizeof(s_executable_extension) - 1u;
 
     /* Linux と Windows で同一の表示名とするため、末尾の ".exe" を大文字小文字を区別せずに除去する。 */
-    if ((base_length > extension_length) &&
-        (cplat_strcasecmp(copied + base_length - extension_length, s_executable_extension) == 0))
+    if ((base_len > extension_len) &&
+        (cplat_strcasecmp(copied + base_len - extension_len, s_executable_extension) == 0))
     {
-        copied[base_length - extension_length] = '\0';
+        copied[base_len - extension_len] = '\0';
     }
 
     cplat_free(parser->resolved_program_name);
@@ -3073,20 +3073,20 @@ static void argparser_resolve_program_name(cplat_argparser *parser, const char *
 
 static void argparser_usage_write(argparser_usage_writer *writer, const char *text)
 {
-    size_t length = strlen(text);
+    size_t len = strlen(text);
 
     if (writer->buffer != NULL && writer->needed < (writer->buffer_size - 1))
     {
         size_t writable = writer->buffer_size - 1 - writer->needed;
-        if (writable > length)
+        if (writable > len)
         {
-            writable = length;
+            writable = len;
         }
 
         memcpy(&writer->buffer[writer->needed], text, writable);
     }
 
-    writer->needed += length;
+    writer->needed += len;
 }
 
 /* Doxygen コメントは、宣言に記載 */
@@ -3116,11 +3116,11 @@ static const char *argparser_spec_value_name(const argparser_spec *spec)
 static void argparser_usage_write_description(argparser_usage_writer *writer, const size_t label_start,
                                               const argparser_spec *spec)
 {
-    size_t label_length = writer->needed - label_start;
+    size_t label_len = writer->needed - label_start;
 
-    if (label_length < ARGPARSER_USAGE_DESC_COLUMN)
+    if (label_len < ARGPARSER_USAGE_DESC_COLUMN)
     {
-        argparser_usage_write_spaces(writer, ARGPARSER_USAGE_DESC_COLUMN - label_length);
+        argparser_usage_write_spaces(writer, ARGPARSER_USAGE_DESC_COLUMN - label_len);
     }
     else
     {

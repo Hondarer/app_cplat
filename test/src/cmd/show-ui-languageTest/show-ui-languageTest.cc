@@ -28,13 +28,13 @@ void expect_ui_language_tag(NiceMock<Mock_cplat> &mock, const char *const tag)
         .WillOnce(
             [tag](char *tag_out, size_t tag_size)
             {
-                const size_t length = strlen(tag);
+                const size_t len = strlen(tag);
 
-                if (tag_out == nullptr || tag_size <= length)
+                if (tag_out == nullptr || tag_size <= len)
                 {
                     return CPLAT_ERR_BUFFER_TOO_SMALL;
                 }
-                memcpy(tag_out, tag, length + 1U);
+                memcpy(tag_out, tag, len + 1U);
                 return CPLAT_OK;
             });
 }
@@ -64,8 +64,8 @@ TEST_F(show_ui_languageTest, main_prints_language_tag)
 
     // Pre-Assert
     // [サブ手順参照 名前=show_ui_languageTest.expect_ui_language_tag]
-    expect_ui_language_tag(mock_cplat_, "ja-JP"); // 表示言語の取得が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_ui_language_get_tag() から、言語タグ "ja-JP" を出力バッファーに設定して CPLAT_OK を返す。
+    expect_ui_language_tag(mock_cplat_, "ja-JP"); // 表示言語の取得が 1 回呼び出されること。
     EXPECT_CALL(mock_stdio_, printf(_, _, _, StrEq("ja-JP\n")))
         .Times(1); // [Pre-Assert確認_正常系] - printf() が "ja-JP\n" と等しい文字列を指定して 1 回呼び出されること。
 
@@ -86,8 +86,8 @@ TEST_F(show_ui_languageTest, main_prints_empty_line_for_neutral)
 
     // Pre-Assert
     // [サブ手順参照 名前=show_ui_languageTest.expect_ui_language_tag]
-    expect_ui_language_tag(mock_cplat_, ""); // 表示言語の取得が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_ui_language_get_tag() から、ニュートラルを表す空文字列を出力バッファーに設定して CPLAT_OK を返す。
+    expect_ui_language_tag(mock_cplat_, ""); // 表示言語の取得が 1 回呼び出されること。
     EXPECT_CALL(mock_stdio_, printf(_, _, _, StrEq("\n")))
         .Times(1); // [Pre-Assert確認_正常系] - printf() が "\n" と等しい文字列を指定して 1 回呼び出されること。
 
@@ -239,8 +239,8 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_tag_print_fails)
 
     // Pre-Assert
     // [サブ手順参照 名前=show_ui_languageTest.expect_ui_language_tag]
-    expect_ui_language_tag(mock_cplat_, "ja-JP"); // 表示言語の取得が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_ui_language_get_tag() から、言語タグ "ja-JP" を出力バッファーに設定して CPLAT_OK を返す。
+    expect_ui_language_tag(mock_cplat_, "ja-JP"); // 表示言語の取得が 1 回呼び出されること。
     // [Pre-Assert確認_異常系] - printf() が "ja-JP\n" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - printf() から -1 を返す。
     EXPECT_CALL(mock_stdio_, printf(_, _, _, StrEq("ja-JP\n"))).WillOnce(Return(-1));

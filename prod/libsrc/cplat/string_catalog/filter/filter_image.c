@@ -1064,7 +1064,7 @@ static int check_predicate(const string_catalog_filter_instruction *instruction,
 static void writer_append(text_writer *writer, const char *text, const size_t len)
 {
     size_t available;
-    size_t copy_length = len;
+    size_t copy_len = len;
 
     if (writer->len >= (writer->size - 1U))
     {
@@ -1078,14 +1078,14 @@ static void writer_append(text_writer *writer, const char *text, const size_t le
 
     available = writer->size - 1U - writer->len;
 
-    if (copy_length > available)
+    if (copy_len > available)
     {
-        copy_length = available;
+        copy_len = available;
         writer->is_truncated = true;
     }
 
-    memcpy(writer->dest + writer->len, text, copy_length);
-    writer->len += copy_length;
+    memcpy(writer->dest + writer->len, text, copy_len);
+    writer->len += copy_len;
     writer->dest[writer->len] = '\0';
 }
 
@@ -1183,9 +1183,9 @@ static void write_constant(text_writer *writer, const string_catalog_filter_cons
         /* 整数の表記にならないよう、小数点か指数部を必ず含める。 */
         if (strpbrk(buffer, ".eE") == NULL)
         {
-            const size_t length = strlen(buffer);
+            const size_t len = strlen(buffer);
 
-            memcpy(buffer + length, FLOAT_DECIMAL_SUFFIX, sizeof(FLOAT_DECIMAL_SUFFIX));
+            memcpy(buffer + len, FLOAT_DECIMAL_SUFFIX, sizeof(FLOAT_DECIMAL_SUFFIX));
         }
 
         writer_append_text(writer, buffer);

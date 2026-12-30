@@ -517,6 +517,7 @@ TEST_F(serviceLinuxTest, install_writes_start_limit_in_unit_section)
     ON_CALL(mock_cplat, cplat_fopen(_, _, _))
         .WillByDefault(
             Return(fake_unit_fp)); // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
+    // [状態] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
         .WillByDefault(
             [&written_unit](FILE *fp, cplat_error *)
@@ -587,6 +588,7 @@ TEST_F(serviceLinuxTest, install_writes_time_settings_in_systemd_units)
     ON_CALL(mock_cplat, cplat_fopen(_, _, _))
         .WillByDefault(
             Return(fake_unit_fp)); // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
+    // [状態] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
         .WillByDefault(
             [&written_unit](FILE *fp, cplat_error *)
@@ -650,6 +652,7 @@ TEST_F(serviceLinuxTest, install_accepts_zero_restart_delay)
     ON_CALL(mock_cplat, cplat_fopen(_, _, _))
         .WillByDefault(
             Return(fake_unit_fp)); // [状態] - cplat_fopen() から fake_unit_fp を返すように既定動作を設定する。
+    // [状態] - cplat_fclose() から、書き込まれた内容を written_unit へ取り込み、ファイルを閉じて 0 を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_fclose(fake_unit_fp, _))
         .WillByDefault(
             [&written_unit](FILE *fp, cplat_error *)
