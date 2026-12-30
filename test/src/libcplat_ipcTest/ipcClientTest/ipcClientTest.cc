@@ -1099,12 +1099,14 @@ TEST_F(ipcClientTest, CallDoesNotSendToUnverifiedServer)
 
     // [手順] - 相手を確かめられる状態で、cplat_ipc_call() を、成功するまで最長 10 秒呼び出す。
     // 拒否した接続を閉じていれば、サーバーが切断を検出した後に、接続の枠が空く。
+    // 期限切れの要求もサーバーが後から処理するため、1 回の要求の期限も 10 秒にし、実行の遅れで要求を繰り返さないようにする。
+    // 接続の枠が空いていない場合は、サーバーがすぐに切断するため、期限を長くしても、次の要求までの時間は延びない。
     int verified_rc = CPLAT_ERR_UNKNOWN;
     const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(10);
     while ((verified_rc != CPLAT_OK) && (std::chrono::steady_clock::now() < limit))
     {
         verified_rc = cplat_ipc_call(&endpoint_, kMethodEcho, "x", 1U, response, sizeof(response), &response_len,
-                                     nullptr, span_ms(500), nullptr);
+                                     nullptr, span_ms(10000), nullptr);
     }
 
     stop_server(); // [手順] - mock を破棄する前に、サーバーを停止して破棄する。

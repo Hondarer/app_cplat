@@ -115,6 +115,8 @@ int64_t elapsed_ms_since(std::chrono::steady_clock::time_point start)
 }
 
 // 要求が成功するか、limit_ms [ms] が過ぎるまで、20 [ms] ごとに要求を繰り返し、最後の結果コードを返す。
+// 期限切れの要求もサーバーが後から処理するため、1 回の要求の期限を短くすると、実行の遅れで処理側の呼び出しが 2 回になる。
+// 接続の枠が空いていない場合は、サーバーがすぐに切断するため、期限を長くしても、次の要求までの時間は延びない。
 int call_until_ok(const cplat_ipc_endpoint &ep, int64_t limit_ms)
 {
     const auto start = std::chrono::steady_clock::now();
@@ -124,8 +126,8 @@ int call_until_ok(const cplat_ipc_endpoint &ep, int64_t limit_ms)
     {
         char response[16] = {};
         size_t response_len = 0U;
-        rc = cplat_ipc_call(&ep, kMethodEcho, "x", 1U, response, sizeof(response), &response_len, nullptr, span_ms(500),
-                            nullptr);
+        rc = cplat_ipc_call(&ep, kMethodEcho, "x", 1U, response, sizeof(response), &response_len, nullptr,
+                            span_ms(10000), nullptr);
         if (rc == CPLAT_OK)
         {
             break;
@@ -607,8 +609,9 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotWhenPeerCloses)
     size_t response_len = 0U;
 
     // [手順] - 読み捨て中の接続がスロットを占有している間に、別の接続で要求する。
+    // サーバーが拒否する前に期限が切れて conn を閉じると、解放の後にこの要求が処理される場合があるため、期限を 10 秒にする。
     const int occupied_rc = cplat_ipc_call(&ep, kMethodEcho, "x", 1U, response_buf, sizeof(response_buf), &response_len,
-                                           nullptr, span_ms(500), nullptr);
+                                           nullptr, span_ms(10000), nullptr);
     ops->conn_close(conn); // [手順] - クライアントが接続を閉じる。
     const int released_rc = call_until_ok(ep, 10000);
 
