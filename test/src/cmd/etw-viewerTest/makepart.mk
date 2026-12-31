@@ -2,10 +2,6 @@
 TEST_SRCS := \
 	$(MYAPP_DIR)/prod/src/cmd/etw-viewer/etw-viewer.c
 
-# テスト固有の補助ソース (カバレッジ対象外のため TEST_SRCS には含めない)
-ADD_SRCS := \
-	$(MYAPP_DIR)/test/libsrc/mock_cplat/runtime/mock_cplat_shutdown_request_register.cc
-
 # エントリ ポイントの変更
 # テスト対象のソース ファイルにある main() は直接実行されず、
 # テスト コード内から __real_main() 経由で実行される

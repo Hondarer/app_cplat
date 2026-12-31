@@ -734,37 +734,3 @@ TEST_F(stdioLineBufferTest, internal_read_preserves_bom_and_count)
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, rc); // [確認_異常系] - 上限超過を返すこと。
     EXPECT_EQ(0U, line.lines_read);          // [確認_異常系] - 読み捨てた行を数えないこと。
 }
-
-// mock の既定動作が実ライブラリへ委譲することの確認
-// [サブ手順参照 名前=stdioFgetsTest.SetUp]
-TEST_F(stdioFgetsTest, delegates_line_buffer_operations)
-{
-    // Arrange
-    Prepare("abc\n"); // [サブ手順参照 名前=stdioFgetsTest.Prepare]
-    testing::NiceMock<Mock_cplat> mock;
-    cplat_line_buffer buffer;
-
-    // Pre-Assert
-
-    // Act
-    mock.cplat_line_buffer_init(&buffer); // [手順] - mock 経由で領域を初期化する。
-
-    // Assert
-    EXPECT_EQ(nullptr, buffer.data);  // [確認_正常系] - 初期化時に領域を確保しないこと。
-    EXPECT_EQ(0U, buffer.len);        // [確認_正常系] - 長さが 0 であること。
-    EXPECT_EQ(0U, buffer.size);       // [確認_正常系] - 容量が 0 であること。
-    EXPECT_EQ(0U, buffer.lines_read); // [確認_正常系] - 行数が 0 であること。
-
-    // Act_2
-    int rc = mock.cplat_line_buffer_read(&buffer, stream, 0, nullptr); // [手順] - mock 経由で 1 行を読む。
-
-    // Assert_2
-    EXPECT_EQ(CPLAT_OK, rc);          // [確認_正常系] - 読み取りに成功すること。
-    EXPECT_STREQ("abc", buffer.data); // [確認_正常系] - 本文が abc であること。
-
-    // Act_3
-    mock.cplat_line_buffer_dispose(&buffer); // [手順] - mock 経由で領域を破棄する。
-
-    // Assert_3
-    EXPECT_EQ(nullptr, buffer.data); // [確認_正常系] - 領域が未確保に戻ること。
-}

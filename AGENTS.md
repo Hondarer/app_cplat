@@ -22,7 +22,7 @@
 `prod/include/` の関数、型、定数、マクロ、シグネチャ、またはラッパーの利用方針を変更する場合は、同じ変更で `docs/api-cheatsheet.md` の該当箇所を確認し、コードと文書を常に一致させてください。  
 不一致は文書の参考情報ではなく、修正が必要な欠陥として扱ってください。
 
-公開関数を追加、削除、または名称変更する場合は、`test/src/libcplatTest/exportTest/exportTest.cc` の `CPLAT_EXPORT_TABLE_COMMON` と `CPLAT_EXPORT_TABLE_PLATFORM` も同じ変更で確認してください。  
+公開関数を追加、削除、または変更する場合は、`mock_cplat` の API の表 (`test/include/mock_cplat_api_table.h`、可変長引数の関数は `test/include/mock_cplat_variadic_api_table.h`) も同じ変更で更新してください。`test/src/libcplatTest/exportTest/` は、この表と実際の公開関数の一致を確認します。  
 `cplat_ipc` の公開関数を追加、削除、または名称変更する場合は、`test/src/libcplat_ipcTest/exportTest/exportTest.cc` も同じ変更で確認してください。  
 公開関数のシグネチャを変更する場合も、型検査を含むエクスポート テストとの一致を確認してください。
 
@@ -60,7 +60,6 @@ API、実装、テストなどの下流成果物は、必要な場合に機能�
 - `mock_cplat` をリンクするテストは、Windows で実装オブジェクトを取り込むため、テスト翻訳単位で `mock_cplat.h` をインクルードしてください。
 - 文字列カタログの責務境界と変更時の制約は、[string_catalog モジュール](prod/libsrc/cplat/string_catalog/README.md) を参照してください。
 - カタログ生成器 `bin_internal/string_catalog_gen.py` を変更した場合は、`cd bin_test && python3 -m unittest test_string_catalog_gen` を実行してください。
-- 公開関数を追加する場合は、`mock_cplat` にも同じ変更で mock を追加してください。可変長引数の関数は `va_list` 版へ委譲します。
 - `cplat_ipc` の公開関数を追加または変更する場合は、`mock_cplat_ipc` (`test/include/mock_cplat_ipc.h`、`test/libsrc/mock_cplat_ipc/`) と `test/src/libcplat_ipcTest/exportTest/exportTest.cc` も同じ変更で確認してください。
 - テスト構成は、[testfw のテスト作成手順](../../framework/testfw/docs/how-to-test.md) に従ってください。
 - `bench-io` の測定軸を変更する場合は、`prod/src/cmd/bench-io/benchmark-method.md` と `docs/fileio-api-selection-guideline.md` を同じ変更で確認してください。

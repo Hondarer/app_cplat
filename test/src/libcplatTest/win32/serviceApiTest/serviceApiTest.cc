@@ -251,36 +251,4 @@ TEST_F(serviceApiTest, PreservesDispatcherFailure)
     EXPECT_EQ(ERROR_FAILED_SERVICE_CONTROLLER_CONNECT, error); // [確認_異常系] - W 版の LastError が返ること。
     EXPECT_EQ(1, s_dispatch_calls);                            // [確認_異常系] - W 版が 1 回呼び出されること。
 }
-
-// 新しい情報ポインター型で実ライブラリへ委譲できることの確認
-// [サブ手順参照 名前=serviceApiTest.SetUp]
-TEST_F(serviceApiTest, RealDelegateRejectsNullInfo)
-{
-    // Arrange
-    // Pre-Assert
-    // Act
-    // [手順] - real delegate へ NULL の情報ポインターを渡す。
-    BOOL actual_ret = delegate_real_ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_DESCRIPTION, nullptr);
-    DWORD error = GetLastError();
-    // Assert
-    EXPECT_FALSE(actual_ret);                  // [確認_異常系] - 実ライブラリの FALSE が返ること。
-    EXPECT_EQ(ERROR_INVALID_PARAMETER, error); // [確認_異常系] - 実ライブラリが不正な引数のエラーを設定すること。
-    EXPECT_EQ(0, s_config_calls);              // [確認_異常系] - テスト側の記録用の関数を呼び出さないこと。
-}
-
-// 新しいサービス テーブル型で実ライブラリへ委譲できることの確認
-// [サブ手順参照 名前=serviceApiTest.SetUp]
-TEST_F(serviceApiTest, RealDelegateRejectsNullTable)
-{
-    // Arrange
-    // Pre-Assert
-    // Act
-    // [手順] - real delegate へ NULL のテーブルを渡す。
-    BOOL actual_ret = delegate_real_StartServiceCtrlDispatcherU(nullptr);
-    DWORD error = GetLastError();
-    // Assert
-    EXPECT_FALSE(actual_ret);                  // [確認_異常系] - 実ライブラリの FALSE が返ること。
-    EXPECT_EQ(ERROR_INVALID_PARAMETER, error); // [確認_異常系] - 実ライブラリが不正な引数のエラーを設定すること。
-    EXPECT_EQ(0, s_dispatch_calls);            // [確認_異常系] - テスト側の記録用の関数を呼び出さないこと。
-}
 #endif /* PLATFORM_WINDOWS */

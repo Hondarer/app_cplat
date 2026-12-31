@@ -25,7 +25,7 @@ ADD_SRCS := \
     $(MYAPP_DIR)/prod/libsrc/cplat/trace/trace_common.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/base/error.c \
     $(MYAPP_DIR)/prod/libsrc/cplat/base/result.c \
-    $(MYAPP_DIR)/test/libsrc/mock_cplat/trace/mock_cplat_eventlog_sink_dispose_on_unload.cc
+    $(MYAPP_DIR)/test/libsrc/mock_cplat/mock_cplat_eventlog_sink_dispose_on_unload.cc
 
 # 引き込んだ crt/file.c のモジュール私有ヘッダーを参照する
 INCDIR += \

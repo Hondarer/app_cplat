@@ -5,40 +5,77 @@
 この文書は、`app/cplat/test/` の `mock_cplat` と `mock_cplat_ipc` を実装または変更するときの規則を示します。  
 app 向け mock の一般的な配置と仕組みは [テスト チュートリアル](../../general/docs/testing-tutorial.md) と [testfw の mock](../../../framework/testfw/docs/how-to-mock.md) を参照してください。
 
+## 構成
+
+`mock_cplat` は、公開関数の一覧を記した表から作ります。  
+関数ごとの `.cc` は置きません。
+
+Table: mock_cplat の表
+
+| 表 (`test/include/`) | 記す関数 | 1 行の内容 |
+| --- | --- | --- |
+| `mock_cplat_api_table.h` | 公開関数。次の行の関数を除く | 戻り値の型、関数名、仮引数、実引数 |
+| `mock_cplat_variadic_api_table.h` | mock のメソッドの引数が、公開の宣言と異なる公開関数 | 戻り値の型、関数名、公開の仮引数、メソッドの仮引数 |
+| `mock_cplat_internal_api_table.h` | 公開していない内部の関数 | 戻り値の型、関数名、仮引数、実引数、動作を設定しない場合の戻り値 |
+
+Table: mock_cplat の表から生成する定義
+
+| ファイル | 生成する定義 |
+| --- | --- |
+| `test/include/mock_cplat.h` | `delegate_real_<関数名>` の宣言、`Mock_cplat` の `MOCK_METHOD`、MSVC 用の `/INCLUDE:_mock_impl_<関数名>` |
+| `test/libsrc/mock_cplat/mock_cplat.cc` | コンストラクターの `ON_CALL` |
+| `test/libsrc/mock_cplat/mock_cplat_api.cc` | 公開関数の実関数への委譲と、公開関数と内部の関数の `MOCK_WEAK_IMPL` による関数ラッパー |
+| `test/src/libcplatTest/exportTest/exportTest.cc` | 型の `static_assert`、期待する公開名の一覧、不一致の診断用のシグネチャ |
+| `test/src/libcplatTest/mockCplatTest/mockCplatTest.cc` | 全関数の委譲、差し替え、記録の確認 |
+
+コンパイラが使うメモリを抑えるため、`ON_CALL` の設定と関数の定義は、別のファイルで展開します。
+
+次の関数は、表から定義を生成せず、`test/libsrc/mock_cplat/` の専用のファイルに実装します。
+
+- `mock_cplat_variadic.cc`: 可変長引数用の表の関数
+- `mock_cplat_caller.cc`: 呼び出し元の情報を渡す確保の関数
+- `mock_cplat_<対象>_dispose_on_unload.cc`: トレースの出力先を、アンロードのときに破棄する内部の関数。`MOCK_WEAK_IMPL` を使わない通常の関数のため、必要なテストだけが `ADD_SRCS` で取り込めるよう、関数ごとに分けます
+
 ## 既定動作
 
-すべての関数に `delegate_real_<func>` を用意します。  
-`mock_cplat` が未注入の場合は、実 `libcplat` へ委譲します。  
-mock 注入後の `ON_CALL` も、既定では real delegate を呼び出します。
+`mock_cplat` が未注入の場合は、`delegate_real_<関数名>` で実 `libcplat` へ委譲します。  
+mock 注入後の `ON_CALL` も、既定では実 `libcplat` へ委譲します。
 
 実シンボルは `resolveSharedSymbolOrExit()` で解決します。  
 ライブラリを開けない場合やシンボルが見つからない場合は、理由を標準エラーへ出力して終了します。
 
-## 実装箇所
+内部の関数は、共有ライブラリから呼べないため、委譲しません。  
+動作を設定しない場合は、内部用の表に記した値を返します。  
+保護の設定や相手の識別のように、動作の設定の漏れが成功に見えると危険な関数では、失敗を示す値を記します。
 
-- **宣言とリンク指定**: `test/include/mock_cplat.h` (`MOCK_CPLAT_LINK_IMPL`)
-- **Mock クラスと既定委譲**: `test/libsrc/mock_cplat/mock_cplat.cc` (`ON_CALL`)
-- **関数ラッパー**: `test/libsrc/mock_cplat/<module>/mock_cplat_<func>.cc`
+## 表の書き方
 
-関数ラッパーには `MOCK_WEAK_IMPL` を使用します。  
-`WEAK_ATR` を関数へ直接付与しません。
+- 戻り値のある関数は `MOCK_CPLAT_RET`、戻り値のない関数は `MOCK_CPLAT_VOID`、戻らない関数は `MOCK_CPLAT_NORETURN` で記します。
+- 仮引数の型と名前は、公開ヘッダーの宣言に合わせます。引数のない関数は、`(void)` ではなく `()` とします。
+- 公開ヘッダーのパスを見出しのコメントに書き、見出しをパスの順、関数をヘッダーの宣言の順に並べます。
+- OS ごとの関数は、表の末尾の `#if defined(PLATFORM_WINDOWS)` と `#elif defined(PLATFORM_LINUX)` の中に記します。
+- 表は用途ごとに繰り返し展開するため、インクルード ガードを置きません。利用箇所ではマクロを定義してから表をインクルードし、展開後に `#undef` で解除します。
 
-委譲先の戻り値を受けて返す一時受けは、型を問わず `mock_ret` とします。  
-`ptr`、`fp`、`handle` などの意味名や、テスト本体用の `actual_ret` は使いません。  
-詳細は [How to mock](../../../framework/testfw/docs/how-to-mock.md) の「試験側の戻り値中継」を正とします。
+次の `const char *` の引数は、実引数の列で `testfw::mockTraceAddress()` の印を付けて、呼び出しの記録に中身を出力しないようにします。
+
+- 長さを別の引数で受け取り、終端の NUL がないことがある文字列 (`cplat_regex_search()` の `text` など)
+- パスワード (`cplat_account_token_windows_logon()` の `password` など)
+
+記録の形は、[How to mock](../../../framework/testfw/docs/how-to-mock.md) の「呼び出しの記録」に従います。
 
 ## Windows のリンク保持
 
 MSVC では、弱リンク実装を含むオブジェクトが静的ライブラリから取り込まれない場合があります。  
-real delegate から直接参照されない関数は、`mock_cplat.h` の `MOCK_CPLAT_LINK_IMPL(func)` に追加します。
-
-`MOCK_CPLAT_LINK_IMPL` は `/INCLUDE:_mock_impl_<func>` を生成します。  
+`mock_cplat.h` は、表に記した全関数の `/INCLUDE:_mock_impl_<関数名>` を生成し、利用側のリンクに実装を含めます。  
 `#pragma` を個別の `.cc` へ重複して記載しません。
 
 ## 可変長引数
 
-可変長引数関数の `ON_CALL` は、対応する `va_list` 版へ委譲します。  
-可変長引数を Google Mock のメソッドへ直接渡しません。
+可変長引数を Google Mock のメソッドへ直接渡しません。  
+書式を受け取る関数は、`va_list` を受け取る関数も含めて、書式を展開した文字列をメソッドへ渡します。  
+書式を展開できない関数は、可変長引数を `va_list` でメソッドへ渡し、対応する `va_list` 版の実関数へ委譲します。
+
+可変長引数用の表に行を加えたときは、`mock_cplat.h` の `delegate_real_<関数名>` の宣言、`mock_cplat.cc` の `ON_CALL`、`mock_cplat_variadic.cc` の実装も加えます。
 
 ## 呼び出し元の情報を渡す確保の関数
 
@@ -49,7 +86,7 @@ real delegate から直接参照されない関数は、`mock_cplat.h` の `MOCK
 - **有効化**: テストの `makepart.mk` で `DEFINES += MOCK_CPLAT_ENABLE_CALLER` を指定します。`test/include_override/cplat/crt/stdlib.h` が、テスト対象 (`TEST_SRCS`) の確保の呼び出しを `mock_cplat_<func>_caller(__FILE__, __LINE__, __func__, ...)` へ置き換えます。定義しないテストには置き換えが起きません。
 - **`MOCK_METHOD`**: `Mock_cplat` の `cplat_<func>_caller` に期待値を設定します。既存の `cplat_<func>` の `MOCK_METHOD` は、シグネチャを変えずに残します。
 - **既定動作**: `cplat_<func>_caller` の `ON_CALL` は、既存の `cplat_<func>` の `MOCK_METHOD` を呼びます。注入しない場合は実 `libcplat` への委譲となり、`cplat_<func>` に設定した期待値も働きます。
-- **ラッパー**: `test/libsrc/mock_cplat/crt/mock_cplat_<func>_caller.cc` に、`MOCK_WEAK_IMPL` を使わない通常の `extern "C"` 関数として定義します。製品の関数を置き換えず、テスト対象の翻訳単位から直接参照されるためです。
+- **ラッパー**: `test/libsrc/mock_cplat/mock_cplat_caller.cc` に、`MOCK_WEAK_IMPL` を使わない通常の `extern "C"` 関数として定義します。製品の関数を置き換えず、テスト対象の翻訳単位から直接参照されるためです。
 - **置き換えの範囲**: `ADD_SRCS` で取り込んだソースと、テストの翻訳単位には置き換えが適用されません。これらの中の確保は `cplat_<func>` を直接呼びます。
 
 > [!IMPORTANT]
@@ -104,8 +141,8 @@ Windows では、テストのソースが `Mock_cplat` を参照しない場合�
 
 ## 変更時の確認
 
-- 公開 API の追加または削除に合わせ、宣言、`MOCK_METHOD`、`ON_CALL`、関数ラッパーを漏れなく更新したか確認します。
-- real delegate と mock ラッパーのシグネチャが公開ヘッダーと一致することを確認します。
-- 必要な `MOCK_CPLAT_LINK_IMPL` がヘッダーに登録されていることを確認します。
+- 公開関数を追加、削除、または変更した場合は、表の行を同じ変更で更新したか確認します。
+- 長さを別の引数で受け取る `const char *` と、パスワードに、印を付けたか確認します。
+- `mock_cplat` を変更した場合は、`test/src/libcplatTest/exportTest/` と `test/src/libcplatTest/mockCplatTest/` が成功することを確認します。
 - `mock_cplat_ipc` を変更した場合は、`test/src/libcplat_ipcTest/exportTest/` と `test/src/libcplat_ipcTest/mockCplatIpcTest/` が成功することを確認します。
 - `app/cplat` の局所テストを実行し、テストが成功することを確認します。
