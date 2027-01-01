@@ -76,4 +76,3 @@ TEST_F(hashtableGrowableTest, create_rejects_invalid_growth_config)
     // [確認_異常系] - ht が nullptr であること。(失敗時に出力ハンドルが nullptr になったことの確認)
     EXPECT_EQ(nullptr, ht);
 }
-

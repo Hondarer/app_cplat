@@ -58,8 +58,7 @@ TEST(promptFailureTest, acquisition_failure_only_falls_back_after_restoration)
     // [Pre-Assert手順] - cplat_line_buffer_read() から CPLAT_ERR_EOF を返す。
     EXPECT_CALL(mock, cplat_line_buffer_read(_, _, _, _)).WillOnce(Return(CPLAT_ERR_EOF));
     // Act
-    int fallback =
-        cplat_prompt_readline(prompt, &output, nullptr); // [手順] - 切替可能な移行失敗を注入する。
+    int fallback = cplat_prompt_readline(prompt, &output, nullptr); // [手順] - 切替可能な移行失敗を注入する。
     promptFakeSetFailures(-1, -1);
     int unrestored = cplat_prompt_readline(prompt, &output, nullptr); // [手順] - 復元未完を注入する。
     // Assert
@@ -91,8 +90,7 @@ TEST(promptFailureTest, fallback_does_not_ignore_unrestored_state)
     int redirected = cplat_prompt_readline(prompt, &output,
                                            nullptr); // [手順] - 非端末入力への切替前の復元を失敗させる。
     prompt->is_tty = 1;
-    int allocation =
-        cplat_prompt_readline(prompt, &output, nullptr); // [手順] - 履歴確保失敗後の復元も失敗させる。
+    int allocation = cplat_prompt_readline(prompt, &output, nullptr); // [手順] - 履歴確保失敗後の復元も失敗させる。
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, redirected); // [確認_異常系] - 非端末でも復元未完を通知すること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, allocation); // [確認_異常系] - 履歴確保失敗でも復元未完を通知すること。
@@ -113,11 +111,10 @@ TEST(promptFailureTest, escape_timeout_clears_line_without_error)
     PromptTestLine output(16U);
     // Pre-Assert
     // Act
-    int result =
-        cplat_prompt_readline(prompt, &output, nullptr); // [手順] - 単独 ESC の待機終了を注入する。
+    int result = cplat_prompt_readline(prompt, &output, nullptr); // [手順] - 単独 ESC の待機終了を注入する。
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力を継続して確定できること。
-    EXPECT_STREQ("", output.data);    // [確認_正常系] - 単独 ESC で行を消去すること。
+    EXPECT_EQ(CPLAT_OK, result);   // [確認_正常系] - 入力を継続して確定できること。
+    EXPECT_STREQ("", output.data); // [確認_正常系] - 単独 ESC で行を消去すること。
     // Cleanup
     cplat_prompt_dispose(prompt);
     promptFakeReset();
@@ -144,8 +141,7 @@ TEST(promptFailureTest, restoration_failure_overrides_initial_buffer_allocation_
     EXPECT_CALL(mock, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
     // Act
     // [手順] - 編集バッファーの確保と端末復元を失敗させる。
-    int result = cplat_prompt_readline_with_initial_at(prompt, &output, nullptr, initial.c_str(),
-                                                       "restore-oom", 1);
+    int result = cplat_prompt_readline_with_initial_at(prompt, &output, nullptr, initial.c_str(), "restore-oom", 1);
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, result); // [確認_異常系] - 復元失敗がメモリ不足より優先されること。
     // Cleanup

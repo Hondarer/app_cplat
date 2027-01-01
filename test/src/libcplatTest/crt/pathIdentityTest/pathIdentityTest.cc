@@ -161,8 +161,7 @@ class pathIdentityTest : public testing::Test
         std::error_code ec;
 
         // [状態] - cplat_internal_file_id_equals() の既定動作にこのテストの比較補助手順を設定する。
-        ON_CALL(mock_cplat_, cplat_internal_file_id_equals(_, _))
-            .WillByDefault(compare_file_id_for_test);
+        ON_CALL(mock_cplat_, cplat_internal_file_id_equals(_, _)).WillByDefault(compare_file_id_for_test);
 #if defined(PLATFORM_WINDOWS)
         // [状態] - Windows では cplat_internal_file_id_from_handle() の既定動作に実ハンドル照会の補助手順を設定する。
         ON_CALL(mock_cplat_, cplat_internal_file_id_from_handle(_, _, _))

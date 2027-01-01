@@ -357,4 +357,3 @@ TEST_F(hashtableKeyLengthTest, accepts_zero_length_key)
     // Cleanup
     cplat_hashtable_dispose(ht);
 }
-

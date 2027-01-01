@@ -98,4 +98,3 @@ TEST_F(serviceLinuxTest, watchdog_adjusts_join_timeout_dynamically)
     EXPECT_EQ(1000, actual_timeout2);   // [確認_正常系] - actual_timeout2 が 1000 であること。
     EXPECT_EQ(CPLAT_OK, actual_stop2);  // [確認_正常系] - 2 回目の停止が CPLAT_OK であること。
 }
-

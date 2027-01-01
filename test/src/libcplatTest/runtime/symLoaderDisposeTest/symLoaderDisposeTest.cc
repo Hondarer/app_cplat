@@ -281,7 +281,7 @@ TEST_F(symLoaderDisposeTest, retries_after_configuration_replacement)
     int result = cplat_sym_loader_dispose(entries, 2u); // [手順] - 解放を再試行する。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 再試行に成功すること。
+    EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - 再試行に成功すること。
     EXPECT_EQ(nullptr, entry.impl); // [確認_正常系] - 再試行後に管理構造体が解放されること。
 }
 
@@ -310,7 +310,7 @@ TEST_F(symLoaderDisposeTest, retries_after_allocation_failure)
     int result = cplat_sym_loader_dispose(entries, 1u); // [手順] - 解放を再試行する。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 再試行に成功すること。
+    EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - 再試行に成功すること。
     EXPECT_EQ(nullptr, entry.impl); // [確認_正常系] - 再試行後に管理構造体が解放されること。
 }
 
@@ -339,7 +339,7 @@ TEST_F(symLoaderDisposeTest, retries_after_missing_symbol)
     int result = cplat_sym_loader_dispose(entries, 1u); // [手順] - 解放を再試行する。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 再試行に成功すること。
+    EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - 再試行に成功すること。
     EXPECT_EQ(nullptr, entry.impl); // [確認_正常系] - 再試行後に管理構造体が解放されること。
 }
 
@@ -361,7 +361,7 @@ TEST_F(symLoaderDisposeTest, releases_rejected_names_without_usable_items)
     int result = cplat_sym_loader_dispose(entries, 1u); // [手順] - 診断の残ったエントリを解放する。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 解放に成功すること。
+    EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - 解放に成功すること。
     EXPECT_EQ(nullptr, entry.impl); // [確認_正常系] - 管理構造体が解放されること。
 }
 #endif /* PLATFORM_LINUX */

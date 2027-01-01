@@ -792,10 +792,10 @@ int cplat_file_copy_security(const char *src_path, const char *dst_path, cplat_e
          * 引き継ぎ元の所有者、グループ、DACL を取得する。
          * see: https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getnamedsecurityinfow
          */
-        result = GetNamedSecurityInfoW(wsrc_path, SE_FILE_OBJECT,
-                                       OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION |
-                                           DACL_SECURITY_INFORMATION,
-                                       &owner, &group, &dacl, NULL, &psd);
+        result =
+            GetNamedSecurityInfoW(wsrc_path, SE_FILE_OBJECT,
+                                  OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+                                  &owner, &group, &dacl, NULL, &psd);
         if (result == ERROR_SUCCESS && !GetSecurityDescriptorControl(psd, &control, &revision))
         {
             result = GetLastError();
@@ -828,8 +828,9 @@ int cplat_file_copy_security(const char *src_path, const char *dst_path, cplat_e
          * see: https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-setnamedsecurityinfow
          */
         set_info = DACL_SECURITY_INFORMATION;
-        result = GetNamedSecurityInfoW(wdst_path, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION,
-                                       &dst_owner, &dst_group, NULL, NULL, &dst_sd);
+        result =
+            GetNamedSecurityInfoW(wdst_path, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION,
+                                  &dst_owner, &dst_group, NULL, NULL, &dst_sd);
         if (result != ERROR_SUCCESS)
         {
             LocalFree(psd);

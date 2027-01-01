@@ -244,7 +244,7 @@ class SocketTestBase : public Test
     {
         resetStartup();
     }
-    // [サブ手順終了]
+        // [サブ手順終了]
 #endif /* PLATFORM_WINDOWS */
 };
 

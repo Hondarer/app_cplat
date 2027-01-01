@@ -84,7 +84,7 @@ TEST_F(pathGetFullTest, returns_einval_for_null_path)
 {
     // Arrange
     char path[PLATFORM_PATH_SIZE] = {}; // [状態] - 出力バッファーを用意する。
-    cplat_error err;                   // [状態] - 詳細エラーの受け取り先を用意する。
+    cplat_error err;                    // [状態] - 詳細エラーの受け取り先を用意する。
     cplat_error last_error;
 
     // Pre-Assert
@@ -453,7 +453,7 @@ TEST_F(pathGetFullTest, returns_enomem_when_normalization_allocation_fails)
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     char path[PLATFORM_PATH_SIZE] = {'x'}; // [状態] - 出力バッファーを空文字列以外で初期化する。
-    cplat_error err;                      // [状態] - 詳細エラーの受け取り先を用意する。
+    cplat_error err;                       // [状態] - 詳細エラーの受け取り先を用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_calloc() が PLATFORM_PATH_SIZE、sizeof を指定して 1 回呼び出されること。
@@ -513,7 +513,7 @@ TEST_F(pathGetFullTest, reports_errno_when_getcwd_fails)
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
     char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
-    cplat_error detail;             // [状態] - 詳細エラーの格納先を用意する。
+    cplat_error detail;              // [状態] - 詳細エラーの格納先を用意する。
 
     std::memset(actual, 'X', sizeof(actual));
 

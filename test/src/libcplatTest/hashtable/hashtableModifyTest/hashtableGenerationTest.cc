@@ -346,4 +346,3 @@ TEST_F(hashtableGenerationTest, clear_and_purge_handle_generation)
     // Cleanup
     cplat_hashtable_dispose(ht);
 }
-

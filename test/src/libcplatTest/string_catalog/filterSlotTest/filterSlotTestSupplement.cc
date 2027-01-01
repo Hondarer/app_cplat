@@ -23,14 +23,12 @@ TEST(filterSlotTestSupplement, describe_line_logic_and_mismatched_source_header)
     ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineSize, &slot));
     // [状態] - 論理和を含む条件式をコンパイルする。
     // [状態確認] - compile_single_line() が CPLAT_OK を返すこと。
-    ASSERT_EQ(CPLAT_OK,
-              compile_single_line("!(key == FILTER_TEST_TRACE_KEY_JOB_FAILED) || "
-                                  "(category <= 2 && category >= 1)",
-                                  image));
+    ASSERT_EQ(CPLAT_OK, compile_single_line("!(key == FILTER_TEST_TRACE_KEY_JOB_FAILED) || "
+                                            "(category <= 2 && category >= 1)",
+                                            image));
     // [状態] - 条件式をスロットに適用する。
     // [状態確認] - cplat_string_catalog_filter_slot_apply() が CPLAT_OK を返すこと。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_string_catalog_filter_slot_apply(slot, image, sizeof(image), nullptr, 0U, nullptr));
+    ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_apply(slot, image, sizeof(image), nullptr, 0U, nullptr));
 
     // 寸法の異なるヘッダーを持つソース領域を結び付けて取り込み時のエラーを記録させる。
     alignas(8) unsigned char source[CPLAT_STRING_CATALOG_FILTER_SOURCE_SIZE(kLineCapacity, kLineSize)] = {};
@@ -51,15 +49,19 @@ TEST(filterSlotTestSupplement, describe_line_logic_and_mismatched_source_header)
     // Pre-Assert
 
     // Act
-    int ret_null = cplat_string_catalog_filter_slot_describe_line(nullptr, 0U, buf, sizeof(buf)); // [手順] - NULL スロットで describe_line() を呼ぶ。
-    int ret_oob = cplat_string_catalog_filter_slot_describe_line(slot, 99U, buf, sizeof(buf)); // [手順] - 範囲外行番号で describe_line() を呼ぶ。
-    int ret_ok = cplat_string_catalog_filter_slot_describe_line(slot, 0U, buf, sizeof(buf)); // [手順] - 有効な行で describe_line() を呼ぶ。
+    int ret_null = cplat_string_catalog_filter_slot_describe_line(
+        nullptr, 0U, buf, sizeof(buf)); // [手順] - NULL スロットで describe_line() を呼ぶ。
+    int ret_oob = cplat_string_catalog_filter_slot_describe_line(
+        slot, 99U, buf, sizeof(buf)); // [手順] - 範囲外行番号で describe_line() を呼ぶ。
+    int ret_ok = cplat_string_catalog_filter_slot_describe_line(
+        slot, 0U, buf, sizeof(buf)); // [手順] - 有効な行で describe_line() を呼ぶ。
 
-    int ret_attach = cplat_string_catalog_filter_slot_attach_source(small_slot, source, sizeof(source), nullptr); // [手順] - 寸法が異なるソース領域で attach_source() を呼ぶ。
+    int ret_attach = cplat_string_catalog_filter_slot_attach_source(
+        small_slot, source, sizeof(source), nullptr); // [手順] - 寸法が異なるソース領域で attach_source() を呼ぶ。
     int matched = 0;
-    (void)cplat_string_catalog_filter_slot_format(small_slot, buf, sizeof(buf), &matched,
-                                                   FILTER_TEST_TRACE_KEY_JOB_FAILED, (uint64_t)1U, 2,
-                                                   FILTER_TEST_CONTEXT_ARGS(1)); // [手順] - 取り込みを発生させるために format() を呼ぶ。
+    (void)cplat_string_catalog_filter_slot_format(
+        small_slot, buf, sizeof(buf), &matched, FILTER_TEST_TRACE_KEY_JOB_FAILED, (uint64_t)1U, 2,
+        FILTER_TEST_CONTEXT_ARGS(1)); // [手順] - 取り込みを発生させるために format() を呼ぶ。
     cplat_string_catalog_filter_source_status st = {};
     // [手順] - 行幅を半分にしたスロットを作成する。
     // [確認_正常系] - cplat_string_catalog_filter_slot_get_source_status() が CPLAT_OK を返すこと。
@@ -67,10 +69,11 @@ TEST(filterSlotTestSupplement, describe_line_logic_and_mismatched_source_header)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret_null); // [確認_異常系] - NULL スロットで INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret_oob); // [確認_異常系] - 範囲外行番号で INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_OK, ret_ok); // [確認_正常系] - 有効な行の説明文取得が CPLAT_OK を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret_oob);  // [確認_異常系] - 範囲外行番号で INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_OK, ret_ok);                     // [確認_正常系] - 有効な行の説明文取得が CPLAT_OK を返すこと。
     EXPECT_EQ(CPLAT_OK, ret_attach); // [確認_正常系] - 領域自体が十分なため attach_source() は CPLAT_OK を返すこと。
-    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, st.last_result); // [確認_異常系] - 取り込み時の寸法不一致が CORRUPT_DESCRIPTOR として記録されること。
+    EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR,
+              st.last_result); // [確認_異常系] - 取り込み時の寸法不一致が CORRUPT_DESCRIPTOR として記録されること。
 
     // Cleanup
     cplat_string_catalog_filter_slot_dispose(&small_slot);

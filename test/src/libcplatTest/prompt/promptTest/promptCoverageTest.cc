@@ -54,11 +54,12 @@ TEST_F(promptCoverageTest, readline_accepts_lf_and_ctrl_h)
     // Pre-Assert
 
     // Act
-    int actual_ret = readline("ab\x08\n", &buf); // [手順] - "ab"、Ctrl+H、LF の順の入力を指定して readline() を呼び出す。
+    int actual_ret =
+        readline("ab\x08\n", &buf); // [手順] - "ab"、Ctrl+H、LF の順の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("a", buf.data);          // [確認_正常系] - buf が "a" であること。(Ctrl+H で末尾を削除したことの確認)
+    EXPECT_STREQ("a", buf.data);     // [確認_正常系] - buf が "a" であること。(Ctrl+H で末尾を削除したことの確認)
 }
 // [サブ手順参照 名前=promptCoverageTest.TearDown]
 
@@ -73,11 +74,12 @@ TEST_F(promptCoverageTest, readline_ignores_remaining_unknown_sequences)
 
     // Act
     int actual_ret = readline(
-        "\x01\x1Bx\x1B[1X\x1B[4Xq\n", &buf); // [手順] - 未対応制御文字、未知 ESC、終端が不正な Home と End、"q"、LF の順の入力を指定して readline() を呼び出す。
+        "\x01\x1Bx\x1B[1X\x1B[4Xq\n",
+        &buf); // [手順] - 未対応制御文字、未知 ESC、終端が不正な Home と End、"q"、LF の順の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("q", buf.data);          // [確認_正常系] - buf が "q" であること。(未対応入力が無視されたことの確認)
+    EXPECT_STREQ("q", buf.data);     // [確認_正常系] - buf が "q" であること。(未対応入力が無視されたことの確認)
 }
 // [サブ手順参照 名前=promptCoverageTest.TearDown]
 
@@ -92,11 +94,12 @@ TEST_F(promptCoverageTest, readline_ignores_editing_keys_at_line_edges)
 
     // Act
     int actual_ret = readline(
-        "\x1B[3~\x1B[D\x1B[C\x1B[H\x1B[F\n", &buf); // [手順] - 空行に対する Delete、Left、Right、Home、End、LF の順の入力を指定して readline() を呼び出す。
+        "\x1B[3~\x1B[D\x1B[C\x1B[H\x1B[F\n",
+        &buf); // [手順] - 空行に対する Delete、Left、Right、Home、End、LF の順の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("", buf.data);           // [確認_正常系] - buf が "" であること。(行端用の編集キーが無視されたことの確認)
+    EXPECT_STREQ("", buf.data);      // [確認_正常系] - buf が "" であること。(行端用の編集キーが無視されたことの確認)
 }
 // [サブ手順参照 名前=promptCoverageTest.TearDown]
 
@@ -118,7 +121,7 @@ TEST_F(promptCoverageTest, readline_redisplays_after_resize_with_null_prompt)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("z", buf.data);          // [確認_正常系] - buf が "z" であること。
+    EXPECT_STREQ("z", buf.data);     // [確認_正常系] - buf が "z" であること。
 }
 // [サブ手順参照 名前=promptCoverageTest.TearDown]
 
@@ -145,8 +148,7 @@ TEST_F(promptCoverageTest, readline_fallback_paths_return_input)
 
     // Act
     prompt_->is_tty = 0;
-    int actual_ret_non_tty =
-        cplat_prompt_readline_at(prompt_, &first_output, "> ", "fallback.c", 1);
+    int actual_ret_non_tty = cplat_prompt_readline_at(prompt_, &first_output, "> ", "fallback.c", 1);
     prompt_->is_tty = 1;
     int actual_ret_allocation = cplat_prompt_readline_at(
         prompt_, &second_output, nullptr, "fallback.c",

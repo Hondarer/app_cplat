@@ -198,7 +198,8 @@ TEST_F(pinned_promptTest, main_keeps_read_argument_while_reading_answer)
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).Times(AnyNumber());
     // [Pre-Assert確認_正常系] - 入力元と応答の全文を 1 回表示すること。
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDOUT,
-                                                       StrEq("read primary: " + answer + "\n"))).Times(1);
+                                                        StrEq("read primary: " + answer + "\n")))
+        .Times(1);
 
     // Act
     int rc = __real_main(1, argv); // [手順] - 対話を開始する。
@@ -235,7 +236,8 @@ TEST_F(pinned_promptTest, main_continues_when_line_copy_fails)
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, CPLAT_PINNED_PROMPT_CHANNEL_STDOUT, _)).Times(AnyNumber());
     // [Pre-Assert確認_異常系] - 入力行の複製失敗を標準エラー用のチャネルに 1 回表示すること。
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
-                                                       HasSubstr("failed to copy input line"))).Times(1);
+                                                        HasSubstr("failed to copy input line")))
+        .Times(1);
 
     // Act
     int rc = __real_main(1, argv); // [手順] - 対話を開始する。
@@ -259,7 +261,7 @@ TEST_F(pinned_promptTest, process_status_reports_argument_copy_failure)
     // [Pre-Assert確認_異常系] - 引数の複製失敗を標準エラー用のチャネルに 1 回表示すること。
     // [Pre-Assert手順] - cplat_pinned_prompt_printf() から 0 を返す。
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
-                                                       HasSubstr("failed to copy status argument")))
+                                                        HasSubstr("failed to copy status argument")))
         .WillOnce(Return(0));
 
     // Act

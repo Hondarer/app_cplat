@@ -439,8 +439,7 @@ BOOL fake_wts_query_user_token(const char *, int, const char *, ULONG, PHANDLE h
 void install_fake_token_api(NiceMock<Mock_windows> &mock_windows, NiceMock<Mock_wtsapi32> &mock_wtsapi32)
 {
     reset_token_fakes();
-    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _))
-        .WillByDefault(fake_get_token_information);
+    ON_CALL(mock_windows, GetTokenInformation(_, _, _, _, _, _, _, _)).WillByDefault(fake_get_token_information);
     ON_CALL(mock_windows, DuplicateTokenEx(_, _, _, _, _, _, _, _, _)).WillByDefault(fake_duplicate_token_ex);
     ON_CALL(mock_windows, SetTokenInformation(_, _, _, _, _, _, _)).WillByDefault(fake_set_token_information);
     ON_CALL(mock_windows, CloseHandle(_, _, _, _)).WillByDefault(Return(TRUE));
@@ -785,8 +784,7 @@ TEST(sessionWindowsTest, enumerate_reports_error_when_wts_enumerate_fails)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - WTSEnumerateSessionsW() が 1 回呼び出されること。
     // [Pre-Assert手順] - WTSEnumerateSessionsW() から FALSE を返す。
-    EXPECT_CALL(mock_wtsapi32, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _))
-        .WillOnce(fake_wts_enumerate_fails);
+    EXPECT_CALL(mock_wtsapi32, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _)).WillOnce(fake_wts_enumerate_fails);
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
@@ -1025,8 +1023,8 @@ TEST(sessionWindowsTest, token_open_user_limited_type_returns_original_when_limi
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, &token, &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token,
+                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);              // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1101,8 +1099,8 @@ TEST(sessionWindowsTest, token_open_user_full_type_returns_original_when_limited
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, &token, &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token,
+                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);              // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1172,8 +1170,8 @@ TEST(sessionWindowsTest, token_open_user_default_type_returns_original_when_limi
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, &token, &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token,
+                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);              // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1247,8 +1245,8 @@ TEST(sessionWindowsTest, token_open_user_returns_not_found_when_no_token)
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, &token, &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token,
+                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -1286,8 +1284,8 @@ TEST(sessionWindowsTest, token_open_user_returns_not_found_when_winstation_not_f
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, &token, &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token,
+                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -1326,8 +1324,8 @@ TEST(sessionWindowsTest, token_open_user_returns_default_mapping_when_privilege_
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, &token, &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token,
+                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
 
     // Assert
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が 既定の対応の結果コード であること。
@@ -1435,8 +1433,8 @@ TEST(sessionWindowsTest, token_open_user_closes_handle_when_adopt_fails)
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
-    int actual_ret = cplat_session_token_open_user(
-        &session_id, &token, &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token,
+                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -1468,8 +1466,9 @@ TEST(sessionWindowsTest, token_logon_returns_session_bound_token)
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
-    int actual_ret = cplat_session_windows_token_logon(&session_id, "HOST\\alice", "secret", &token,
-                                               &detail); // [手順] - cplat_session_windows_token_logon() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_logon(&session_id, "HOST\\alice", "secret", &token,
+                                          &detail); // [手順] - cplat_session_windows_token_logon() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);              // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1513,8 +1512,9 @@ TEST(sessionWindowsTest, token_from_id_returns_session_bound_token)
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
-    int actual_ret = cplat_session_windows_token_from_id(&session_id, &user_id, &token,
-                                                 &detail); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_from_id(&session_id, &user_id, &token,
+                                            &detail); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);              // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1552,8 +1552,9 @@ TEST(sessionWindowsTest, token_from_id_accepts_session_id_of_max_length)
     EXPECT_CALL(mock_wtsapi32, WTSQueryUserToken(_, _, _, Eq(static_cast<ULONG>(4294967295UL)), _)).Times(1);
 
     // Act
-    int actual_ret = cplat_session_windows_token_from_id(&session_id, &user_id, &token,
-                                                 nullptr); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_from_id(&session_id, &user_id, &token,
+                                            nullptr); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1587,8 +1588,9 @@ TEST(sessionWindowsTest, token_logon_closes_handle_when_get_logon_sid_fails)
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
-    int actual_ret = cplat_session_windows_token_logon(&session_id, "HOST\\alice", "secret", &token,
-                                               &detail); // [手順] - cplat_session_windows_token_logon() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_logon(&session_id, "HOST\\alice", "secret", &token,
+                                          &detail); // [手順] - cplat_session_windows_token_logon() を呼び出す。
 
     // Assert
     EXPECT_EQ(expected_ret, actual_ret);  // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
@@ -1619,8 +1621,9 @@ TEST(sessionWindowsTest, token_logon_returns_not_found_when_session_has_no_user)
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_NO_TOKEN)));
 
     // Act
-    int actual_ret = cplat_session_windows_token_logon(&session_id, "HOST\\alice", "secret", &token,
-                                               &detail); // [手順] - cplat_session_windows_token_logon() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_logon(&session_id, "HOST\\alice", "secret", &token,
+                                          &detail); // [手順] - cplat_session_windows_token_logon() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -1655,8 +1658,9 @@ TEST(sessionWindowsTest, token_logon_propagates_failure_of_logon)
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
-    int actual_ret = cplat_session_windows_token_logon(&session_id, "HOST\\alice", "secret", &token,
-                                               &detail); // [手順] - cplat_session_windows_token_logon() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_logon(&session_id, "HOST\\alice", "secret", &token,
+                                          &detail); // [手順] - cplat_session_windows_token_logon() を呼び出す。
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
@@ -1697,8 +1701,9 @@ TEST(sessionWindowsTest, token_logon_closes_handle_when_set_session_id_fails)
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLogonToken))).Times(1);
 
     // Act
-    int actual_ret = cplat_session_windows_token_logon(&session_id, "HOST\\alice", "secret", &token,
-                                               &detail); // [手順] - cplat_session_windows_token_logon() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_logon(&session_id, "HOST\\alice", "secret", &token,
+                                          &detail); // [手順] - cplat_session_windows_token_logon() を呼び出す。
 
     // Assert
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
@@ -1728,8 +1733,9 @@ TEST(sessionWindowsTest, token_logon_closes_handle_when_adopt_fails)
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
-    int actual_ret = cplat_session_windows_token_logon(&session_id, "HOST\\alice", "secret", &token,
-                                               &detail); // [手順] - cplat_session_windows_token_logon() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_logon(&session_id, "HOST\\alice", "secret", &token,
+                                          &detail); // [手順] - cplat_session_windows_token_logon() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -1765,8 +1771,9 @@ TEST(sessionWindowsTest, token_from_id_closes_handle_when_get_logon_sid_fails)
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
-    int actual_ret = cplat_session_windows_token_from_id(&session_id, &user_id, &token,
-                                                 &detail); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_from_id(&session_id, &user_id, &token,
+                                            &detail); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
 
     // Assert
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
@@ -1799,8 +1806,9 @@ TEST(sessionWindowsTest, token_from_id_returns_not_found_when_session_has_no_use
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_NO_TOKEN)));
 
     // Act
-    int actual_ret = cplat_session_windows_token_from_id(&session_id, &user_id, &token,
-                                                 &detail); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_from_id(&session_id, &user_id, &token,
+                                            &detail); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -1837,8 +1845,9 @@ TEST(sessionWindowsTest, token_from_id_propagates_failure_of_logon)
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
-    int actual_ret = cplat_session_windows_token_from_id(&session_id, &user_id, &token,
-                                                 &detail); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_from_id(&session_id, &user_id, &token,
+                                            &detail); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
@@ -1881,8 +1890,9 @@ TEST(sessionWindowsTest, token_from_id_closes_handle_when_set_session_id_fails)
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kLogonToken))).Times(1);
 
     // Act
-    int actual_ret = cplat_session_windows_token_from_id(&session_id, &user_id, &token,
-                                                 &detail); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_from_id(&session_id, &user_id, &token,
+                                            &detail); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
 
     // Assert
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が既定の対応の結果コードであること。
@@ -1914,8 +1924,9 @@ TEST(sessionWindowsTest, token_from_id_closes_handle_when_adopt_fails)
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, Eq(kQueriedToken))).Times(1);
 
     // Act
-    int actual_ret = cplat_session_windows_token_from_id(&session_id, &user_id, &token,
-                                                 &detail); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
+    int actual_ret =
+        cplat_session_windows_token_from_id(&session_id, &user_id, &token,
+                                            &detail); // [手順] - cplat_session_windows_token_from_id() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -1947,12 +1958,12 @@ TEST(sessionWindowsTest, token_logon_returns_invalid_argument_when_arguments_are
     int bad_session_ret = cplat_session_windows_token_logon(
         &bad_session_id, "HOST\\alice", "secret", &token,
         nullptr); // [手順] - 10 進の数字でない識別子を指定して cplat_session_windows_token_logon() を呼び出す。
-    int null_name_ret =
-        cplat_session_windows_token_logon(&session_id, nullptr, "secret", &token,
-                                  nullptr); // [手順] - name に NULL を指定して cplat_session_windows_token_logon() を呼び出す。
-    int empty_name_ret =
-        cplat_session_windows_token_logon(&session_id, "", "secret", &token,
-                                  nullptr); // [手順] - name に空文字を指定して cplat_session_windows_token_logon() を呼び出す。
+    int null_name_ret = cplat_session_windows_token_logon(
+        &session_id, nullptr, "secret", &token,
+        nullptr); // [手順] - name に NULL を指定して cplat_session_windows_token_logon() を呼び出す。
+    int empty_name_ret = cplat_session_windows_token_logon(
+        &session_id, "", "secret", &token,
+        nullptr); // [手順] - name に空文字を指定して cplat_session_windows_token_logon() を呼び出す。
     int null_password_ret = cplat_session_windows_token_logon(
         &session_id, "HOST\\alice", nullptr, &token,
         nullptr); // [手順] - password に NULL を指定して cplat_session_windows_token_logon() を呼び出す。
@@ -2048,9 +2059,11 @@ TEST(sessionWindowsTest, token_open_user_returns_invalid_argument_when_session_i
     int empty_ret = cplat_session_token_open_user(
         &empty_id, &token, nullptr); // [手順] - 空の識別子を指定して cplat_session_token_open_user() を呼び出す。
     int null_ret = cplat_session_token_open_user(
-        nullptr, &token, nullptr); // [手順] - session_id に NULL を指定して cplat_session_token_open_user() を呼び出す。
+        nullptr, &token,
+        nullptr); // [手順] - session_id に NULL を指定して cplat_session_token_open_user() を呼び出す。
     int null_token_ret = cplat_session_token_open_user(
-        &alpha_id, nullptr, nullptr); // [手順] - token_out に NULL を指定して cplat_session_token_open_user() を呼び出す。
+        &alpha_id, nullptr,
+        nullptr); // [手順] - token_out に NULL を指定して cplat_session_token_open_user() を呼び出す。
 
     // Assert
     // [確認_異常系] - 数字以外の識別子の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。

@@ -15,8 +15,9 @@ TEST(filterSourceTestSupplement, publish_rejects_null_source_pointer)
     // Pre-Assert
 
     // Act
-    int ret = cplat_string_catalog_filter_source_publish(source + 1, sizeof(source) - 1U, image, sizeof(image), 1U,
-                                                         nullptr, nullptr); // [手順] - 未整列のソース領域で publish() を呼ぶ。
+    int ret =
+        cplat_string_catalog_filter_source_publish(source + 1, sizeof(source) - 1U, image, sizeof(image), 1U, nullptr,
+                                                   nullptr); // [手順] - 未整列のソース領域で publish() を呼ぶ。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret); // [確認_異常系] - NULL ソース領域で INVALID_ARGUMENT を返すこと。

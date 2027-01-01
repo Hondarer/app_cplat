@@ -350,4 +350,3 @@ TEST_F(stringCatalogFilterCheckTest, null_arguments_are_rejected)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_image);
 }
 // [サブ手順参照 名前=stringCatalogFilterCheckTest.TearDown]
-

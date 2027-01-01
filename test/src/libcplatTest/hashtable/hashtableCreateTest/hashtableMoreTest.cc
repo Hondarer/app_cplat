@@ -125,4 +125,3 @@ TEST_F(hashtableMoreTest, required_size_rejects_overflowing_layout)
     // [確認_異常系] - data_size が 1 であること。(失敗時に data_size を書き換えなかったことの確認)
     EXPECT_EQ(1u, data_size);
 }
-

@@ -216,7 +216,7 @@ TEST_F(pathNameJoinTest, returns_einval_for_null_fragment)
 {
     // Arrange
     char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
-    cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
+    cplat_error err;                 // [状態] - 詳細エラーの格納先を用意する。
     cplat_error last_error;
 
     // Pre-Assert
@@ -242,7 +242,7 @@ TEST_F(pathNameJoinTest, returns_einval_for_zero_part_count)
 {
     // Arrange
     char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
-    cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
+    cplat_error err;                 // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
 
@@ -262,7 +262,7 @@ TEST_F(pathNameJoinTest, returns_einval_for_zero_path_size)
 {
     // Arrange
     char actual[PLATFORM_PATH_SIZE]; // [状態] - 出力バッファーを用意する。
-    cplat_error err;                // [状態] - 詳細エラーの格納先を用意する。
+    cplat_error err;                 // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
 

@@ -89,7 +89,7 @@
         #define CPLAT_DLLMAIN_SYSLOG_MESSAGE_SIZE 512U
 
         /* RFC 3164 の PRI 値 (LOG_USER | LOG_INFO)。 */
-        #define CPLAT_DLLMAIN_SYSLOG_PRI      (LOG_USER | LOG_INFO)
+        #define CPLAT_DLLMAIN_SYSLOG_PRI          (LOG_USER | LOG_INFO)
 
 /**
  *  @brief  /dev/log へ RFC 3164 形式の INFO メッセージを非ブロッキングで送信します。
@@ -150,16 +150,16 @@ static void dllmain_syslog_send(const char *msg)
     (void)sendto(fd, buf, (size_t)n, MSG_DONTWAIT, (struct sockaddr *)&sa, (socklen_t)sizeof(sa));
     (void)close(fd); /* 送信後の後始末であり、失敗を伝える先がないため、戻り値は明示的に破棄する */
 }
-        #define CPLAT_DLLMAIN_INFO_MSG(msg)   dllmain_syslog_send(msg)
+        #define CPLAT_DLLMAIN_INFO_MSG(msg)       dllmain_syslog_send(msg)
     #elif defined(PLATFORM_WINDOWS)
         /*
          * OutputDebugStringW へ渡す診断メッセージ バッファーの要素数 [wchar_t] (終端 NUL を含む)。
          * 制約: 接尾辞長 + 2 以上とすること。変更時は出力の切り詰め上限だけが変わる。
          */
-        #define CPLAT_DLLMAIN_DEBUG_MESSAGE_WCHAR_COUNT 1024U
+        #define CPLAT_DLLMAIN_DEBUG_MESSAGE_WCHAR_COUNT   1024U
 
         /* バッファー超過時に末尾へ付与する省略記号。 */
-        #define CPLAT_DLLMAIN_TRUNCATE_SUFFIX     L" ..."
+        #define CPLAT_DLLMAIN_TRUNCATE_SUFFIX             L" ..."
 
         /* 省略記号を格納する容量 [wchar_t] (終端 NUL を含む)。 */
         #define CPLAT_DLLMAIN_TRUNCATE_SUFFIX_WCHAR_COUNT (CPLAT_COUNTOF(CPLAT_DLLMAIN_TRUNCATE_SUFFIX))

@@ -229,12 +229,13 @@ TEST_F(stringCatalogFilterCategoryTest, category_names_preserve_key_disjunction)
     // Act
     // [手順] - 存在しないキーと JOB_FAILED のどちらかに一致する条件を適用する。
     auto error = apply_line("key == 99 || key == FILTER_TEST_TRACE_KEY_JOB_FAILED");
-    auto failed = state_of(FILTER_TEST_TRACE_KEY_JOB_FAILED); // [手順] - JOB_FAILED の照合結果を取得する。
+    auto failed = state_of(FILTER_TEST_TRACE_KEY_JOB_FAILED);      // [手順] - JOB_FAILED の照合結果を取得する。
     auto started = state_of(FILTER_TEST_TRACE_KEY_WORKER_STARTED); // [手順] - WORKER_STARTED の照合結果を取得する。
 
     // Assert
-    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, error); // [確認_正常系] - 条件式にエラーがないこと。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, error);     // [確認_正常系] - 条件式にエラーがないこと。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, failed); // [確認_正常系] - JOB_FAILED が一致すること。
-    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, started); // [確認_正常系] - WORKER_STARTED が一致しないこと。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH,
+              started); // [確認_正常系] - WORKER_STARTED が一致しないこと。
 }
 // [サブ手順参照 名前=stringCatalogFilterCategoryTest.TearDown]

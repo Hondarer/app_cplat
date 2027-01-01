@@ -3165,13 +3165,14 @@ TEST_F(socketWatchTest, watch_waits_rearm_after_partial_receive_and_write_genera
     // Pre-Assert
     // [状態] - 疑似ソケットの受信だけを Winsock のモックへ渡す。
     ON_CALL(mock_cplat_, cplat_socket_recv(kSocket, _, _, _, _))
-        .WillByDefault([this](cplat_socket sock, void *buffer, size_t size, size_t *received_out, cplat_error *)
-                       {
-                           int count = mock_winsock_.recv(__FILE__, __LINE__, __func__, (SOCKET)sock,
-                                                          static_cast<char *>(buffer), static_cast<int>(size), 0);
-                           *received_out = static_cast<size_t>(count);
-                           return CPLAT_OK;
-                       });
+        .WillByDefault(
+            [this](cplat_socket sock, void *buffer, size_t size, size_t *received_out, cplat_error *)
+            {
+                int count = mock_winsock_.recv(__FILE__, __LINE__, __func__, (SOCKET)sock, static_cast<char *>(buffer),
+                                               static_cast<int>(size), 0);
+                *received_out = static_cast<size_t>(count);
+                return CPLAT_OK;
+            });
     // [Pre-Assert確認_正常系] - recv() が kSocket と 4 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - recv() から 1 を返す。
     EXPECT_CALL(mock_winsock_, recv(_, _, _, (SOCKET)kSocket, _, 4, 0)).WillOnce(Return(1));

@@ -8,7 +8,6 @@ namespace
 void *notification_lock();
 void reset_event_state();
 
-
 /** on_reload の開始、解放、完了を同期する状態。 */
 std::mutex g_reload_mutex;
 std::condition_variable g_reload_cv;

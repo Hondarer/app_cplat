@@ -178,9 +178,9 @@ TEST_F(consoleAttachWindowsTest, detaches_std_fds_to_nul_before_free_console_in_
     int argc = 2;
     int attached = 0;
 
-    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1)); // [状態] - stdout の fd を 1 とする。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2)); // [状態] - stderr の fd を 2 とする。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));  // [状態] - stdin の fd を 0 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1));     // [状態] - stdout の fd を 1 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2));     // [状態] - stderr の fd を 2 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));      // [状態] - stdin の fd を 0 とする。
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
     ON_CALL(mock_windows, GetStdHandle(_, _, _, _))
         .WillByDefault(Return(fake_out)); // [状態] - 読み戻しの GetStdHandle() が実ハンドルを参照しないようにする。
@@ -191,11 +191,14 @@ TEST_F(consoleAttachWindowsTest, detaches_std_fds_to_nul_before_free_console_in_
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CloseHandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul0))
-        .Times(0); // [Pre-Assert確認_正常系] - fd 0 へ割り当てた fake_nul0 に対して CloseHandle() が呼び出されないこと。
+        .Times(
+            0); // [Pre-Assert確認_正常系] - fd 0 へ割り当てた fake_nul0 に対して CloseHandle() が呼び出されないこと。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul1))
-        .Times(0); // [Pre-Assert確認_正常系] - fd 1 へ割り当てた fake_nul1 に対して CloseHandle() が呼び出されないこと。
+        .Times(
+            0); // [Pre-Assert確認_正常系] - fd 1 へ割り当てた fake_nul1 に対して CloseHandle() が呼び出されないこと。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_nul2))
-        .Times(0); // [Pre-Assert確認_正常系] - fd 2 へ割り当てた fake_nul2 に対して CloseHandle() が呼び出されないこと。
+        .Times(
+            0); // [Pre-Assert確認_正常系] - fd 2 へ割り当てた fake_nul2 に対して CloseHandle() が呼び出されないこと。
     {
         InSequence seq;
         // [Pre-Assert確認_正常系] - 古いハンドルの _close() より前に、NUL デバイスを開く CreateFileW() が 3 回呼び出されること。
@@ -291,8 +294,7 @@ TEST_F(consoleAttachWindowsTest, detaches_std_fds_to_nul_before_free_console_in_
     }
 
     // Act
-    int result = cplat_console_attach_parent(
-        &argc, argv, &attached); // [手順] - 親コンソールへの再接続を実行する。
+    int result = cplat_console_attach_parent(&argc, argv, &attached); // [手順] - 親コンソールへの再接続を実行する。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_console_attach_parent() の戻り値が CPLAT_OK であること。
@@ -321,9 +323,9 @@ TEST_F(consoleAttachWindowsTest, detaches_std_fds_to_nul_only_once_across_attach
         .WillByDefault(Return(TRUE)); // [状態] - SetStdHandle() から TRUE を返す。
     ON_CALL(mock_windows, GetStdHandle(_, _, _, _))
         .WillByDefault(Return(fake_console)); // [状態] - GetStdHandle() から偽ハンドルを返す。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1)); // [状態] - stdout の fd を 1 とする。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2)); // [状態] - stderr の fd を 2 とする。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));  // [状態] - stdin の fd を 0 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1));     // [状態] - stdout の fd を 1 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2));     // [状態] - stderr の fd を 2 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));      // [状態] - stdin の fd を 0 とする。
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
     ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_console), _))
         .WillByDefault(Return(1)); // [状態] - fake_console の _open_osfhandle() から 1 を返す。
@@ -332,7 +334,8 @@ TEST_F(consoleAttachWindowsTest, detaches_std_fds_to_nul_only_once_across_attach
     EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない SetStdHandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
+        .Times(
+            AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CreateFileW() が任意の回数呼び出されること。
     // [Pre-Assert確認_正常系] - NUL を開く CreateFileW() が 3 回だけ呼び出されること。
@@ -413,12 +416,13 @@ TEST_F(consoleAttachWindowsTest, stops_detaching_and_closes_unused_nul_handles_w
         .WillByDefault(Return(fake_out)); // [状態] - CONOUT$ の既定ハンドルを fake_out とする。
     ON_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_conin_device_name), _, _, _, _, _, _))
         .WillByDefault(Return(fake_in)); // [状態] - CONIN$ の既定ハンドルを fake_in とする。
-    ON_CALL(mock_windows, SetStdHandle(_, _, _, _, _)).WillByDefault(Return(TRUE)); // [状態] - SetStdHandle() から TRUE を返す。
+    ON_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
+        .WillByDefault(Return(TRUE)); // [状態] - SetStdHandle() から TRUE を返す。
     ON_CALL(mock_windows, GetStdHandle(_, _, _, _))
         .WillByDefault(Return(fake_out)); // [状態] - GetStdHandle() から fake_out を返す。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1)); // [状態] - stdout の fd を 1 とする。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2)); // [状態] - stderr の fd を 2 とする。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));  // [状態] - stdin の fd を 0 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1));     // [状態] - stdout の fd を 1 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2));     // [状態] - stderr の fd を 2 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));      // [状態] - stdin の fd を 0 とする。
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
     ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_out), _))
         .WillByDefault(Return(1)); // [状態] - fake_out の _open_osfhandle() から 1 を返す。
@@ -431,7 +435,8 @@ TEST_F(consoleAttachWindowsTest, stops_detaching_and_closes_unused_nul_handles_w
     EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない SetStdHandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
+        .Times(
+            AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CreateFileW() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
@@ -516,9 +521,9 @@ TEST_F(consoleAttachWindowsTest, proceeds_with_conventional_path_when_nul_cannot
         .WillByDefault(Return(TRUE)); // [状態] - SetStdHandle() から TRUE を返す。
     ON_CALL(mock_windows, GetStdHandle(_, _, _, _))
         .WillByDefault(Return(fake_out)); // [状態] - GetStdHandle() から fake_out を返す。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1)); // [状態] - stdout の fd を 1 とする。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2)); // [状態] - stderr の fd を 2 とする。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));  // [状態] - stdin の fd を 0 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1));     // [状態] - stdout の fd を 1 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2));     // [状態] - stderr の fd を 2 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));      // [状態] - stdin の fd を 0 とする。
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
     ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_out), _))
         .WillByDefault(Return(1)); // [状態] - fake_out の _open_osfhandle() から 1 を返す。
@@ -531,7 +536,8 @@ TEST_F(consoleAttachWindowsTest, proceeds_with_conventional_path_when_nul_cannot
     EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない SetStdHandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
+        .Times(
+            AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CreateFileW() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
@@ -552,7 +558,8 @@ TEST_F(consoleAttachWindowsTest, proceeds_with_conventional_path_when_nul_cannot
     EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_nul0), _))
         .Times(0); // [Pre-Assert確認_異常系] - NUL を開けないため fake_nul0 の _open_osfhandle() が呼び出されないこと。
     EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, fake_nul0))
-        .Times(0); // [Pre-Assert確認_異常系] - NUL を開けないため fake_nul0 を指定した SetStdHandle() が呼び出されないこと。
+        .Times(
+            0); // [Pre-Assert確認_異常系] - NUL を開けないため fake_nul0 を指定した SetStdHandle() が呼び出されないこと。
     // [Pre-Assert確認_異常系] - fd 0 の _close() が開き直しの 1 回だけ呼び出されること。(古いハンドルを閉じないことの確認)
     // [Pre-Assert手順] - _close() から 0 を返す。
     EXPECT_CALL(mock_unistd, _close(_, _, _, 0)).WillOnce(Return(0));
@@ -610,9 +617,9 @@ TEST_F(consoleAttachWindowsTest, closes_nul_handles_and_proceeds_when_nul_open_o
         .WillByDefault(Return(TRUE)); // [状態] - SetStdHandle() から TRUE を返す。
     ON_CALL(mock_windows, GetStdHandle(_, _, _, _))
         .WillByDefault(Return(fake_out)); // [状態] - GetStdHandle() から fake_out を返す。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1)); // [状態] - stdout の fd を 1 とする。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2)); // [状態] - stderr の fd を 2 とする。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));  // [状態] - stdin の fd を 0 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1));     // [状態] - stdout の fd を 1 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2));     // [状態] - stderr の fd を 2 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));      // [状態] - stdin の fd を 0 とする。
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
     ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_out), _))
         .WillByDefault(Return(1)); // [状態] - fake_out の _open_osfhandle() から 1 を返す。
@@ -625,7 +632,8 @@ TEST_F(consoleAttachWindowsTest, closes_nul_handles_and_proceeds_when_nul_open_o
     EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない SetStdHandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
+        .Times(
+            AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 診断ログ用の CreateFileW() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
@@ -719,14 +727,15 @@ TEST_F(consoleAttachWindowsTest, continues_detaching_when_fflush_and_set_std_han
         .WillByDefault(Return(TRUE)); // [状態] - SetStdHandle() から TRUE を返す。
     ON_CALL(mock_windows, GetStdHandle(_, _, _, _))
         .WillByDefault(Return(fake_out)); // [状態] - GetStdHandle() から fake_out を返す。
-    ON_CALL(mock_windows, FreeConsole(_, _, _)).WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
+    ON_CALL(mock_windows, FreeConsole(_, _, _))
+        .WillByDefault(Return(TRUE)); // [状態] - FreeConsole() から TRUE を返す。
     ON_CALL(mock_windows, AttachConsole(_, _, _, kTestParentPid))
         .WillByDefault(Return(TRUE)); // [状態] - AttachConsole() から TRUE を返す。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1)); // [状態] - stdout の fd を 1 とする。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2)); // [状態] - stderr の fd を 2 とする。
-    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));  // [状態] - stdin の fd を 0 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdout)).WillByDefault(Return(1));     // [状態] - stdout の fd を 1 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stderr)).WillByDefault(Return(2));     // [状態] - stderr の fd を 2 とする。
+    ON_CALL(mock_stdio, _fileno(_, _, _, stdin)).WillByDefault(Return(0));      // [状態] - stdin の fd を 0 とする。
     ON_CALL(mock_stdio, setvbuf(_, _, _, _, _, _, _)).WillByDefault(Return(0)); // [状態] - setvbuf() から 0 を返す。
-    ON_CALL(mock_unistd, _close(_, _, _, _)).WillByDefault(Return(0)); // [状態] - _close() から 0 を返す。
+    ON_CALL(mock_unistd, _close(_, _, _, _)).WillByDefault(Return(0));          // [状態] - _close() から 0 を返す。
     ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_out), _))
         .WillByDefault(Return(1)); // [状態] - fake_out の _open_osfhandle() から 1 を返す。
     ON_CALL(mock_unistd, _open_osfhandle(_, _, _, reinterpret_cast<intptr_t>(fake_err), _))
@@ -740,7 +749,8 @@ TEST_F(consoleAttachWindowsTest, continues_detaching_when_fflush_and_set_std_han
     EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない SetStdHandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_unistd, _open_osfhandle(_, _, _, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
+        .Times(
+            AnyNumber()); // [Pre-Assert確認_正常系] - 個別に確認しない _open_osfhandle() が任意の回数呼び出されること。
     // [Pre-Assert確認_正常系] - NUL を開く CreateFileW() が 3 回呼び出されること。
     // [Pre-Assert手順] - CreateFileW() から fake_nul0、fake_nul1、fake_nul2 を順に返す。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_nul_device_name), _, _, _, _, _, _))

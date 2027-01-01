@@ -358,4 +358,3 @@ TEST_F(hashtableTimestampTest, scope_table_record_timestamp_apis_are_unsupported
     // Cleanup
     cplat_hashtable_dispose(ht);
 }
-

@@ -90,9 +90,9 @@ TEST_F(promptTest, create_applies_given_options)
         cplat_prompt_create(&options); // [手順] - オプションを指定して cplat_prompt_create() を呼び出す。
 
     // Assert
-    ASSERT_NE(nullptr, handle);         // [確認_正常系] - cplat_prompt_create() の戻り値が nullptr 以外であること。
-    EXPECT_EQ(4u, handle->history_max); // [確認_正常系] - handle->history_max が 4 であること。
-    EXPECT_EQ(8u, handle->edit_cap);    // [確認_正常系] - handle->edit_cap が 8 であること。
+    ASSERT_NE(nullptr, handle);             // [確認_正常系] - cplat_prompt_create() の戻り値が nullptr 以外であること。
+    EXPECT_EQ(4u, handle->history_max);     // [確認_正常系] - handle->history_max が 4 であること。
+    EXPECT_EQ(8u, handle->edit_cap);        // [確認_正常系] - handle->edit_cap が 8 であること。
     EXPECT_EQ(64u, handle->input_max_size); // [確認_正常系] - handle->input_max_size が 64 であること。
 
     // Cleanup
@@ -155,12 +155,11 @@ TEST_F(promptTest, readline_returns_typed_line_on_enter)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        readline("abc\r", &buf); // [手順] - "abc" と Enter の入力を指定して readline() を呼び出す。
+    int actual_ret = readline("abc\r", &buf); // [手順] - "abc" と Enter の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("abc", buf.data);        // [確認_正常系] - buf が "abc" であること。
+    EXPECT_STREQ("abc", buf.data);   // [確認_正常系] - buf が "abc" であること。
     // [確認_正常系] - promptFakeEnterRawCount() の戻り値が 1 であること。(raw モードへ 1 回移行したことの確認)
     EXPECT_EQ(1, promptFakeEnterRawCount());
     // [確認_正常系] - promptFakeLeaveRawCount() の戻り値が 1 であること。(raw モードを 1 回解除したことの確認)
@@ -178,12 +177,11 @@ TEST_F(promptTest, readline_returns_eof_when_input_ends)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        readline("ab", &buf); // [手順] - Enter を含まない入力を指定して readline() を呼び出す。
+    int actual_ret = readline("ab", &buf); // [手順] - Enter を含まない入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_EOF, actual_ret); // [確認_異常系] - readline() の戻り値が CPLAT_ERR_EOF であること。
-    EXPECT_STREQ("", buf.data);                // [確認_異常系] - buf が "" であること。(確定前の入力が残らないことの確認)
+    EXPECT_STREQ("", buf.data);           // [確認_異常系] - buf が "" であること。(確定前の入力が残らないことの確認)
     // [確認_異常系] - promptFakeLeaveRawCount() の戻り値が 1 であること。(raw モードを 1 回解除したことの確認)
     EXPECT_EQ(1, promptFakeLeaveRawCount());
 }
@@ -199,8 +197,8 @@ TEST_F(promptTest, readline_returns_canceled_on_ctrl_c)
     // Pre-Assert
 
     // Act
-    int actual_ret = readline(
-        "ab\x03", &buf); // [手順] - "ab" に続けて Ctrl+C (0x03) の入力を指定して readline() を呼び出す。
+    int actual_ret =
+        readline("ab\x03", &buf); // [手順] - "ab" に続けて Ctrl+C (0x03) の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_CANCELED, actual_ret); // [確認_異常系] - readline() の戻り値が CPLAT_ERR_CANCELED であること。
@@ -223,7 +221,7 @@ TEST_F(promptTest, readline_backspace_removes_previous_character)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("ab", buf.data);         // [確認_正常系] - buf が "ab" であること。(末尾の 1 文字を削除したことの確認)
+    EXPECT_STREQ("ab", buf.data);    // [確認_正常系] - buf が "ab" であること。(末尾の 1 文字を削除したことの確認)
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -237,14 +235,14 @@ TEST_F(promptTest, readline_backspace_at_head_does_nothing)
     // Pre-Assert
 
     // Act
-    int actual_ret = readline(
-        "\x7F"
-        "a\r",
-        &buf); // [手順] - 行頭の Backspace の後に "a" と Enter の入力を指定して readline() を呼び出す。
+    int actual_ret =
+        readline("\x7F"
+                 "a\r",
+                 &buf); // [手順] - 行頭の Backspace の後に "a" と Enter の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("a", buf.data);          // [確認_正常系] - buf が "a" であること。(行頭の Backspace が無視されたことの確認)
+    EXPECT_STREQ("a", buf.data);     // [確認_正常系] - buf が "a" であること。(行頭の Backspace が無視されたことの確認)
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -259,7 +257,8 @@ TEST_F(promptTest, readline_delete_removes_character_at_cursor)
 
     // Act
     int actual_ret =
-        readline("abc\x1B[D\x1B[3~\r", &buf); // [手順] - "abc" の後に左矢印、Delete、Enter の入力を指定して readline() を呼び出す。
+        readline("abc\x1B[D\x1B[3~\r",
+                 &buf); // [手順] - "abc" の後に左矢印、Delete、Enter の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
@@ -277,10 +276,9 @@ TEST_F(promptTest, readline_inserts_at_cursor_after_left_arrow)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        readline("ac\x1B[D"
-                 "b\r",
-                 &buf); // [手順] - "ac" の後に左矢印、"b"、Enter の入力を指定して readline() を呼び出す。
+    int actual_ret = readline("ac\x1B[D"
+                              "b\r",
+                              &buf); // [手順] - "ac" の後に左矢印、"b"、Enter の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
@@ -298,10 +296,10 @@ TEST_F(promptTest, readline_right_arrow_moves_cursor_forward)
     // Pre-Assert
 
     // Act
-    int actual_ret = readline(
-        "ac\x1B[D\x1B[C"
-        "b\r",
-        &buf); // [手順] - "ac" の後に左矢印、右矢印、"b"、Enter の入力を指定して readline() を呼び出す。
+    int actual_ret =
+        readline("ac\x1B[D\x1B[C"
+                 "b\r",
+                 &buf); // [手順] - "ac" の後に左矢印、右矢印、"b"、Enter の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
@@ -334,7 +332,7 @@ TEST_F(promptTest, readline_home_and_end_move_cursor_to_line_edges)
     EXPECT_EQ(CPLAT_OK, actual_ret_home); // [確認_正常系] - Home を含む readline() の戻り値が CPLAT_OK であること。
     EXPECT_EQ("abc", after_home); // [確認_正常系] - after_home が "abc" であること。(行頭へ 'a' を挿入したことの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret_end); // [確認_正常系] - End を含む readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("bcd", buf.data);            // [確認_正常系] - buf が "bcd" であること。(行末へ 'd' を挿入したことの確認)
+    EXPECT_STREQ("bcd", buf.data);       // [確認_正常系] - buf が "bcd" であること。(行末へ 'd' を挿入したことの確認)
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -389,10 +387,10 @@ TEST_F(promptTest, readline_numeric_escape_sequences_move_cursor)
     // Pre-Assert
 
     // Act
-    int actual_ret_home = readline(
-        "bc\x1B[1~"
-        "a\r",
-        &buf); // [手順] - "bc" の後に ESC [ 1 ~ (Home)、"a"、Enter の入力を指定して readline() を呼び出す。
+    int actual_ret_home =
+        readline("bc\x1B[1~"
+                 "a\r",
+                 &buf); // [手順] - "bc" の後に ESC [ 1 ~ (Home)、"a"、Enter の入力を指定して readline() を呼び出す。
     std::string after_home(buf.data);
     int actual_ret_end = readline(
         "bc\x1B[1~\x1B[4~"
@@ -403,7 +401,7 @@ TEST_F(promptTest, readline_numeric_escape_sequences_move_cursor)
     EXPECT_EQ(CPLAT_OK, actual_ret_home); // [確認_正常系] - Home を含む readline() の戻り値が CPLAT_OK であること。
     EXPECT_EQ("abc", after_home); // [確認_正常系] - after_home が "abc" であること。(行頭へ 'a' を挿入したことの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret_end); // [確認_正常系] - End を含む readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("bcd", buf.data);            // [確認_正常系] - buf が "bcd" であること。(行末へ 'd' を挿入したことの確認)
+    EXPECT_STREQ("bcd", buf.data);       // [確認_正常系] - buf が "bcd" であること。(行末へ 'd' を挿入したことの確認)
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -424,7 +422,7 @@ TEST_F(promptTest, readline_ignores_incomplete_numeric_escape_sequence)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("a", buf.data);          // [確認_正常系] - buf が "a" であること。(未完のシーケンスが無視されたことの確認)
+    EXPECT_STREQ("a", buf.data);     // [確認_正常系] - buf が "a" であること。(未完のシーケンスが無視されたことの確認)
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -439,7 +437,8 @@ TEST_F(promptTest, readline_backspace_removes_whole_utf8_character)
 
     // Act
     int actual_ret = readline(
-        "a\xE3\x81\x82\x7F\r", &buf); // [手順] - "a" と 3 バイトの日本語 1 文字の後に Backspace と Enter の入力を指定して readline() を呼び出す。
+        "a\xE3\x81\x82\x7F\r",
+        &buf); // [手順] - "a" と 3 バイトの日本語 1 文字の後に Backspace と Enter の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
@@ -458,8 +457,7 @@ TEST_F(promptTest, readline_grows_line_without_truncation)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        readline("abcdef\r", &buf); // [手順] - 6 文字と Enter の入力を指定して readline() を呼び出す。
+    int actual_ret = readline("abcdef\r", &buf); // [手順] - 6 文字と Enter の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
@@ -482,10 +480,10 @@ TEST_F(promptTest, readline_preserves_bom_and_line_count)
     int result = readline("\xef\xbb\xbfZ\r", &line); // [手順] - 未確保の領域に BOM 付きの行を読み取る。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result);             // [確認_正常系] - 入力が成功すること。
+    EXPECT_EQ(CPLAT_OK, result);              // [確認_正常系] - 入力が成功すること。
     EXPECT_STREQ("\xef\xbb\xbfZ", line.data); // [確認_正常系] - BOM を取り除かないこと。
     EXPECT_EQ(4U, line.len);                  // [確認_正常系] - BOM を含む長さが 4 であること。
-    EXPECT_EQ(9U, line.lines_read);          // [確認_正常系] - 既存の行数を変更しないこと。
+    EXPECT_EQ(9U, line.lines_read);           // [確認_正常系] - 既存の行数を変更しないこと。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -539,12 +537,11 @@ TEST_F(promptTest, history_up_recalls_previous_line)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        readline("\x1B[A\r", &buf); // [手順] - 上矢印と Enter の入力を指定して readline() を呼び出す。
+    int actual_ret = readline("\x1B[A\r", &buf); // [手順] - 上矢印と Enter の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("first", buf.data);      // [確認_正常系] - buf が "first" であること。(履歴から "first" が戻ったことの確認)
+    EXPECT_STREQ("first", buf.data); // [確認_正常系] - buf が "first" であること。(履歴から "first" が戻ったことの確認)
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -566,7 +563,8 @@ TEST_F(promptTest, history_down_returns_to_newer_entry)
 
     // Act
     int actual_ret =
-        readline("\x1B[A\x1B[A\x1B[B\r", &buf); // [手順] - 上矢印 2 回、下矢印 1 回、Enter の入力を指定して readline() を呼び出す。
+        readline("\x1B[A\x1B[A\x1B[B\r",
+                 &buf); // [手順] - 上矢印 2 回、下矢印 1 回、Enter の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
@@ -589,12 +587,13 @@ TEST_F(promptTest, history_down_restores_saved_line_at_newest)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        readline("ab\x1B[A\x1B[B\r", &buf); // [手順] - "ab" の後に上矢印、下矢印、Enter の入力を指定して readline() を呼び出す。
+    int actual_ret = readline(
+        "ab\x1B[A\x1B[B\r", &buf); // [手順] - "ab" の後に上矢印、下矢印、Enter の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("ab", buf.data); // [確認_正常系] - buf が "ab" であること。(履歴へ入る前の編集内容が復元されたことの確認)
+    EXPECT_STREQ("ab",
+                 buf.data); // [確認_正常系] - buf が "ab" であること。(履歴へ入る前の編集内容が復元されたことの確認)
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -608,10 +607,10 @@ TEST_F(promptTest, history_up_does_nothing_when_empty)
     // Pre-Assert
 
     // Act
-    int actual_ret = readline(
-        "\x1B[A"
-        "a\r",
-        &buf); // [手順] - 履歴が空の状態で上矢印、"a"、Enter の入力を指定して readline() を呼び出す。
+    int actual_ret =
+        readline("\x1B[A"
+                 "a\r",
+                 &buf); // [手順] - 履歴が空の状態で上矢印、"a"、Enter の入力を指定して readline() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
@@ -639,7 +638,8 @@ TEST_F(promptTest, history_does_not_record_empty_line)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("a", buf.data); // [確認_正常系] - buf が "a" であること。(空行は履歴に入らず、上矢印が無視されたことの確認)
+    EXPECT_STREQ("a",
+                 buf.data); // [確認_正常系] - buf が "a" であること。(空行は履歴に入らず、上矢印が無視されたことの確認)
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -665,7 +665,8 @@ TEST_F(promptTest, history_is_independent_per_call_site)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("x", buf.data); // [確認_正常系] - buf が "x" であること。(別の呼び出し位置の履歴は参照されないことの確認)
+    EXPECT_STREQ("x",
+                 buf.data); // [確認_正常系] - buf が "x" であること。(別の呼び出し位置の履歴は参照されないことの確認)
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -731,7 +732,7 @@ TEST_F(promptTest, readline_fmt_reads_line)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("abc", buf.data);        // [確認_正常系] - buf が "abc" であること。
+    EXPECT_STREQ("abc", buf.data);   // [確認_正常系] - buf が "abc" であること。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -797,8 +798,7 @@ TEST_F(promptTest, readline_fallback_reports_limit_exceeded)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_line_buffer_read() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_line_buffer_read() から、空文字列を設定して CPLAT_ERR_LIMIT_EXCEEDED を返す。
-    EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
-        .WillOnce(Return(CPLAT_ERR_LIMIT_EXCEEDED));
+    EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _)).WillOnce(Return(CPLAT_ERR_LIMIT_EXCEEDED));
 
     // Act
     int actual_ret =
@@ -1018,8 +1018,7 @@ TEST_F(promptTest, readline_with_initial_ignores_initial_text_when_not_tty)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_line_buffer_read() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_line_buffer_read() から、"piped" を設定して CPLAT_OK を返す。
-    EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
-        .WillOnce(returnPromptInput(piped));
+    EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _)).WillOnce(returnPromptInput(piped));
 
     // Act
     int actual_ret = cplat_prompt_readline_with_initial_at(
@@ -1097,7 +1096,7 @@ TEST_F(promptTest, completion_accepts_tab_then_right_and_requeries)
     int result = readline("s\t\033[C\r", &output); // [手順] - 文字入力、Tab、右矢印、Enter を入力する。
     // Assert
     EXPECT_EQ(CPLAT_OK, result);                 // [確認_正常系] - 入力が成功すること。
-    EXPECT_STREQ("src/file ", output.data);           // [確認_正常系] - 両方の候補が確定すること。
+    EXPECT_STREQ("src/file ", output.data);      // [確認_正常系] - 両方の候補が確定すること。
     EXPECT_EQ(3, probe.calls);                   // [確認_正常系] - 入力と 2 回の確定で計 3 回呼ぶこと。
     EXPECT_EQ("s|src/|src/file |", probe.lines); // [確認_正常系] - 各確定後の入力を渡すこと。
 }
@@ -1115,9 +1114,9 @@ TEST_F(promptTest, completion_enter_excludes_suggestion)
     // Act
     int result = readline("s\r", &output); // [手順] - 候補表示中に Enter を入力する。
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力が成功すること。
-    EXPECT_STREQ("s", output.data);   // [確認_正常系] - 入力済みの部分だけ返すこと。
-    EXPECT_EQ(1, probe.calls);   // [確認_正常系] - Enter では補完を呼ばないこと。
+    EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - 入力が成功すること。
+    EXPECT_STREQ("s", output.data); // [確認_正常系] - 入力済みの部分だけ返すこと。
+    EXPECT_EQ(1, probe.calls);      // [確認_正常系] - Enter では補完を呼ばないこと。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -1135,9 +1134,9 @@ TEST_F(promptTest, completion_trigger_conditions)
     // [手順] - 初期値からカーソルだけを移動して確定する。
     int result = cplat_prompt_readline_with_initial_at(prompt_, &output, "", "s", "init", 1);
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力が成功すること。
-    EXPECT_EQ(0, probe.calls);   // [確認_正常系] - 初期値と移動で候補を求めないこと。
-    EXPECT_STREQ("s", output.data);   // [確認_正常系] - Tab で変化しないこと。
+    EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - 入力が成功すること。
+    EXPECT_EQ(0, probe.calls);      // [確認_正常系] - 初期値と移動で候補を求めないこと。
+    EXPECT_STREQ("s", output.data); // [確認_正常系] - Tab で変化しないこと。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -1154,9 +1153,9 @@ TEST_F(promptTest, completion_waits_for_utf8_and_end_of_line)
     // [手順] - 日本語を完成させ、行頭へ移動して挿入と削除を行う。
     int result = readline("\xE3\x81\x82\033[Dq\033[3~\x7F\r", &output);
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力が成功すること。
-    EXPECT_EQ(2, probe.calls);   // [確認_正常系] - 日本語完成時と Delete 後の行末だけで呼ぶこと。
-    EXPECT_STREQ("", output.data);    // [確認_正常系] - 最後の削除で空入力になること。
+    EXPECT_EQ(CPLAT_OK, result);   // [確認_正常系] - 入力が成功すること。
+    EXPECT_EQ(2, probe.calls);     // [確認_正常系] - 日本語完成時と Delete 後の行末だけで呼ぶこと。
+    EXPECT_STREQ("", output.data); // [確認_正常系] - 最後の削除で空入力になること。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -1177,7 +1176,7 @@ TEST_F(promptTest, completion_registration_and_unregister)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid); // [確認_異常系] - NULL ハンドルを拒否すること。
     EXPECT_EQ(CPLAT_OK, cleared);                   // [確認_正常系] - 解除が成功すること。
     EXPECT_EQ(CPLAT_OK, result);                    // [確認_正常系] - 入力が成功すること。
-    EXPECT_STREQ("s", output.data);                      // [確認_正常系] - 補完を行わないこと。
+    EXPECT_STREQ("s", output.data);                 // [確認_正常系] - 補完を行わないこと。
     EXPECT_EQ(0, probe.calls);                      // [確認_正常系] - 補完関数を呼ばないこと。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
@@ -1210,7 +1209,7 @@ TEST_F(promptTest, completion_render_clips_and_scrolls_in_display_columns)
     int result = cplat_prompt_readline_at(prompt_, &output, "\033[32m\xE3\x81\x82> \033[0m", "width", 1);
     // Assert
     EXPECT_EQ(CPLAT_OK, result);                      // [確認_正常系] - 入力が成功すること。
-    EXPECT_STREQ("src/", output.data);                     // [確認_正常系] - 表示で切った候補も全体を確定すること。
+    EXPECT_STREQ("src/", output.data);                // [確認_正常系] - 表示で切った候補も全体を確定すること。
     EXPECT_NE(std::string::npos, written.find("r|")); // [確認_正常系] - 残り幅 1 桁の候補だけを描画すること。
     EXPECT_EQ(2U, prompt_->view_start);               // [確認_正常系] - カーソルが見える位置へ入力の先頭をずらすこと。
 }
@@ -1234,17 +1233,16 @@ TEST_F(promptTest, redirected_output_disables_interactive_input)
     EXPECT_CALL(mock_cplat, cplat_isatty(CPLAT_STREAM_STDOUT)).WillOnce(Return(0));
     // [Pre-Assert確認_正常系] - 通常の行入力を行うこと。
     // [Pre-Assert手順] - Tab を含む行を返す。
-    EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
-        .WillOnce(returnPromptInput(input));
+    EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _)).WillOnce(returnPromptInput(input));
     // Act
     auto *handle = cplat_prompt_create(nullptr);
     cplat_prompt_completion_set(handle, complete_path, &probe);
     // [手順] - 出力を端末以外へ接続して行を読む。
     int result = cplat_prompt_readline_at(handle, &output, nullptr, "pipe", 1);
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力が成功すること。
+    EXPECT_EQ(CPLAT_OK, result);      // [確認_正常系] - 入力が成功すること。
     EXPECT_STREQ("s\t", output.data); // [確認_正常系] - Tab を通常の文字として保つこと。
-    EXPECT_EQ(0, probe.calls);   // [確認_正常系] - 補完を呼ばないこと。
+    EXPECT_EQ(0, probe.calls);        // [確認_正常系] - 補完を呼ばないこと。
     // Cleanup
     cplat_prompt_dispose(handle);
 }
@@ -1264,9 +1262,9 @@ TEST_F(promptTest, completion_history_clears_suggestion_without_callback)
     // Act
     int result = readline("\033[A\t\r", &output); // [手順] - 履歴を呼び出して Tab と Enter を押す。
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力が成功すること。
-    EXPECT_STREQ("s", output.data);   // [確認_正常系] - 履歴へ候補を付け足さないこと。
-    EXPECT_EQ(1U, probe.calls);  // [確認_正常系] - 履歴の呼び出しで補完しないこと。
+    EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - 入力が成功すること。
+    EXPECT_STREQ("s", output.data); // [確認_正常系] - 履歴へ候補を付け足さないこと。
+    EXPECT_EQ(1U, probe.calls);     // [確認_正常系] - 履歴の呼び出しで補完しないこと。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -1288,7 +1286,7 @@ TEST_F(promptTest, completion_requeries_after_deletions_and_ignores_shift_tab)
     EXPECT_EQ(CPLAT_OK, backspace);      // [確認_正常系] - Backspace の入力が成功すること。
     EXPECT_EQ("src/", first_output);     // [確認_正常系] - Backspace の後に候補を求め直すこと。
     EXPECT_EQ(CPLAT_OK, forward_delete); // [確認_正常系] - Delete の入力が成功すること。
-    EXPECT_STREQ("src/", output.data);        // [確認_正常系] - Shift+Tab 後も候補を確定できること。
+    EXPECT_STREQ("src/", output.data);   // [確認_正常系] - Shift+Tab 後も候補を確定できること。
     EXPECT_EQ(8U, probe.calls);          // [確認_正常系] - 文字入力、削除、確定の計 8 回だけ呼ぶこと。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
@@ -1314,8 +1312,8 @@ TEST_F(promptTest, completion_ambiguous_candidates_do_not_accept)
     // Act
     int result = readline("st\t\r", &output); // [手順] - 複数の候補がある状態で Tab を押す。
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力が成功すること。
-    EXPECT_STREQ("st", output.data);  // [確認_正常系] - 共通部分を含めて補完しないこと。
+    EXPECT_EQ(CPLAT_OK, result);     // [確認_正常系] - 入力が成功すること。
+    EXPECT_STREQ("st", output.data); // [確認_正常系] - 共通部分を含めて補完しないこと。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
 
@@ -1365,7 +1363,7 @@ TEST_F(promptTest, history_resets_horizontal_view_for_shorter_line)
     EXPECT_EQ(0U, previous_view);       // [確認_正常系] - 短い履歴の先頭を表示すること。
     EXPECT_EQ(CPLAT_OK, prepared);      // [確認_正常系] - 長い履歴を確定できること。
     EXPECT_EQ(CPLAT_OK, next);          // [確認_正常系] - 編集中の入力へ戻れること。
-    EXPECT_STREQ("a", output.data);          // [確認_正常系] - 編集中の短い入力を復元すること。
+    EXPECT_STREQ("a", output.data);     // [確認_正常系] - 編集中の短い入力を復元すること。
     EXPECT_EQ(0U, prompt_->view_start); // [確認_正常系] - 編集中の入力も先頭から表示すること。
 }
 // [サブ手順参照 名前=promptTest.TearDown]
@@ -1393,8 +1391,9 @@ TEST_F(promptTest, renders_complete_utf8_characters)
     // [手順] - 「テスト」を 1 バイトずつ入力する。
     int result = readline("\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88\r", &output);
     // Assert
-    EXPECT_EQ(CPLAT_OK, result);                                  // [確認_正常系] - 入力を確定できること。
-    EXPECT_STREQ("\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88", output.data); // [確認_正常系] - 入力された文字列を保持すること。
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力を確定できること。
+    EXPECT_STREQ("\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88",
+                 output.data);                          // [確認_正常系] - 入力された文字列を保持すること。
     ASSERT_EQ(3U, rendered.size());                     // [確認_正常系] - 完成した 3 文字についてだけ描画すること。
     EXPECT_EQ("\xE3\x83\x86", rendered[0]);             // [確認_正常系] - 「テ」を描画すること。
     EXPECT_EQ("\xE3\x83\x86\xE3\x82\xB9", rendered[1]); // [確認_正常系] - 「テス」を描画すること。

@@ -482,8 +482,8 @@ TEST_F(promptWindowsTest, preserves_high_surrogate_across_timeout)
     // Act 2
     int first = prompt_platform_read_char(&handle_); // [手順] - 続く下位サロゲートを受け取る。
     // Assert 2
-    EXPECT_EQ(0xF0, first);                      // [確認_正常系] - 完成した UTF-8 の先頭を返すこと。
-    EXPECT_EQ(4U, handle_.windows_input.len);    // [確認_正常系] - 4 バイトへ変換すること。
+    EXPECT_EQ(0xF0, first);                   // [確認_正常系] - 完成した UTF-8 の先頭を返すこと。
+    EXPECT_EQ(4U, handle_.windows_input.len); // [確認_正常系] - 4 バイトへ変換すること。
 }
 
 // 不正なサロゲートの直後に来た ASCII を消費し直すことの確認

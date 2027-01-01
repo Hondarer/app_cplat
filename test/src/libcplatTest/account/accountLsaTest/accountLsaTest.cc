@@ -100,9 +100,9 @@ TEST(accountLsaTest, password_logon_passes_expected_arguments_to_lsa)
     EXPECT_EQ(10U, g_logon.second.len);       // [確認_正常系] - UserName の Length が 10 [byte] であること。
     // [確認_正常系] - UserName の MaximumLength が 10 [byte] であること。
     EXPECT_EQ(10U, g_logon.second.size);
-    EXPECT_EQ(L"secret", g_logon.third.text);     // [確認_正常系] - Password が secret であること。
-    EXPECT_EQ(12U, g_logon.third.len);            // [確認_正常系] - Password の Length が 12 [byte] であること。
-    EXPECT_EQ(12U, g_logon.third.size);           // [確認_正常系] - Password の MaximumLength が 12 [byte] であること。
+    EXPECT_EQ(L"secret", g_logon.third.text); // [確認_正常系] - Password が secret であること。
+    EXPECT_EQ(12U, g_logon.third.len);        // [確認_正常系] - Password の Length が 12 [byte] であること。
+    EXPECT_EQ(12U, g_logon.third.size);       // [確認_正常系] - Password の MaximumLength が 12 [byte] であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 詳細がクリアされること。
     EXPECT_EQ(CPLAT_OK, detail.result);                // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
     // [確認_正常系] - cplat_secure_zero() が UTF-16 のパスワードと認証情報の 2 回呼び出されること。

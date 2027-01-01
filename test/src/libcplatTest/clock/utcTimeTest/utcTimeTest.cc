@@ -193,8 +193,8 @@ TEST_F(utcTimeTest, format_rfc3339_rejects_one_byte_short_buffers)
 TEST_F(utcTimeTest, format_rfc3339_succeeds_with_public_buffer_size)
 {
     // Arrange
-    const cplat_utc_time value = {0, 987654321};          // [状態] - epochと9桁の小数秒を用意する。
-    char output[CPLAT_UTC_TIME_RFC3339_TEXT_SIZE] = {};   // [状態] - 公開定数の大きさで出力先を宣言する。
+    const cplat_utc_time value = {0, 987654321};        // [状態] - epochと9桁の小数秒を用意する。
+    char output[CPLAT_UTC_TIME_RFC3339_TEXT_SIZE] = {}; // [状態] - 公開定数の大きさで出力先を宣言する。
 
     // Pre-Assert
 

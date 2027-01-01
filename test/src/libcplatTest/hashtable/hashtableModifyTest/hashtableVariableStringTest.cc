@@ -624,8 +624,8 @@ TEST_P(hashtableSameLengthTest, places_by_first_fit)
     EXPECT_EQ(generation_before + 1U, generation_after); // [確認_正常系] - 世代番号が 1 だけ進むこと。
     (void)cplat_hashtable_count_status(ht, &in_use, &deleted, &empty);
     EXPECT_EQ(4U - space.freed_count, in_use); // [確認_正常系] - 使用中の件数が、回収した k0 を除いた件数であること。
-    EXPECT_EQ(0U, deleted); // [確認_正常系] - 削除済みの件数が 0 であること。
-    EXPECT_EQ(space.freed_count, empty); // [確認_正常系] - 空の件数が、回収した件数であること。
+    EXPECT_EQ(0U, deleted);                    // [確認_正常系] - 削除済みの件数が 0 であること。
+    EXPECT_EQ(space.freed_count, empty);       // [確認_正常系] - 空の件数が、回収した件数であること。
     // [確認_正常系] - 書き込みの後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, cplat_hashtable_validate(ht));
 
@@ -633,19 +633,17 @@ TEST_P(hashtableSameLengthTest, places_by_first_fit)
     cplat_hashtable_dispose(ht);
 }
 
-INSTANTIATE_TEST_SUITE_P(Operations, hashtableSameLengthTest,
-                         Combine(Values(same_length_case{"update", write_by_update, false},
-                                        same_length_case{"update_rec", write_by_update_rec, false},
-                                        same_length_case{"upsert", write_by_upsert, false},
-                                        same_length_case{"add_deleted", write_by_add, true},
-                                        same_length_case{"upsert_deleted", write_by_upsert, true}),
-                                 Values(leading_space_case{"no_space", "xxxx", 0, 7, 7},
-                                        leading_space_case{"small_space", "x", 1, 4, 4},
-                                        leading_space_case{"fitting_space", "xxxx", 1, 7, 0})),
-                         [](const TestParamInfo<std::tuple<same_length_case, leading_space_case>> &param_info) {
-                             return std::string(std::get<0>(param_info.param).name) + "_" +
-                                    std::get<1>(param_info.param).name;
-                         });
+INSTANTIATE_TEST_SUITE_P(
+    Operations, hashtableSameLengthTest,
+    Combine(Values(same_length_case{"update", write_by_update, false},
+                   same_length_case{"update_rec", write_by_update_rec, false},
+                   same_length_case{"upsert", write_by_upsert, false},
+                   same_length_case{"add_deleted", write_by_add, true},
+                   same_length_case{"upsert_deleted", write_by_upsert, true}),
+            Values(leading_space_case{"no_space", "xxxx", 0, 7, 7}, leading_space_case{"small_space", "x", 1, 4, 4},
+                   leading_space_case{"fitting_space", "xxxx", 1, 7, 0})),
+    [](const TestParamInfo<std::tuple<same_length_case, leading_space_case>> &param_info)
+    { return std::string(std::get<0>(param_info.param).name) + "_" + std::get<1>(param_info.param).name; });
 
 // 空きがない領域と空の文字列でも、長さが同じ値への更新が成功することの確認
 TEST_F(hashtableVariableStringTest, same_length_update_succeeds_without_free_space)
@@ -664,15 +662,15 @@ TEST_F(hashtableVariableStringTest, same_length_update_succeeds_without_free_spa
     int actual_ret_add = cplat_hashtable_add(
         ht, "b", "",
         CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 残りの 1 バイトに、空の文字列を追加して満杯にする。
-    int actual_ret_full = cplat_hashtable_update(ht, "a", "XYZ"); // [手順] - 満杯のまま、同じ長さの値へ更新する。
-    int actual_ret_empty = cplat_hashtable_update(ht, "b", ""); // [手順] - 空の文字列を空の文字列へ更新する。
+    int actual_ret_full = cplat_hashtable_update(ht, "a", "XYZ");    // [手順] - 満杯のまま、同じ長さの値へ更新する。
+    int actual_ret_empty = cplat_hashtable_update(ht, "b", "");      // [手順] - 空の文字列を空の文字列へ更新する。
     int actual_ret_longer = cplat_hashtable_update(ht, "a", "wxyz"); // [手順] - 満杯のまま、長い値へ更新する。
     (void)cplat_hashtable_find_value_ref(ht, "a", &actual_full);
     (void)cplat_hashtable_find_value_ref(ht, "b", &actual_empty);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, actual_ret_add); // [確認_正常系] - 満杯にする追加の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(CPLAT_OK, actual_ret_full); // [確認_正常系] - 満杯での同じ長さの更新の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_add);   // [確認_正常系] - 満杯にする追加の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret_full);  // [確認_正常系] - 満杯での同じ長さの更新の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_empty); // [確認_正常系] - 空の文字列どうしの更新の戻り値が CPLAT_OK であること。
     // [確認_異常系] - 満杯での長い値への更新の戻り値が CPLAT_ERR_STORAGE_FULL であること。
     EXPECT_EQ(CPLAT_ERR_STORAGE_FULL, actual_ret_longer);

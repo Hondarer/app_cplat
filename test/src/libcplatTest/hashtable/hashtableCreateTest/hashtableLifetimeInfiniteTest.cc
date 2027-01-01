@@ -63,4 +63,3 @@ TEST_F(hashtableLifetimeInfiniteTest, create_accepts_infinite_lifetime)
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - テーブルを破棄する。
 }
-

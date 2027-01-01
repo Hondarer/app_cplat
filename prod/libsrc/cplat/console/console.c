@@ -828,8 +828,8 @@ static void detach_crt_std_fd_to_nul(void)
              */
             DWORD open_error = GetLastError();
 
-            console_diag_logf("detach_crt_std_fd_to_nul CreateFileW NUL failed error=%lu fd=%d", (unsigned long)open_error,
-                              fd);
+            console_diag_logf("detach_crt_std_fd_to_nul CreateFileW NUL failed error=%lu fd=%d",
+                              (unsigned long)open_error, fd);
 
             /* 付け替えに使わない NUL のハンドルの後始末であり、失敗時の代替手段はないため戻り値は明示的に破棄する。 */
             for (unused_fd = 0; unused_fd < fd; unused_fd++)

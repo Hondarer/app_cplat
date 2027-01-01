@@ -54,8 +54,8 @@ TEST(syncSleepMsTest, negative_returns_immediately)
 #endif /* PLATFORM_LINUX */
 
     // Act
-    int actual_result = cplat_sleep(
-        cplat_test_timespan_from_milliseconds(-1)); // [手順] - 有限負値の待機時間 -1 ms を指定して cplat_sleep() を呼び出す。
+    int actual_result = cplat_sleep(cplat_test_timespan_from_milliseconds(
+        -1)); // [手順] - 有限負値の待機時間 -1 ms を指定して cplat_sleep() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_sleep() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。

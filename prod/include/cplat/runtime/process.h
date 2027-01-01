@@ -277,9 +277,10 @@ extern "C"
      */
     typedef struct cplat_process_identity
     {
-        const cplat_account_token *token; /**< 起動するユーザーのトークン。NULL は現在のユーザー。所有権は移動しません。 */
-        unsigned int flags;               /**< CPLAT_PROCESS_IDENTITY_FLAG_* の論理和。token が NULL の場合は 0。 */
-        unsigned int pad;                 /**< 明示的なパディング。常に 0 を指定する。 */
+        const cplat_account_token
+            *token;         /**< 起動するユーザーのトークン。NULL は現在のユーザー。所有権は移動しません。 */
+        unsigned int flags; /**< CPLAT_PROCESS_IDENTITY_FLAG_* の論理和。token が NULL の場合は 0。 */
+        unsigned int pad;   /**< 明示的なパディング。常に 0 を指定する。 */
     } cplat_process_identity;
 
     /**

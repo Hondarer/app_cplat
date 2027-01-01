@@ -63,7 +63,7 @@ TEST(pinnedPromptTest, fallback_readline_strips_newline)
                                      nullptr); // [手順] - 非 TTY の状態で cplat_pinned_prompt_readline() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result);         // [確認_正常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_OK であること。
     EXPECT_STREQ("answer", output.data); // [確認_正常系] - output が "answer" であること。
 
     // Cleanup
@@ -579,8 +579,9 @@ TEST(pinnedPromptTest, tty_readline_continues_after_resize)
         ""); // [手順] - リサイズ通知後に Enter の入力がある状態で cplat_pinned_prompt_readline() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result);   // [確認_正常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("", output.data); // [確認_正常系] - output が "" であること。(リサイズ後に確定した入力が空であることの確認)
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_pinned_prompt_readline() の戻り値が CPLAT_OK であること。
+    EXPECT_STREQ(
+        "", output.data); // [確認_正常系] - output が "" であること。(リサイズ後に確定した入力が空であることの確認)
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -638,7 +639,7 @@ TEST(pinnedPromptTest, prepare_output_handles_tty_visibility)
     cplat_pinned_prompt_dispose(screen);
 }
 
-    #endif /* PLATFORM_LINUX */
+#endif /* PLATFORM_LINUX */
 
 // 書き込み API が引数、ストリーム、短い書き込みを分類することの確認
 TEST(pinnedPromptTest, write_and_printf_handle_arguments_and_short_write)
@@ -926,7 +927,8 @@ TEST(pinnedPromptTest, tty_readline_with_initial_reports_out_of_memory_when_edit
     // Assert
     // [確認_異常系] - cplat_pinned_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, result);
-    EXPECT_STREQ("", output.data); // [確認_異常系] - output が "" であること。(メモリ不足のとき出力先が空になることの確認)
+    EXPECT_STREQ("",
+                 output.data); // [確認_異常系] - output が "" であること。(メモリ不足のとき出力先が空になることの確認)
 
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
@@ -1002,8 +1004,7 @@ TEST(pinnedPromptTest, stop_input_cancels_escape_waits_without_registering_histo
     const int canceled_escape[] = {'x', 0x1B, '[', PROMPT_PLATFORM_CANCELED};
     platform.set_input_results(canceled_escape, CPLAT_COUNTOF(canceled_escape));
     // [確認_正常系] - 中止後の cplat_pinned_prompt_readline_at() の戻り値が CPLAT_ERR_CANCELED であること。
-    EXPECT_EQ(CPLAT_ERR_CANCELED,
-              cplat_pinned_prompt_readline_at(screen, &output, "", "stop-history.c", 1));
+    EXPECT_EQ(CPLAT_ERR_CANCELED, cplat_pinned_prompt_readline_at(screen, &output, "", "stop-history.c", 1));
     EXPECT_STREQ("", output.data); // [確認_正常系] - output が "" であること。
     // [確認_正常系] - test_pinned_prompt_history_count() の戻り値が initial_history と一致すること。(中止した入力が履歴を増やさないことの確認)
     EXPECT_EQ(initial_history, test_pinned_prompt_history_count(screen));

@@ -447,4 +447,3 @@ TEST_F(hashtableGuardTest, count_wrappers_reject_invalid_arguments)
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
 }
-

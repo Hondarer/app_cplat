@@ -309,8 +309,7 @@ TEST_F(shutdownTest, test_cplat_exit_preserves_exit_code)
     // EXPECT_EXIT の子プロセスは exit で fixture を破棄しないため、子プロセス側の mock 登録を解放対象外にする。
     testing::Mock::AllowLeak(&mock_stdlib_);
     ON_CALL(mock_stdlib_, atexit(_, _, _, _))
-        .WillByDefault(
-            delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
 
     // Pre-Assert
 
@@ -338,8 +337,7 @@ TEST_F(shutdownTest, test_cplat_exit_clamps_code_above_range)
     // EXPECT_EXIT の子プロセスは exit で fixture を破棄しないため、子プロセス側の mock 登録を解放対象外にする。
     testing::Mock::AllowLeak(&mock_stdlib_);
     ON_CALL(mock_stdlib_, atexit(_, _, _, _))
-        .WillByDefault(
-            delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
 
     // Pre-Assert
 
@@ -368,8 +366,7 @@ TEST_F(shutdownTest, test_cplat_exit_clamps_negative_code)
     // EXPECT_EXIT の子プロセスは exit で fixture を破棄しないため、子プロセス側の mock 登録を解放対象外にする。
     testing::Mock::AllowLeak(&mock_stdlib_);
     ON_CALL(mock_stdlib_, atexit(_, _, _, _))
-        .WillByDefault(
-            delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
 
     // Pre-Assert
 
@@ -398,8 +395,7 @@ TEST_F(shutdownTest, test_cplat_exit_preserves_upper_bound_code)
     // EXPECT_EXIT の子プロセスは exit で fixture を破棄しないため、子プロセス側の mock 登録を解放対象外にする。
     testing::Mock::AllowLeak(&mock_stdlib_);
     ON_CALL(mock_stdlib_, atexit(_, _, _, _))
-        .WillByDefault(
-            delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
 
     // Pre-Assert
 
@@ -427,8 +423,7 @@ TEST_F(shutdownTest, test_explicit_invoke_prevents_atexit_double_execution)
     // EXPECT_EXIT の子プロセスは exit で fixture を破棄しないため、子プロセス側の mock 登録を解放対象外にする。
     testing::Mock::AllowLeak(&mock_stdlib_);
     ON_CALL(mock_stdlib_, atexit(_, _, _, _))
-        .WillByDefault(
-            delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
+        .WillByDefault(delegate_real_atexit); // [状態] - atexit() から libc の処理へ委譲するように既定動作を設定する。
 
     // Pre-Assert
 
@@ -1104,11 +1099,11 @@ TEST_F(shutdownTest, test_relay_begin_is_relayed_when_signal_arrives_after_regis
 /** fork() の子が親へ渡す観測の結果です (テストの補助)。 */
 struct fork_child_report
 {
-    int ready_before;             /* 子の専用スレッドの有無 */
-    int register_result;          /* 子での cplat_shutdown_register() の戻り値 */
-    int request_register_result;  /* 子での cplat_shutdown_request_register() の戻り値 */
-    int relay_result;             /* 子での cplat_internal_shutdown_relay_begin() の戻り値 */
-    int internal_cleanup_result;  /* 子での cplat_internal_cleanup_register() の戻り値 */
+    int ready_before;            /* 子の専用スレッドの有無 */
+    int register_result;         /* 子での cplat_shutdown_register() の戻り値 */
+    int request_register_result; /* 子での cplat_shutdown_request_register() の戻り値 */
+    int relay_result;            /* 子での cplat_internal_shutdown_relay_begin() の戻り値 */
+    int internal_cleanup_result; /* 子での cplat_internal_cleanup_register() の戻り値 */
 };
 
 /** 呼ばれた場合に、子プロセスを終了コード 4 で終えます (テストの補助。確認は含みません)。 */

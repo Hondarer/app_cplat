@@ -457,7 +457,7 @@ TEST_F(regexUtf8Test, decode_handles_non_null_empty_mixed_widths_and_latin)
     // Assert
     // [確認_正常系] - 非 null の空入力に対する cplat_internal_regex_utf8_decode() の戻り値が true であること。
     EXPECT_TRUE(empty_result);
-    EXPECT_TRUE(empty_units.empty()); // [確認_正常系] - empty_units.empty() の戻り値が true であること。
+    EXPECT_TRUE(empty_units.empty());                // [確認_正常系] - empty_units.empty() の戻り値が true であること。
     ASSERT_EQ((std::size_t)1, empty_offsets.size()); // [確認_正常系] - empty_offsets.size() の戻り値が 1 であること。
     EXPECT_EQ((std::size_t)0, empty_offsets[0]);     // [確認_正常系] - empty_offsets[0] が 0 であること。
     // [確認_正常系] - 混在文字列に対する cplat_internal_regex_utf8_decode() の戻り値が true であること。

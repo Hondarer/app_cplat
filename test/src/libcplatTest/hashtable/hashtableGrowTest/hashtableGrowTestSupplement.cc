@@ -34,9 +34,10 @@ TEST(hashtableGrowTestSupplement, clear_and_non_growth_update_error)
     // Pre-Assert
 
     // Act
-    int ret_bad_rec = cplat_hashtable_update_rec(ht, 99, "v2"); // [手順] - 範囲外レコード番号で自動拡張テーブルの update_rec() を呼ぶ。
+    int ret_bad_rec = cplat_hashtable_update_rec(
+        ht, 99, "v2"); // [手順] - 範囲外レコード番号で自動拡張テーブルの update_rec() を呼ぶ。
     int ret_clear_null = cplat_hashtable_clear(nullptr); // [手順] - nullptr で clear() を呼ぶ。
-    int ret_clear = cplat_hashtable_clear(ht); // [手順] - 格納済みテーブルで clear() を呼ぶ。
+    int ret_clear = cplat_hashtable_clear(ht);           // [手順] - 格納済みテーブルで clear() を呼ぶ。
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回呼ばれること。
     // [Pre-Assert手順] - cplat_utc_time_now() から CPLAT_ERR_UNKNOWN を返す。
@@ -46,9 +47,10 @@ TEST(hashtableGrowTestSupplement, clear_and_non_growth_update_error)
     int ret_clear_clk = cplat_hashtable_clear(ht); // [手順] - 時計取得失敗時に clear() を呼ぶ。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret_bad_rec); // [確認_異常系] - 範囲外レコード番号で INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              ret_bad_rec); // [確認_異常系] - 範囲外レコード番号で INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret_clear_null); // [確認_異常系] - nullptr で INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_OK, ret_clear); // [確認_正常系] - clear() が CPLAT_OK を返すこと。
+    EXPECT_EQ(CPLAT_OK, ret_clear);                        // [確認_正常系] - clear() が CPLAT_OK を返すこと。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, ret_clear_clk); // [確認_異常系] - 時計取得失敗時に clear() が失敗を返すこと。
 
     // Cleanup

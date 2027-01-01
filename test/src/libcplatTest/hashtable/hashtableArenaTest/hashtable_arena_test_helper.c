@@ -50,8 +50,7 @@ void test_arena_table_init(test_arena_table *tbl, cplat_hashtable_field_type key
     hashtable_reset_arenas(ht);
 }
 
-int test_arena_key_find_free(const test_arena_table *tbl, size_t rec, int replace, const void *key,
-                             size_t *offset_out)
+int test_arena_key_find_free(const test_arena_table *tbl, size_t rec, int replace, const void *key, size_t *offset_out)
 {
     return hashtable_key_storage_find_free(tbl->ht, rec, replace, key, offset_out);
 }

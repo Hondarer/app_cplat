@@ -53,8 +53,7 @@ TEST(pinnedPromptFailureTest, acquisition_failure_requires_restoration_before_fa
     int fallback = cplat_pinned_prompt_readline(screen, &output,
                                                 nullptr); // [手順] - 切替可能な移行失敗を注入する。
     platform.set_raw_results(-1, -1);
-    int unrestored =
-        cplat_pinned_prompt_readline(screen, &output, nullptr); // [手順] - 復元未完を注入する。
+    int unrestored = cplat_pinned_prompt_readline(screen, &output, nullptr); // [手順] - 復元未完を注入する。
     // Assert
     EXPECT_EQ(CPLAT_ERR_EOF, fallback);       // [確認_正常系] - 行入力の結果が返ること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, unrestored); // [確認_異常系] - 復元失敗は行入力へ切り替えないこと。
@@ -109,8 +108,8 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_allocation_and_fallb
     EXPECT_CALL(platform.mock(), prompt_platform_read_line(_, _, _)).Times(0);
     // Act
     // [手順] - 編集バッファーの確保と復元を失敗させる。
-    int allocation = cplat_pinned_prompt_readline_with_initial_at(screen, &output, nullptr,
-                                                                  initial.c_str(), "restore-oom", 1);
+    int allocation =
+        cplat_pinned_prompt_readline_with_initial_at(screen, &output, nullptr, initial.c_str(), "restore-oom", 1);
     test_pinned_prompt_set_tty(screen, 0);
     int fallback = cplat_pinned_prompt_readline(screen, &output,
                                                 nullptr); // [手順] - 非端末入力への切替前の復元を失敗させる。

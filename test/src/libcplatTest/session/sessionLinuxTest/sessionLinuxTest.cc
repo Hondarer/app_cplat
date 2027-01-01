@@ -991,8 +991,7 @@ TEST(sessionLinuxTest, token_open_user_omits_display_when_get_display_fails)
     EXPECT_CALL(mock_systemd, sd_session_get_class(_, _, _, StrEq("c1"), _)).WillOnce(fake_get_class);
     // [Pre-Assert確認_正常系] - セッション "c1" の sd_session_get_display() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_session_get_display() は、-ENOENT を返す。
-    EXPECT_CALL(mock_systemd, sd_session_get_display(_, _, _, StrEq("c1"), _))
-        .WillOnce(fake_get_display_enoent);
+    EXPECT_CALL(mock_systemd, sd_session_get_display(_, _, _, StrEq("c1"), _)).WillOnce(fake_get_display_enoent);
 
     // Act
     int actual_ret = cplat_session_token_open_user(&session_id, &token,
@@ -1113,9 +1112,11 @@ TEST(sessionLinuxTest, token_open_user_returns_invalid_argument_when_arguments_a
 
     // Act
     int null_session_ret = cplat_session_token_open_user(
-        nullptr, &token, nullptr); // [手順] - session_id に NULL を指定して cplat_session_token_open_user() を呼び出す。
+        nullptr, &token,
+        nullptr); // [手順] - session_id に NULL を指定して cplat_session_token_open_user() を呼び出す。
     int null_token_ret = cplat_session_token_open_user(
-        &session_id, nullptr, nullptr); // [手順] - token_out に NULL を指定して cplat_session_token_open_user() を呼び出す。
+        &session_id, nullptr,
+        nullptr); // [手順] - token_out に NULL を指定して cplat_session_token_open_user() を呼び出す。
 
     // Assert
     // [確認_異常系] - session_id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。

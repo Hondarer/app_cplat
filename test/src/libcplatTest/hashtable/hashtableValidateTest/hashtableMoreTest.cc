@@ -61,4 +61,3 @@ TEST_F(hashtableMoreTest, validate_returns_out_of_memory_when_calloc_fails)
     // Cleanup
     cplat_hashtable_dispose(ht);
 }
-

@@ -538,4 +538,3 @@ TEST_F(hashtableValidateTest, detects_free_count_beyond_upper_bound)
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - ハッシュ テーブルを破棄する。
 }
-

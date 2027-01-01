@@ -249,4 +249,3 @@ TEST_F(stringCatalogFilterLockedSourceTest, attach_rejects_incomplete_lock)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_without_lock);
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
-

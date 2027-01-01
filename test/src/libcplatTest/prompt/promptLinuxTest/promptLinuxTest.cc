@@ -472,12 +472,10 @@ TEST_F(promptLinuxTest, columns_use_winsize_and_fallback)
     // [Pre-Assert手順] - 正常値、失敗、幅 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillOnce(DoAll([size](const char *, int, const char *, int, unsigned long, void *out)
-                        { *static_cast<struct winsize *>(out) = size; },
-                        Return(0)))
+                        { *static_cast<struct winsize *>(out) = size; }, Return(0)))
         .WillOnce(Return(-1))
         .WillOnce(DoAll([](const char *, int, const char *, int, unsigned long, void *out)
-                        { static_cast<struct winsize *>(out)->ws_col = 0; },
-                        Return(0)));
+                        { static_cast<struct winsize *>(out)->ws_col = 0; }, Return(0)));
     // Act
     size_t columns = platform_columns();  // [手順] - 正常な端末幅を取得する。
     size_t fallback = platform_columns(); // [手順] - 失敗時の端末幅を取得する。
@@ -643,7 +641,7 @@ TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_limit_exceeded)
     EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, &buf, 5U));
     EXPECT_STREQ("\xef\xbb\xbfZ", buf.data); // [確認_正常系] - 次の行の BOM を含めて返すこと。
     EXPECT_EQ(4U, buf.len);                  // [確認_正常系] - BOM を含む長さが 4 であること。
-    EXPECT_EQ(0U, buf.lines_read); // [確認_正常系] - 読み捨てた行も行数に含めないこと。
+    EXPECT_EQ(0U, buf.lines_read);           // [確認_正常系] - 読み捨てた行も行数に含めないこと。
 
     // [確認_正常系] - 5 回目の prompt_platform_read_line() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, prompt_platform_read_line(&handle_, &buf, 5U));
@@ -706,8 +704,7 @@ TEST_F(promptLinuxTest, get_size_validates_dimensions_and_fallbacks)
     // [Pre-Assert手順] - ioctl() から 1 回目は、列数 120・行数 40 の端末サイズを設定して 0 を返し、2 回目は -1 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillOnce(DoAll([valid_size](const char *, int, const char *, int, unsigned long, void *out)
-                        { *static_cast<struct winsize *>(out) = valid_size; },
-                        Return(0)))
+                        { *static_cast<struct winsize *>(out) = valid_size; }, Return(0)))
         .WillOnce(Return(-1));
 
     // Act
@@ -732,8 +729,7 @@ TEST_F(promptLinuxTest, get_size_validates_dimensions_and_fallbacks)
     // [Pre-Assert手順] - ioctl() から、列数 0・行数 0 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillOnce(DoAll([zero_size](const char *, int, const char *, int, unsigned long, void *out)
-                        { *static_cast<struct winsize *>(out) = zero_size; },
-                        Return(0)));
+                        { *static_cast<struct winsize *>(out) = zero_size; }, Return(0)));
 
     // Act_2
     // [手順] - ioctl() が列数と行数を 0 で返す状態で prompt_platform_get_size() を呼び出す。
@@ -751,8 +747,7 @@ TEST_F(promptLinuxTest, get_size_validates_dimensions_and_fallbacks)
     // [Pre-Assert手順] - ioctl() から、列数 80・行数 0 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
         .WillOnce(DoAll([col_only_size](const char *, int, const char *, int, unsigned long, void *out)
-                        { *static_cast<struct winsize *>(out) = col_only_size; },
-                        Return(0)));
+                        { *static_cast<struct winsize *>(out) = col_only_size; }, Return(0)));
 
     // Act_3
     // [手順] - ioctl() が列数 80・行数 0 を返す状態で prompt_platform_get_size() を呼び出す。
@@ -791,8 +786,7 @@ TEST_F(promptLinuxTest, stop_input_unblocks_real_pipe_read_line_and_read_char_nb
     static const char kPartial[] = "partial";
     // [状態] - パイプへ部分行 "partial" を書き込む。
     // [状態確認] - write() の戻り値が sizeof(kPartial) - 1 と一致すること。
-    ASSERT_EQ(static_cast<ssize_t>(sizeof(kPartial) - 1U),
-              write(stdin_pipe[1], kPartial, sizeof(kPartial) - 1U));
+    ASSERT_EQ(static_cast<ssize_t>(sizeof(kPartial) - 1U), write(stdin_pipe[1], kPartial, sizeof(kPartial) - 1U));
 
     // Pre-Assert
 

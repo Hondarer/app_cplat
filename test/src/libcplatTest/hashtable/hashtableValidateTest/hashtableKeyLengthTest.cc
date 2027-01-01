@@ -75,4 +75,3 @@ TEST_F(hashtableKeyLengthTest, validate_detects_broken_key_length)
     cplat_hashtable_dispose(ht_long);
     cplat_hashtable_dispose(ht_padding);
 }
-

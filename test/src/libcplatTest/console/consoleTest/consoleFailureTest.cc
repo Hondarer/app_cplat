@@ -90,8 +90,8 @@ void stub_nul_detach(NiceMock<Mock_windows> &mock_windows, NiceMock<Mock_unistd>
     // [状態] - NUL を開く CreateFileW() から、呼び出しごとに fd 0〜2 用の偽のハンドルを順に返す。
     ON_CALL(mock_windows, CreateFileW(_, _, _, Truly(is_nul_device_name), _, _, _, _, _, _))
         .WillByDefault(
-            [fake_nuls, next_index](const char *, int, const char *, LPCWSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD,
-                                    DWORD, HANDLE)
+            [fake_nuls, next_index](const char *, int, const char *, LPCWSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES,
+                                    DWORD, DWORD, HANDLE)
             {
                 HANDLE handle = fake_nuls[*next_index % kStdFdCount];
                 (*next_index)++;
@@ -110,7 +110,8 @@ void stub_nul_detach(NiceMock<Mock_windows> &mock_windows, NiceMock<Mock_unistd>
 
     // 個別の期待を置くテストで、付け替えの呼び出しが想定外の呼び出しにならないようにする。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - NUL と診断ログ用の CreateFileW() が任意の回数呼び出されること。
+        .Times(
+            AnyNumber()); // [Pre-Assert確認_正常系] - NUL と診断ログ用の CreateFileW() が任意の回数呼び出されること。
     EXPECT_CALL(mock_windows, SetStdHandle(_, _, _, _, _))
         .Times(AnyNumber()); // [Pre-Assert確認_正常系] - SetStdHandle() が任意の回数呼び出されること。
     EXPECT_CALL(mock_unistd, _close(_, _, _, _))

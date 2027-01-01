@@ -46,12 +46,9 @@ class RegexTestUtf8Mock
     {
         ON_CALL(mock_cplat_, cplat_internal_regex_utf8_decode(_, _, _, _)).WillByDefault(decode_utf8_for_test);
         ON_CALL(mock_cplat_, cplat_internal_regex_utf8_encode(_, _)).WillByDefault(encode_utf8_for_test);
-        ON_CALL(mock_cplat_, cplat_internal_regex_offset_of_begin(_, _, _))
-            .WillByDefault(offset_of_begin_for_test);
-        ON_CALL(mock_cplat_, cplat_internal_regex_offset_of_end(_, _, _))
-            .WillByDefault(offset_of_end_for_test);
-        ON_CALL(mock_cplat_, cplat_internal_regex_index_of_offset(_, _, _))
-            .WillByDefault(index_of_offset_for_test);
+        ON_CALL(mock_cplat_, cplat_internal_regex_offset_of_begin(_, _, _)).WillByDefault(offset_of_begin_for_test);
+        ON_CALL(mock_cplat_, cplat_internal_regex_offset_of_end(_, _, _)).WillByDefault(offset_of_end_for_test);
+        ON_CALL(mock_cplat_, cplat_internal_regex_index_of_offset(_, _, _)).WillByDefault(index_of_offset_for_test);
     }
 
   private:
@@ -279,8 +276,7 @@ class RegexTestUtf8Mock
     {
         index_out = 0U;
 
-        const std::vector<std::size_t>::const_iterator found =
-            std::lower_bound(offsets.begin(), offsets.end(), offset);
+        const std::vector<std::size_t>::const_iterator found = std::lower_bound(offsets.begin(), offsets.end(), offset);
         if (found == offsets.end())
         {
             return false;

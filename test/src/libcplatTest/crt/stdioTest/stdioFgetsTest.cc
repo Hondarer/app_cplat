@@ -189,7 +189,7 @@ TEST_F(stdioFgetsTest, reads_next_line_after_buffer_too_small)
     // [確認_異常系] - 1 回目の cplat_fgets() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, first_ret);
     EXPECT_EQ(CPLAT_OK, second_ret); // [確認_正常系] - 2 回目の cplat_fgets() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("next", buf); // [確認_正常系] - buf が "next" であること。
+    EXPECT_STREQ("next", buf);       // [確認_正常系] - buf が "next" であること。
 }
 
 // バッファー サイズが 1 の場合にバッファー不足を返すことの確認
@@ -304,7 +304,7 @@ TEST_F(stdioFgetsTest, embedded_nul_does_not_hide_truncation)
     rc = cplat_fgets(dest, sizeof(dest), stream, nullptr); // [手順] - 次の行を読む。
 
     // Assert_2
-    EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 次の行の読み取りに成功すること。
+    EXPECT_EQ(CPLAT_OK, rc);  // [確認_正常系] - 次の行の読み取りに成功すること。
     EXPECT_STREQ("ok", dest); // [確認_正常系] - 次の行が ok であること。
 }
 
@@ -380,11 +380,11 @@ class stdioLineBufferTest : public stdioFgetsTest
     // [サブ手順 名前=stdioLineBufferTest.CheckEmpty]
     void CheckEmpty(const char *previous, size_t capacity, size_t count)
     {
-        ASSERT_EQ(previous, line.data);     // [確認_異常系] - 確保した領域を保持すること。
-        EXPECT_EQ(capacity, line.size);     // [確認_異常系] - 確保済みの容量が変わらないこと。
-        EXPECT_EQ(0U, line.len);            // [確認_異常系] - 長さが 0 であること。
-        EXPECT_STREQ("", line.data);        // [確認_異常系] - 文字列が空であること。
-        EXPECT_EQ(count, line.lines_read);  // [確認_異常系] - 読み終えた行数が期待値と一致すること。
+        ASSERT_EQ(previous, line.data);    // [確認_異常系] - 確保した領域を保持すること。
+        EXPECT_EQ(capacity, line.size);    // [確認_異常系] - 確保済みの容量が変わらないこと。
+        EXPECT_EQ(0U, line.len);           // [確認_異常系] - 長さが 0 であること。
+        EXPECT_STREQ("", line.data);       // [確認_異常系] - 文字列が空であること。
+        EXPECT_EQ(count, line.lines_read); // [確認_異常系] - 読み終えた行数が期待値と一致すること。
     }
     // [サブ手順終了]
 };
@@ -704,7 +704,7 @@ TEST_F(stdioFgetsTest, discards_overflow_starting_with_cr)
     rc = cplat_fgets(dest, sizeof(dest), stream, nullptr); // [手順] - 次の行を読む。
 
     // Assert_2
-    EXPECT_EQ(CPLAT_OK, rc);   // [確認_正常系] - 次の行を取得できること。
+    EXPECT_EQ(CPLAT_OK, rc);  // [確認_正常系] - 次の行を取得できること。
     EXPECT_STREQ("xy", dest); // [確認_正常系] - 次の行が xy であること。
 }
 

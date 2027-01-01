@@ -369,8 +369,8 @@ TEST_F(timeTest, ctime_small_buf_zeroes_buf)
 TEST_F(timeTest, ctime_succeeds_with_public_buffer_size)
 {
     // Arrange
-    char buf[CPLAT_CTIME_TEXT_SIZE];   // [状態] - 公開定数の大きさで出力バッファーを宣言する。
-    time_t epoch = 0;                  // [状態] - 変換対象のエポック秒を 0 とする。
+    char buf[CPLAT_CTIME_TEXT_SIZE]; // [状態] - 公開定数の大きさで出力バッファーを宣言する。
+    time_t epoch = 0;                // [状態] - 変換対象のエポック秒を 0 とする。
     size_t len;
     memset(buf, 0xff, sizeof(buf)); // [状態] - 出力バッファーを 0xff で埋め、書き換えを検出できるようにする。
 

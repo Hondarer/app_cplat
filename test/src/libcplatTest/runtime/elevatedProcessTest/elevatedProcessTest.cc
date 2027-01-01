@@ -752,7 +752,7 @@ TEST(elevatedProcessTest, run_apis_report_linux_elevation_state)
     // [確認_正常系] - root 状態の cplat_elevated_process_run_if_needed() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, run_result);
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_正常系] - exit_status が「値なし」であること。
-    EXPECT_EQ(0, handled);   // [確認_正常系] - handled が 0 であること。(Linux では昇格処理を実行しないことの確認)
+    EXPECT_EQ(0, handled); // [確認_正常系] - handled が 0 であること。(Linux では昇格処理を実行しないことの確認)
     // [確認_正常系] - root 状態の cplat_elevated_process_run_with_result() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, result_run_with_result);
     EXPECT_THAT(result_exit_status, HasNoExitStatus()); // [確認_正常系] - result_exit_status が「値なし」であること。
@@ -1286,7 +1286,7 @@ TEST(elevatedProcessTest, run_piped_delivers_output_through_named_pipes)
     // Assert
     // [確認_正常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
-    EXPECT_EQ(1, handled);                              // [確認_正常系] - handled が 1 であること。
+    EXPECT_EQ(1, handled);                   // [確認_正常系] - handled が 1 であること。
     EXPECT_THAT(exit_status, ExitedWith(0)); // [確認_正常系] - exit_status が終了コード 0 の通常の終了であること。
     EXPECT_STREQ("stdout-line\n", outputs.out.c_str()); // [確認_正常系] - stdout の出力内容が一致すること。
     EXPECT_STREQ("stderr-line\n", outputs.err.c_str()); // [確認_正常系] - stderr の出力内容が一致すること。
@@ -1336,7 +1336,7 @@ TEST(elevatedProcessTest, run_piped_fails_when_pipe_name_already_exists)
     // Assert
     // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
-    EXPECT_EQ(0, handled);              // [確認_異常系] - handled が 0 であること。
+    EXPECT_EQ(0, handled);                       // [確認_異常系] - handled が 0 であること。
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
 
     // Cleanup
@@ -1370,7 +1370,7 @@ TEST(elevatedProcessTest, run_piped_fails_without_waiting_when_elevation_is_canc
     // Assert
     // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
-    EXPECT_EQ(1, handled);              // [確認_異常系] - handled が 1 であること。
+    EXPECT_EQ(1, handled);                       // [確認_異常系] - handled が 1 であること。
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
 }
 
@@ -1410,7 +1410,7 @@ TEST(elevatedProcessTest, run_piped_reports_child_that_exits_without_connecting)
     // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
-    EXPECT_EQ(0, outputs.call_count);   // [確認_異常系] - コールバックが 1 回も呼ばれないこと。
+    EXPECT_EQ(0, outputs.call_count);            // [確認_異常系] - コールバックが 1 回も呼ばれないこと。
 }
 
 // 終了直前に大量出力を書き込んだ場合も残りを読み切って受信できることの確認
@@ -1550,7 +1550,7 @@ TEST(elevatedProcessTest, run_piped_fails_when_random_bytes_cannot_be_generated)
     // Assert
     // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
-    EXPECT_EQ(0, handled);              // [確認_異常系] - handled が 0 であること。
+    EXPECT_EQ(0, handled);                       // [確認_異常系] - handled が 0 であること。
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
 }
 
@@ -1666,7 +1666,7 @@ TEST(elevatedProcessTest, run_piped_fails_without_creating_pipe_when_security_fa
     // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
-    EXPECT_EQ(0, handled);              // [確認_異常系] - handled が 0 であること。
+    EXPECT_EQ(0, handled);                       // [確認_異常系] - handled が 0 であること。
 }
 
 // 起動した昇格プロセス以外の PID からのパイプ接続を拒否することの確認
@@ -1729,7 +1729,7 @@ TEST(elevatedProcessTest, run_piped_rejects_client_other_than_launched_process)
     // [確認_異常系] - cplat_elevated_process_run_piped() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
-    EXPECT_EQ(0, outputs.call_count);   // [確認_異常系] - コールバックが 1 回も呼ばれないこと。
+    EXPECT_EQ(0, outputs.call_count);            // [確認_異常系] - コールバックが 1 回も呼ばれないこと。
 }
 
 namespace
@@ -1947,7 +1947,7 @@ TEST(elevatedProcessTest, run_with_result_propagates_internal_temp_dir_failure)
     cplat_error_get_last(&last_err); // [手順] - TLS に記録された詳細エラーを取得する。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+    EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc);  // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     // [確認_異常系] - 詳細エラーのドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&last_err));
@@ -1994,7 +1994,7 @@ TEST(elevatedProcessTest, run_with_result_reports_result_file_creation_failure)
     cplat_error_get_last(&last_err); // [手順] - TLS に記録された詳細エラーを取得する。
 
     // Assert
-    EXPECT_NE(CPLAT_OK, rc);            // [確認_異常系] - 戻り値が CPLAT_OK 以外であること。
+    EXPECT_NE(CPLAT_OK, rc);                     // [確認_異常系] - 戻り値が CPLAT_OK 以外であること。
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     // [確認_異常系] - 詳細エラーの Win32 エラーが ERROR_PATH_NOT_FOUND であること。
     EXPECT_EQ((unsigned long)ERROR_PATH_NOT_FOUND, cplat_error_get_windows_error(&last_err));
@@ -2039,7 +2039,7 @@ TEST(elevatedProcessTest, run_with_result_creates_result_file_in_temp_dir)
         0U); // [手順] - 昇格の起動が失敗する状態で cplat_elevated_process_run_with_result() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc);   // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc);            // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     // [確認_正常系] - 結果ファイルのパスが一時ディレクトリの直下の "cur" + 16 進 16 文字 + ".tmp" であること。
     EXPECT_TRUE(is_result_file_under(result_path, guard.dir()));
@@ -2087,7 +2087,7 @@ TEST(elevatedProcessTest, run_with_result_creates_result_file_in_long_temp_dir)
         0U); // [手順] - 長い一時ディレクトリで、昇格の起動が失敗する状態で cplat_elevated_process_run_with_result() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc);   // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
+    EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc);            // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
     // [確認_正常系] - 結果ファイルのパスが \\?\ を前置した一時ディレクトリの直下の "cur" + 16 進 16 文字 + ".tmp" であること。
     EXPECT_TRUE(is_result_file_under(result_path, L"\\\\?\\" + guard.dir()));

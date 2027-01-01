@@ -437,4 +437,3 @@ TEST_F(stringCatalogFilterSourceTest, publication_for_another_catalog_is_not_tak
     }
 }
 // [サブ手順参照 名前=stringCatalogFilterSourceTest.TearDown]
-

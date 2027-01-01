@@ -86,4 +86,3 @@ TEST_F(stringCatalogFilterDescribeTest, disabled_line_is_not_described)
     EXPECT_STREQ("", description_); // [確認_異常系] - description_ が "" であること。
 }
 // [サブ手順参照 名前=stringCatalogFilterDescribeTest.TearDown]
-

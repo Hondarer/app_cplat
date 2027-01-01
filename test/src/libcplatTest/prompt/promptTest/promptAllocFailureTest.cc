@@ -184,7 +184,7 @@ TEST_F(promptAllocFailureTest, readline_fmt_continues_with_empty_prompt_when_all
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("abc", buf.data);        // [確認_正常系] - buf が "abc" であること。
+    EXPECT_STREQ("abc", buf.data);   // [確認_正常系] - buf が "abc" であること。
 }
 // [サブ手順参照 名前=promptAllocFailureTest.TearDown]
 
@@ -201,8 +201,7 @@ TEST_F(promptAllocFailureTest, readline_fmt_uses_empty_prompt_when_reallocation_
     promptFakeSetInput("x\r");
     // [状態] - 同じ呼び出し位置でコンテキストと書式バッファーを確保する。
     // [状態確認] - cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
-    ASSERT_EQ(CPLAT_OK,
-              cplat_prompt_readline_fmt_at(prompt_, &buf, "promptAllocFailureTest.cc", 5, "%s", "short"));
+    ASSERT_EQ(CPLAT_OK, cplat_prompt_readline_fmt_at(prompt_, &buf, "promptAllocFailureTest.cc", 5, "%s", "short"));
 
     NiceMock<Mock_cplat> mock_cplat;
 
@@ -220,7 +219,7 @@ TEST_F(promptAllocFailureTest, readline_fmt_uses_empty_prompt_when_reallocation_
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
-    EXPECT_STREQ("abc", buf.data);        // [確認_正常系] - buf が "abc" であること。
+    EXPECT_STREQ("abc", buf.data);   // [確認_正常系] - buf が "abc" であること。
     EXPECT_STREQ("", prompt_->prompt_fmt_buf); // [確認_異常系] - prompt_->prompt_fmt_buf が空文字列 "" であること。
 }
 // [サブ手順参照 名前=promptAllocFailureTest.TearDown]
@@ -283,8 +282,7 @@ TEST_F(promptAllocFailureTest, completion_allocation_failure_keeps_input)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 履歴コンテキストの領域を 1 回確保すること。
     // [Pre-Assert手順] - 実際のメモリ確保へ委譲する。
-    EXPECT_CALL(mock_cplat, cplat_realloc(_, 4U, sizeof(prompt_history_context)))
-        .WillOnce(delegate_real_cplat_realloc);
+    EXPECT_CALL(mock_cplat, cplat_realloc(_, 4U, sizeof(prompt_history_context))).WillOnce(delegate_real_cplat_realloc);
     // [Pre-Assert確認_異常系] - 候補の領域を 1 回拡張すること。
     // [Pre-Assert手順] - メモリ不足を返す。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, 1U)).WillOnce(Return(nullptr));
@@ -294,7 +292,7 @@ TEST_F(promptAllocFailureTest, completion_allocation_failure_keeps_input)
     // Assert
     EXPECT_EQ(CPLAT_OK, result);                    // [確認_正常系] - 入力を継続できること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, add_result); // [確認_異常系] - 候補の追加がメモリ不足を返すこと。
-    EXPECT_STREQ("s", output.data);                      // [確認_異常系] - 入力済みの内容を維持すること。
+    EXPECT_STREQ("s", output.data);                 // [確認_異常系] - 入力済みの内容を維持すること。
 }
 // [サブ手順参照 名前=promptAllocFailureTest.TearDown]
 

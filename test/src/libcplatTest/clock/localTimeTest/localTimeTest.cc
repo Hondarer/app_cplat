@@ -632,21 +632,22 @@ TEST_F(localTimeTest, getters_resolve_offset_and_preserve_utc_on_failure)
     cplat_utc_time utc = {123, 0};
     int dst = -1;
     int32_t offset = 0;
-    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 0, &value)); // [状態確認] - 初期値を設定できること。
+    ASSERT_EQ(CPLAT_OK,
+              cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 0, &value)); // [状態確認] - 初期値を設定できること。
     unresolved = value;
 
     // Act
-    int dst_result = cplat_local_time_get_is_dst(&value, &dst); // [手順] - 夏時間の有無を取得する。
+    int dst_result = cplat_local_time_get_is_dst(&value, &dst);               // [手順] - 夏時間の有無を取得する。
     int offset_result = cplat_local_time_get_offset_seconds(&value, &offset); // [手順] - 時差を取得する。
     set_local_time_test_timezone(":/definitely/not/a/timezone/file");
     int utc_result = cplat_local_time_get_utc(&unresolved, &utc); // [手順] - 存在しない地域で UTC を取得する。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, dst_result); // [確認_正常系] - 夏時間の判定に成功する。
-    EXPECT_EQ(0, dst); // [確認_正常系] - 夏時間を適用しない。
-    EXPECT_EQ(CPLAT_OK, offset_result); // [確認_正常系] - 時差の取得に成功する。
-    EXPECT_EQ(-18000, offset); // [確認_正常系] - 時差はマイナス 5 時間である。
+    EXPECT_EQ(CPLAT_OK, dst_result);            // [確認_正常系] - 夏時間の判定に成功する。
+    EXPECT_EQ(0, dst);                          // [確認_正常系] - 夏時間を適用しない。
+    EXPECT_EQ(CPLAT_OK, offset_result);         // [確認_正常系] - 時差の取得に成功する。
+    EXPECT_EQ(-18000, offset);                  // [確認_正常系] - 時差はマイナス 5 時間である。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, utc_result); // [確認_異常系] - 地域ファイルがないことを返す。
-    EXPECT_EQ(123, utc.tv_sec); // [確認_異常系] - UTC の出力を保持する。
+    EXPECT_EQ(123, utc.tv_sec);                 // [確認_異常系] - UTC の出力を保持する。
 }
 #endif /* PLATFORM_LINUX */

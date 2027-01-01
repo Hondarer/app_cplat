@@ -1549,15 +1549,15 @@ TEST_F(traceFileTest, write_single_rotation_ignores_not_found_and_handles_open_f
 TEST_F(traceFileTest, write_rotation_stops_when_network_share_is_lost_during_rename)
 {
     // Arrange
-    const std::vector<unsigned long> error_codes = {ERROR_INVALID_DRIVE, ERROR_BAD_NETPATH,
-                                                    ERROR_BAD_NET_NAME}; // [状態] - 接続の切断を表すエラー値を用意する。
+    const std::vector<unsigned long> error_codes = {
+        ERROR_INVALID_DRIVE, ERROR_BAD_NETPATH, ERROR_BAD_NET_NAME}; // [状態] - 接続の切断を表すエラー値を用意する。
     std::vector<int> actual;
 
     for (const unsigned long error_code : error_codes)
     {
         cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
             "share-lost.log", 1, 1, 0); // [状態] - 1 世代だけを残す単一プロセス sink を用意する。
-        ASSERT_NE(nullptr, handle);     // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
+        ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
         // Pre-Assert
         // [Pre-Assert確認_異常系] - 現在ファイルを移動する cplat_rename() が、エラー値ごとに 1 回呼び出されること。
@@ -1580,7 +1580,8 @@ TEST_F(traceFileTest, write_rotation_stops_when_network_share_is_lost_during_ren
 
         // Cleanup
         cplat_trace_file_sink_dispose(handle);
-        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_cplat)); // [確認_異常系] - 呼び出しの期待を満たすこと。
+        ASSERT_TRUE(
+            testing::Mock::VerifyAndClearExpectations(&mock_cplat)); // [確認_異常系] - 呼び出しの期待を満たすこと。
     }
 
     // Assert

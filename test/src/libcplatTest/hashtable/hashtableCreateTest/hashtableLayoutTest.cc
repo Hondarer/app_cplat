@@ -215,4 +215,3 @@ TEST_F(hashtableLayoutTest, create_rejects_external_data_buffer_misaligned_for_v
     // [確認_異常系] - ht が nullptr であること。(失敗時にハンドルが nullptr のままであることの確認)
     EXPECT_EQ(nullptr, ht);
 }
-

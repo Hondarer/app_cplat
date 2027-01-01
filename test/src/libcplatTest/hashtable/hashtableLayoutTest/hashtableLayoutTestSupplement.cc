@@ -26,7 +26,9 @@ TEST(hashtableLayoutTestSupplement, bucket_overflow_and_binary_table_scope)
     config.value_type = CPLAT_HASHTABLE_FIELD_BINARY;
     config.value_size = 8;
     config.lifetime = 5;
-    int ret_bucket_ovf = cplat_hashtable_required_size(&config, &mgmt_size, &data_size); // [手順] - バケット領域の乗算オーバーフローを起こす設定で required_size() を呼ぶ。
+    int ret_bucket_ovf = cplat_hashtable_required_size(
+        &config, &mgmt_size,
+        &data_size); // [手順] - バケット領域の乗算オーバーフローを起こす設定で required_size() を呼ぶ。
 
     config = {};
     config.capacity = 4;
@@ -36,10 +38,12 @@ TEST(hashtableLayoutTestSupplement, bucket_overflow_and_binary_table_scope)
     config.value_size = 8;
     config.timestamp_scope = CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE;
     config.lifetime = 5;
-    int ret_bin_table = cplat_hashtable_required_size(&config, &mgmt_size, &data_size); // [手順] - TABLE スコープのバイナリ キー設定で required_size() を呼ぶ。
+    int ret_bin_table = cplat_hashtable_required_size(
+        &config, &mgmt_size, &data_size); // [手順] - TABLE スコープのバイナリ キー設定で required_size() を呼ぶ。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret_bucket_ovf); // [確認_異常系] - バケット乗算オーバーフローで INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
+              ret_bucket_ovf);          // [確認_異常系] - バケット乗算オーバーフローで INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_OK, ret_bin_table); // [確認_正常系] - TABLE スコープのバイナリ キー設定で CPLAT_OK を返すこと。
 }
 
@@ -78,7 +82,7 @@ TEST(hashtableLayoutTestSupplement, rejects_overflow_when_refreshing_free_list_s
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, result); // [確認_異常系] - 破損した管理領域への接続を拒否すること。
-    EXPECT_EQ(nullptr, attached); // [確認_異常系] - 新しいハンドルが返されないこと。
+    EXPECT_EQ(nullptr, attached);                    // [確認_異常系] - 新しいハンドルが返されないこと。
 
     // Cleanup
     cplat_hashtable_dispose(ht);

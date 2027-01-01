@@ -350,9 +350,7 @@ TEST(pinnedPromptCoverageTest, create_reports_each_resource_failure)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_calloc() から 1 回目は nullptr を返し、以降は製品 (prod) の処理へ委譲する。
-    EXPECT_CALL(mock_cplat, cplat_calloc(_, _))
-        .WillOnce(Return(nullptr))
-        .WillRepeatedly(delegate_real_cplat_calloc);
+    EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr)).WillRepeatedly(delegate_real_cplat_calloc);
     // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_local_lock_create() から 1 回目は CPLAT_ERR_OUT_OF_MEMORY を返し、以降は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_local_lock_create(_))
@@ -810,9 +808,7 @@ TEST(pinnedPromptCoverageTest, remaining_five_branches)
         // Pre-Assert_2
         // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回以上呼び出されること。
         // [Pre-Assert手順] - cplat_malloc() から 1 回目は nullptr を返し、以降は製品 (prod) の処理へ委譲する。
-        EXPECT_CALL(mock_cplat, cplat_malloc(_))
-            .WillOnce(Return(nullptr))
-            .WillRepeatedly(delegate_real_cplat_malloc);
+        EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr)).WillRepeatedly(delegate_real_cplat_malloc);
 
         // Act_2
         test_pinned_prompt_history_add_after_null_last(
@@ -944,8 +940,7 @@ TEST(pinnedPromptCoverageTest, readline_fmt_uses_empty_prompt_when_format_reallo
     std::string long_prompt(300U, 'p');
 
     // [状態確認] - 1 回目の呼び出しで書式バッファーと履歴コンテキストを確保したこと。
-    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_fmt_at(screen, &first_output, "fmt-realloc.c",
-                                                            1, "%s", "init"));
+    ASSERT_EQ(CPLAT_OK, cplat_pinned_prompt_readline_fmt_at(screen, &first_output, "fmt-realloc.c", 1, "%s", "init"));
 
     NiceMock<Mock_stdio> mock_stdio;
     ON_CALL(mock_stdio, printf(_, _, _, _))
@@ -1023,7 +1018,7 @@ TEST(pinnedPromptCoverageTest, render_and_prepare_output_cover_hidden_bottom_sta
     // Arrange
     PinnedPromptPlatformMock platform;
     cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr); // [状態] - ハンドルを用意する。
-    ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
+    ASSERT_NE(nullptr, screen);            // [状態確認] - screen が nullptr 以外であること。
     test_pinned_prompt_set_tty(screen, 1); // [状態] - ハンドルを TTY とする。
 
     // Pre-Assert
@@ -1068,7 +1063,7 @@ TEST(pinnedPromptCoverageTest, render_and_prepare_output_cover_hidden_bottom_sta
     // Arrange
     PinnedPromptPlatformMock platform;
     cplat_pinned_prompt *screen = cplat_pinned_prompt_create(nullptr); // [状態] - ハンドルを用意する。
-    ASSERT_NE(nullptr, screen); // [状態確認] - screen が nullptr 以外であること。
+    ASSERT_NE(nullptr, screen);            // [状態確認] - screen が nullptr 以外であること。
     test_pinned_prompt_set_tty(screen, 1); // [状態] - ハンドルを TTY とする。
 
     // Pre-Assert

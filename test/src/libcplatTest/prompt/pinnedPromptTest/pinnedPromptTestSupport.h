@@ -348,8 +348,7 @@ class PinnedPromptPlatformMock
                     std::lock_guard<std::mutex> lock(mutex_);
                     return init_result_;
                 });
-        ON_CALL(mock_cplat_, prompt_platform_dispose(_))
-            .WillByDefault([](prompt_platform_context *) {});
+        ON_CALL(mock_cplat_, prompt_platform_dispose(_)).WillByDefault([](prompt_platform_context *) {});
         ON_CALL(mock_cplat_, prompt_platform_stop_input(_))
             .WillByDefault(
                 [this](prompt_platform_context *context) -> int

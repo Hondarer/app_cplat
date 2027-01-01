@@ -97,4 +97,3 @@ TEST_F(hashtableKeyLengthTest, key_length_survives_attach_and_resize)
     cplat_hashtable_dispose(attached);
     cplat_hashtable_dispose(ht);
 }
-

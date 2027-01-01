@@ -364,4 +364,3 @@ TEST_F(hashtableTest, update_and_clear)
     // Cleanup
     cplat_hashtable_dispose(ht); // [破棄] - テーブルを破棄する。
 }
-

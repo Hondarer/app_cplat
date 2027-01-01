@@ -772,9 +772,9 @@ TEST_F(symLoaderResolveTest, retains_handle_when_missing_symbol_close_fails)
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, cplat_sym_loader_count(&entry_, &count)); // [確認_異常系] - 解放失敗を通知すること。
     EXPECT_EQ(42u, count);                                                 // [確認_異常系] - 件数を変更しないこと。
     ASSERT_NE(nullptr, entry_.impl);                                       // [確認_異常系] - 管理構造体が残ること。
-    ASSERT_NE(nullptr, entry_.impl->usable);                    // [確認_異常系] - ハンドルの保持領域が残ること。
-    EXPECT_EQ(handle, entry_.impl->usable[0].handle);           // [確認_異常系] - ハンドルを保持すること。
-    EXPECT_EQ(1, entry_.impl->release_pending);                 // [確認_異常系] - 解放待ちになること。
+    ASSERT_NE(nullptr, entry_.impl->usable);          // [確認_異常系] - ハンドルの保持領域が残ること。
+    EXPECT_EQ(handle, entry_.impl->usable[0].handle); // [確認_異常系] - ハンドルを保持すること。
+    EXPECT_EQ(1, entry_.impl->release_pending);       // [確認_異常系] - 解放待ちになること。
 
     // Cleanup
     // TearDown() で実際の dlclose() を呼ばないようにする。

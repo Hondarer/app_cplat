@@ -37,14 +37,18 @@ TEST(hashtableModifyTestSupplement, growable_value_storage_limit)
 
     // Act
     // 容量満杯かつ値ストレージ超過の自動拡張
-    int r_add = cplat_hashtable_add(ht, "k3", "very_long_value_string", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 満杯の自動拡張テーブルへ長い値で追加する。
+    int r_add = cplat_hashtable_add(
+        ht, "k3", "very_long_value_string",
+        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 満杯の自動拡張テーブルへ長い値で追加する。
     uint64_t rec = 0;
     // [確認_正常系] - 拡張後も k1 のレコード番号が取得できること。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_find_recno(ht, "k1", &rec));
-    int r_upd = cplat_hashtable_update_rec(ht, rec, "another_very_long_value_string_that_needs_growth_beyond_64_bytes"); // [手順] - 上限を超える長い値で update_rec() を呼ぶ。
+    int r_upd = cplat_hashtable_update_rec(
+        ht, rec,
+        "another_very_long_value_string_that_needs_growth_beyond_64_bytes"); // [手順] - 上限を超える長い値で update_rec() を呼ぶ。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, r_add); // [確認_正常系] - 自動拡張により追加が成功すること。
+    EXPECT_EQ(CPLAT_OK, r_add);               // [確認_正常系] - 自動拡張により追加が成功すること。
     EXPECT_EQ(CPLAT_ERR_STORAGE_FULL, r_upd); // [確認_異常系] - 上限超過の update_rec() が STORAGE_FULL を返すこと。
 
     // Cleanup
@@ -99,9 +103,9 @@ TEST(hashtableModifyTestSupplement, shrink_discards_two_distinct_deleted_records
     int count_result = cplat_hashtable_deleted_count(ht_fix, &deleted); // [手順] - 縮小後の削除済み件数を取得する。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, r_shrink); // [確認_正常系] - 容量 1 への縮小が成功すること。
+    EXPECT_EQ(CPLAT_OK, r_shrink);     // [確認_正常系] - 容量 1 への縮小が成功すること。
     EXPECT_EQ(CPLAT_OK, count_result); // [確認_正常系] - 削除済み件数を取得できること。
-    EXPECT_EQ(1U, deleted); // [確認_正常系] - 削除済みの 3 件のうち 1 件だけが残ること。
+    EXPECT_EQ(1U, deleted);            // [確認_正常系] - 削除済みの 3 件のうち 1 件だけが残ること。
 
     // Cleanup
     cplat_hashtable_dispose(ht_fix);
@@ -134,7 +138,7 @@ TEST(hashtableModifyTestSupplement, upsert_expands_key_storage)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - キー領域を拡張して登録できること。
-    EXPECT_EQ(1, inserted); // [確認_正常系] - 新規登録として扱われること。
+    EXPECT_EQ(1, inserted);      // [確認_正常系] - 新規登録として扱われること。
 
     // Cleanup
     cplat_hashtable_dispose(ht);

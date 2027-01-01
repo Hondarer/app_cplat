@@ -276,7 +276,7 @@ TEST_F(stdioTempTest, empty_prefix_uses_default_prefix)
 {
     // Arrange
     char path[PLATFORM_PATH_SIZE] = {}; // [状態] - パスの受け取り先バッファーを用意する。
-    std::string template_path;         // [状態] - mkostemp() が受け取ったテンプレートの記録先を用意する。
+    std::string template_path;          // [状態] - mkostemp() が受け取ったテンプレートの記録先を用意する。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - mkostemp() が path、O_CLOEXEC を指定して 1 回呼び出されること。
@@ -350,9 +350,9 @@ TEST_F(stdioTempTest, invalid_utf8_prefix_returns_invalid_encoding)
 {
     // Arrange
     char path[PLATFORM_PATH_SIZE] = {}; // [状態] - パスの受け取り先バッファーを用意する。
-    cplat_error detail_cont;           // [状態] - 後続バイトだけの prefix の詳細エラーの受け取り先を用意する。
-    cplat_error detail_short;          // [状態] - 後続バイトが足りない prefix の詳細エラーの受け取り先を用意する。
-    cplat_error detail_tail;           // [状態] - 4 文字目が不正な prefix の詳細エラーの受け取り先を用意する。
+    cplat_error detail_cont;            // [状態] - 後続バイトだけの prefix の詳細エラーの受け取り先を用意する。
+    cplat_error detail_short;           // [状態] - 後続バイトが足りない prefix の詳細エラーの受け取り先を用意する。
+    cplat_error detail_tail;            // [状態] - 4 文字目が不正な prefix の詳細エラーの受け取り先を用意する。
 
     // Pre-Assert
     EXPECT_CALL(mock_unistd_, mkostemp(_, _, _, _, _))

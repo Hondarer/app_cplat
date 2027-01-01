@@ -90,7 +90,7 @@ TEST_F(trace_cliTest, process_line_reports_copy_failure)
     int rc = trace_cli_process_line(&session_, "exit"); // [手順] - 終了コマンドを渡す。
 
     // Assert
-    EXPECT_EQ(-1, rc);                      // [確認_異常系] - エラーを返すこと。
+    EXPECT_EQ(-1, rc);                     // [確認_異常系] - エラーを返すこと。
     EXPECT_EQ(0, session_.exit_requested); // [確認_異常系] - 終了要求が設定されないこと。
 }
 // [サブ手順参照 名前=trace_cliTest.TearDown]

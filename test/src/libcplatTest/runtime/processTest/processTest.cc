@@ -2640,7 +2640,7 @@ TEST(processTest, real_process_start_reports_eacces_when_candidate_lacks_exec_pe
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);         // [確認_異常系] - 詳細のドメインが errno であること。
     EXPECT_EQ(static_cast<unsigned long>(EACCES), detail.code); // [確認_異常系] - 詳細のコードが EACCES であること。
     EXPECT_THAT(exit_status, HasNoExitStatus());                // [確認_異常系] - exit_status が「値なし」であること。
-    EXPECT_EQ("", stderr_output);       // [確認_異常系] - 標準エラー出力に何も出ないこと。
+    EXPECT_EQ("", stderr_output);                               // [確認_異常系] - 標準エラー出力に何も出ないこと。
 }
 
 // Linux の有限待機が deadline 到達時に timeout を返すことの確認
@@ -3295,8 +3295,8 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
         cplat_test_timespan_from_milliseconds(500)); // [手順] - poll() 前に期限切れとなる場合を確認する。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, ok_wait); // [確認_正常系] - cplat_process_wait() が CPLAT_OK を返すこと。
-    EXPECT_EQ(CPLAT_OK, ok_get);  // [確認_正常系] - cplat_process_get_exit_status() が CPLAT_OK を返すこと。
+    EXPECT_EQ(CPLAT_OK, ok_wait);            // [確認_正常系] - cplat_process_wait() が CPLAT_OK を返すこと。
+    EXPECT_EQ(CPLAT_OK, ok_get);             // [確認_正常系] - cplat_process_get_exit_status() が CPLAT_OK を返すこと。
     EXPECT_THAT(exit_status, ExitedWith(9)); // [確認_正常系] - exit_status が終了コード 9 の通常の終了であること。
     // [確認_正常系] - poll() タイムアウト時に CPLAT_ERR_TIMEOUT が返ること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, timeout_wait);
@@ -4748,7 +4748,7 @@ TEST(processTest, managed_run_sync_leaves_no_grandchild_after_timeout)
     // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_正常系] - exit_status が「値なし」であること。
-    EXPECT_GT(grandchild, 0);           // [確認_正常系] - 孫プロセスの PID を取得できたこと。
+    EXPECT_GT(grandchild, 0);                    // [確認_正常系] - 孫プロセスの PID を取得できたこと。
     EXPECT_TRUE(gone); // [確認_正常系] - 孫プロセスが残っていないこと。(子孫まで強制終了されることの確認)
 
     // Cleanup
@@ -4960,7 +4960,7 @@ TEST(processTest, shell_route_runs_script_without_shebang)
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, never_stage);
     // [確認_異常系] - 回送を無効にした実行の詳細のコードが ENOEXEC であること。
     EXPECT_EQ(static_cast<unsigned long>(ENOEXEC), never_detail.code);
-    EXPECT_EQ(CPLAT_OK, search_result); // [確認_正常系] - PATH の探索を伴う実行の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, search_result);        // [確認_正常系] - PATH の探索を伴う実行の戻り値が CPLAT_OK であること。
     EXPECT_THAT(search_status, ExitedWith(5)); // [確認_正常系] - PATH の探索を伴う実行の終了コードが 5 であること。
 
     // Cleanup
@@ -5015,7 +5015,7 @@ TEST(processTest, run_shell_sync_runs_pipeline)
                                               nullptr); // [手順] - パイプを含むコマンド文字列を実行する。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_OK であること。
     EXPECT_THAT(exit_status, ExitedWith(6)); // [確認_正常系] - 終了コードが 6 であること。
     EXPECT_EQ("def\n", record.out); // [確認_正常系] - 取り込んだ標準出力が "def\n" であること。(パイプが働くことの確認)
 }
@@ -5080,10 +5080,10 @@ TEST(processTest, output_callback_receives_stdout_and_stderr_without_stalling)
                                         nullptr); // [手順] - cplat_process_run_sync() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result);           // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
     EXPECT_THAT(exit_status, ExitedWith(0)); // [確認_正常系] - 終了コードが 0 であること。
-    EXPECT_EQ(200000U, record.out.size()); // [確認_正常系] - 標準出力として 200000 byte を受け取ること。
-    EXPECT_EQ(100008U, record.err.size()); // [確認_正常系] - 標準エラー出力として 100008 byte を受け取ること。
+    EXPECT_EQ(200000U, record.out.size());   // [確認_正常系] - 標準出力として 200000 byte を受け取ること。
+    EXPECT_EQ(100008U, record.err.size());   // [確認_正常系] - 標準エラー出力として 100008 byte を受け取ること。
     EXPECT_EQ("err-text", record.err.substr(0U, 8U)); // [確認_正常系] - 標準エラー出力の先頭が "err-text" であること。
 }
 
@@ -5114,9 +5114,9 @@ TEST(processTest, output_callback_drain_is_bounded_when_descendant_holds_pipe)
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result);      // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
     EXPECT_THAT(exit_status, ExitedWith(0)); // [確認_正常系] - 終了コードが 0 であること。
-    EXPECT_EQ("first\n", record.out); // [確認_正常系] - 子が書いた出力を受け取ること。
+    EXPECT_EQ("first\n", record.out);        // [確認_正常系] - 子が書いた出力を受け取ること。
     // [確認_正常系] - 経過時間が 2900 ms 以上であること。(読み切りを上限まで待つことの確認)
     EXPECT_GE(elapsed_ms, 2900LL);
     // [確認_正常系] - 経過時間が 15000 ms 未満であること。(孫の終了を待たずに戻ることの確認)
@@ -6005,7 +6005,7 @@ TEST(processTest, managed_options_reject_invalid_values)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, gap_priority_result);
     // [確認_異常系] - 優先度 200 が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, large_priority_result);
-    EXPECT_EQ(nullptr, process);        // [確認_異常系] - process が nullptr のままであること。
+    EXPECT_EQ(nullptr, process);                 // [確認_異常系] - process が nullptr のままであること。
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
 }
 
@@ -6955,7 +6955,7 @@ TEST(processTest, CredentialStartSplitsNameAndErasesPassword)
     // [確認_正常系] - 3 件目のドメイン名が "." (ローカルのアカウント データベース) であること。
     EXPECT_EQ(std::wstring(L"."), logon_calls[2].domain);
     EXPECT_EQ(std::wstring(L"p@ss"), logon_calls[0].password); // [確認_正常系] - パスワードを UTF-16 で渡すこと。
-    EXPECT_EQ(std::wstring(L""), logon_calls[3].password); // [確認_正常系] - 空文字列のパスワードを OS に渡すこと。
+    EXPECT_EQ(std::wstring(L""), logon_calls[3].password);     // [確認_正常系] - 空文字列のパスワードを OS に渡すこと。
     // [確認_正常系] - フラグなしの場合に LOGON_WITH_PROFILE を指定しないこと。
     EXPECT_EQ(0U, logon_calls[0].logon_flags);
     // [確認_正常系] - 作成フラグが CREATE_UNICODE_ENVIRONMENT だけであること。(継承ハンドルの一覧を使わないことの確認)
@@ -7207,7 +7207,8 @@ TEST(processTest, CredentialStartReportsInvalidNameLimitAndLogonFailures)
     EXPECT_EQ(CPLAT_OK, limit_result); // [確認_正常系] - 1024 文字で CPLAT_OK を返すこと。
     EXPECT_NE(nullptr, limit_process); // [確認_正常系] - 1024 文字の場合に process が nullptr 以外であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 成功時に詳細がクリアされること。
-    EXPECT_EQ(5, zero_calls); // [確認_正常系] - 1025 文字・ログオン失敗 3 回・成功 1 回のすべてでパスワードが消去されること。
+    EXPECT_EQ(
+        5, zero_calls); // [確認_正常系] - 1025 文字・ログオン失敗 3 回・成功 1 回のすべてでパスワードが消去されること。
 
     // Cleanup
     cplat_process_dispose(limit_process);
@@ -7584,9 +7585,9 @@ TEST(processTest, CredentialStartHandlesBatchFileShellRoute)
     // [Pre-Assert手順] - CreateProcessWithLogonW() から、アプリケーション名とコマンド ラインを記録し、プロセス ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessWithLogonW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
         .WillOnce(
-            [&captured_app, &captured_cmd, process_handle, thread_handle](
-                const char *, const int, const char *, LPCWSTR, LPCWSTR, LPCWSTR, DWORD, LPCWSTR app_name,
-                LPWSTR cmd_line, DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
+            [&captured_app, &captured_cmd, process_handle,
+             thread_handle](const char *, const int, const char *, LPCWSTR, LPCWSTR, LPCWSTR, DWORD, LPCWSTR app_name,
+                            LPWSTR cmd_line, DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
             {
                 captured_app = (app_name != nullptr) ? app_name : L"";
                 captured_cmd = (cmd_line != nullptr) ? cmd_line : L"";
@@ -8057,8 +8058,7 @@ TEST(processTest, CredentialWithDescendantsIsUnsupported)
     options.process.argv = argv;
     options.name = "user";
     options.password = "";
-    options.process.termination_scope =
-        CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 子孫の管理を指定する。
+    options.process.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 子孫の管理を指定する。
 
     // Pre-Assert
     EXPECT_CALL(mock_windows, CreateProcessWithLogonW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
@@ -8071,8 +8071,8 @@ TEST(processTest, CredentialWithDescendantsIsUnsupported)
     int start_result = cplat_process_windows_start_with_logon(&options, &process, nullptr, &detail);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, start_result); // [確認_正常系] - 起動が CPLAT_ERR_UNSUPPORTED であること。
-    EXPECT_EQ(nullptr, process);                    // [確認_正常系] - process が nullptr のままであること。
+    EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, start_result);    // [確認_正常系] - 起動が CPLAT_ERR_UNSUPPORTED であること。
+    EXPECT_EQ(nullptr, process);                       // [確認_正常系] - process が nullptr のままであること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 非対応時も詳細がクリアされること。
 }
 
@@ -8886,10 +8886,10 @@ TEST(processTest, OutputCallbackReceivesStdoutAndStderrWithoutStalling)
                                         nullptr); // [手順] - cplat_process_run_sync() を呼び出す。
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result);           // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
     EXPECT_THAT(exit_status, ExitedWith(0)); // [確認_正常系] - exit_status が終了コード 0 の通常の終了であること。
-    EXPECT_EQ(200000U, record.out.size()); // [確認_正常系] - record.out.size() の戻り値が 200000 であること。
-    EXPECT_EQ(100008U, record.err.size()); // [確認_正常系] - record.err.size() の戻り値が 100008 であること。
+    EXPECT_EQ(200000U, record.out.size());   // [確認_正常系] - record.out.size() の戻り値が 200000 であること。
+    EXPECT_EQ(100008U, record.err.size());   // [確認_正常系] - record.err.size() の戻り値が 100008 であること。
     // [確認_正常系] - record.err.substr() の戻り値が "err-text" であること。
     EXPECT_EQ("err-text", record.err.substr(0U, 8U));
 }
@@ -9490,8 +9490,7 @@ static std::vector<std::string> read_self_command_line()
 static int dispatch_helper_role()
 {
     const std::vector<std::string> cmdline = read_self_command_line();
-    if (cmdline.size() < 2U ||
-        std::strncmp(cmdline[1].c_str(), kHelperRolePrefix, sizeof(kHelperRolePrefix) - 1U) != 0)
+    if (cmdline.size() < 2U || std::strncmp(cmdline[1].c_str(), kHelperRolePrefix, sizeof(kHelperRolePrefix) - 1U) != 0)
     {
         return 0;
     }
@@ -9682,9 +9681,9 @@ TEST(processTest, ManagedRunSyncRelaysShutdownRequestAndParentContinues)
     // Assert
     for (const helper_scenario_result &helper : results)
     {
-        EXPECT_TRUE(helper.launched);                     // [確認_正常系] - helper.launched が true であること。
-        EXPECT_TRUE(helper.exited) << helper.output;      // [確認_正常系] - 親が通常終了したこと。
-        EXPECT_EQ(0, helper.exit_code) << helper.output;  // [確認_正常系] - helper.exit_code が 0 であること。
+        EXPECT_TRUE(helper.launched);                    // [確認_正常系] - helper.launched が true であること。
+        EXPECT_TRUE(helper.exited) << helper.output;     // [確認_正常系] - 親が通常終了したこと。
+        EXPECT_EQ(0, helper.exit_code) << helper.output; // [確認_正常系] - helper.exit_code が 0 であること。
         // [確認_正常系] - "request-callback" が出力に含まれること。
         EXPECT_NE(std::string::npos, helper.output.find("request-callback")) << helper.output;
         // [確認_正常系] - "returned rc=0 code=3" が出力に含まれること。
@@ -9725,9 +9724,9 @@ TEST(processTest, PlainRunSyncDoesNotRelayShutdownRequest)
     // Assert
     for (const helper_scenario_result &helper : results)
     {
-        EXPECT_TRUE(helper.launched);                     // [確認_正常系] - helper.launched が true であること。
-        EXPECT_TRUE(helper.exited) << helper.output;      // [確認_正常系] - 親が通常終了したこと。
-        EXPECT_EQ(0, helper.exit_code) << helper.output;  // [確認_正常系] - helper.exit_code が 0 であること。
+        EXPECT_TRUE(helper.launched);                    // [確認_正常系] - helper.launched が true であること。
+        EXPECT_TRUE(helper.exited) << helper.output;     // [確認_正常系] - 親が通常終了したこと。
+        EXPECT_EQ(0, helper.exit_code) << helper.output; // [確認_正常系] - helper.exit_code が 0 であること。
         // [確認_正常系] - "request-callback" が出力に含まれること。
         EXPECT_NE(std::string::npos, helper.output.find("request-callback")) << helper.output;
         // [確認_正常系] - "returned rc=0 code=4" が出力に含まれること。
@@ -9949,7 +9948,7 @@ TEST(processTest, RealStartReportsNoStageAfterProgramStarted)
                                                 &timeout_status, &timeout_stage, nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, exit_result); // [確認_正常系] - 子が終了した場合の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, exit_result);        // [確認_正常系] - 子が終了した場合の戻り値が CPLAT_OK であること。
     EXPECT_THAT(exit_status, ExitedWith(3)); // [確認_正常系] - 子の終了コードが 3 であること。
     // [確認_正常系] - 子が 0 以外で終了した場合も、段階が NONE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_NONE, exit_stage);
@@ -10174,8 +10173,8 @@ TEST(processTest, RealStartAppliesPriorityToChild)
     EXPECT_EQ(CPLAT_OK, below_normal_result); // [確認_正常系] - BELOW_NORMAL の実行の戻り値が CPLAT_OK であること。
     // [確認_正常系] - 子の優先度が BELOW_NORMAL であること。
     EXPECT_THAT(below_normal_status, ExitedWith(CPLAT_PROCESS_PRIORITY_BELOW_NORMAL));
-    EXPECT_EQ(CPLAT_OK, idle_result);                  // [確認_正常系] - IDLE の実行の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, idle_result); // [確認_正常系] - IDLE の実行の戻り値が CPLAT_OK であること。
     EXPECT_THAT(idle_status, ExitedWith(CPLAT_PROCESS_PRIORITY_IDLE)); // [確認_正常系] - 子の優先度が IDLE であること。
-    EXPECT_EQ(CPLAT_OK, parent_result);                // [確認_正常系] - 自プロセスの優先度を取得できること。
-    EXPECT_EQ(parent_before, parent_after);            // [確認_正常系] - 自プロセスの優先度が変わらないこと。
+    EXPECT_EQ(CPLAT_OK, parent_result);     // [確認_正常系] - 自プロセスの優先度を取得できること。
+    EXPECT_EQ(parent_before, parent_after); // [確認_正常系] - 自プロセスの優先度が変わらないこと。
 }

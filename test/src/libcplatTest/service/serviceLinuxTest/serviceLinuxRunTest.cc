@@ -199,7 +199,7 @@ TEST_F(serviceLinuxRunTest, reload_notifications_are_not_sent_while_stopping)
     NotifySocket notify;
     cplat_service_definition def = make_run_def(true);
     ASSERT_TRUE(notify.is_ready()); // [状態確認] - 通知を受け取るソケットを準備できること。
-    events_phase = 2; // [状態] - サービスの段階を停止中にする。
+    events_phase = 2;               // [状態] - サービスの段階を停止中にする。
     allow_any_trace();
 
     // Pre-Assert
@@ -344,7 +344,7 @@ TEST_F(serviceLinuxRunTest, reports_events_start_failure)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, result); // [確認_異常系] - 監視の開始失敗を通知すること。
-    EXPECT_TRUE(g_run_calls.empty()); // [確認_異常系] - コールバックを呼び出さないこと。
+    EXPECT_TRUE(g_run_calls.empty());     // [確認_異常系] - コールバックを呼び出さないこと。
 }
 
 // ライフサイクルが成功しても監視の停止失敗を返すことの確認
@@ -361,5 +361,5 @@ TEST_F(serviceLinuxRunTest, reports_events_stop_failure)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, result); // [確認_異常系] - 監視の停止失敗を通知すること。
-    EXPECT_EQ(3U, g_run_calls.size()); // [確認_正常系] - 開始、実行、停止の処理を呼び出すこと。
+    EXPECT_EQ(3U, g_run_calls.size());    // [確認_正常系] - 開始、実行、停止の処理を呼び出すこと。
 }

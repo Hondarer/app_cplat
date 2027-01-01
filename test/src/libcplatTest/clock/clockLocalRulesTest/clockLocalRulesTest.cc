@@ -2,7 +2,7 @@
 
 extern "C"
 {
-    #include "clock_time_internal.h"
+#include "clock_time_internal.h"
 }
 
 class clockLocalRulesTest : public LocalTimeTestBase
@@ -220,11 +220,11 @@ TEST_F(clockLocalRulesTest, resolves_subminute_offset)
 
     // Act
     // [手順] - 秒単位の時差を指定して現地日時を解決する。
-    int result = cplat_internal_clock_local_resolve(2024, 1, 2, 3, 4, 5, 0, 0, 0,
-                                                     CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &value);
+    int result =
+        cplat_internal_clock_local_resolve(2024, 1, 2, 3, 4, 5, 0, 0, 0, CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &value);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 規則の解決に成功する。
+    EXPECT_EQ(CPLAT_OK, result);               // [確認_正常系] - 規則の解決に成功する。
     EXPECT_EQ(1172, value.utc_offset_seconds); // [確認_正常系] - 19 分 32 秒の時差になる。
 }
 
@@ -238,12 +238,12 @@ TEST_F(clockLocalRulesTest, identifies_overlap_from_known_utc)
     // Act
     // [手順] - 重複時刻の早い候補の UTC を指定する。
     int result = cplat_internal_clock_local_resolve(0, 0, 0, 0, 0, 0, 42, 1, 1793511000,
-                                                     CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &value);
+                                                    CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &value);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 現地時刻の解決に成功する。
+    EXPECT_EQ(CPLAT_OK, result);                                    // [確認_正常系] - 現地時刻の解決に成功する。
     EXPECT_EQ(CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, value.ambiguous); // [確認_正常系] - 早い候補になる。
-    EXPECT_EQ(-14400, value.utc_offset_seconds); // [確認_正常系] - 夏時間の時差になる。
+    EXPECT_EQ(-14400, value.utc_offset_seconds);                    // [確認_正常系] - 夏時間の時差になる。
 }
 
 // 年の下限をまたぐ UTC の解決の確認
@@ -255,14 +255,14 @@ TEST_F(clockLocalRulesTest, checks_local_year_after_applying_offset)
 
     // Act
     // [手順] - 同じ UTC を現地年が異なる 2 つの規則で解決する。
-    int first = cplat_internal_clock_local_resolve(0, 0, 0, 0, 0, 0, 0, 1, -50400,
-                                                    CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &value);
+    int first =
+        cplat_internal_clock_local_resolve(0, 0, 0, 0, 0, 0, 0, 1, -50400, CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &value);
     set_local_time_test_timezone("QXZ3");
-    int second = cplat_internal_clock_local_resolve(0, 0, 0, 0, 0, 0, 0, 1, -50400,
-                                                     CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &value);
+    int second =
+        cplat_internal_clock_local_resolve(0, 0, 0, 0, 0, 0, 0, 1, -50400, CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &value);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, first); // [確認_正常系] - 現地年が 1970 年なら成功する。
+    EXPECT_EQ(CPLAT_OK, first);                // [確認_正常系] - 現地年が 1970 年なら成功する。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, second); // [確認_異常系] - 現地年が 1969 年なら拒否する。
 }
 #elif defined(PLATFORM_WINDOWS)
@@ -276,14 +276,14 @@ TEST_F(clockLocalRulesTest, windows_round_trips_known_utc)
 
     // Act
     // [手順] - UTC から現地日時を取得し、同じ先後を指定して UTC に戻す。
-    int result = cplat_internal_clock_local_resolve(0, 0, 0, 0, 0, 0, 0, 1, utc,
-                                                     CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &local);
+    int result =
+        cplat_internal_clock_local_resolve(0, 0, 0, 0, 0, 0, 0, 1, utc, CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &local);
     int reverse = cplat_internal_clock_local_resolve(local.year, local.month, local.day, local.hour, local.minute,
-                                                      local.second, 0, 0, 0, local.ambiguous, &restored);
+                                                     local.second, 0, 0, 0, local.ambiguous, &restored);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 現地日時を解決できる。
-    EXPECT_EQ(CPLAT_OK, reverse); // [確認_正常系] - UTC を解決できる。
+    EXPECT_EQ(CPLAT_OK, result);          // [確認_正常系] - 現地日時を解決できる。
+    EXPECT_EQ(CPLAT_OK, reverse);         // [確認_正常系] - UTC を解決できる。
     EXPECT_EQ(utc, restored.utc_seconds); // [確認_正常系] - 元の UTC に戻る。
 }
 #endif /* PLATFORM_ */
