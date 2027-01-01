@@ -87,6 +87,14 @@ struct cplat_thread_start_ctx
     void *arg;
 };
 
+/** ライブラリ参照を保持するスレッド用のコンテキスト。 */
+struct cplat_thread_holding_module_ctx
+{
+    cplat_thread_fn func;
+    void *arg;
+    HMODULE module_handle; /**< GetModuleHandleExW で取得したモジュール ハンドル。 */
+};
+
 static unsigned __stdcall thread_start_proc(void *opaque);
 static char *dup_string(const char *s);
 static int owner_only_result(int result);
@@ -99,6 +107,7 @@ static int local_rwlock_take_shared(cplat_local_rwlock *rwlock, const cplat_dead
 static int local_rwlock_take_exclusive(cplat_local_rwlock *rwlock, const cplat_deadline *deadline);
 static int wait_before_retry(const cplat_deadline *deadline, cplat_internal_wait_timer *timer);
 static int wait_deadline_timeout(const cplat_deadline *deadline, DWORD *timeout_ms_out, int *expired_out);
+static unsigned __stdcall thread_start_proc_holding_module(void *opaque);
 
 /* Doxygen コメントは、宣言に記載 */
 
@@ -869,6 +878,58 @@ int cplat_sleep(const cplat_timespan duration)
     return result;
 }
 
+/* Doxygen コメントは、宣言に記載 */
+
+int cplat_thread_create_holding_module(cplat_thread **thread, cplat_thread_fn func, void *arg)
+{
+    struct cplat_thread_holding_module_ctx *ctx;
+    cplat_thread *new_thread;
+    HMODULE module_handle;
+    uintptr_t handle;
+
+    if (thread == NULL || func == NULL)
+    {
+        return CPLAT_ERR_INVALID_ARGUMENT;
+    }
+
+    /*
+     * func のアドレスを含むモジュールのハンドルを取得し、参照カウントを増やす。
+     * GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS でアドレスからモジュールを特定する。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-getmodulehandleexw
+     */
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)func, &module_handle))
+    {
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    new_thread = (cplat_thread *)cplat_calloc(1, sizeof(*new_thread));
+    ctx = (struct cplat_thread_holding_module_ctx *)cplat_malloc(sizeof(*ctx));
+    if (new_thread == NULL || ctx == NULL)
+    {
+        (void)FreeLibrary(module_handle); /* 確保失敗の経路の後始末のため、戻り値は明示的に破棄する */
+        cplat_free(new_thread);
+        cplat_free(ctx);
+        return CPLAT_ERR_OUT_OF_MEMORY;
+    }
+
+    ctx->func = func;
+    ctx->arg = arg;
+    ctx->module_handle = module_handle;
+    handle = _beginthreadex(NULL, 0U, thread_start_proc_holding_module, ctx, 0U, NULL);
+    if (handle == 0U)
+    {
+        (void)FreeLibrary(module_handle);
+        cplat_free(ctx);
+        cplat_free(new_thread);
+        return CPLAT_ERR_UNKNOWN;
+    }
+
+    new_thread->native = (HANDLE)handle;
+    *thread = new_thread;
+
+    return CPLAT_OK;
+}
+
 /*
  * _beginthreadex() のスレッド起動用関数。起動コンテキストを解放した後に利用者の関数を実行する。
  * 戻り値はスレッドの終了コード (常に 0) である。
@@ -1379,68 +1440,6 @@ static int wait_deadline_timeout(const cplat_deadline *deadline, DWORD *timeout_
     }
 
     return result;
-}
-
-/** ライブラリ参照を保持するスレッド用のコンテキスト。 */
-struct cplat_thread_holding_module_ctx
-{
-    cplat_thread_fn func;
-    void *arg;
-    HMODULE module_handle; /**< GetModuleHandleExW で取得したモジュール ハンドル。 */
-};
-
-static unsigned __stdcall thread_start_proc_holding_module(void *opaque);
-
-/* Doxygen コメントは、宣言に記載 */
-
-int cplat_thread_create_holding_module(cplat_thread **thread, cplat_thread_fn func, void *arg)
-{
-    struct cplat_thread_holding_module_ctx *ctx;
-    cplat_thread *new_thread;
-    HMODULE module_handle;
-    uintptr_t handle;
-
-    if (thread == NULL || func == NULL)
-    {
-        return CPLAT_ERR_INVALID_ARGUMENT;
-    }
-
-    /*
-     * func のアドレスを含むモジュールのハンドルを取得し、参照カウントを増やす。
-     * GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS でアドレスからモジュールを特定する。
-     * see: https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-getmodulehandleexw
-     */
-    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (LPCWSTR)func, &module_handle))
-    {
-        return CPLAT_ERR_UNKNOWN;
-    }
-
-    new_thread = (cplat_thread *)cplat_calloc(1, sizeof(*new_thread));
-    ctx = (struct cplat_thread_holding_module_ctx *)cplat_malloc(sizeof(*ctx));
-    if (new_thread == NULL || ctx == NULL)
-    {
-        (void)FreeLibrary(module_handle); /* 確保失敗の経路の後始末のため、戻り値は明示的に破棄する */
-        cplat_free(new_thread);
-        cplat_free(ctx);
-        return CPLAT_ERR_OUT_OF_MEMORY;
-    }
-
-    ctx->func = func;
-    ctx->arg = arg;
-    ctx->module_handle = module_handle;
-    handle = _beginthreadex(NULL, 0U, thread_start_proc_holding_module, ctx, 0U, NULL);
-    if (handle == 0U)
-    {
-        (void)FreeLibrary(module_handle);
-        cplat_free(ctx);
-        cplat_free(new_thread);
-        return CPLAT_ERR_UNKNOWN;
-    }
-
-    new_thread->native = (HANDLE)handle;
-    *thread = new_thread;
-
-    return CPLAT_OK;
 }
 
 /*

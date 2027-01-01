@@ -114,13 +114,6 @@ static void memory_lock_unlock(void);
  */
 static CPLAT_NO_INLINE void prefault_stack_recursive(size_t remaining);
 
-/**
- *  @brief          呼び出しスレッドのスタックをロック前に committed page 化します。
- *  @param[in]      stack_prefault_size  追加でアクセスするスタック サイズ。0 可。
- *  @return         成功時と 0 を指定した場合は CPLAT_OK、それ以外はエラー結果を返します。
- */
-static int prefault_stack(size_t stack_prefault_size);
-
 #if defined(PLATFORM_LINUX)
 /**
  *  @brief          errno をメモリ ロック結果コードへ変換します。
@@ -140,7 +133,16 @@ static int map_errno_to_memory_lock_result(int error_no);
  *  @return         変換成功時は 0、不正 flag は -1、未対応 flag は 1 を返します。
  */
 static int convert_flags_to_mlockall_flags(int flags, int *native_flags);
-#elif defined(PLATFORM_WINDOWS)
+#endif /* PLATFORM_LINUX */
+
+/**
+ *  @brief          呼び出しスレッドのスタックをロック前に committed page 化します。
+ *  @param[in]      stack_prefault_size  追加でアクセスするスタック サイズ。0 可。
+ *  @return         成功時と 0 を指定した場合は CPLAT_OK、それ以外はエラー結果を返します。
+ */
+static int prefault_stack(size_t stack_prefault_size);
+
+#if defined(PLATFORM_WINDOWS)
 /**
  *  @brief          Windows エラー コードをメモリ ロック結果コードへ変換します。
  *  @param[in]      error_code GetLastError() で取得したエラー コード。

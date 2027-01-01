@@ -710,20 +710,6 @@ int cplat_file_close(cplat_file *file, cplat_error *detail_out)
     return cplat_internal_error_report_success(detail_out);
 }
 
-static int file_is_open(const cplat_file *file)
-{
-    if (file == NULL)
-    {
-        return 0;
-    }
-
-#if defined(PLATFORM_LINUX)
-    return file->handle != -1;
-#elif defined(PLATFORM_WINDOWS)
-    return file->handle != INVALID_HANDLE_VALUE;
-#endif /* PLATFORM_ */
-}
-
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_file_copy_security(const char *src_path, const char *dst_path, cplat_error *detail_out)
@@ -892,5 +878,19 @@ int cplat_file_copy_security(const char *src_path, const char *dst_path, cplat_e
 
         return cplat_internal_error_report_success(detail_out);
     }
+#endif /* PLATFORM_ */
+}
+
+static int file_is_open(const cplat_file *file)
+{
+    if (file == NULL)
+    {
+        return 0;
+    }
+
+#if defined(PLATFORM_LINUX)
+    return file->handle != -1;
+#elif defined(PLATFORM_WINDOWS)
+    return file->handle != INVALID_HANDLE_VALUE;
 #endif /* PLATFORM_ */
 }

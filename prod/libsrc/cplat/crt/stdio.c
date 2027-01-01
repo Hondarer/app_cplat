@@ -490,86 +490,6 @@ int cplat_remove(const char *path, cplat_error *detail_out)
     return result;
 }
 
-#if defined(PLATFORM_WINDOWS)
-
-/* Doxygen コメントは、宣言に記載 */
-
-static DWORD rename_by_handle(const wchar_t *woldpath, const wchar_t *wnewpath)
-{
-    const size_t name_size = wcslen(wnewpath) * sizeof(wchar_t);
-    const size_t info_size = sizeof(FILE_RENAME_INFO) + name_size;
-    FILE_RENAME_INFO *info;
-    HANDLE handle;
-    DWORD error_code = ERROR_SUCCESS;
-
-    /* FileRenameInfoEx は長さが 0 の名前をパスとして扱わないため、存在しないパスとして失敗させる。 */
-    if (wnewpath[0] == L'\0')
-    {
-        return ERROR_PATH_NOT_FOUND;
-    }
-
-    /*
-     * FileRenameInfoEx は `:` で始まる名前を代替データ ストリームの名前として扱い、ファイルの内容を移す。
-     * ファイルの改名ではないため、不正な名前として失敗させる。
-     * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info
-     */
-    if (wnewpath[0] == L':')
-    {
-        return ERROR_INVALID_NAME;
-    }
-
-    info = (FILE_RENAME_INFO *)cplat_malloc(info_size);
-    if (info == NULL)
-    {
-        return ERROR_NOT_ENOUGH_MEMORY;
-    }
-
-    /* ディレクトリも開けるようにし、シンボリック リンクは、指す先ではなくリンク自体を開く。 */
-    handle = CreateFileW(woldpath, DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
-                         FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
-    if (handle == INVALID_HANDLE_VALUE)
-    {
-        error_code = GetLastError();
-        cplat_free(info);
-        return error_code;
-    }
-
-    memset(info, 0, info_size);
-    info->Flags = FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
-    info->FileNameLength = (DWORD)name_size;
-    memcpy(info->FileName, wnewpath, name_size);
-
-    /*
-     * FILE_RENAME_FLAG_POSIX_SEMANTICS は、置き換え先が開かれている間も置き換えを成功させる。
-     * see: https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information
-     */
-    if (!SetFileInformationByHandle(handle, FileRenameInfoEx, info, (DWORD)info_size))
-    {
-        error_code = GetLastError();
-    }
-
-    /* 改名の成否は確定しているため、ハンドルを閉じる処理の戻り値は明示的に破棄する。 */
-    (void)CloseHandle(handle);
-    cplat_free(info);
-
-    return error_code;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-static int is_rename_info_ex_unsupported(DWORD error_code)
-{
-    /*
-     * 対応していないファイル システムは STATUS_INVALID_PARAMETER (ERROR_INVALID_PARAMETER) を返す。
-     * SMB のサーバーは STATUS_NOT_SUPPORTED (ERROR_NOT_SUPPORTED) を返すことがある。
-     * see: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-fscc/4718fc40-e539-4014-8e33-b675af74e3e1
-     * see: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/43cf22fe-84cb-49cf-b3e7-e3d7d766a7b7
-     */
-    return error_code == ERROR_INVALID_PARAMETER || error_code == ERROR_NOT_SUPPORTED;
-}
-
-#endif /* PLATFORM_WINDOWS */
-
 /* Doxygen コメントは、宣言に記載 */
 
 int cplat_rename(const char *oldpath, const char *newpath, cplat_error *detail_out)
@@ -1057,3 +977,83 @@ static int reserve_line(cplat_line_buffer *buffer, const size_t needed, const si
 
     return CPLAT_OK;
 }
+
+#if defined(PLATFORM_WINDOWS)
+
+/* Doxygen コメントは、宣言に記載 */
+
+static DWORD rename_by_handle(const wchar_t *woldpath, const wchar_t *wnewpath)
+{
+    const size_t name_size = wcslen(wnewpath) * sizeof(wchar_t);
+    const size_t info_size = sizeof(FILE_RENAME_INFO) + name_size;
+    FILE_RENAME_INFO *info;
+    HANDLE handle;
+    DWORD error_code = ERROR_SUCCESS;
+
+    /* FileRenameInfoEx は長さが 0 の名前をパスとして扱わないため、存在しないパスとして失敗させる。 */
+    if (wnewpath[0] == L'\0')
+    {
+        return ERROR_PATH_NOT_FOUND;
+    }
+
+    /*
+     * FileRenameInfoEx は `:` で始まる名前を代替データ ストリームの名前として扱い、ファイルの内容を移す。
+     * ファイルの改名ではないため、不正な名前として失敗させる。
+     * see: https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info
+     */
+    if (wnewpath[0] == L':')
+    {
+        return ERROR_INVALID_NAME;
+    }
+
+    info = (FILE_RENAME_INFO *)cplat_malloc(info_size);
+    if (info == NULL)
+    {
+        return ERROR_NOT_ENOUGH_MEMORY;
+    }
+
+    /* ディレクトリも開けるようにし、シンボリック リンクは、指す先ではなくリンク自体を開く。 */
+    handle = CreateFileW(woldpath, DELETE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+                         FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    if (handle == INVALID_HANDLE_VALUE)
+    {
+        error_code = GetLastError();
+        cplat_free(info);
+        return error_code;
+    }
+
+    memset(info, 0, info_size);
+    info->Flags = FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
+    info->FileNameLength = (DWORD)name_size;
+    memcpy(info->FileName, wnewpath, name_size);
+
+    /*
+     * FILE_RENAME_FLAG_POSIX_SEMANTICS は、置き換え先が開かれている間も置き換えを成功させる。
+     * see: https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information
+     */
+    if (!SetFileInformationByHandle(handle, FileRenameInfoEx, info, (DWORD)info_size))
+    {
+        error_code = GetLastError();
+    }
+
+    /* 改名の成否は確定しているため、ハンドルを閉じる処理の戻り値は明示的に破棄する。 */
+    (void)CloseHandle(handle);
+    cplat_free(info);
+
+    return error_code;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+static int is_rename_info_ex_unsupported(DWORD error_code)
+{
+    /*
+     * 対応していないファイル システムは STATUS_INVALID_PARAMETER (ERROR_INVALID_PARAMETER) を返す。
+     * SMB のサーバーは STATUS_NOT_SUPPORTED (ERROR_NOT_SUPPORTED) を返すことがある。
+     * see: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-fscc/4718fc40-e539-4014-8e33-b675af74e3e1
+     * see: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/43cf22fe-84cb-49cf-b3e7-e3d7d766a7b7
+     */
+    return error_code == ERROR_INVALID_PARAMETER || error_code == ERROR_NOT_SUPPORTED;
+}
+
+#endif /* PLATFORM_WINDOWS */

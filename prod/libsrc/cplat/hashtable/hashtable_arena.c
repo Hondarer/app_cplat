@@ -466,6 +466,73 @@ int hashtable_value_storage_find_free(const cplat_hashtable *ht, size_t rec, int
 
 /* Doxygen コメントは、宣言に記載 */
 
+size_t hashtable_storage_min_for_transaction(uint64_t used, size_t input_size)
+{
+    size_t minimum;
+
+    if (hashtable_add_checked((size_t)used, input_size, &minimum) != 0)
+    {
+        return SIZE_MAX;
+    }
+
+    return minimum;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
+int hashtable_value_replace(cplat_hashtable *ht, size_t rec, const void *value,
+                            struct hashtable_growth_request *growth_out)
+{
+    struct hashtable_arena arena;
+    struct hashtable_string_ref *ref;
+    size_t size;
+    size_t storage_offset = 0;
+
+    if (hashtable_field_is_variable(ht->hdr->config.value_type) == 0)
+    {
+        hashtable_release_value(ht, rec);
+        hashtable_value_store(ht, rec, value, 0);
+        return CPLAT_OK;
+    }
+
+    ref = hashtable_value_ref_at(ht, rec);
+    size = strlen((const char *)value) + 1u;
+    hashtable_value_arena(ht, &arena);
+
+    if ((ref->size == (uint64_t)size) && ((*arena.free_count == 0) || (arena.free_list[0].offset > ref->offset)))
+    {
+        /* 手前に空きがなければ、先着適合の位置は今の位置と同じになるため、探索を省く。 */
+        storage_offset = (size_t)ref->offset;
+    }
+    else if (arena_find_fit(&arena, ref->offset, ref->size, size, &storage_offset) == 0)
+    {
+        if (growth_out != NULL)
+        {
+            growth_out->pressure |= HASHTABLE_GROWTH_VALUE_STORAGE;
+            growth_out->value_storage_min = hashtable_storage_min_for_transaction(ht->hdr->value_storage_used, size);
+        }
+
+        return CPLAT_ERR_STORAGE_FULL;
+    }
+
+    /* 長さと位置が今と同じ場合は、領域の解放と確保を省き、上書きだけを行う。 */
+    if ((ref->size != (uint64_t)size) || (ref->offset != (uint64_t)storage_offset))
+    {
+        memset(arena.storage + (size_t)ref->offset, 0, (size_t)ref->size);
+        arena_give(&arena, (size_t)ref->offset, (size_t)ref->size);
+        arena_take(&arena, storage_offset, size);
+        ht->hdr->value_storage_used = (ht->hdr->value_storage_used - ref->size) + (uint64_t)size;
+        ref->offset = (uint64_t)storage_offset;
+        ref->size = (uint64_t)size;
+    }
+
+    memcpy(arena.storage + storage_offset, value, size);
+
+    return CPLAT_OK;
+}
+
+/* Doxygen コメントは、宣言に記載 */
+
 static void arena_reset(struct hashtable_arena *arena)
 {
     arena->free_list[0].offset = 0;
@@ -680,71 +747,4 @@ static void arena_give(struct hashtable_arena *arena, size_t offset, size_t size
         arena->free_list[i].size = (uint64_t)size;
         *arena->free_count = count + 1u;
     }
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-size_t hashtable_storage_min_for_transaction(uint64_t used, size_t input_size)
-{
-    size_t minimum;
-
-    if (hashtable_add_checked((size_t)used, input_size, &minimum) != 0)
-    {
-        return SIZE_MAX;
-    }
-
-    return minimum;
-}
-
-/* Doxygen コメントは、宣言に記載 */
-
-int hashtable_value_replace(cplat_hashtable *ht, size_t rec, const void *value,
-                            struct hashtable_growth_request *growth_out)
-{
-    struct hashtable_arena arena;
-    struct hashtable_string_ref *ref;
-    size_t size;
-    size_t storage_offset = 0;
-
-    if (hashtable_field_is_variable(ht->hdr->config.value_type) == 0)
-    {
-        hashtable_release_value(ht, rec);
-        hashtable_value_store(ht, rec, value, 0);
-        return CPLAT_OK;
-    }
-
-    ref = hashtable_value_ref_at(ht, rec);
-    size = strlen((const char *)value) + 1u;
-    hashtable_value_arena(ht, &arena);
-
-    if ((ref->size == (uint64_t)size) && ((*arena.free_count == 0) || (arena.free_list[0].offset > ref->offset)))
-    {
-        /* 手前に空きがなければ、先着適合の位置は今の位置と同じになるため、探索を省く。 */
-        storage_offset = (size_t)ref->offset;
-    }
-    else if (arena_find_fit(&arena, ref->offset, ref->size, size, &storage_offset) == 0)
-    {
-        if (growth_out != NULL)
-        {
-            growth_out->pressure |= HASHTABLE_GROWTH_VALUE_STORAGE;
-            growth_out->value_storage_min = hashtable_storage_min_for_transaction(ht->hdr->value_storage_used, size);
-        }
-
-        return CPLAT_ERR_STORAGE_FULL;
-    }
-
-    /* 長さと位置が今と同じ場合は、領域の解放と確保を省き、上書きだけを行う。 */
-    if ((ref->size != (uint64_t)size) || (ref->offset != (uint64_t)storage_offset))
-    {
-        memset(arena.storage + (size_t)ref->offset, 0, (size_t)ref->size);
-        arena_give(&arena, (size_t)ref->offset, (size_t)ref->size);
-        arena_take(&arena, storage_offset, size);
-        ht->hdr->value_storage_used = (ht->hdr->value_storage_used - ref->size) + (uint64_t)size;
-        ref->offset = (uint64_t)storage_offset;
-        ref->size = (uint64_t)size;
-    }
-
-    memcpy(arena.storage + storage_offset, value, size);
-
-    return CPLAT_OK;
 }
