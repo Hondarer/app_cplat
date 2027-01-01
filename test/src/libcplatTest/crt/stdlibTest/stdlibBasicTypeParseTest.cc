@@ -36,8 +36,8 @@ TEST(stdlibBasicTypeParseTest, char_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_char(&values[i], cases[i].text,
-                                         cases[i].base); // [手順] - 各入力を指定して cplat_parse_char() を呼び出す。
+        // [手順] - 各入力を指定して cplat_parse_char() を呼び出す。
+        actual_ret[i] = cplat_parse_char(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -82,8 +82,8 @@ TEST(stdlibBasicTypeParseTest, char_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_char(&values[i], cases[i].text,
-                                         cases[i].base); // [手順] - 不正入力を指定して cplat_parse_char() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_char() を呼び出す。
+        actual_ret[i] = cplat_parse_char(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -103,8 +103,8 @@ TEST(stdlibBasicTypeParseTest, char_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_char(nullptr, "42", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_char() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_char() を呼び出す。
+    int actual_ret = cplat_parse_char(nullptr, "42", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - 無効引数エラーを返すこと。
@@ -142,8 +142,8 @@ TEST(stdlibBasicTypeParseTest, schar_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_schar(&values[i], cases[i].text,
-                                          cases[i].base); // [手順] - 各入力を指定して cplat_parse_schar() を呼び出す。
+        // [手順] - 各入力を指定して cplat_parse_schar() を呼び出す。
+        actual_ret[i] = cplat_parse_schar(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -188,8 +188,8 @@ TEST(stdlibBasicTypeParseTest, schar_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_schar(
-            &values[i], cases[i].text, cases[i].base); // [手順] - 不正入力を指定して cplat_parse_schar() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_schar() を呼び出す。
+        actual_ret[i] = cplat_parse_schar(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -209,8 +209,8 @@ TEST(stdlibBasicTypeParseTest, schar_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_schar(nullptr, "42", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_schar() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_schar() を呼び出す。
+    int actual_ret = cplat_parse_schar(nullptr, "42", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - 無効引数エラーを返すこと。
@@ -247,8 +247,8 @@ TEST(stdlibBasicTypeParseTest, uchar_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_uchar(&values[i], cases[i].text,
-                                          cases[i].base); // [手順] - 各入力を指定して cplat_parse_uchar() を呼び出す。
+        // [手順] - 各入力を指定して cplat_parse_uchar() を呼び出す。
+        actual_ret[i] = cplat_parse_uchar(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -296,8 +296,8 @@ TEST(stdlibBasicTypeParseTest, uchar_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_uchar(
-            &values[i], cases[i].text, cases[i].base); // [手順] - 不正入力を指定して cplat_parse_uchar() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_uchar() を呼び出す。
+        actual_ret[i] = cplat_parse_uchar(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -317,8 +317,8 @@ TEST(stdlibBasicTypeParseTest, uchar_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_uchar(nullptr, "42", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_uchar() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_uchar() を呼び出す。
+    int actual_ret = cplat_parse_uchar(nullptr, "42", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - 無効引数エラーを返すこと。
@@ -356,8 +356,8 @@ TEST(stdlibBasicTypeParseTest, short_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_short(&values[i], cases[i].text,
-                                          cases[i].base); // [手順] - 各入力を指定して cplat_parse_short() を呼び出す。
+        // [手順] - 各入力を指定して cplat_parse_short() を呼び出す。
+        actual_ret[i] = cplat_parse_short(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -402,8 +402,8 @@ TEST(stdlibBasicTypeParseTest, short_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_short(
-            &values[i], cases[i].text, cases[i].base); // [手順] - 不正入力を指定して cplat_parse_short() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_short() を呼び出す。
+        actual_ret[i] = cplat_parse_short(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -423,8 +423,8 @@ TEST(stdlibBasicTypeParseTest, short_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_short(nullptr, "42", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_short() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_short() を呼び出す。
+    int actual_ret = cplat_parse_short(nullptr, "42", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - 無効引数エラーを返すこと。
@@ -461,8 +461,8 @@ TEST(stdlibBasicTypeParseTest, ushort_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_ushort(
-            &values[i], cases[i].text, cases[i].base); // [手順] - 各入力を指定して cplat_parse_ushort() を呼び出す。
+        // [手順] - 各入力を指定して cplat_parse_ushort() を呼び出す。
+        actual_ret[i] = cplat_parse_ushort(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -510,8 +510,8 @@ TEST(stdlibBasicTypeParseTest, ushort_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_ushort(
-            &values[i], cases[i].text, cases[i].base); // [手順] - 不正入力を指定して cplat_parse_ushort() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_ushort() を呼び出す。
+        actual_ret[i] = cplat_parse_ushort(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -531,8 +531,8 @@ TEST(stdlibBasicTypeParseTest, ushort_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_ushort(nullptr, "42", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_ushort() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_ushort() を呼び出す。
+    int actual_ret = cplat_parse_ushort(nullptr, "42", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - 無効引数エラーを返すこと。
@@ -569,8 +569,8 @@ TEST(stdlibBasicTypeParseTest, int_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_int(&values[i], cases[i].text,
-                                        cases[i].base); // [手順] - 各入力を指定して cplat_parse_int() を呼び出す。
+        // [手順] - 各入力を指定して cplat_parse_int() を呼び出す。
+        actual_ret[i] = cplat_parse_int(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -615,8 +615,8 @@ TEST(stdlibBasicTypeParseTest, int_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_int(&values[i], cases[i].text,
-                                        cases[i].base); // [手順] - 不正入力を指定して cplat_parse_int() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_int() を呼び出す。
+        actual_ret[i] = cplat_parse_int(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -636,8 +636,8 @@ TEST(stdlibBasicTypeParseTest, int_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_int(nullptr, "42", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_int() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_int() を呼び出す。
+    int actual_ret = cplat_parse_int(nullptr, "42", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - 無効引数エラーを返すこと。
@@ -673,8 +673,8 @@ TEST(stdlibBasicTypeParseTest, uint_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_uint(&values[i], cases[i].text,
-                                         cases[i].base); // [手順] - 各入力を指定して cplat_parse_uint() を呼び出す。
+        // [手順] - 各入力を指定して cplat_parse_uint() を呼び出す。
+        actual_ret[i] = cplat_parse_uint(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -722,8 +722,8 @@ TEST(stdlibBasicTypeParseTest, uint_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_uint(&values[i], cases[i].text,
-                                         cases[i].base); // [手順] - 不正入力を指定して cplat_parse_uint() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_uint() を呼び出す。
+        actual_ret[i] = cplat_parse_uint(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -743,8 +743,8 @@ TEST(stdlibBasicTypeParseTest, uint_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_uint(nullptr, "42", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_uint() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_uint() を呼び出す。
+    int actual_ret = cplat_parse_uint(nullptr, "42", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - 無効引数エラーを返すこと。
@@ -782,8 +782,8 @@ TEST(stdlibBasicTypeParseTest, longlong_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_longlong(
-            &values[i], cases[i].text, cases[i].base); // [手順] - 各入力を指定して cplat_parse_longlong() を呼び出す。
+        // [手順] - 各入力を指定して cplat_parse_longlong() を呼び出す。
+        actual_ret[i] = cplat_parse_longlong(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -828,9 +828,8 @@ TEST(stdlibBasicTypeParseTest, longlong_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] =
-            cplat_parse_longlong(&values[i], cases[i].text,
-                                 cases[i].base); // [手順] - 不正入力を指定して cplat_parse_longlong() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_longlong() を呼び出す。
+        actual_ret[i] = cplat_parse_longlong(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -850,8 +849,8 @@ TEST(stdlibBasicTypeParseTest, longlong_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_parse_longlong(
-        nullptr, "42", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_longlong() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_longlong() を呼び出す。
+    int actual_ret = cplat_parse_longlong(nullptr, "42", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - 無効引数エラーを返すこと。
@@ -888,8 +887,8 @@ TEST(stdlibBasicTypeParseTest, ulonglong_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_ulonglong(
-            &values[i], cases[i].text, cases[i].base); // [手順] - 各入力を指定して cplat_parse_ulonglong() を呼び出す。
+        // [手順] - 各入力を指定して cplat_parse_ulonglong() を呼び出す。
+        actual_ret[i] = cplat_parse_ulonglong(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -937,9 +936,8 @@ TEST(stdlibBasicTypeParseTest, ulonglong_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] =
-            cplat_parse_ulonglong(&values[i], cases[i].text,
-                                  cases[i].base); // [手順] - 不正入力を指定して cplat_parse_ulonglong() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_ulonglong() を呼び出す。
+        actual_ret[i] = cplat_parse_ulonglong(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -959,8 +957,8 @@ TEST(stdlibBasicTypeParseTest, ulonglong_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_parse_ulonglong(
-        nullptr, "42", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_ulonglong() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_ulonglong() を呼び出す。
+    int actual_ret = cplat_parse_ulonglong(nullptr, "42", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - 無効引数エラーを返すこと。

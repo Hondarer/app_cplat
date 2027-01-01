@@ -23,12 +23,15 @@ TEST(hashtableModifyTestSupplement, growable_value_storage_limit)
     growth.max_value_storage_size = 64;
 
     cplat_hashtable *ht = nullptr;
+
     // [状態] - 自動拡張テーブルを作成する。
     // [状態確認] - cplat_hashtable_create_growable() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&cfg, &growth, &ht));
+
     // [状態] - キー「k1」を登録する。
     // [状態確認] - cplat_hashtable_add() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k1", "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+
     // [状態] - キー「k2」を登録する。
     // [状態確認] - cplat_hashtable_add() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k2", "v2", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
@@ -37,15 +40,15 @@ TEST(hashtableModifyTestSupplement, growable_value_storage_limit)
 
     // Act
     // 容量満杯かつ値ストレージ超過の自動拡張
-    int r_add = cplat_hashtable_add(
-        ht, "k3", "very_long_value_string",
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 満杯の自動拡張テーブルへ長い値で追加する。
+    // [手順] - 満杯の自動拡張テーブルへ長い値で追加する。
+    int r_add = cplat_hashtable_add(ht, "k3", "very_long_value_string", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     uint64_t rec = 0;
+
     // [確認_正常系] - 拡張後も k1 のレコード番号が取得できること。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_find_recno(ht, "k1", &rec));
-    int r_upd = cplat_hashtable_update_rec(
-        ht, rec,
-        "another_very_long_value_string_that_needs_growth_beyond_64_bytes"); // [手順] - 上限を超える長い値で update_rec() を呼ぶ。
+
+    // [手順] - 上限を超える長い値で update_rec() を呼ぶ。
+    int r_upd = cplat_hashtable_update_rec(ht, rec, "another_very_long_value_string_that_needs_growth_beyond_64_bytes");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, r_add);               // [確認_正常系] - 自動拡張により追加が成功すること。
@@ -69,25 +72,32 @@ TEST(hashtableModifyTestSupplement, shrink_discards_two_distinct_deleted_records
     fix_cfg.lifetime = 5;
     fix_cfg.reuse_deleted = 1;
     cplat_hashtable *ht_fix = nullptr;
+
     // [状態] - テーブルを作成する。
     // [状態確認] - cplat_hashtable_create() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_create(&fix_cfg, nullptr, 0, nullptr, 0, &ht_fix));
     const uint32_t v = 1U;
+
     // [状態] - キー「a」を登録する。
     // [状態確認] - cplat_hashtable_add() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_fix, "a", &v, CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+
     // [状態] - キー「b」を登録する。
     // [状態確認] - cplat_hashtable_add() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_fix, "b", &v, CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+
     // [状態] - キー「a」を削除する。
     // [状態確認] - cplat_hashtable_delete() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_fix, "a"));
+
     // [状態] - キー「b」を削除する。
     // [状態確認] - cplat_hashtable_delete() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_fix, "b"));
+
     // [状態] - キー「c」を登録する。
     // [状態確認] - cplat_hashtable_add() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_fix, "c", &v, CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+
     // [状態] - キー「c」を削除する。
     // [状態確認] - cplat_hashtable_delete() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_fix, "c"));
@@ -126,6 +136,7 @@ TEST(hashtableModifyTestSupplement, upsert_expands_key_storage)
     growth.max_key_storage_size = 32;
     cplat_hashtable *ht = nullptr;
     int inserted = 0;
+
     // [状態] - 自動拡張テーブルを作成する。
     // [状態確認] - cplat_hashtable_create_growable() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_create_growable(&config, &growth, &ht));

@@ -52,14 +52,17 @@ const std::chrono::seconds k_wait_limit(20);
 template <typename Condition> bool wait_until(Condition condition)
 {
     const auto deadline = std::chrono::steady_clock::now() + k_wait_limit;
+
     while (!condition())
     {
         if (std::chrono::steady_clock::now() >= deadline)
         {
             return false;
         }
+
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
+
     return true;
 }
 
@@ -103,6 +106,7 @@ class serviceWindowsWatchdogTest : public Test
                     std::memcpy(data, &timeout_ms, sizeof(timeout_ms));
                     return ERROR_SUCCESS;
                 });
+
         return cplat_internal_service_windows_watchdog_start("test-win-svc");
     }
 
@@ -110,10 +114,12 @@ class serviceWindowsWatchdogTest : public Test
     static std::vector<int> check_times(const int count)
     {
         std::vector<int> results;
+
         for (int i = 0; i < count; i++)
         {
             results.push_back(test_service_windows_watchdog_check());
         }
+
         return results;
     }
 
@@ -135,14 +141,16 @@ TEST_F(serviceWindowsWatchdogTest, start_without_saved_timeout_does_not_monitor)
     // [Pre-Assert確認_正常系] - RegGetValueW() が 1 回呼び出されること。
     // [Pre-Assert手順] - RegGetValueW() から ERROR_FILE_NOT_FOUND を返す。
     EXPECT_CALL(mock_windows_, RegGetValueW(_, _, _, _, _, _, _, _, _, _)).WillOnce(Return(ERROR_FILE_NOT_FOUND));
-    EXPECT_CALL(mock_cplat_, cplat_thread_create(_, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_thread_create() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - cplat_thread_create() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat_, cplat_thread_create(_, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_internal_service_windows_watchdog_start("test-win-svc"); // [手順] - 監視を開始する。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 監視のスレッドが動いていないこと。
     EXPECT_EQ(0, cplat_internal_service_windows_watchdog_is_active());
 }
@@ -159,10 +167,13 @@ TEST_F(serviceWindowsWatchdogTest, start_fails_when_thread_cannot_be_created)
         .WillOnce(Return(CPLAT_ERR_UNKNOWN))
         .WillOnce(delegate_real_cplat_thread_create)
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
-    EXPECT_CALL(mock_cplat_, cplat_thread_join(_, _))
-        .Times(1); // [Pre-Assert確認_異常系] - 作成できた記録のスレッドの終了を待つこと。
+
+    // [Pre-Assert確認_異常系] - 作成できた記録のスレッドの終了を待つこと。
+    EXPECT_CALL(mock_cplat_, cplat_thread_join(_, _)).Times(1);
+
     // [Pre-Assert確認_異常系] - cplat_tracer_write_with_source() が任意の回数呼び出されること。
     EXPECT_CALL(mock_cplat_, cplat_tracer_write_with_source(_, _, _, _, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - 監視を開始できない旨の ERROR が 2 回記録されること。
     EXPECT_CALL(mock_cplat_, cplat_tracer_write_with_source(_, CPLAT_TRACE_LEVEL_ERROR, _, _, _,
                                                             HasSubstr("ウォッチドッグの監視を開始できません。")))
@@ -175,6 +186,7 @@ TEST_F(serviceWindowsWatchdogTest, start_fails_when_thread_cannot_be_created)
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_recorder); // [確認_異常系] - 1 回目が CPLAT_ERR_UNKNOWN を返すこと。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_monitor);  // [確認_異常系] - 2 回目が CPLAT_ERR_UNKNOWN を返すこと。
+
     // [確認_異常系] - 監視のスレッドが動いていないこと。
     EXPECT_EQ(0, cplat_internal_service_windows_watchdog_is_active());
 }
@@ -184,6 +196,7 @@ TEST_F(serviceWindowsWatchdogTest, progress_keeps_service_running)
 {
     // Arrange
     std::vector<int> actual_checks;
+
     // [状態確認] - 監視の開始に成功すること。
     ASSERT_EQ(CPLAT_OK, start_with_timeout(k_long_timeout_ms));
     cplat_internal_service_windows_watchdog_enter_running(); // [状態] - 実行中とする。
@@ -193,8 +206,8 @@ TEST_F(serviceWindowsWatchdogTest, progress_keeps_service_running)
     // Act
     for (int i = 0; i < 10; i++)
     {
-        (void)cplat_service_wait_for_stop(
-            cplat_test_timespan_zero()); // [手順] - 時間幅 0 の cplat_service_wait_for_stop() を呼び出す。
+        // [手順] - 時間幅 0 の cplat_service_wait_for_stop() を呼び出す。
+        (void)cplat_service_wait_for_stop(cplat_test_timespan_zero());
         actual_checks.push_back(test_service_windows_watchdog_check()); // [手順] - 進行を確認する。
     }
 
@@ -210,6 +223,7 @@ TEST_F(serviceWindowsWatchdogTest, stall_expires_at_fourth_check_and_restarts_on
     // [状態確認] - 監視の開始に成功すること。
     ASSERT_EQ(CPLAT_OK, start_with_timeout(k_long_timeout_ms));
     cplat_internal_service_windows_watchdog_enter_running(); // [状態] - 実行中とする。
+
     // [状態確認] - 実行中になった直後の確認は、進行のない回数に数えないこと。
     ASSERT_EQ(0, test_service_windows_watchdog_check());
 
@@ -225,8 +239,10 @@ TEST_F(serviceWindowsWatchdogTest, stall_expires_at_fourth_check_and_restarts_on
     // Assert
     // [確認_正常系] - 進行のない確認が 3 回では、期限切れにならないこと。
     EXPECT_EQ((std::vector<int>{0, 0, 0}), before_progress);
+
     // [確認_正常系] - 進行の後に、回数を数え直すこと。
     EXPECT_EQ((std::vector<int>{0, 0, 0, 0}), after_progress);
+
     // [確認_正常系] - 復帰の後に回数を数え直し、続けて 4 回目の確認で期限切れになること。
     EXPECT_EQ((std::vector<int>{0, 0, 0, 0, 1}), after_resume);
 }
@@ -239,8 +255,8 @@ TEST_F(serviceWindowsWatchdogTest, stall_is_not_counted_outside_running)
     ASSERT_EQ(CPLAT_OK, start_with_timeout(k_long_timeout_ms));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - 進行がないことを記録しないこと。
+    // [Pre-Assert確認_正常系] - 進行がないことを記録しないこと。
+    EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, _, _, _)).Times(0);
 
     // Act
     std::vector<int> before_running = check_times(6);        // [手順] - 実行中になる前に、確認を 6 回行う。
@@ -251,6 +267,7 @@ TEST_F(serviceWindowsWatchdogTest, stall_is_not_counted_outside_running)
     // Assert
     // [確認_正常系] - 実行中になる前は、期限切れにならないこと。
     EXPECT_EQ(std::vector<int>(6, 0), before_running);
+
     // [確認_正常系] - 停止が始まった後は、期限切れにならないこと。
     EXPECT_EQ(std::vector<int>(6, 0), after_running);
 }
@@ -268,6 +285,7 @@ TEST_F(serviceWindowsWatchdogTest, monitor_thread_terminates_process_after_recor
                                                               "を呼んでいません。この状態が続くと、"
                                                               "ウォッチドッグの期限 (40 [ms])")))
         .WillOnce(Return(CPLAT_OK));
+
     // [Pre-Assert確認_異常系] - 期限切れの旨の ERROR が、異常終了の要求より前に 1 回記録されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _,
@@ -279,6 +297,7 @@ TEST_F(serviceWindowsWatchdogTest, monitor_thread_terminates_process_after_recor
                 EXPECT_EQ(0, fail_fast_count_.load());
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_異常系] - TerminateProcess() が、終了コード EXIT_FAILURE で 1 回呼び出されること。
     EXPECT_CALL(mock_windows_, TerminateProcess(_, _, _, _, static_cast<UINT>(EXIT_FAILURE))).Times(1);
 
@@ -316,6 +335,7 @@ TEST_F(serviceWindowsWatchdogTest, monitor_thread_terminates_process_even_if_rec
     const auto started = std::chrono::steady_clock::now();
     int actual_start = start_with_timeout(k_short_timeout_ms); // [手順] - 期限を 40 [ms] として監視を開始する。
     cplat_internal_service_windows_watchdog_enter_running();   // [手順] - 進行のないまま実行中とする。
+
     // [手順] - 記録が戻らないまま、異常終了の要求を待つ。
     bool terminated = wait_until([this]() { return terminate_count_.load() != 0; });
     const auto elapsed = std::chrono::steady_clock::now() - started;
@@ -325,6 +345,7 @@ TEST_F(serviceWindowsWatchdogTest, monitor_thread_terminates_process_even_if_rec
     EXPECT_EQ(CPLAT_OK, actual_start); // [確認_正常系] - 監視の開始に成功すること。
     EXPECT_TRUE(blocked);              // [確認_異常系] - 記録が戻っていないこと。
     EXPECT_TRUE(terminated);           // [確認_異常系] - 記録が終わらなくても、異常終了を要求すること。
+
     // [確認_異常系] - 記録を待った後に要求すること。(1 秒から、時計の精度の誤差を除いた時間)
     EXPECT_GE(elapsed, std::chrono::milliseconds(900));
     EXPECT_EQ(1, fail_fast_count_.load()); // [確認_異常系] - RaiseFailFastException() を 1 回呼び出すこと。
@@ -339,6 +360,7 @@ TEST_F(serviceWindowsWatchdogTest, stop_terminates_process_when_thread_does_not_
 {
     // Arrange
     std::vector<int64_t> timeouts_ms;
+
     // [状態確認] - 監視の開始に成功すること。
     ASSERT_EQ(CPLAT_OK, start_with_timeout(k_long_timeout_ms));
 
@@ -366,6 +388,7 @@ TEST_F(serviceWindowsWatchdogTest, stop_terminates_process_when_thread_does_not_
 
     // Cleanup
     cplat_internal_service_windows_watchdog_stop(); // [手順] - 実際にスレッドを終了させる。
+
     // [確認_正常系] - 監視のスレッドが動いていないこと。
     EXPECT_EQ(0, cplat_internal_service_windows_watchdog_is_active());
 }

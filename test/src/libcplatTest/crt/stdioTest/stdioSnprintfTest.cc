@@ -10,6 +10,7 @@ static int call_cplat_vsnprintf(char *dest, size_t dest_size, const char *format
     va_start(args, format);
     actual_ret = cplat_vsnprintf(dest, dest_size, format, args);
     va_end(args);
+
     return actual_ret;
 }
 
@@ -26,8 +27,8 @@ TEST_F(stdioSnprintfTest, formats_into_buffer)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_snprintf(buf, sizeof(buf), "%s=%d", "count",
-                                    7); // [手順] - "%s=%d" に "count" と 7 を与えて cplat_snprintf() を呼び出す。
+    // [手順] - "%s=%d" に "count" と 7 を与えて cplat_snprintf() を呼び出す。
+    int actual_ret = cplat_snprintf(buf, sizeof(buf), "%s=%d", "count", 7);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_snprintf() の戻り値が CPLAT_OK であること。
@@ -43,8 +44,8 @@ TEST_F(stdioSnprintfTest, exact_fit_succeeds)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_snprintf(buf, sizeof(buf),
-                                    "abc"); // [手順] - 3 文字の "abc" を書式に指定して cplat_snprintf() を呼び出す。
+    // [手順] - 3 文字の "abc" を書式に指定して cplat_snprintf() を呼び出す。
+    int actual_ret = cplat_snprintf(buf, sizeof(buf), "abc");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_snprintf() の戻り値が CPLAT_OK であること。
@@ -60,9 +61,8 @@ TEST_F(stdioSnprintfTest, truncation_clears_buffer)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_snprintf(
-        buf, sizeof(buf),
-        "abcd"); // [手順] - 終端を含めて 5 バイトを要する "abcd" を指定して cplat_snprintf() を呼び出す。
+    // [手順] - 終端を含めて 5 バイトを要する "abcd" を指定して cplat_snprintf() を呼び出す。
+    int actual_ret = cplat_snprintf(buf, sizeof(buf), "abcd");
 
     // Assert
     // [確認_異常系] - cplat_snprintf() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -78,8 +78,8 @@ TEST_F(stdioSnprintfTest, null_dest_returns_invalid_argument)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_snprintf(nullptr, 16u, "abc"); // [手順] - 書き込み先に nullptr を渡して cplat_snprintf() を呼び出す。
+    // [手順] - 書き込み先に nullptr を渡して cplat_snprintf() を呼び出す。
+    int actual_ret = cplat_snprintf(nullptr, 16u, "abc");
 
     // Assert
     // [確認_異常系] - cplat_snprintf() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -95,8 +95,8 @@ TEST_F(stdioSnprintfTest, zero_dest_size_returns_invalid_argument)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_snprintf(buf, 0u, "abc"); // [手順] - バッファー サイズに 0 を渡して cplat_snprintf() を呼び出す。
+    // [手順] - バッファー サイズに 0 を渡して cplat_snprintf() を呼び出す。
+    int actual_ret = cplat_snprintf(buf, 0u, "abc");
 
     // Assert
     // [確認_異常系] - cplat_snprintf() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -112,8 +112,8 @@ TEST_F(stdioSnprintfTest, null_format_returns_invalid_argument)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_snprintf(buf, sizeof(buf), nullptr); // [手順] - 書式に nullptr を渡して cplat_snprintf() を呼び出す。
+    // [手順] - 書式に nullptr を渡して cplat_snprintf() を呼び出す。
+    int actual_ret = cplat_snprintf(buf, sizeof(buf), nullptr);
 
     // Assert
     // [確認_異常系] - cplat_snprintf() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -129,9 +129,8 @@ TEST_F(stdioSnprintfTest, vsnprintf_formats_into_buffer)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        call_cplat_vsnprintf(buf, sizeof(buf), "%s-%s", "a",
-                             "b"); // [手順] - "%s-%s" と "a"、"b" を指定して call_cplat_vsnprintf() を呼び出す。
+    // [手順] - "%s-%s" と "a"、"b" を指定して call_cplat_vsnprintf() を呼び出す。
+    int actual_ret = call_cplat_vsnprintf(buf, sizeof(buf), "%s-%s", "a", "b");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - call_cplat_vsnprintf() の戻り値が CPLAT_OK であること。
@@ -147,9 +146,8 @@ TEST_F(stdioSnprintfTest, vsnprintf_truncation_clears_buffer)
     // Pre-Assert
 
     // Act
-    int actual_ret = call_cplat_vsnprintf(
-        buf, sizeof(buf), "%s",
-        "abcd"); // [手順] - バッファーに収まらない "abcd" を指定して call_cplat_vsnprintf() を呼び出す。
+    // [手順] - バッファーに収まらない "abcd" を指定して call_cplat_vsnprintf() を呼び出す。
+    int actual_ret = call_cplat_vsnprintf(buf, sizeof(buf), "%s", "abcd");
 
     // Assert
     // [確認_異常系] - call_cplat_vsnprintf() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。

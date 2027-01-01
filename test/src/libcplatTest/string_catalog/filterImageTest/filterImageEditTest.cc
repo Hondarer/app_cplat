@@ -30,22 +30,22 @@ TEST_F(filterImageEditTest, remove_line_shifts_following_lines)
     // Pre-Assert
 
     // Act
-    actual_remove_ret = cplat_string_catalog_filter_remove_line(
-        image, kImageSize,
-        1U); // [手順] - 行 1 ("key == 2") を指定して cplat_string_catalog_filter_remove_line() を呼び出す。
-    (void)cplat_string_catalog_filter_get_info(
-        image, kImageSize,
-        &actual_info); // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_get_info() を呼び出す。
-    (void)cplat_string_catalog_filter_decompile_line(
-        image, kImageSize, 0U, actual_line0,
-        sizeof(actual_line0)); // [手順] - 行 0 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
-    (void)cplat_string_catalog_filter_decompile_line(
-        image, kImageSize, 1U, actual_line1,
-        sizeof(actual_line1)); // [手順] - 行 1 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
+    // [手順] - 行 1 ("key == 2") を指定して cplat_string_catalog_filter_remove_line() を呼び出す。
+    actual_remove_ret = cplat_string_catalog_filter_remove_line(image, kImageSize, 1U);
+
+    // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_get_info() を呼び出す。
+    (void)cplat_string_catalog_filter_get_info(image, kImageSize, &actual_info);
+
+    // [手順] - 行 0 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
+    (void)cplat_string_catalog_filter_decompile_line(image, kImageSize, 0U, actual_line0, sizeof(actual_line0));
+
+    // [手順] - 行 1 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
+    (void)cplat_string_catalog_filter_decompile_line(image, kImageSize, 1U, actual_line1, sizeof(actual_line1));
 
     // Assert
     // [確認_正常系] - cplat_string_catalog_filter_remove_line() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_remove_ret);
+
     // [確認_正常系] - actual_info.line_count が 2U であること。(削除で格納数が 3 から 1 件減ったことの確認)
     EXPECT_EQ(2U, actual_info.line_count);
     EXPECT_STREQ("key == 1", actual_line0); // [確認_正常系] - actual_line0 が "key == 1" であること。

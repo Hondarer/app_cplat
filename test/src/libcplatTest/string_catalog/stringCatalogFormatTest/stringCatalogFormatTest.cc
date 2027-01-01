@@ -53,9 +53,8 @@ TEST_F(stringCatalogFormatTest, no_argument)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_format(
-        fake_catalog(), dest, sizeof(dest),
-        FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 引数を取らない文字列キーを指定して cplat_string_catalog_format() を呼び出す。
+    // [手順] - 引数を取らない文字列キーを指定して cplat_string_catalog_format() を呼び出す。
+    actual_ret = cplat_string_catalog_format(fake_catalog(), dest, sizeof(dest), FAKE_CATALOG_KEY_NO_ARGUMENT);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_string_catalog_format() の戻り値が CPLAT_OK であること。
@@ -76,10 +75,9 @@ TEST_F(stringCatalogFormatTest, language_changes_order_only)
     // Pre-Assert
 
     // Act
-    actual_ret_japanese = cplat_string_catalog_format(
-        fake_catalog(), dest, sizeof(dest), FAKE_CATALOG_KEY_TWO_ARGUMENTS, "config.json",
-        INT32_C(
-            2)); // [手順] - 日本語を設定した状態で 2 引数の文字列キーを指定して cplat_string_catalog_format() を呼び出す。
+    // [手順] - 日本語を設定した状態で 2 引数の文字列キーを指定して cplat_string_catalog_format() を呼び出す。
+    actual_ret_japanese = cplat_string_catalog_format(fake_catalog(), dest, sizeof(dest),
+                                                      FAKE_CATALOG_KEY_TWO_ARGUMENTS, "config.json", INT32_C(2));
 
     cplat_string_catalog_set_language(CPLAT_STRING_CATALOG_LANGUAGE_ENGLISH);
     actual_ret_english = cplat_string_catalog_format(
@@ -89,10 +87,13 @@ TEST_F(stringCatalogFormatTest, language_changes_order_only)
     // Assert
     // [確認_正常系] - 日本語で組み立てた cplat_string_catalog_format() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_japanese);
+
     // [確認_正常系] - 英語で組み立てた cplat_string_catalog_format() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_english);
+
     // [確認_正常系] - dest が "ファイル config.json 番号 2" であること。
     EXPECT_STREQ("ファイル config.json 番号 2", dest);
+
     // [確認_正常系] - english_dest が "number 2 of config.json" であること。
     EXPECT_STREQ("number 2 of config.json", english_dest);
 }
@@ -127,9 +128,8 @@ TEST_F(stringCatalogFormatTest, vformat_accepts_argument_list)
     // Pre-Assert
 
     // Act
-    actual_ret =
-        call_vformat(dest, sizeof(dest), FAKE_CATALOG_KEY_ONE_ARGUMENT,
-                     (size_t)4096U); // [手順] - va_list を使って文字列を組み立てるために call_vformat() を呼び出す。
+    // [手順] - va_list を使って文字列を組み立てるために call_vformat() を呼び出す。
+    actual_ret = call_vformat(dest, sizeof(dest), FAKE_CATALOG_KEY_ONE_ARGUMENT, (size_t)4096U);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - call_vformat() の戻り値が CPLAT_OK であること。
@@ -146,9 +146,8 @@ TEST_F(stringCatalogFormatTest, null_dest)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_format(
-        fake_catalog(), nullptr, sizeof(dest),
-        FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 書き込み先へ nullptr を指定して cplat_string_catalog_format() を呼び出す。
+    // [手順] - 書き込み先へ nullptr を指定して cplat_string_catalog_format() を呼び出す。
+    actual_ret = cplat_string_catalog_format(fake_catalog(), nullptr, sizeof(dest), FAKE_CATALOG_KEY_NO_ARGUMENT);
 
     // Assert
     // [確認_異常系] - 書き込み先が nullptr の場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -165,9 +164,8 @@ TEST_F(stringCatalogFormatTest, zero_dest_size)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_format(
-        fake_catalog(), dest, 0U,
-        FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 書き込み先の容量へ 0 を指定して cplat_string_catalog_format() を呼び出す。
+    // [手順] - 書き込み先の容量へ 0 を指定して cplat_string_catalog_format() を呼び出す。
+    actual_ret = cplat_string_catalog_format(fake_catalog(), dest, 0U, FAKE_CATALOG_KEY_NO_ARGUMENT);
 
     // Assert
     // [確認_異常系] - 書き込み先の容量が 0 の場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -184,9 +182,8 @@ TEST_F(stringCatalogFormatTest, unknown_string_key)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_format(
-        fake_catalog(), dest, sizeof(dest),
-        FAKE_CATALOG_KEY_UNKNOWN); // [手順] - カタログに登録していない文字列キーを指定して cplat_string_catalog_format() を呼び出す。
+    // [手順] - カタログに登録していない文字列キーを指定して cplat_string_catalog_format() を呼び出す。
+    actual_ret = cplat_string_catalog_format(fake_catalog(), dest, sizeof(dest), FAKE_CATALOG_KEY_UNKNOWN);
 
     // Assert
     // [確認_異常系] - cplat_string_catalog_format() の戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -205,9 +202,8 @@ TEST_F(stringCatalogFormatTest, argument_count_over_max)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_format(
-        fake_catalog(), dest, sizeof(dest),
-        FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 引数個数が上限を超える定義を指定して cplat_string_catalog_format() を呼び出す。
+    // [手順] - 引数個数が上限を超える定義を指定して cplat_string_catalog_format() を呼び出す。
+    actual_ret = cplat_string_catalog_format(fake_catalog(), dest, sizeof(dest), FAKE_CATALOG_KEY_NO_ARGUMENT);
 
     // Assert
     // [確認_異常系] - 引数個数が上限を超える場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
@@ -225,9 +221,8 @@ TEST_F(stringCatalogFormatTest, argument_count_negative)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_format(
-        fake_catalog(), dest, sizeof(dest),
-        FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 引数個数が負の定義を指定して cplat_string_catalog_format() を呼び出す。
+    // [手順] - 引数個数が負の定義を指定して cplat_string_catalog_format() を呼び出す。
+    actual_ret = cplat_string_catalog_format(fake_catalog(), dest, sizeof(dest), FAKE_CATALOG_KEY_NO_ARGUMENT);
 
     // Assert
     // [確認_異常系] - 引数個数が負の場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
@@ -245,9 +240,8 @@ TEST_F(stringCatalogFormatTest, falls_back_to_neutral_text)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_format(
-        fake_catalog(), dest, sizeof(dest),
-        FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 日本語を設定した状態で日本語のリソースが無い文字列キーを指定して cplat_string_catalog_format() を呼び出す。
+    // [手順] - 日本語を設定した状態で日本語のリソースが無い文字列キーを指定して cplat_string_catalog_format() を呼び出す。
+    actual_ret = cplat_string_catalog_format(fake_catalog(), dest, sizeof(dest), FAKE_CATALOG_KEY_NO_ARGUMENT);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_string_catalog_format() の戻り値が CPLAT_OK であること。
@@ -266,9 +260,8 @@ TEST_F(stringCatalogFormatTest, missing_neutral_text)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_format(
-        fake_catalog(), dest, sizeof(dest),
-        FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - どの言語にもリソースが無い文字列を指定して cplat_string_catalog_format() を呼び出す。
+    // [手順] - どの言語にもリソースが無い文字列を指定して cplat_string_catalog_format() を呼び出す。
+    actual_ret = cplat_string_catalog_format(fake_catalog(), dest, sizeof(dest), FAKE_CATALOG_KEY_NO_ARGUMENT);
 
     // Assert
     // [確認_異常系] - 全言語のリソースが無い場合の cplat_string_catalog_format() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
@@ -292,57 +285,67 @@ TEST_F(stringCatalogFormatTest, metadata)
     // Pre-Assert
 
     // Act
-    actual_id = cplat_string_catalog_get_id(
-        fake_catalog(),
-        FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - ID を取得する文字列キーを指定して cplat_string_catalog_get_id() を呼び出す。
-    actual_note_japanese = cplat_string_catalog_get_note(
-        fake_catalog(),
-        FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 日本語を設定した状態で備考の対象となる文字列キーを指定して cplat_string_catalog_get_note() を呼び出す。
+    // [手順] - ID を取得する文字列キーを指定して cplat_string_catalog_get_id() を呼び出す。
+    actual_id = cplat_string_catalog_get_id(fake_catalog(), FAKE_CATALOG_KEY_NO_ARGUMENT);
+
+    // [手順] - 日本語を設定した状態で備考の対象となる文字列キーを指定して cplat_string_catalog_get_note() を呼び出す。
+    actual_note_japanese = cplat_string_catalog_get_note(fake_catalog(), FAKE_CATALOG_KEY_NO_ARGUMENT);
 
     cplat_string_catalog_set_language(CPLAT_STRING_CATALOG_LANGUAGE_ENGLISH);
-    actual_note_fallback = cplat_string_catalog_get_note(
-        fake_catalog(),
-        FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 英語の備考が無い状態で文字列キーを指定して cplat_string_catalog_get_note() を呼び出す。
-    actual_category = cplat_string_catalog_get_category(
-        fake_catalog(),
-        FAKE_CATALOG_KEY_NO_ARGUMENT); // [手順] - 分類値の対象となる文字列キーを指定して cplat_string_catalog_get_category() を呼び出す。
-    actual_unknown_category = cplat_string_catalog_get_category(
-        fake_catalog(),
-        FAKE_CATALOG_KEY_UNKNOWN); // [手順] - 未登録の文字列キーを指定して cplat_string_catalog_get_category() を呼び出す。
-    actual_unknown_id = cplat_string_catalog_get_id(
-        fake_catalog(),
-        FAKE_CATALOG_KEY_UNKNOWN); // [手順] - 未登録の文字列キーを指定して cplat_string_catalog_get_id() を呼び出す。
-    actual_unknown_note = cplat_string_catalog_get_note(
-        fake_catalog(),
-        FAKE_CATALOG_KEY_UNKNOWN); // [手順] - 未登録の文字列キーを指定して cplat_string_catalog_get_note() を呼び出す。
-    actual_entry = cplat_string_catalog_get_entry(
-        fake_catalog(),
-        FAKE_CATALOG_KEY_TWO_ARGUMENTS); // [手順] - 項目メタデータの対象となる文字列キーを指定して cplat_string_catalog_get_entry() を呼び出す。
+
+    // [手順] - 英語の備考が無い状態で文字列キーを指定して cplat_string_catalog_get_note() を呼び出す。
+    actual_note_fallback = cplat_string_catalog_get_note(fake_catalog(), FAKE_CATALOG_KEY_NO_ARGUMENT);
+
+    // [手順] - 分類値の対象となる文字列キーを指定して cplat_string_catalog_get_category() を呼び出す。
+    actual_category = cplat_string_catalog_get_category(fake_catalog(), FAKE_CATALOG_KEY_NO_ARGUMENT);
+
+    // [手順] - 未登録の文字列キーを指定して cplat_string_catalog_get_category() を呼び出す。
+    actual_unknown_category = cplat_string_catalog_get_category(fake_catalog(), FAKE_CATALOG_KEY_UNKNOWN);
+
+    // [手順] - 未登録の文字列キーを指定して cplat_string_catalog_get_id() を呼び出す。
+    actual_unknown_id = cplat_string_catalog_get_id(fake_catalog(), FAKE_CATALOG_KEY_UNKNOWN);
+
+    // [手順] - 未登録の文字列キーを指定して cplat_string_catalog_get_note() を呼び出す。
+    actual_unknown_note = cplat_string_catalog_get_note(fake_catalog(), FAKE_CATALOG_KEY_UNKNOWN);
+
+    // [手順] - 項目メタデータの対象となる文字列キーを指定して cplat_string_catalog_get_entry() を呼び出す。
+    actual_entry = cplat_string_catalog_get_entry(fake_catalog(), FAKE_CATALOG_KEY_TWO_ARGUMENTS);
 
     // Assert
     ASSERT_NE(nullptr, actual_id); // [確認_正常系] - cplat_string_catalog_get_id() の戻り値が nullptr 以外であること。
+
     // [確認_正常系] - cplat_string_catalog_get_id() の戻り値が "FAKE_ID_0001" であること。
     EXPECT_STREQ("FAKE_ID_0001", actual_id);
+
     // [確認_正常系] - 登録済みの文字列キーに対する cplat_string_catalog_get_category() の戻り値が 3 であること。
     EXPECT_EQ(3, actual_category);
+
     // [確認_異常系] - 未登録の文字列キーに対する cplat_string_catalog_get_category() の戻り値が 0 であること。
     EXPECT_EQ(0, actual_unknown_category);
+
     // [確認_正常系] - 日本語で取得した cplat_string_catalog_get_note() の戻り値が "引数を取らない文字列です。" であること。
     EXPECT_STREQ("引数を取らない文字列です。", actual_note_japanese);
+
     // [確認_正常系] - 英語で取得した cplat_string_catalog_get_note() の戻り値が "no argument" であること。
     EXPECT_STREQ("no argument", actual_note_fallback);
+
     // [確認_異常系] - 未登録の文字列キーに対する cplat_string_catalog_get_id() の戻り値が nullptr であること。
     EXPECT_EQ(nullptr, actual_unknown_id);
+
     // [確認_異常系] - 未登録の文字列キーに対する cplat_string_catalog_get_note() の戻り値が nullptr であること。
     EXPECT_EQ(nullptr, actual_unknown_note);
+
     // [確認_正常系] - cplat_string_catalog_get_entry() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, actual_entry);
     EXPECT_STREQ("2 引数", actual_entry->brief); // [確認_正常系] - actual_entry->brief が "2 引数" であること。
+
     // [確認_正常系] - actual_entry->details が "2 つの引数を取る文字列です。" であること。
     EXPECT_STREQ("2 つの引数を取る文字列です。", actual_entry->details);
     ASSERT_NE(nullptr, actual_entry->arguments); // [確認_正常系] - actual_entry->arguments が nullptr 以外であること。
+
     // [確認_正常系] - actual_entry->arguments[0].name が "path" であること。
     EXPECT_STREQ("path", actual_entry->arguments[0].name);
+
     // [確認_正常系] - actual_entry->arguments[0].description が "ファイルのパス。" であること。
     EXPECT_STREQ("ファイルのパス。", actual_entry->arguments[0].description);
 }

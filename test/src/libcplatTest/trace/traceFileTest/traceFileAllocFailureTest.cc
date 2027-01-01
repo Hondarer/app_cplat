@@ -29,6 +29,7 @@ class traceFileAllocFailureTest : public traceFileRegistryTest
                     *size_out = 0;
                     return 0;
                 }); // [状態] - cplat_file_get_size() から、サイズに 0 を設定して 0 を返すように既定動作を設定する。
+
         // [状態] - cplat_file_close() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_file_close(_, _)).WillByDefault(Return(CPLAT_OK));
     }
@@ -46,9 +47,8 @@ TEST_F(traceFileAllocFailureTest, create_returns_null_when_registry_key_allocati
     EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("traceFileAllocFailureTest_key.log", 0, 0,
-                                     0); // [手順] - cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("traceFileAllocFailureTest_key.log", 0, 0, 0);
 
     // Assert
     EXPECT_EQ(nullptr, handle); // [確認_異常系] - cplat_trace_file_sink_create() の戻り値が nullptr であること。
@@ -70,9 +70,8 @@ TEST_F(traceFileAllocFailureTest, create_returns_null_when_handle_allocation_fai
         .WillRepeatedly(DoDefault());
 
     // Act
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("traceFileAllocFailureTest_handle.log", 0, 0,
-                                     0); // [手順] - cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("traceFileAllocFailureTest_handle.log", 0, 0, 0);
 
     // Assert
     EXPECT_EQ(nullptr, handle); // [確認_異常系] - cplat_trace_file_sink_create() の戻り値が nullptr であること。
@@ -95,9 +94,8 @@ TEST_F(traceFileAllocFailureTest, create_returns_null_when_path_duplication_fail
         .WillRepeatedly(DoDefault());
 
     // Act
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("traceFileAllocFailureTest_path.log", 0, 0,
-                                     0); // [手順] - cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("traceFileAllocFailureTest_path.log", 0, 0, 0);
 
     // Assert
     EXPECT_EQ(nullptr, handle); // [確認_異常系] - cplat_trace_file_sink_create() の戻り値が nullptr であること。
@@ -115,9 +113,8 @@ TEST_F(traceFileAllocFailureTest, create_returns_null_when_registry_expansion_fa
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("traceFileAllocFailureTest_registry.log", 0, 0,
-                                     0); // [手順] - cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("traceFileAllocFailureTest_registry.log", 0, 0, 0);
 
     // Assert
     EXPECT_EQ(nullptr, handle); // [確認_異常系] - cplat_trace_file_sink_create() の戻り値が nullptr であること。

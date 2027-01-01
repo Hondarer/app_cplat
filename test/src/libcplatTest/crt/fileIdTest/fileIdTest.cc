@@ -146,12 +146,14 @@ TEST_F(fileIdTest, equals_different_upper_8_bytes_returns_zero)
     (void)std::memset(&right, 0, sizeof(right));
     left.volume = 100;
     right.volume = 100;
+
     // 下位 8 バイトは同じ
     for (size_t i = 0; i < 8; ++i)
     {
         left.index[i] = static_cast<uint8_t>(i);
         right.index[i] = static_cast<uint8_t>(i);
     }
+
     // 上位 8 バイトは異なる (ReFS の 128 ビット識別子を想定)
     left.index[8] = 0xAA;
     right.index[8] = 0xBB; // [状態] - 上位 8 バイトだけが異なる 2 つの識別子を用意する。
@@ -173,6 +175,7 @@ TEST_F(fileIdTest, equals_same_id_returns_one)
     (void)std::memset(&right, 0, sizeof(right));
     left.volume = 100;
     right.volume = 100;
+
     for (size_t i = 0; i < sizeof(left.index); ++i)
     {
         left.index[i] = static_cast<uint8_t>(i);
@@ -213,8 +216,8 @@ TEST_F(fileIdTest, from_handle_success_on_linux)
             });
 
     // Act
-    const int rc = cplat_internal_file_id_from_handle(
-        kFakeFd, &id, &detail); // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    const int rc = cplat_internal_file_id_from_handle(kFakeFd, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);   // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -252,8 +255,8 @@ TEST_F(fileIdTest, from_handle_ebadf_returns_unknown_on_linux)
             });
 
     // Act
-    const int rc = cplat_internal_file_id_from_handle(
-        kFakeFd, &id, &detail); // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    const int rc = cplat_internal_file_id_from_handle(kFakeFd, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc);                 // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -280,8 +283,8 @@ TEST_F(fileIdTest, from_handle_eio_returns_unknown_on_linux)
             });
 
     // Act
-    const int rc = cplat_internal_file_id_from_handle(
-        kFakeFd, &id, &detail); // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    const int rc = cplat_internal_file_id_from_handle(kFakeFd, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc);               // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -324,8 +327,8 @@ TEST_F(fileIdTest, from_handle_file_id_info_success_on_windows)
             });
 
     // Act
-    const int rc = cplat_internal_file_id_from_handle(
-        kFakeHandle, &id, &detail); // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    const int rc = cplat_internal_file_id_from_handle(kFakeHandle, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);             // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -334,8 +337,8 @@ TEST_F(fileIdTest, from_handle_file_id_info_success_on_windows)
     // index に 16 バイトの識別子が格納されていること
     for (size_t i = 0; i < sizeof(id.index); ++i)
     {
-        EXPECT_EQ(static_cast<uint8_t>(i + 1),
-                  id.index[i]); // [確認_正常系] - index に 16 バイトの識別子が格納されていること。
+        // [確認_正常系] - index に 16 バイトの識別子が格納されていること。
+        EXPECT_EQ(static_cast<uint8_t>(i + 1), id.index[i]);
     }
 }
 
@@ -358,6 +361,7 @@ TEST_F(fileIdTest, from_handle_fallback_on_error_not_supported_on_windows)
                 SetLastError(ERROR_NOT_SUPPORTED);
                 return FALSE;
             });
+
     // [Pre-Assert確認_正常系] - GetFileInformationByHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - dwVolumeSerialNumber 0xAABBCCDD、nFileIndexHigh 0x00001111、nFileIndexLow 0x22223333 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetFileInformationByHandle(_, _, _, kFakeHandle, _))
@@ -372,8 +376,8 @@ TEST_F(fileIdTest, from_handle_fallback_on_error_not_supported_on_windows)
             });
 
     // Act
-    const int rc = cplat_internal_file_id_from_handle(
-        kFakeHandle, &id, &detail); // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    const int rc = cplat_internal_file_id_from_handle(kFakeHandle, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);             // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -411,6 +415,7 @@ TEST_F(fileIdTest, from_handle_fallback_on_error_invalid_parameter_on_windows)
                 SetLastError(ERROR_INVALID_PARAMETER);
                 return FALSE;
             });
+
     // [Pre-Assert確認_正常系] - GetFileInformationByHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - dwVolumeSerialNumber 0x12345678、nFileIndexHigh 0x0000AAAA、nFileIndexLow 0xBBBBCCCC を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetFileInformationByHandle(_, _, _, kFakeHandle, _))
@@ -425,8 +430,8 @@ TEST_F(fileIdTest, from_handle_fallback_on_error_invalid_parameter_on_windows)
             });
 
     // Act
-    const int rc = cplat_internal_file_id_from_handle(
-        kFakeHandle, &id, &detail); // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    const int rc = cplat_internal_file_id_from_handle(kFakeHandle, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);             // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -457,18 +462,19 @@ TEST_F(fileIdTest, from_handle_no_fallback_on_access_denied_on_windows)
                 SetLastError(ERROR_ACCESS_DENIED);
                 return FALSE;
             });
+
     // [Pre-Assert確認_異常系] - GetFileInformationByHandle() が呼び出されないこと。
     EXPECT_CALL(mock_windows, GetFileInformationByHandle(_, _, _, _, _)).Times(0);
 
     // Act
-    const int rc = cplat_internal_file_id_from_handle(
-        kFakeHandle, &id, &detail); // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    const int rc = cplat_internal_file_id_from_handle(kFakeHandle, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
-    EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED),
-              cplat_error_get_windows_error(
-                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
+
+    // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), cplat_error_get_windows_error(&detail));
 }
 
 // GetFileInformationByHandleEx() が ERROR_GEN_FAILURE で失敗した場合に切り替えずにエラーを返すことの確認 (Windows)
@@ -490,18 +496,19 @@ TEST_F(fileIdTest, from_handle_no_fallback_on_gen_failure_on_windows)
                 SetLastError(ERROR_GEN_FAILURE);
                 return FALSE;
             });
+
     // [Pre-Assert確認_異常系] - GetFileInformationByHandle() が呼び出されないこと。
     EXPECT_CALL(mock_windows, GetFileInformationByHandle(_, _, _, _, _)).Times(0);
 
     // Act
-    const int rc = cplat_internal_file_id_from_handle(
-        kFakeHandle, &id, &detail); // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    const int rc = cplat_internal_file_id_from_handle(kFakeHandle, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
-    EXPECT_EQ(static_cast<unsigned long>(ERROR_GEN_FAILURE),
-              cplat_error_get_windows_error(
-                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_GEN_FAILURE であること。
+
+    // [確認_異常系] - detail の Win32 エラーが ERROR_GEN_FAILURE であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_GEN_FAILURE), cplat_error_get_windows_error(&detail));
 }
 
 // 切り替え後の GetFileInformationByHandle() が失敗した場合にエラーを返すことの確認 (Windows)
@@ -522,6 +529,7 @@ TEST_F(fileIdTest, from_handle_fallback_fails_on_windows)
                 SetLastError(ERROR_NOT_SUPPORTED);
                 return FALSE;
             });
+
     // [Pre-Assert確認_異常系] - GetFileInformationByHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - SetLastError(ERROR_INVALID_HANDLE) を設定して FALSE を返す。
     EXPECT_CALL(mock_windows, GetFileInformationByHandle(_, _, _, kFakeHandle, _))
@@ -533,15 +541,15 @@ TEST_F(fileIdTest, from_handle_fallback_fails_on_windows)
             });
 
     // Act
-    const int rc = cplat_internal_file_id_from_handle(
-        kFakeHandle, &id, &detail); // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    // [手順] - cplat_internal_file_id_from_handle() を呼び出す。
+    const int rc = cplat_internal_file_id_from_handle(kFakeHandle, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。(ERROR_INVALID_HANDLE は分類済みの結果コードに対応しない)
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc);
-    EXPECT_EQ(static_cast<unsigned long>(ERROR_INVALID_HANDLE),
-              cplat_error_get_windows_error(
-                  &detail)); // [確認_異常系] - detail の Win32 エラーが ERROR_INVALID_HANDLE であること。
+
+    // [確認_異常系] - detail の Win32 エラーが ERROR_INVALID_HANDLE であること。
+    EXPECT_EQ(static_cast<unsigned long>(ERROR_INVALID_HANDLE), cplat_error_get_windows_error(&detail));
 }
 
 #endif /* PLATFORM_WINDOWS */

@@ -59,8 +59,8 @@ TEST(sessionIdTest, from_string_succeeds_with_single_digit)
     expected.text[0] = '2';                 // [状態] - 期待する識別子の先頭を '2' にする。
 
     // Act
-    int actual_ret =
-        cplat_session_id_from_string(&id, "2"); // [手順] - "2" を指定して cplat_session_id_from_string() を呼び出す。
+    // [手順] - "2" を指定して cplat_session_id_from_string() を呼び出す。
+    int actual_ret = cplat_session_id_from_string(&id, "2");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -77,11 +77,12 @@ TEST(sessionIdTest, from_string_succeeds_with_letters_and_digits)
     expected.text[1] = '1';                 // [状態] - 期待する識別子の 2 文字目を '1' にする。
 
     // Act
-    int actual_ret =
-        cplat_session_id_from_string(&id, "c1"); // [手順] - "c1" を指定して cplat_session_id_from_string() を呼び出す。
+    // [手順] - "c1" を指定して cplat_session_id_from_string() を呼び出す。
+    int actual_ret = cplat_session_id_from_string(&id, "c1");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 先頭が "c1" で、残りがすべて 0 であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id)));
 }
@@ -93,8 +94,8 @@ TEST(sessionIdTest, from_string_succeeds_with_upper_case)
     cplat_session_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_session_id_from_string(
-        &id, "Zz09"); // [手順] - "Zz09" を指定して cplat_session_id_from_string() を呼び出す。
+    // [手順] - "Zz09" を指定して cplat_session_id_from_string() を呼び出す。
+    int actual_ret = cplat_session_id_from_string(&id, "Zz09");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);             // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -113,11 +114,12 @@ TEST(sessionIdTest, from_string_succeeds_with_63_characters)
     std::memset(expected.text, 'a', 63U);   // [状態] - 期待する識別子の先頭 63 文字を 'a' にする。
 
     // Act
-    int actual_ret = cplat_session_id_from_string(
-        &id, text.c_str()); // [手順] - 63 文字の文字列を指定して cplat_session_id_from_string() を呼び出す。
+    // [手順] - 63 文字の文字列を指定して cplat_session_id_from_string() を呼び出す。
+    int actual_ret = cplat_session_id_from_string(&id, text.c_str());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 63 文字が格納され、末尾の 1 [byte] が 0 であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id)));
 }
@@ -129,8 +131,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_id_out_is_null)
     // (なし)
 
     // Act
-    int actual_ret = cplat_session_id_from_string(
-        nullptr, "2"); // [手順] - id_out に NULL を指定して cplat_session_id_from_string() を呼び出す。
+    // [手順] - id_out に NULL を指定して cplat_session_id_from_string() を呼び出す。
+    int actual_ret = cplat_session_id_from_string(nullptr, "2");
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -144,8 +146,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_text_is_null)
     cplat_session_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_session_id_from_string(
-        &id, nullptr); // [手順] - text に NULL を指定して cplat_session_id_from_string() を呼び出す。
+    // [手順] - text に NULL を指定して cplat_session_id_from_string() を呼び出す。
+    int actual_ret = cplat_session_id_from_string(&id, nullptr);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -160,8 +162,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_text_is_empty)
     cplat_session_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_session_id_from_string(
-        &id, ""); // [手順] - 空文字列を指定して cplat_session_id_from_string() を呼び出す。
+    // [手順] - 空文字列を指定して cplat_session_id_from_string() を呼び出す。
+    int actual_ret = cplat_session_id_from_string(&id, "");
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -176,8 +178,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_text_has_hyphen)
     cplat_session_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_session_id_from_string(
-        &id, "a-b"); // [手順] - "a-b" を指定して cplat_session_id_from_string() を呼び出す。
+    // [手順] - "a-b" を指定して cplat_session_id_from_string() を呼び出す。
+    int actual_ret = cplat_session_id_from_string(&id, "a-b");
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -192,8 +194,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_text_has_space)
     cplat_session_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_session_id_from_string(
-        &id, "1 2"); // [手順] - "1 2" を指定して cplat_session_id_from_string() を呼び出す。
+    // [手順] - "1 2" を指定して cplat_session_id_from_string() を呼び出す。
+    int actual_ret = cplat_session_id_from_string(&id, "1 2");
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -208,8 +210,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_text_starts_with_s
     cplat_session_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret =
-        cplat_session_id_from_string(&id, " 2"); // [手順] - " 2" を指定して cplat_session_id_from_string() を呼び出す。
+    // [手順] - " 2" を指定して cplat_session_id_from_string() を呼び出す。
+    int actual_ret = cplat_session_id_from_string(&id, " 2");
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -225,8 +227,8 @@ TEST(sessionIdTest, from_string_returns_out_of_range_when_text_has_64_characters
     std::string text(64U, 'a');             // [状態] - 'a' が 64 文字の文字列を用意する。
 
     // Act
-    int actual_ret = cplat_session_id_from_string(
-        &id, text.c_str()); // [手順] - 64 文字の文字列を指定して cplat_session_id_from_string() を呼び出す。
+    // [手順] - 64 文字の文字列を指定して cplat_session_id_from_string() を呼び出す。
+    int actual_ret = cplat_session_id_from_string(&id, text.c_str());
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
@@ -242,9 +244,8 @@ TEST(sessionIdTest, from_string_returns_invalid_argument_when_long_text_has_inva
     text[69] = '-';                         // [状態] - 末尾の文字を '-' にする。
 
     // Act
-    int actual_ret = cplat_session_id_from_string(
-        &id,
-        text.c_str()); // [手順] - 末尾が '-' の 70 文字の文字列を指定して cplat_session_id_from_string() を呼び出す。
+    // [手順] - 末尾が '-' の 70 文字の文字列を指定して cplat_session_id_from_string() を呼び出す。
+    int actual_ret = cplat_session_id_from_string(&id, text.c_str());
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -260,8 +261,8 @@ TEST(sessionIdTest, equals_returns_one_when_texts_are_equal)
     cplat_session_id right = make_id("c1"); // [状態] - 同じ "c1" の識別子を別の変数に用意する。
 
     // Act
-    int actual_ret = cplat_session_id_equals(
-        &left, &right); // [手順] - 等しい 2 つの識別子を指定して cplat_session_id_equals() を呼び出す。
+    // [手順] - 等しい 2 つの識別子を指定して cplat_session_id_equals() を呼び出す。
+    int actual_ret = cplat_session_id_equals(&left, &right);
 
     // Assert
     EXPECT_EQ(1, actual_ret); // [確認_正常系] - 戻り値が 1 であること。
@@ -275,8 +276,8 @@ TEST(sessionIdTest, equals_returns_zero_when_texts_differ)
     cplat_session_id right = make_id("c2"); // [状態] - "c2" の識別子を用意する。
 
     // Act
-    int actual_ret = cplat_session_id_equals(
-        &left, &right); // [手順] - 異なる 2 つの識別子を指定して cplat_session_id_equals() を呼び出す。
+    // [手順] - 異なる 2 つの識別子を指定して cplat_session_id_equals() を呼び出す。
+    int actual_ret = cplat_session_id_equals(&left, &right);
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_正常系] - 戻り値が 0 であること。
@@ -290,8 +291,8 @@ TEST(sessionIdTest, equals_returns_zero_when_one_text_is_prefix_of_other)
     cplat_session_id right = make_id("10"); // [状態] - "10" の識別子を用意する。
 
     // Act
-    int actual_ret = cplat_session_id_equals(
-        &left, &right); // [手順] - "1" と "10" の識別子を指定して cplat_session_id_equals() を呼び出す。
+    // [手順] - "1" と "10" の識別子を指定して cplat_session_id_equals() を呼び出す。
+    int actual_ret = cplat_session_id_equals(&left, &right);
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_正常系] - 戻り値が 0 であること。
@@ -304,8 +305,8 @@ TEST(sessionIdTest, equals_returns_zero_when_left_is_null)
     cplat_session_id right = make_id("c1"); // [状態] - "c1" の識別子を用意する。
 
     // Act
-    int actual_ret = cplat_session_id_equals(
-        nullptr, &right); // [手順] - left に NULL を指定して cplat_session_id_equals() を呼び出す。
+    // [手順] - left に NULL を指定して cplat_session_id_equals() を呼び出す。
+    int actual_ret = cplat_session_id_equals(nullptr, &right);
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_異常系] - 戻り値が 0 であること。
@@ -318,8 +319,8 @@ TEST(sessionIdTest, equals_returns_zero_when_right_is_null)
     cplat_session_id left = make_id("c1"); // [状態] - "c1" の識別子を用意する。
 
     // Act
-    int actual_ret = cplat_session_id_equals(
-        &left, nullptr); // [手順] - right に NULL を指定して cplat_session_id_equals() を呼び出す。
+    // [手順] - right に NULL を指定して cplat_session_id_equals() を呼び出す。
+    int actual_ret = cplat_session_id_equals(&left, nullptr);
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_異常系] - 戻り値が 0 であること。
@@ -332,8 +333,8 @@ TEST(sessionIdTest, equals_returns_zero_when_both_are_null)
     // (なし)
 
     // Act
-    int actual_ret = cplat_session_id_equals(
-        nullptr, nullptr); // [手順] - 両方に NULL を指定して cplat_session_id_equals() を呼び出す。
+    // [手順] - 両方に NULL を指定して cplat_session_id_equals() を呼び出す。
+    int actual_ret = cplat_session_id_equals(nullptr, nullptr);
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_異常系] - 戻り値が 0 であること。

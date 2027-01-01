@@ -17,6 +17,7 @@ cplat_hashtable_config fixed_config(size_t capacity)
     config.key_size = 8;
     config.value_size = 16;
     config.lifetime = 5;
+
     return config;
 }
 
@@ -40,9 +41,9 @@ TEST_F(hashtableGrowableTest, ordinary_create_remains_fixed_capacity)
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
     (void)cplat_hashtable_add(ht, "a", "one", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
-    int actual_ret_add = cplat_hashtable_add(
-        ht, "b", "two",
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 通常の満杯テーブルに 2 件目のキーを指定して cplat_hashtable_add() を呼び出す。
+
+    // [手順] - 通常の満杯テーブルに 2 件目のキーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add = cplat_hashtable_add(ht, "b", "two", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
 
     // Assert
     // [確認_異常系] - 通常の create で構築した満杯テーブルへの cplat_hashtable_add() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。(自動拡張せず固定長の結果コードを維持したことの確認)
@@ -66,13 +67,13 @@ TEST_F(hashtableGrowableTest, create_rejects_invalid_growth_config)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_hashtable_create_growable(
-        &config, &growth,
-        &ht); // [手順] - 初期値未満かつ固定長値用の上限を指定して cplat_hashtable_create_growable() を呼び出す。
+    // [手順] - 初期値未満かつ固定長値用の上限を指定して cplat_hashtable_create_growable() を呼び出す。
+    int actual_ret = cplat_hashtable_create_growable(&config, &growth, &ht);
 
     // Assert
     // [確認_異常系] - 不正な拡張設定を渡した cplat_hashtable_create_growable() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - ht が nullptr であること。(失敗時に出力ハンドルが nullptr になったことの確認)
     EXPECT_EQ(nullptr, ht);
 }

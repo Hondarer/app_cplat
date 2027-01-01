@@ -67,14 +67,19 @@ TEST_F(errorTest, capture_errno_preserves_domain_result_and_code)
 
     // Assert
     EXPECT_EQ(1, cplat_error_is_set(&error)); // [確認_正常系] - cplat_error_is_set() の戻り値が 1 であること。
+
     // [確認_正常系] - cplat_error_get_domain() の戻り値が CPLAT_ERROR_DOMAIN_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, cplat_error_get_domain(&error));
+
     // [確認_正常系] - cplat_error_get_errno() の戻り値が ENOENT であること。
     EXPECT_EQ(ENOENT, cplat_error_get_errno(&error));
+
     // [確認_正常系] - cplat_error_to_result() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_error_to_result(&error));
+
     // [確認_正常系] - ENOENT に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_CAUSE_NOT_FOUND, cplat_error_get_cause(&error));
+
     // [確認_正常系] - CPLAT_CAUSE_NOT_FOUND に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&error, CPLAT_CAUSE_NOT_FOUND));
 }
@@ -96,6 +101,7 @@ TEST_F(errorTest, capture_current_errno_preserves_current_value)
     // Assert
     // [確認_正常系] - cplat_error_get_domain() の戻り値が CPLAT_ERROR_DOMAIN_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, cplat_error_get_domain(&error));
+
     // [確認_正常系] - cplat_error_get_errno() の戻り値が ENOENT であること。
     EXPECT_EQ(ENOENT, cplat_error_get_errno(&error));
 }
@@ -121,10 +127,13 @@ TEST_F(errorTest, set_last_copies_saved_error_and_null_clears_it)
     // Assert
     // [確認_正常系] - copied_error.domain が saved_error.domain と一致すること。
     EXPECT_EQ(saved_error.domain, copied_error.domain);
+
     // [確認_正常系] - copied_error.result が saved_error.result と一致すること。
     EXPECT_EQ(saved_error.result, copied_error.result);
+
     // [確認_正常系] - copied_error.code が saved_error.code と一致すること。
     EXPECT_EQ(saved_error.code, copied_error.code);
+
     // [確認_正常系] - cleared_error.domain が CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, cleared_error.domain);
     EXPECT_EQ(CPLAT_OK, cleared_error.result); // [確認_正常系] - cleared_error.result が CPLAT_OK であること。
@@ -141,6 +150,7 @@ TEST_F(errorTest, accessors_reject_null_empty_and_mismatched_domain)
     const int invalid_domain_value = 99;
 
     cplat_error_capture_errno(&empty, 0); // [状態] - errno 0 を取り込んで空の値を作る。
+
     // [状態] - 未知のドメイン値を持つ不正な詳細エラーを用意する。
     std::memcpy(&invalid_error.domain, &invalid_domain_value, sizeof(invalid_error.domain));
 
@@ -148,49 +158,68 @@ TEST_F(errorTest, accessors_reject_null_empty_and_mismatched_domain)
 
     // Act
     cplat_error_clear(nullptr); // [手順] - 詳細エラーに nullptr を指定して cplat_error_clear() を呼び出す。
+
     // [手順] - 格納先に nullptr を指定して cplat_error_capture_errno() を呼び出す。
     cplat_error_capture_errno(nullptr, ENOENT);
     cplat_error_get_last(nullptr); // [手順] - 格納先に nullptr を指定して cplat_error_get_last() を呼び出す。
+
     // [手順] - nullptr を指定して cplat_error_is_set() を呼び出す。
     const int null_is_set = cplat_error_is_set(nullptr);
+
     // [手順] - nullptr を指定して cplat_error_get_domain() を呼び出す。
     const cplat_error_domain null_domain = cplat_error_get_domain(nullptr);
+
     // [手順] - nullptr を指定して cplat_error_get_errno() を呼び出す。
     const int null_errno = cplat_error_get_errno(nullptr);
+
     // [手順] - nullptr を指定して cplat_error_to_result() を呼び出す。
     const int null_result = cplat_error_to_result(nullptr);
+
     // [手順] - nullptr を指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause null_cause = cplat_error_get_cause(nullptr);
+
     // [手順] - nullptr を指定して cplat_error_is() を呼び出す。
     const int null_matches = cplat_error_is(nullptr, CPLAT_CAUSE_NONE);
+
     // [手順] - 空の詳細エラーを指定して cplat_error_is_set() を呼び出す。
     const int empty_is_set = cplat_error_is_set(&empty);
+
     // [手順] - Windows ドメインの詳細エラーを指定して cplat_error_get_domain() を呼び出す。
     const cplat_error_domain mismatched_domain = cplat_error_get_domain(&windows_error);
+
     // [手順] - Windows ドメインの詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause windows_cause = cplat_error_get_cause(&windows_error);
+
     // [手順] - 未知のドメインを持つ詳細エラーを指定して cplat_error_get_domain() を呼び出す。
     const cplat_error_domain invalid_domain = cplat_error_get_domain(&invalid_error);
+
     // [手順] - 未知のドメインを持つ詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause invalid_cause = cplat_error_get_cause(&invalid_error);
+
     // [手順] - Windows ドメインの詳細エラーを指定して cplat_error_get_errno() を呼び出す。
     const int mismatched_errno = cplat_error_get_errno(&windows_error);
 
     // Assert
     EXPECT_EQ(0, null_is_set); // [確認_異常系] - nullptr に対する cplat_error_is_set() の戻り値が 0 であること。
+
     // [確認_異常系] - nullptr に対する cplat_error_get_domain() の戻り値が CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, null_domain);
     EXPECT_EQ(0, null_errno); // [確認_異常系] - nullptr に対する cplat_error_get_errno() の戻り値が 0 であること。
+
     // [確認_異常系] - nullptr に対する cplat_error_to_result() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_result);
+
     // [確認_異常系] - nullptr に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_NONE であること。
     EXPECT_EQ(CPLAT_CAUSE_NONE, null_cause);
     EXPECT_EQ(0, null_matches); // [確認_異常系] - nullptr に対する cplat_error_is() の戻り値が 0 であること。
     EXPECT_EQ(0, empty_is_set); // [確認_正常系] - 空の詳細エラーに対する cplat_error_is_set() の戻り値が 0 であること。
+
     // [確認_正常系] - 空の詳細エラーに対する cplat_error_to_result() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, cplat_error_to_result(&empty));
+
     // [確認_正常系] - 空の詳細エラーに対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_NONE であること。
     EXPECT_EQ(CPLAT_CAUSE_NONE, cplat_error_get_cause(&empty));
+
     // [確認_正常系] - Windows ドメインに対する cplat_error_get_domain() の戻り値が CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, mismatched_domain);
 #if defined(PLATFORM_LINUX)
@@ -202,8 +231,10 @@ TEST_F(errorTest, accessors_reject_null_empty_and_mismatched_domain)
 #endif /* PLATFORM_ */
     // [確認_異常系] - 未知のドメインに対する cplat_error_get_domain() の戻り値が CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, invalid_domain);
+
     // [確認_異常系] - 未知のドメインに対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_OTHER であること。
     EXPECT_EQ(CPLAT_CAUSE_OTHER, invalid_cause);
+
     // [確認_異常系] - Windows ドメインに対する cplat_error_get_errno() の戻り値が 0 であること。
     EXPECT_EQ(0, mismatched_errno);
 }
@@ -252,6 +283,7 @@ TEST_F(errorTest, errno_values_map_to_one_cause)
     {
         // [確認_正常系 回数=20] - cases[index].first に対する cplat_error_get_cause() の戻り値が cases[index].second と一致すること。
         EXPECT_EQ(cases[index].second, actual_causes[index]);
+
         // [確認_正常系 回数=20] - cases[index].second に対する cplat_error_is() の戻り値が 1 であること。
         EXPECT_EQ(1, actual_matches[index]);
     }
@@ -304,8 +336,10 @@ TEST_F(errorTest, report_errno_records_success_and_explicit_result)
     // Act
     // [手順] - errno に 0 を指定して cplat_internal_error_report_errno() を呼び出す。
     int success_result = cplat_internal_error_report_errno(&detail, 0);
+
     // [手順] - ENOENT を指定して cplat_internal_error_report_errno() を呼び出す。
     int mapped_result = cplat_internal_error_report_errno(&detail, ENOENT);
+
     // [手順] - EIO と CPLAT_ERR_BUSY を指定して cplat_internal_error_report_errno_as() を呼び出す。
     int explicit_result = cplat_internal_error_report_errno_as(&detail, EIO, CPLAT_ERR_BUSY);
     cplat_error_get_last(&last_error); // [手順] - 最後に記録された状態で cplat_error_get_last() を呼び出す。
@@ -313,14 +347,19 @@ TEST_F(errorTest, report_errno_records_success_and_explicit_result)
     // Assert
     // [確認_正常系] - errno 0 を指定した cplat_internal_error_report_errno() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, success_result);
+
     // [確認_正常系] - ENOENT を指定した cplat_internal_error_report_errno() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, mapped_result);
+
     // [確認_正常系] - 明示結果を指定した cplat_internal_error_report_errno_as() の戻り値が CPLAT_ERR_BUSY であること。
     EXPECT_EQ(CPLAT_ERR_BUSY, explicit_result);
+
     // [確認_正常系] - detail.domain が CPLAT_ERROR_DOMAIN_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
+
     // [確認_正常系] - cplat_error_get_errno() の戻り値が EIO であること。
     EXPECT_EQ(EIO, cplat_error_get_errno(&detail));
+
     // [確認_正常系] - TLS 詳細エラーに対する cplat_error_to_result() の戻り値が CPLAT_ERR_BUSY であること。
     EXPECT_EQ(CPLAT_ERR_BUSY, cplat_error_to_result(&last_error));
 }
@@ -340,12 +379,16 @@ TEST_F(errorTest, report_errno_maps_eagain_to_busy)
     // Assert
     // [確認_正常系] - cplat_internal_error_report_errno() の戻り値が CPLAT_ERR_BUSY であること。
     EXPECT_EQ(CPLAT_ERR_BUSY, actual_result);
+
     // [確認_正常系] - 戻り値が cplat_internal_result_from_errno() の変換と一致すること。
     EXPECT_EQ(cplat_internal_result_from_errno(EAGAIN), actual_result);
+
     // [確認_正常系] - detail.domain が CPLAT_ERROR_DOMAIN_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
+
     // [確認_正常系] - detail.result が CPLAT_ERR_BUSY であること。
     EXPECT_EQ(CPLAT_ERR_BUSY, detail.result);
+
     // [確認_正常系] - cplat_error_get_errno() の戻り値が EAGAIN であること。
     EXPECT_EQ(EAGAIN, cplat_error_get_errno(&detail));
 }
@@ -367,8 +410,10 @@ TEST_F(errorTest, report_success_clears_detail_and_last_error)
     // Assert
     // [確認_正常系] - cplat_internal_error_report_success() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, result);
+
     // [確認_正常系] - detail.domain が CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
+
     // [確認_正常系] - last_error.domain が CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, last_error.domain);
 }
@@ -385,10 +430,13 @@ TEST_F(errorTest, report_socket_errno_uses_socket_domain_and_would_block_cause)
     // Act
     // [手順] - EAGAIN を指定して cplat_internal_error_report_socket_errno() を呼び出す。
     int blocked_result = cplat_internal_error_report_socket_errno(&error, EAGAIN);
+
     // [手順] - EAGAIN を記録した詳細エラーを指定して cplat_error_get_domain() を呼び出す。
     const cplat_error_domain blocked_domain = cplat_error_get_domain(&error);
+
     // [手順] - ソケット EAGAIN を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause blocked_cause = cplat_error_get_cause(&error);
+
     // [手順] - errno に 0 を指定して cplat_internal_error_report_socket_errno() を呼び出す。
     int success_result = cplat_internal_error_report_socket_errno(&error, 0);
     cplat_error_get_last(&last_error); // [手順] - ソケット成功後の状態で cplat_error_get_last() を呼び出す。
@@ -396,12 +444,16 @@ TEST_F(errorTest, report_socket_errno_uses_socket_domain_and_would_block_cause)
     // Assert
     // [確認_正常系] - EAGAIN に対する cplat_internal_error_report_socket_errno() の戻り値が CPLAT_ERR_WOULD_BLOCK であること。
     EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK, blocked_result);
+
     // [確認_正常系] - ソケット EAGAIN に対する cplat_error_get_domain() の戻り値が CPLAT_ERROR_DOMAIN_SOCKET_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, blocked_domain);
+
     // [確認_正常系] - ソケット EAGAIN に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_WOULD_BLOCK であること。
     EXPECT_EQ(CPLAT_CAUSE_WOULD_BLOCK, blocked_cause);
+
     // [確認_正常系] - errno 0 に対する cplat_internal_error_report_socket_errno() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, success_result);
+
     // [確認_正常系] - last_error.domain が CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, last_error.domain);
 }
@@ -422,6 +474,7 @@ TEST_F(errorTest, report_socket_ewouldblock_maps_to_would_block)
     // Assert
     // [確認_正常系] - EWOULDBLOCK が CPLAT_ERR_WOULD_BLOCK へ変換されること。
     EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK, actual_result);
+
     // [確認_正常系] - 詳細エラーの要因が CPLAT_CAUSE_WOULD_BLOCK であること。
     EXPECT_EQ(CPLAT_CAUSE_WOULD_BLOCK, cplat_error_get_cause(&error));
 }
@@ -455,8 +508,10 @@ TEST_F(errorTest, report_windows_missing_target_errors_agree_on_result_and_cause
     {
         // [確認_正常系 回数=5] - error_codes[index] に対する戻り値が CPLAT_ERR_NOT_FOUND であること。
         EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_results[index]);
+
         // [確認_正常系 回数=5] - error_codes[index] に対する詳細の要因が CPLAT_CAUSE_NOT_FOUND であること。
         EXPECT_EQ(CPLAT_CAUSE_NOT_FOUND, cplat_error_get_cause(&actual_details[index]));
+
         // [確認_正常系 回数=5] - 詳細のコードが error_codes[index] のままであること。
         EXPECT_EQ(error_codes[index], cplat_error_get_windows_error(&actual_details[index]));
     }
@@ -477,6 +532,7 @@ TEST_F(errorTest, report_winsock_would_block_maps_to_result_and_cause)
     // Assert
     // [確認_正常系] - WSAEWOULDBLOCK が CPLAT_ERR_WOULD_BLOCK へ変換されること。
     EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK, actual_result);
+
     // [確認_正常系] - 詳細エラーの要因が CPLAT_CAUSE_WOULD_BLOCK であること。
     EXPECT_EQ(CPLAT_CAUSE_WOULD_BLOCK, cplat_error_get_cause(&error));
 }
@@ -497,6 +553,7 @@ TEST_F(errorTest, report_socket_errno_as_keeps_domain_when_result_is_not_success
     // Assert
     // [確認_正常系] - cplat_internal_error_report_socket_errno_as() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, result);
+
     // [確認_正常系] - error.domain が CPLAT_ERROR_DOMAIN_SOCKET_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_SOCKET_ERRNO, error.domain);
 }
@@ -515,28 +572,40 @@ TEST_F(errorTest, report_gai_error_maps_standard_codes_and_unknown_code)
 #if defined(PLATFORM_LINUX)
     // [手順] - EAI_NONAME を指定して cplat_internal_error_report_gai_error() を呼び出す。
     int not_found_result = cplat_internal_error_report_gai_error(&error, EAI_NONAME);
+
     // [手順] - EAI_NONAME を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause not_found_cause = cplat_error_get_cause(&error);
+
     // [手順] - EAI_AGAIN を指定して cplat_internal_error_report_gai_error() を呼び出す。
     int again_result = cplat_internal_error_report_gai_error(&error, EAI_AGAIN);
+
     // [手順] - EAI_AGAIN を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause again_cause = cplat_error_get_cause(&error);
+
     // [手順] - EAI_MEMORY を指定して cplat_internal_error_report_gai_error() を呼び出す。
     int memory_result = cplat_internal_error_report_gai_error(&error, EAI_MEMORY);
+
     // [手順] - EAI_MEMORY を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause memory_cause = cplat_error_get_cause(&error);
+
     // [手順] - EAI_FAMILY を指定して cplat_internal_error_report_gai_error() を呼び出す。
     int family_result = cplat_internal_error_report_gai_error(&error, EAI_FAMILY);
+
     // [手順] - EAI_FAMILY を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause family_cause = cplat_error_get_cause(&error);
+
     // [手順] - EAI_BADFLAGS を指定して cplat_internal_error_report_gai_error() を呼び出す。
     int flags_result = cplat_internal_error_report_gai_error(&error, EAI_BADFLAGS);
+
     // [手順] - EAI_BADFLAGS を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause flags_cause = cplat_error_get_cause(&error);
+
     // [手順] - 未知の EAI 値を指定して cplat_internal_error_report_gai_error() を呼び出す。
     int unknown_result = cplat_internal_error_report_gai_error(&error, -9999);
+
     // [手順] - 未知の EAI 値を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause unknown_cause = cplat_error_get_cause(&error);
+
     // [手順] - EAI 0 を指定して cplat_internal_error_report_gai_error() を呼び出す。
     int success_result = cplat_internal_error_report_gai_error(&error, 0);
 #else
@@ -547,26 +616,37 @@ TEST_F(errorTest, report_gai_error_maps_standard_codes_and_unknown_code)
 #if defined(PLATFORM_LINUX)
     // [確認_正常系] - EAI_NONAME に対する cplat_internal_error_report_gai_error() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, not_found_result);
+
     // [確認_正常系] - EAI_NONAME に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_CAUSE_NOT_FOUND, not_found_cause);
+
     // [確認_正常系] - EAI_AGAIN に対する cplat_internal_error_report_gai_error() の戻り値が CPLAT_ERR_BUSY であること。
     EXPECT_EQ(CPLAT_ERR_BUSY, again_result);
+
     // [確認_正常系] - EAI_AGAIN に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_BUSY であること。
     EXPECT_EQ(CPLAT_CAUSE_BUSY, again_cause);
+
     // [確認_正常系] - EAI_MEMORY に対する cplat_internal_error_report_gai_error() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, memory_result);
+
     // [確認_正常系] - EAI_MEMORY に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_CAUSE_OUT_OF_MEMORY, memory_cause);
+
     // [確認_正常系] - EAI_FAMILY に対する cplat_internal_error_report_gai_error() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, family_result);
+
     // [確認_正常系] - EAI_FAMILY に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_UNSUPPORTED であること。
     EXPECT_EQ(CPLAT_CAUSE_UNSUPPORTED, family_cause);
+
     // [確認_正常系] - EAI_BADFLAGS に対する cplat_internal_error_report_gai_error() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, flags_result);
+
     // [確認_正常系] - EAI_BADFLAGS に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_CAUSE_INVALID_ARGUMENT, flags_cause);
+
     // [確認_異常系] - 未知の EAI 値に対する cplat_internal_error_report_gai_error() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, unknown_result);
+
     // [確認_異常系] - 未知の EAI 値に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_OTHER であること。
     EXPECT_EQ(CPLAT_CAUSE_OTHER, unknown_cause);
 #endif
@@ -584,34 +664,46 @@ TEST_F(errorTest, report_gai_error_classifies_system_error_by_errno)
 
     // Act
     errno = ENOMEM; // [手順] - errno に ENOMEM を設定する。
+
     // [手順] - errno が ENOMEM の状態で EAI_SYSTEM を指定して cplat_internal_error_report_gai_error() を呼び出す。
     int memory_result = cplat_internal_error_report_gai_error(&error, EAI_SYSTEM);
+
     // [手順] - errno が ENOMEM の EAI_SYSTEM を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause memory_cause = cplat_error_get_cause(&error);
+
     // [手順] - errno が ENOMEM の EAI_SYSTEM の生値を取得する。
     const unsigned long memory_code = (unsigned long)error.code;
     errno = EAGAIN; // [手順] - errno に EAGAIN を設定する。
+
     // [手順] - errno が EAGAIN の状態で EAI_SYSTEM を指定して cplat_internal_error_report_gai_error() を呼び出す。
     int busy_result = cplat_internal_error_report_gai_error(&error, EAI_SYSTEM);
+
     // [手順] - errno が EAGAIN の EAI_SYSTEM を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause busy_cause = cplat_error_get_cause(&error);
     errno = EINTR; // [手順] - errno に EINTR を設定する。
+
     // [手順] - errno が EINTR の状態で EAI_SYSTEM を指定して cplat_internal_error_report_gai_error() を呼び出す。
     cplat_internal_error_report_gai_error(&error, EAI_SYSTEM);
+
     // [手順] - errno が EINTR の EAI_SYSTEM を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause interrupted_cause = cplat_error_get_cause(&error);
 
     // Assert
     // [確認_異常系] - errno が ENOMEM の EAI_SYSTEM に対する cplat_internal_error_report_gai_error() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, memory_result);
+
     // [確認_異常系] - errno が ENOMEM の EAI_SYSTEM に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_CAUSE_OUT_OF_MEMORY, memory_cause);
+
     // [確認_異常系] - memory_code が static_cast<unsigned long>(EAI_SYSTEM) と一致すること。
     EXPECT_EQ(static_cast<unsigned long>(EAI_SYSTEM), memory_code);
+
     // [確認_異常系] - errno が EAGAIN の EAI_SYSTEM に対する cplat_internal_error_report_gai_error() の戻り値が CPLAT_ERR_BUSY であること。
     EXPECT_EQ(CPLAT_ERR_BUSY, busy_result);
+
     // [確認_異常系] - errno が EAGAIN の EAI_SYSTEM に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_BUSY であること。
     EXPECT_EQ(CPLAT_CAUSE_BUSY, busy_cause);
+
     // [確認_異常系] - errno が EINTR の EAI_SYSTEM に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_INTERRUPTED であること。
     EXPECT_EQ(CPLAT_CAUSE_INTERRUPTED, interrupted_cause);
 }
@@ -672,19 +764,26 @@ TEST_F(errorTest, accessors_cover_socket_gai_and_extended_errno_causes)
     // Act
     // [手順] - EIO を指定して cplat_internal_error_report_socket_errno() を呼び出す。
     cplat_internal_error_report_socket_errno(&error, EIO);
+
     // [手順] - ソケット EIO を記録した詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause socket_io_cause = cplat_error_get_cause(&error);
+
     // [手順] - GAI 0 を指定して cplat_internal_error_report_gai_error() を呼び出す。
     cplat_internal_error_report_gai_error(&error, 0);
+
     // [手順] - GAI 成功値を記録した詳細エラーを指定して cplat_error_get_domain() を呼び出す。
     const cplat_error_domain gai_domain = cplat_error_get_domain(&error);
+
     // [手順] - WINSOCK ドメインの詳細エラーを指定して cplat_error_get_domain() を呼び出す。
     const cplat_error_domain winsock_domain = cplat_error_get_domain(&winsock_error);
+
     // [手順] - GAI ドメインの詳細エラーを指定して cplat_error_get_domain() を呼び出す。
     const cplat_error_domain explicit_gai_domain = cplat_error_get_domain(&gai_error);
+
     // [手順] - 非 Windows の WINSOCK ドメインの詳細エラーを指定して cplat_error_get_cause() を呼び出す。
     const cplat_error_cause winsock_cause = cplat_error_get_cause(&winsock_error);
     std::vector<cplat_error_cause> causes;
+
     for (const std::pair<int, cplat_error_cause> &item : cases)
     {
         // [手順] - 追加 errno を順番に指定して cplat_error_capture_errno() を呼び出す。
@@ -695,19 +794,25 @@ TEST_F(errorTest, accessors_cover_socket_gai_and_extended_errno_causes)
     // Assert
     // [確認_正常系] - ソケット EIO に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_IO_ERROR であること。
     EXPECT_EQ(CPLAT_CAUSE_IO_ERROR, socket_io_cause);
+
     // [確認_正常系] - GAI 成功値に対する cplat_error_get_domain() の戻り値が CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, gai_domain);
+
     // [確認_正常系] - WINSOCK ドメインに対する cplat_error_get_domain() の戻り値が CPLAT_ERROR_DOMAIN_WINSOCK であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINSOCK, winsock_domain);
+
     // [確認_正常系] - GAI ドメインに対する cplat_error_get_domain() の戻り値が CPLAT_ERROR_DOMAIN_GAI であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_GAI, explicit_gai_domain);
+
     // [確認_正常系] - WINSOCK ドメインのコード 1 に対する cplat_error_get_cause() の戻り値が CPLAT_CAUSE_OTHER であること。
     EXPECT_EQ(CPLAT_CAUSE_OTHER, winsock_cause);
     std::vector<cplat_error_cause> expected_causes;
+
     for (const std::pair<int, cplat_error_cause> &item : cases)
     {
         expected_causes.push_back(item.second);
     }
+
     EXPECT_EQ(expected_causes, causes); // [確認_正常系] - causes が expected_causes と一致すること。
 }
 
@@ -743,6 +848,7 @@ TEST_F(errorTest, report_errno_as_keeps_domain_when_result_is_not_success)
     // Assert
     // [確認_正常系] - cplat_internal_error_report_errno_as() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, result);
+
     // [確認_正常系] - error.domain が CPLAT_ERROR_DOMAIN_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, error.domain);
 }

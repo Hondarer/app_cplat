@@ -35,32 +35,32 @@ TEST_F(uiLanguageTagTest, NormalizesSeparatorAndLetterCase)
     // Pre-Assert
 
     // Act
-    int actual_ret_underscore = cplat_internal_ui_language_normalize(
-        "zh_TW", tag_underscore,
-        sizeof(
-            tag_underscore)); // [手順] - 下線区切りの値を指定して cplat_internal_ui_language_normalize() を呼び出す。
-    int actual_ret_upper = cplat_internal_ui_language_normalize(
-        "JA_jp", tag_upper,
-        sizeof(
-            tag_upper)); // [手順] - 大文字小文字が規則と異なる値を指定して cplat_internal_ui_language_normalize() を呼び出す。
-    int actual_ret_script = cplat_internal_ui_language_normalize(
-        "zh-hans-cn", tag_script,
-        sizeof(tag_script)); // [手順] - 表記体系を含む値を指定して cplat_internal_ui_language_normalize() を呼び出す。
-    int actual_ret_digit_region = cplat_internal_ui_language_normalize(
-        "es-419", tag_digit_region,
-        sizeof(
-            tag_digit_region)); // [手順] - 数字の地域を含む値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    // [手順] - 下線区切りの値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_underscore = cplat_internal_ui_language_normalize("zh_TW", tag_underscore, sizeof(tag_underscore));
+
+    // [手順] - 大文字小文字が規則と異なる値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_upper = cplat_internal_ui_language_normalize("JA_jp", tag_upper, sizeof(tag_upper));
+
+    // [手順] - 表記体系を含む値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_script = cplat_internal_ui_language_normalize("zh-hans-cn", tag_script, sizeof(tag_script));
+
+    // [手順] - 数字の地域を含む値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_digit_region =
+        cplat_internal_ui_language_normalize("es-419", tag_digit_region, sizeof(tag_digit_region));
 
     // Assert
     // [確認_正常系] - 下線区切りの指定に対する cplat_internal_ui_language_normalize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_underscore);
     EXPECT_STREQ("zh-TW", tag_underscore); // [確認_正常系] - tag_underscore が "zh-TW" であること。
+
     // [確認_正常系] - 大文字小文字が異なる指定に対する cplat_internal_ui_language_normalize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_upper);
     EXPECT_STREQ("ja-JP", tag_upper); // [確認_正常系] - tag_upper が "ja-JP" であること。
+
     // [確認_正常系] - 表記体系を含む指定に対する cplat_internal_ui_language_normalize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_script);
     EXPECT_STREQ("zh-Hans-CN", tag_script); // [確認_正常系] - tag_script が "zh-Hans-CN" であること。
+
     // [確認_正常系] - 数字の地域を含む指定に対する cplat_internal_ui_language_normalize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_digit_region);
     EXPECT_STREQ("es-419", tag_digit_region); // [確認_正常系] - tag_digit_region が "es-419" であること。
@@ -76,10 +76,8 @@ TEST_F(uiLanguageTagTest, RemovesCodesetAndModifier)
     // Pre-Assert
 
     // Act
-    int actual_ret_codeset = cplat_internal_ui_language_normalize(
-        "ja_JP.UTF-8", tag_codeset,
-        sizeof(
-            tag_codeset)); // [手順] - 文字コードを含む値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    // [手順] - 文字コードを含む値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_codeset = cplat_internal_ui_language_normalize("ja_JP.UTF-8", tag_codeset, sizeof(tag_codeset));
     int actual_ret_modifier = cplat_internal_ui_language_normalize(
         "ca_ES@valencia", tag_modifier,
         sizeof(tag_modifier)); // [手順] - 修飾子を含む値を指定して cplat_internal_ui_language_normalize() を呼び出す。
@@ -88,6 +86,7 @@ TEST_F(uiLanguageTagTest, RemovesCodesetAndModifier)
     // [確認_正常系] - 文字コードを含む指定に対する cplat_internal_ui_language_normalize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_codeset);
     EXPECT_STREQ("ja-JP", tag_codeset); // [確認_正常系] - tag_codeset が "ja-JP" であること。
+
     // [確認_正常系] - 修飾子を含む指定に対する cplat_internal_ui_language_normalize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_modifier);
     EXPECT_STREQ("ca-ES", tag_modifier); // [確認_正常系] - tag_modifier が "ca-ES" であること。
@@ -103,20 +102,20 @@ TEST_F(uiLanguageTagTest, IgnoresSubtagsAfterRegion)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_internal_ui_language_normalize(
-        "ja-JP-u-ca-japanese", tag,
-        sizeof(tag)); // [手順] - 地域の後ろに区別が続く値を指定して cplat_internal_ui_language_normalize() を呼び出す。
-    int actual_ret_mixed = cplat_internal_ui_language_normalize(
-        "es-4a9", tag_mixed,
-        sizeof(
-            tag_mixed)); // [手順] - 英字と数字が混在する区別を含む値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    // [手順] - 地域の後ろに区別が続く値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret = cplat_internal_ui_language_normalize("ja-JP-u-ca-japanese", tag, sizeof(tag));
+
+    // [手順] - 英字と数字が混在する区別を含む値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_mixed = cplat_internal_ui_language_normalize("es-4a9", tag_mixed, sizeof(tag_mixed));
 
     // Assert
     // [確認_正常系] - 地域の後ろに区別が続く指定に対する cplat_internal_ui_language_normalize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_STREQ("ja-JP", tag); // [確認_正常系] - tag が "ja-JP" であること。
+
     // [確認_正常系] - 英字と数字が混在する区別を含む指定に対する cplat_internal_ui_language_normalize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_mixed);
+
     // [確認_正常系] - tag_mixed が "es" であること。(地域として解釈できない区別を取り込まないことの確認)
     EXPECT_STREQ("es", tag_mixed);
 }
@@ -133,29 +132,30 @@ TEST_F(uiLanguageTagTest, RejectsUninterpretableValue)
     // Pre-Assert
 
     // Act
-    int actual_ret_symbol = cplat_internal_ui_language_normalize(
-        "!!!", tag_symbol,
-        sizeof(tag_symbol)); // [手順] - 英字以外の値を指定して cplat_internal_ui_language_normalize() を呼び出す。
-    int actual_ret_short = cplat_internal_ui_language_normalize(
-        "j", tag_short,
-        sizeof(tag_short)); // [手順] - 言語が 1 文字の値を指定して cplat_internal_ui_language_normalize() を呼び出す。
-    int actual_ret_trailing = cplat_internal_ui_language_normalize(
-        "ja_", tag_trailing,
-        sizeof(
-            tag_trailing)); // [手順] - 区切り文字で終わる値を指定して cplat_internal_ui_language_normalize() を呼び出す。
-    int actual_ret_codeset_only = cplat_internal_ui_language_normalize(
-        ".UTF-8", tag_codeset_only,
-        sizeof(
-            tag_codeset_only)); // [手順] - 文字コードだけの値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    // [手順] - 英字以外の値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_symbol = cplat_internal_ui_language_normalize("!!!", tag_symbol, sizeof(tag_symbol));
+
+    // [手順] - 言語が 1 文字の値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_short = cplat_internal_ui_language_normalize("j", tag_short, sizeof(tag_short));
+
+    // [手順] - 区切り文字で終わる値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_trailing = cplat_internal_ui_language_normalize("ja_", tag_trailing, sizeof(tag_trailing));
+
+    // [手順] - 文字コードだけの値を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_codeset_only =
+        cplat_internal_ui_language_normalize(".UTF-8", tag_codeset_only, sizeof(tag_codeset_only));
 
     // Assert
     // [確認_異常系] - 英字以外の指定に対する cplat_internal_ui_language_normalize() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_symbol);
     EXPECT_STREQ("", tag_symbol); // [確認_異常系] - tag_symbol が "" であること。
+
     // [確認_異常系] - 言語が 1 文字の指定に対する cplat_internal_ui_language_normalize() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_short);
+
     // [確認_異常系] - 区切り文字で終わる指定に対する cplat_internal_ui_language_normalize() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_trailing);
+
     // [確認_異常系] - 文字コードだけの指定に対する cplat_internal_ui_language_normalize() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_codeset_only);
 }
@@ -169,20 +169,22 @@ TEST_F(uiLanguageTagTest, RejectsInvalidArguments)
     // Pre-Assert
 
     // Act
-    int actual_ret_null_value = cplat_internal_ui_language_normalize(
-        nullptr, tag,
-        sizeof(tag)); // [手順] - 正規化する値に nullptr を指定して cplat_internal_ui_language_normalize() を呼び出す。
-    int actual_ret_null_tag = cplat_internal_ui_language_normalize(
-        "ja", nullptr,
-        sizeof(tag)); // [手順] - 出力先に nullptr を指定して cplat_internal_ui_language_normalize() を呼び出す。
-    int actual_ret_zero = cplat_internal_ui_language_normalize(
-        "ja", tag, 0); // [手順] - 出力先サイズに 0 を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    // [手順] - 正規化する値に nullptr を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_null_value = cplat_internal_ui_language_normalize(nullptr, tag, sizeof(tag));
+
+    // [手順] - 出力先に nullptr を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_null_tag = cplat_internal_ui_language_normalize("ja", nullptr, sizeof(tag));
+
+    // [手順] - 出力先サイズに 0 を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret_zero = cplat_internal_ui_language_normalize("ja", tag, 0);
 
     // Assert
     // [確認_異常系] - 値が nullptr の cplat_internal_ui_language_normalize() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_value);
+
     // [確認_異常系] - 出力先が nullptr の cplat_internal_ui_language_normalize() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_tag);
+
     // [確認_異常系] - 出力先サイズが 0 の cplat_internal_ui_language_normalize() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_zero);
 }
@@ -196,9 +198,8 @@ TEST_F(uiLanguageTagTest, ReportsSmallBuffer)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_internal_ui_language_normalize(
-        "ja_JP", tag,
-        sizeof(tag)); // [手順] - ja-JP が収まらない出力先を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    // [手順] - ja-JP が収まらない出力先を指定して cplat_internal_ui_language_normalize() を呼び出す。
+    int actual_ret = cplat_internal_ui_language_normalize("ja_JP", tag, sizeof(tag));
 
     // Assert
     // [確認_異常系] - cplat_internal_ui_language_normalize() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。

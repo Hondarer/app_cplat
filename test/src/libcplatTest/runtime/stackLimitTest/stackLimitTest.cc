@@ -54,10 +54,12 @@ CPLAT_NO_INLINE int consume_stack(size_t remaining_size)
     {
         buffer[offset] = 1;
     }
+
     if (remaining_size <= sizeof(buffer))
     {
         return buffer[0];
     }
+
     // 戻り値へ buffer を使い、末尾呼び出しの最適化でフレームが再利用されないようにする。
     return consume_stack(remaining_size - sizeof(buffer)) + buffer[sizeof(buffer) - 1U];
 }
@@ -71,19 +73,24 @@ CPLAT_NO_INLINE int consume_stack(size_t remaining_size)
 
     // スタック溢れで強制終了した場合にコア ファイルを残さない。
     (void)setrlimit(RLIMIT_CORE, &core_limit);
+
     if (getrlimit(RLIMIT_STACK, &stack_limit) != 0)
     {
         _exit(2);
     }
+
     stack_limit.rlim_cur = kLoweredSoftLimitSize;
+
     if (setrlimit(RLIMIT_STACK, &stack_limit) != 0)
     {
         _exit(3);
     }
+
     if (raise && (cplat_stack_limit_linux_raise_to_hard_limit(nullptr, nullptr) != CPLAT_OK))
     {
         _exit(4);
     }
+
     (void)consume_stack(kConsumedStackSize);
     _exit(0);
 }
@@ -97,6 +104,7 @@ bool has_room_to_raise()
     {
         return false;
     }
+
     return (stack_limit.rlim_max == RLIM_INFINITY) || (stack_limit.rlim_max >= 2U * kConsumedStackSize);
 }
 
@@ -115,22 +123,23 @@ TEST_F(stackLimitTest, get_rejects_null_outputs)
     cplat_error detail;        // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_sys_resource, getrlimit(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - getrlimit() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - getrlimit() が呼び出されないこと。
+    EXPECT_CALL(mock_sys_resource, getrlimit(_, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret_soft = cplat_stack_limit_linux_get(
-        nullptr, &limit_bytes,
-        &detail); // [手順] - soft_limit_size_out に nullptr を指定して cplat_stack_limit_linux_get() を呼び出す。
-    int actual_ret_hard = cplat_stack_limit_linux_get(
-        &limit_bytes, nullptr,
-        nullptr); // [手順] - hard_limit_size_out に nullptr を指定して cplat_stack_limit_linux_get() を呼び出す。
+    // [手順] - soft_limit_size_out に nullptr を指定して cplat_stack_limit_linux_get() を呼び出す。
+    int actual_ret_soft = cplat_stack_limit_linux_get(nullptr, &limit_bytes, &detail);
+
+    // [手順] - hard_limit_size_out に nullptr を指定して cplat_stack_limit_linux_get() を呼び出す。
+    int actual_ret_hard = cplat_stack_limit_linux_get(&limit_bytes, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - nullptr の soft_limit_size_out に対する cplat_stack_limit_linux_get() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_soft);
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
+
     // [確認_異常系] - nullptr の hard_limit_size_out に対する cplat_stack_limit_linux_get() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_hard);
 }
@@ -152,14 +161,16 @@ TEST_F(stackLimitTest, get_converts_infinity_to_unlimited)
         .WillOnce(fill_limit(kSoftLimitSize, RLIM_INFINITY));
 
     // Act
-    int actual_ret = cplat_stack_limit_linux_get(&soft_limit_bytes, &hard_limit_bytes,
-                                                 &detail); // [手順] - cplat_stack_limit_linux_get() を呼び出す。
+    // [手順] - cplat_stack_limit_linux_get() を呼び出す。
+    int actual_ret = cplat_stack_limit_linux_get(&soft_limit_bytes, &hard_limit_bytes, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_stack_limit_linux_get() の戻り値が CPLAT_OK であること。
     EXPECT_EQ((uint64_t)kSoftLimitSize, soft_limit_bytes); // [確認_正常系] - soft_limit_bytes が 8 MiB であること。
+
     // [確認_正常系] - hard_limit_bytes が CPLAT_STACK_LIMIT_LINUX_UNLIMITED であること。
     EXPECT_EQ(CPLAT_STACK_LIMIT_LINUX_UNLIMITED, hard_limit_bytes);
+
     // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。(成功時に詳細エラーがクリアされたことの確認)
     EXPECT_EQ(0, cplat_error_is_set(&detail));
 }
@@ -180,12 +191,13 @@ TEST_F(stackLimitTest, get_reports_os_failure_without_changing_outputs)
         .WillOnce(DoAll(testing::Assign(&errno, EFAULT), Return(-1)));
 
     // Act
-    int actual_ret = cplat_stack_limit_linux_get(&soft_limit_bytes, &hard_limit_bytes,
-                                                 &detail); // [手順] - cplat_stack_limit_linux_get() を呼び出す。
+    // [手順] - cplat_stack_limit_linux_get() を呼び出す。
+    int actual_ret = cplat_stack_limit_linux_get(&soft_limit_bytes, &hard_limit_bytes, &detail);
 
     // Assert
     // [確認_異常系] - cplat_stack_limit_linux_get() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EFAULT であること。
     EXPECT_EQ(EFAULT, cplat_error_get_errno(&detail));
     EXPECT_EQ(1U, soft_limit_bytes); // [確認_異常系] - soft_limit_bytes が 1 のままであること。
@@ -208,46 +220,47 @@ TEST_F(stackLimitTest, raise_sets_soft_limit_to_hard_limit)
     EXPECT_CALL(mock_sys_resource, getrlimit(_, _, _, RLIMIT_STACK, _))
         .WillOnce(fill_limit(kSoftLimitSize, kHardLimitSize))
         .WillOnce(fill_limit(kSoftLimitSize, RLIM_INFINITY));
+
     // [Pre-Assert確認_正常系] - setrlimit() が RLIMIT_STACK を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - setrlimit() から 0 を返す。
     EXPECT_CALL(mock_sys_resource, setrlimit(_, _, _, RLIMIT_STACK, _))
         .WillOnce(
             [](const char *, const int, const char *, int, const struct rlimit *rlim)
             {
-                EXPECT_EQ(kHardLimitSize,
-                          rlim->rlim_cur); // [Pre-Assert確認_正常系] - 1 回目の rlim->rlim_cur が 64 MiB であること。
-                EXPECT_EQ(kHardLimitSize,
-                          rlim->rlim_max); // [Pre-Assert確認_正常系] - 1 回目の rlim->rlim_max が 64 MiB であること。
+                // [Pre-Assert確認_正常系] - 1 回目の rlim->rlim_cur が 64 MiB であること。
+                EXPECT_EQ(kHardLimitSize, rlim->rlim_cur);
+                // [Pre-Assert確認_正常系] - 1 回目の rlim->rlim_max が 64 MiB であること。
+                EXPECT_EQ(kHardLimitSize, rlim->rlim_max);
                 return 0;
             })
         .WillOnce(
             [](const char *, const int, const char *, int, const struct rlimit *rlim)
             {
-                EXPECT_EQ(
-                    RLIM_INFINITY,
-                    rlim->rlim_cur); // [Pre-Assert確認_正常系] - 2 回目の rlim->rlim_cur が RLIM_INFINITY であること。
-                EXPECT_EQ(
-                    RLIM_INFINITY,
-                    rlim->rlim_max); // [Pre-Assert確認_正常系] - 2 回目の rlim->rlim_max が RLIM_INFINITY であること。
+                // [Pre-Assert確認_正常系] - 2 回目の rlim->rlim_cur が RLIM_INFINITY であること。
+                EXPECT_EQ(RLIM_INFINITY, rlim->rlim_cur);
+                // [Pre-Assert確認_正常系] - 2 回目の rlim->rlim_max が RLIM_INFINITY であること。
+                EXPECT_EQ(RLIM_INFINITY, rlim->rlim_max);
                 return 0;
             });
 
     // Act
-    int actual_ret = cplat_stack_limit_linux_raise_to_hard_limit(
-        &soft_limit_bytes,
-        &detail); // [手順] - ハード リミット 64 MiB の状態で cplat_stack_limit_linux_raise_to_hard_limit() を呼び出す。
-    int actual_ret_unlimited = cplat_stack_limit_linux_raise_to_hard_limit(
-        &unlimited_soft_bytes,
-        nullptr); // [手順] - ハード リミット RLIM_INFINITY の状態で cplat_stack_limit_linux_raise_to_hard_limit() を呼び出す。
+    // [手順] - ハード リミット 64 MiB の状態で cplat_stack_limit_linux_raise_to_hard_limit() を呼び出す。
+    int actual_ret = cplat_stack_limit_linux_raise_to_hard_limit(&soft_limit_bytes, &detail);
+
+    // [手順] - ハード リミット RLIM_INFINITY の状態で cplat_stack_limit_linux_raise_to_hard_limit() を呼び出す。
+    int actual_ret_unlimited = cplat_stack_limit_linux_raise_to_hard_limit(&unlimited_soft_bytes, nullptr);
 
     // Assert
     // [確認_正常系] - 64 MiB に対する cplat_stack_limit_linux_raise_to_hard_limit() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ((uint64_t)kHardLimitSize, soft_limit_bytes); // [確認_正常系] - soft_limit_bytes が 64 MiB であること。
+
     // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。(成功時に詳細エラーがクリアされたことの確認)
     EXPECT_EQ(0, cplat_error_is_set(&detail));
+
     // [確認_正常系] - RLIM_INFINITY に対する cplat_stack_limit_linux_raise_to_hard_limit() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_unlimited);
+
     // [確認_正常系] - unlimited_soft_bytes が CPLAT_STACK_LIMIT_LINUX_UNLIMITED であること。
     EXPECT_EQ(CPLAT_STACK_LIMIT_LINUX_UNLIMITED, unlimited_soft_bytes);
 }
@@ -267,17 +280,19 @@ TEST_F(stackLimitTest, raise_skips_when_soft_limit_equals_hard_limit)
     // [Pre-Assert手順] - getrlimit() からソフト リミットとハード リミットに 64 MiB を返す。
     EXPECT_CALL(mock_sys_resource, getrlimit(_, _, _, RLIMIT_STACK, _))
         .WillOnce(fill_limit(kHardLimitSize, kHardLimitSize));
-    EXPECT_CALL(mock_sys_resource, setrlimit(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - setrlimit() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - setrlimit() が呼び出されないこと。
+    EXPECT_CALL(mock_sys_resource, setrlimit(_, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_stack_limit_linux_raise_to_hard_limit(
-        &soft_limit_bytes, &detail); // [手順] - cplat_stack_limit_linux_raise_to_hard_limit() を呼び出す。
+    // [手順] - cplat_stack_limit_linux_raise_to_hard_limit() を呼び出す。
+    int actual_ret = cplat_stack_limit_linux_raise_to_hard_limit(&soft_limit_bytes, &detail);
 
     // Assert
     // [確認_正常系] - cplat_stack_limit_linux_raise_to_hard_limit() の戻り値が CPLAT_SKIPPED であること。
     EXPECT_EQ(CPLAT_SKIPPED, actual_ret);
     EXPECT_EQ((uint64_t)kHardLimitSize, soft_limit_bytes); // [確認_正常系] - soft_limit_bytes が 64 MiB であること。
+
     // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。(省略時に詳細エラーがクリアされたことの確認)
     EXPECT_EQ(0, cplat_error_is_set(&detail));
 }
@@ -296,21 +311,24 @@ TEST_F(stackLimitTest, raise_reports_permission_denied)
     // [Pre-Assert手順] - getrlimit() からソフト リミット 8 MiB、ハード リミット 64 MiB を返す。
     EXPECT_CALL(mock_sys_resource, getrlimit(_, _, _, RLIMIT_STACK, _))
         .WillOnce(fill_limit(kSoftLimitSize, kHardLimitSize));
+
     // [Pre-Assert確認_異常系] - setrlimit() が RLIMIT_STACK を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - setrlimit() から errno に EPERM を設定して -1 を返す。
     EXPECT_CALL(mock_sys_resource, setrlimit(_, _, _, RLIMIT_STACK, _))
         .WillOnce(DoAll(testing::Assign(&errno, EPERM), Return(-1)));
 
     // Act
-    int actual_ret = cplat_stack_limit_linux_raise_to_hard_limit(
-        &soft_limit_bytes, &detail); // [手順] - cplat_stack_limit_linux_raise_to_hard_limit() を呼び出す。
-    cplat_error_get_last(&last);     // [手順] - cplat_error_get_last() を呼び出す。
+    // [手順] - cplat_stack_limit_linux_raise_to_hard_limit() を呼び出す。
+    int actual_ret = cplat_stack_limit_linux_raise_to_hard_limit(&soft_limit_bytes, &detail);
+    cplat_error_get_last(&last); // [手順] - cplat_error_get_last() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_stack_limit_linux_raise_to_hard_limit() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+
     // [確認_異常系] - detail に対する cplat_error_get_errno() の戻り値が EPERM であること。
     EXPECT_EQ(EPERM, cplat_error_get_errno(&detail));
+
     // [確認_異常系] - last に対する cplat_error_get_errno() の戻り値が EPERM であること。(スレッド ローカルの直前値にも記録されたことの確認)
     EXPECT_EQ(EPERM, cplat_error_get_errno(&last));
     EXPECT_EQ(1U, soft_limit_bytes); // [確認_異常系] - soft_limit_bytes が 1 のままであること。
@@ -328,17 +346,18 @@ TEST_F(stackLimitTest, raise_reports_get_failure_without_setting)
     // [Pre-Assert手順] - getrlimit() から errno に EFAULT を設定して -1 を返す。
     EXPECT_CALL(mock_sys_resource, getrlimit(_, _, _, RLIMIT_STACK, _))
         .WillOnce(DoAll(testing::Assign(&errno, EFAULT), Return(-1)));
-    EXPECT_CALL(mock_sys_resource, setrlimit(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - setrlimit() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - setrlimit() が呼び出されないこと。
+    EXPECT_CALL(mock_sys_resource, setrlimit(_, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_stack_limit_linux_raise_to_hard_limit(
-        nullptr,
-        &detail); // [手順] - soft_limit_size_out に nullptr を指定して cplat_stack_limit_linux_raise_to_hard_limit() を呼び出す。
+    // [手順] - soft_limit_size_out に nullptr を指定して cplat_stack_limit_linux_raise_to_hard_limit() を呼び出す。
+    int actual_ret = cplat_stack_limit_linux_raise_to_hard_limit(nullptr, &detail);
 
     // Assert
     // [確認_異常系] - cplat_stack_limit_linux_raise_to_hard_limit() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EFAULT であること。
     EXPECT_EQ(EFAULT, cplat_error_get_errno(&detail));
 }
@@ -352,6 +371,7 @@ TEST_F(stackLimitTest, raise_allows_main_thread_stack_beyond_lowered_limit)
     {
         GTEST_SKIP() << "the hard limit of RLIMIT_STACK is too small to raise";
     }
+
     // [状態] - 子プロセスで、ソフト リミットを 2 MiB へ引き下げてから 8 MiB のスタックを消費する。
 
     // Pre-Assert

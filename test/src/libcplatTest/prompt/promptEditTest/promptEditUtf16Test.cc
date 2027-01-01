@@ -33,28 +33,34 @@ TEST_P(promptEditUtf16Test, decodes_units_without_losing_following_input)
     // Arrange
     cplat_internal_prompt_utf16_input input = {};
     std::string actual;
+
     // Pre-Assert
     // Act
     for (unsigned int unit : GetParam().units)
     {
         cplat_internal_prompt_edit_utf16_feed(&input, unit); // [手順] - コード単位を入力する。
+
         while (true)
         {
             while (input.offset < input.len)
             {
                 actual.push_back(static_cast<char>(input.bytes[input.offset++]));
             }
+
             if (input.has_pending_unit == 0U)
             {
                 break;
             }
+
             unit = input.pending_unit;
             input.has_pending_unit = 0U;
             cplat_internal_prompt_edit_utf16_feed(&input, unit); // [手順] - 不正なペアの後続を再処理する。
         }
     }
+
     // Assert
     EXPECT_EQ(GetParam().expected, actual); // [確認_正常系] - UTF-8 のバイト列が期待値と一致すること。
+
     // [確認_正常系] - 未完了の上位サロゲートだけを保留すること。
     EXPECT_EQ(GetParam().high_surrogate, input.high_surrogate);
 }

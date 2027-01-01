@@ -24,11 +24,12 @@ TEST_F(randomTest, fills_requested_size)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_random_bytes(buf, sizeof(buf)); // [手順] - 32 byte を指定して cplat_random_bytes() を呼び出す。
+    // [手順] - 32 byte を指定して cplat_random_bytes() を呼び出す。
+    int actual_ret = cplat_random_bytes(buf, sizeof(buf));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_random_bytes() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - memcmp() の戻り値が 0 以外であること。(buf が初期値 0xCD から書き換わったことの確認)
     EXPECT_NE(0, memcmp(buf, sentinel, sizeof(buf)));
 }
@@ -43,16 +44,19 @@ TEST_F(randomTest, successive_calls_differ)
     // Pre-Assert
 
     // Act
-    int actual_ret_first =
-        cplat_random_bytes(first, sizeof(first)); // [手順] - 1 回目の格納先を指定して cplat_random_bytes() を呼び出す。
-    int actual_ret_second = cplat_random_bytes(
-        second, sizeof(second)); // [手順] - 2 回目の格納先を指定して cplat_random_bytes() を呼び出す。
+    // [手順] - 1 回目の格納先を指定して cplat_random_bytes() を呼び出す。
+    int actual_ret_first = cplat_random_bytes(first, sizeof(first));
+
+    // [手順] - 2 回目の格納先を指定して cplat_random_bytes() を呼び出す。
+    int actual_ret_second = cplat_random_bytes(second, sizeof(second));
 
     // Assert
     // [確認_正常系] - 1 回目の cplat_random_bytes() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_first);
+
     // [確認_正常系] - 2 回目の cplat_random_bytes() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_second);
+
     // [確認_正常系] - memcmp() の戻り値が 0 以外であること。(2 回の取得結果が一致しないことの確認)
     EXPECT_NE(0, memcmp(first, second, sizeof(first)));
 }
@@ -65,8 +69,8 @@ TEST_F(randomTest, zero_size_succeeds)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_random_bytes(
-        nullptr, 0U); // [手順] - バッファーに nullptr、サイズに 0 を指定して cplat_random_bytes() を呼び出す。
+    // [手順] - バッファーに nullptr、サイズに 0 を指定して cplat_random_bytes() を呼び出す。
+    int actual_ret = cplat_random_bytes(nullptr, 0U);
 
     // Assert
     // [確認_正常系] - サイズ 0 の cplat_random_bytes() の戻り値が CPLAT_OK であること。
@@ -81,8 +85,8 @@ TEST_F(randomTest, null_buffer_returns_invalid_argument)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_random_bytes(
-        nullptr, 16U); // [手順] - バッファーに nullptr、サイズに 16 を指定して cplat_random_bytes() を呼び出す。
+    // [手順] - バッファーに nullptr、サイズに 16 を指定して cplat_random_bytes() を呼び出す。
+    int actual_ret = cplat_random_bytes(nullptr, 16U);
 
     // Assert
     // [確認_異常系] - cplat_random_bytes() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -99,9 +103,8 @@ TEST_F(randomTest, size_over_int_max_returns_invalid_argument)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_random_bytes(
-        buf, CPLAT_CRYPTO_RANDOM_MAX_SIZE +
-                 1U); // [手順] - 共通最大サイズを 1 byte 超えるサイズを指定して cplat_random_bytes() を呼び出す。
+    // [手順] - 共通最大サイズを 1 byte 超えるサイズを指定して cplat_random_bytes() を呼び出す。
+    int actual_ret = cplat_random_bytes(buf, CPLAT_CRYPTO_RANDOM_MAX_SIZE + 1U);
 
     // Assert
     // [確認_異常系] - cplat_random_bytes() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。

@@ -38,13 +38,16 @@ std::vector<uint64_t> collect(const cplat_hashtable *ht, unsigned int status_mas
         {
             break;
         }
+
         if (has_record == 0)
         {
             break;
         }
+
         records.push_back(record);
         cursor = record;
     }
+
     return records;
 }
 
@@ -69,39 +72,47 @@ TEST_F(hashtableScanTest, walks_each_status_group)
     int ret_all = CPLAT_ERR_UNKNOWN;
 
     fill_config(&config, 4, CPLAT_HASHTABLE_LIFETIME_INFINITE);
-    config.timestamp_scope =
-        CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE; // [状態] - 時刻と世代を省いて直接配置できる粒度にする。
+
+    // [状態] - 時刻と世代を省いて直接配置できる粒度にする。
+    config.timestamp_scope = CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE;
 
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
     (void)cplat_hashtable_insert_direct(ht, 1, "a", 1, value.data(), nullptr, 0);
     (void)cplat_hashtable_insert_direct(ht, 2, "b", 2, value.data(), nullptr, 0);
     (void)cplat_hashtable_insert_direct(ht, 3, "c", 1, value.data(), nullptr, 0);
+
     /* レコード 4 は空のまま残す。 */
 
     // Pre-Assert
 
     // Act
-    std::vector<uint64_t> in_use = collect(ht, CPLAT_HASHTABLE_SCAN_IN_USE,
-                                           &ret_in_use); // [手順] - 使用中のレコードを指定して collect() を呼び出す。
-    std::vector<uint64_t> deleted = collect(
-        ht, CPLAT_HASHTABLE_SCAN_DELETED, &ret_deleted); // [手順] - 削除済みのレコードを指定して collect() を呼び出す。
-    std::vector<uint64_t> empty =
-        collect(ht, CPLAT_HASHTABLE_SCAN_EMPTY, &ret_empty); // [手順] - 空のレコードを指定して collect() を呼び出す。
+    // [手順] - 使用中のレコードを指定して collect() を呼び出す。
+    std::vector<uint64_t> in_use = collect(ht, CPLAT_HASHTABLE_SCAN_IN_USE, &ret_in_use);
+
+    // [手順] - 削除済みのレコードを指定して collect() を呼び出す。
+    std::vector<uint64_t> deleted = collect(ht, CPLAT_HASHTABLE_SCAN_DELETED, &ret_deleted);
+
+    // [手順] - 空のレコードを指定して collect() を呼び出す。
+    std::vector<uint64_t> empty = collect(ht, CPLAT_HASHTABLE_SCAN_EMPTY, &ret_empty);
     std::vector<uint64_t> all =
         collect(ht, CPLAT_HASHTABLE_SCAN_IN_USE | CPLAT_HASHTABLE_SCAN_DELETED | CPLAT_HASHTABLE_SCAN_EMPTY,
                 &ret_all); // [手順] - 使用中、削除済み、空のレコードをすべて指定して collect() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, ret_in_use); // [確認_正常系] - 使用中の走査での ret_in_use が CPLAT_OK であること。
+
     // [確認_正常系] - 使用中を走査した collect() の戻り値が std::vector<uint64_t>({1u, 3u}) と一致すること。(使用中のレコードだけを昇順に返したことの確認)
     EXPECT_EQ(std::vector<uint64_t>({1u, 3u}), in_use);
     EXPECT_EQ(CPLAT_OK, ret_deleted); // [確認_正常系] - 削除済みの走査での ret_deleted が CPLAT_OK であること。
+
     // [確認_正常系] - 削除済みを走査した collect() の戻り値が std::vector<uint64_t>({2u}) と一致すること。(削除済みのレコードだけを返したことの確認)
     EXPECT_EQ(std::vector<uint64_t>({2u}), deleted);
     EXPECT_EQ(CPLAT_OK, ret_empty); // [確認_正常系] - 空の走査での ret_empty が CPLAT_OK であること。
+
     // [確認_正常系] - 空を走査した collect() の戻り値が std::vector<uint64_t>({4u}) と一致すること。(空のレコードだけを返したことの確認)
     EXPECT_EQ(std::vector<uint64_t>({4u}), empty);
     EXPECT_EQ(CPLAT_OK, ret_all); // [確認_正常系] - 全状態の走査での ret_all が CPLAT_OK であること。
+
     // [確認_正常系] - 全状態を走査した collect() の戻り値が std::vector<uint64_t>({1u, 2u, 3u, 4u}) と一致すること。(すべてのレコードを昇順に返したことの確認)
     EXPECT_EQ(std::vector<uint64_t>({1u, 2u, 3u, 4u}), all);
 
@@ -124,9 +135,8 @@ TEST_F(hashtableScanTest, reports_end_of_scan_without_error)
     // Pre-Assert
 
     // Act
-    int actual_ret_empty_table = cplat_hashtable_next_record(
-        ht, 0, CPLAT_HASHTABLE_SCAN_IN_USE, &record,
-        &has_record); // [手順] - 空テーブルに対して cplat_hashtable_next_record() を呼び出す。
+    // [手順] - 空テーブルに対して cplat_hashtable_next_record() を呼び出す。
+    int actual_ret_empty_table = cplat_hashtable_next_record(ht, 0, CPLAT_HASHTABLE_SCAN_IN_USE, &record, &has_record);
     int has_record_at_end = -1;
     uint64_t record_at_end = 54321;
     int actual_ret_at_end = cplat_hashtable_next_record(
@@ -136,14 +146,19 @@ TEST_F(hashtableScanTest, reports_end_of_scan_without_error)
     // Assert
     // [確認_正常系] - 空テーブルに対する cplat_hashtable_next_record() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_empty_table);
+
     // [確認_正常系] - has_record が 0 であること。(該当が無いことが出力引数で分かったことの確認)
     EXPECT_EQ(0, has_record);
+
     // [確認_正常系] - record が 12345 であること。(該当が無いとき格納先を書き換えなかったことの確認)
     EXPECT_EQ(12345u, record);
+
     // [確認_正常系] - capacity と等しい位置からの cplat_hashtable_next_record() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_at_end);
+
     // [確認_正常系] - has_record_at_end が 0 であること。(終端では該当が無いことの確認)
     EXPECT_EQ(0, has_record_at_end);
+
     // [確認_正常系] - record_at_end が 54321 であること。(終端でも格納先を書き換えなかったことの確認)
     EXPECT_EQ(54321u, record_at_end);
 
@@ -166,35 +181,40 @@ TEST_F(hashtableScanTest, guards_reject_invalid_arguments)
     // Pre-Assert
 
     // Act
-    int actual_ret_null_ht = cplat_hashtable_next_record(
-        nullptr, 0, CPLAT_HASHTABLE_SCAN_IN_USE, &record,
-        &has_record); // [手順] - ht に nullptr を指定して cplat_hashtable_next_record() を呼び出す。
-    int actual_ret_null_record = cplat_hashtable_next_record(
-        ht, 0, CPLAT_HASHTABLE_SCAN_IN_USE, nullptr,
-        &has_record); // [手順] - record に nullptr を指定して cplat_hashtable_next_record() を呼び出す。
-    int actual_ret_null_has = cplat_hashtable_next_record(
-        ht, 0, CPLAT_HASHTABLE_SCAN_IN_USE, &record,
-        nullptr); // [手順] - has_record に nullptr を指定して cplat_hashtable_next_record() を呼び出す。
-    int actual_ret_zero_mask = cplat_hashtable_next_record(
-        ht, 0, 0, &record, &has_record); // [手順] - マスクに 0 を指定して cplat_hashtable_next_record() を呼び出す。
-    int actual_ret_unknown_mask = cplat_hashtable_next_record(
-        ht, 0, 0x8u, &record,
-        &has_record); // [手順] - 未定義のビットを指定して cplat_hashtable_next_record() を呼び出す。
-    int actual_ret_from_over = cplat_hashtable_next_record(
-        ht, 5, CPLAT_HASHTABLE_SCAN_IN_USE, &record,
-        &has_record); // [手順] - capacity を超える開始位置を指定して cplat_hashtable_next_record() を呼び出す。
+    // [手順] - ht に nullptr を指定して cplat_hashtable_next_record() を呼び出す。
+    int actual_ret_null_ht = cplat_hashtable_next_record(nullptr, 0, CPLAT_HASHTABLE_SCAN_IN_USE, &record, &has_record);
+
+    // [手順] - record に nullptr を指定して cplat_hashtable_next_record() を呼び出す。
+    int actual_ret_null_record = cplat_hashtable_next_record(ht, 0, CPLAT_HASHTABLE_SCAN_IN_USE, nullptr, &has_record);
+
+    // [手順] - has_record に nullptr を指定して cplat_hashtable_next_record() を呼び出す。
+    int actual_ret_null_has = cplat_hashtable_next_record(ht, 0, CPLAT_HASHTABLE_SCAN_IN_USE, &record, nullptr);
+
+    // [手順] - マスクに 0 を指定して cplat_hashtable_next_record() を呼び出す。
+    int actual_ret_zero_mask = cplat_hashtable_next_record(ht, 0, 0, &record, &has_record);
+
+    // [手順] - 未定義のビットを指定して cplat_hashtable_next_record() を呼び出す。
+    int actual_ret_unknown_mask = cplat_hashtable_next_record(ht, 0, 0x8u, &record, &has_record);
+
+    // [手順] - capacity を超える開始位置を指定して cplat_hashtable_next_record() を呼び出す。
+    int actual_ret_from_over = cplat_hashtable_next_record(ht, 5, CPLAT_HASHTABLE_SCAN_IN_USE, &record, &has_record);
 
     // Assert
     // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_next_record() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+
     // [確認_異常系] - record に nullptr を渡した cplat_hashtable_next_record() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_record);
+
     // [確認_異常系] - has_record に nullptr を渡した cplat_hashtable_next_record() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_has);
+
     // [確認_異常系] - マスクに 0 を渡した cplat_hashtable_next_record() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_zero_mask);
+
     // [確認_異常系] - 未定義のビットを含むマスクを渡した cplat_hashtable_next_record() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_unknown_mask);
+
     // [確認_異常系] - capacity を超える開始位置を渡した cplat_hashtable_next_record() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_from_over);
 

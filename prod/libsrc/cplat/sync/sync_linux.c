@@ -594,6 +594,7 @@ int cplat_thread_create_holding_module(cplat_thread **thread, cplat_thread_fn fu
         {
             (void)dlclose(module_handle); /* 確保失敗の経路の後始末のため、戻り値は明示的に破棄する */
         }
+
         cplat_free(new_thread);
         cplat_free(ctx);
         return CPLAT_ERR_OUT_OF_MEMORY;
@@ -609,6 +610,7 @@ int cplat_thread_create_holding_module(cplat_thread **thread, cplat_thread_fn fu
         {
             (void)dlclose(module_handle); /* 作成失敗の経路の後始末のため、戻り値は明示的に破棄する */
         }
+
         cplat_free(ctx);
         cplat_free(new_thread);
         return CPLAT_ERR_UNKNOWN;

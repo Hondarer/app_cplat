@@ -48,10 +48,12 @@ void PrintTo(const VerifyParam &, std::ostream *);
 void PrintTo(const VerifyParam &p, std::ostream *os)
 {
     *os << "name: \"" << p.name << "\", sddl: \"";
+
     for (const wchar_t *c = p.sddl; *c != L'\0'; ++c)
     {
         *os << static_cast<char>(*c);
     }
+
     *os << "\", check_owner: " << p.check_owner << ", expected: " << p.expected;
 }
 
@@ -77,6 +79,7 @@ TEST_P(accountSecurityWindowsVerifyTest, verify_classifies_descriptor)
                                SECURITY_INFORMATION information, PSID *owner, PSID *, PACL *dacl, PACL *,
                                PSECURITY_DESCRIPTOR *descriptor_out)
                   { return fill_security_info(descriptor, information, owner, dacl, descriptor_out); });
+
     // [Pre-Assert確認_正常系 回数=PARAM] - LocalFree() が、記述子を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LocalFree() から、実物へ委譲する。
     EXPECT_CALL(mock_windows, LocalFree(_, _, _, descriptor)).WillOnce(delegate_real_LocalFree);
@@ -138,6 +141,7 @@ TEST(accountSecurityWindowsVerifyFailureTest, verify_reports_get_security_info_f
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+
     // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
 }
@@ -177,8 +181,10 @@ TEST_P(accountSecurityWindowsVerifyApiFailureTest, verify_reports_failure_and_re
     NiceMock<Mock_aclapi> mock_aclapi;   // [状態] - aclapi の mock を用意する。
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
+
     // [状態] - GetLastError() から ERROR_INVALID_PARAMETER を返すように既定動作を設定する。
     ON_CALL(mock_windows, GetLastError(_, _, _)).WillByDefault(Return(static_cast<DWORD>(ERROR_INVALID_PARAMETER)));
+
     if (GetParam().api == FailingVerifyApi::GetSecurityDescriptorControl)
     {
         // [状態] - GetSecurityDescriptorControl() から FALSE を返すように既定動作を設定する。
@@ -203,6 +209,7 @@ TEST_P(accountSecurityWindowsVerifyApiFailureTest, verify_reports_failure_and_re
                                SECURITY_INFORMATION information, PSID *owner, PSID *, PACL *dacl, PACL *,
                                PSECURITY_DESCRIPTOR *descriptor_out)
                   { return fill_security_info(descriptor, information, owner, dacl, descriptor_out); });
+
     // [Pre-Assert確認_異常系 回数=PARAM] - LocalFree() が、記述子を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LocalFree() から、実物へ委譲する。
     EXPECT_CALL(mock_windows, LocalFree(_, _, _, descriptor)).WillOnce(delegate_real_LocalFree);
@@ -231,6 +238,7 @@ class accountSecurityWindowsRealFileTest : public ::testing::Test
     void SetUp() override
     {
         SECURITY_ATTRIBUTES attributes = {};
+
         // [状態] - Everyone への許可を子へ継承するディレクトリを作る。
         PSECURITY_DESCRIPTOR descriptor = make_descriptor(L"D:P(A;OICI;FA;;;WD)");
         attributes.nLength = (DWORD)sizeof(attributes);
@@ -268,6 +276,7 @@ TEST_F(accountSecurityWindowsRealFileTest, file_created_with_built_security_is_o
     // Arrange
     NiceMock<Mock_cplat> mock_cplat; // [状態] - cplat の mock を用意する。
     cplat_internal_security security;
+
     // [状態] - 所有者を設定する指定で、所有者限定の属性を組み立てる。
     // [状態確認] - cplat_internal_security_init_owner_only_file() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_internal_security_init_owner_only_file(&security, 1, nullptr));
@@ -275,6 +284,7 @@ TEST_F(accountSecurityWindowsRealFileTest, file_created_with_built_security_is_o
     // Act
     file_ = CreateFileW(file_path_.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, &security.attributes,
                         CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr); // [手順] - 組み立てた属性でファイルを作る。
+
     // [手順] - 所有者も確かめる指定で cplat_internal_security_verify_owner_only() を呼び出す。
     const int actual_ret = cplat_internal_security_verify_owner_only(file_, 1, nullptr);
 
@@ -294,11 +304,13 @@ TEST_F(accountSecurityWindowsRealFileTest, file_created_without_security_is_not_
     // Act
     file_ = CreateFileW(file_path_.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_NEW,
                         FILE_ATTRIBUTE_NORMAL, nullptr); // [手順] - 属性を指定せずにファイルを作る。
+
     // [手順] - 所有者を確かめない指定で cplat_internal_security_verify_owner_only() を呼び出す。
     const int actual_ret = cplat_internal_security_verify_owner_only(file_, 0, nullptr);
 
     // Assert
     EXPECT_NE(INVALID_HANDLE_VALUE, file_); // [確認_異常系] - ファイルを作れること。
+
     // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
 }

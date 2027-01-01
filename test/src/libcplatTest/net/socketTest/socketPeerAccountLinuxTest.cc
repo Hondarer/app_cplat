@@ -139,6 +139,7 @@ TEST_F(socketPeerAccountLinuxTest, both_ends_of_connection_return_peer_ids)
 {
     // Arrange
     NiceMock<Mock_cplat> mock_cplat; // [状態] - cplat の mock を用意する。
+
     // [状態] - cplat_internal_account_id_from_number() を、渡された数値と種別から識別子を作る動作にする。
     ON_CALL(mock_cplat, cplat_internal_account_id_from_number(_, _, _)).WillByDefault(make_id_from_number());
     struct sockaddr_un address = {};
@@ -150,13 +151,16 @@ TEST_F(socketPeerAccountLinuxTest, both_ends_of_connection_return_peer_ids)
     address.sun_family = AF_UNIX;
     std::memcpy(&address.sun_path[1], name.data(), name.size());
     fds_[0] = socket(AF_UNIX, SOCK_STREAM, 0); // [状態] - 待ち受けのソケットを作る。
+
     // [状態] - 待ち受けのソケットに、抽象名前空間の名前を割り当てる。
     // [状態確認] - bind() の戻り値が 0 であること。
     ASSERT_EQ(0, bind(fds_[0], reinterpret_cast<struct sockaddr *>(&address), address_size));
+
     // [状態] - 接続を待ち受ける。
     // [状態確認] - listen() の戻り値が 0 であること。
     ASSERT_EQ(0, listen(fds_[0], 1));
     fds_[1] = socket(AF_UNIX, SOCK_STREAM, 0); // [状態] - 接続する側のソケットを作る。
+
     // [状態] - 待ち受けのソケットに接続する。
     // [状態確認] - connect() の戻り値が 0 であること。
     ASSERT_EQ(0, connect(fds_[1], reinterpret_cast<struct sockaddr *>(&address), address_size));
@@ -166,10 +170,13 @@ TEST_F(socketPeerAccountLinuxTest, both_ends_of_connection_return_peer_ids)
     // Act
     // [手順] - 接続した側のソケットと USER を指定して cplat_socket_linux_get_peer_account() を呼び出す。
     const int client_user = cplat_socket_linux_get_peer_account(fds_[1], CPLAT_ACCOUNT_KIND_USER, &ids[0], nullptr);
+
     // [手順] - 接続した側のソケットと GROUP を指定して cplat_socket_linux_get_peer_account() を呼び出す。
     const int client_group = cplat_socket_linux_get_peer_account(fds_[1], CPLAT_ACCOUNT_KIND_GROUP, &ids[1], nullptr);
+
     // [手順] - 受け付けた側のソケットと USER を指定して cplat_socket_linux_get_peer_account() を呼び出す。
     const int server_user = cplat_socket_linux_get_peer_account(fds_[2], CPLAT_ACCOUNT_KIND_USER, &ids[2], nullptr);
+
     // [手順] - 受け付けた側のソケットと GROUP を指定して cplat_socket_linux_get_peer_account() を呼び出す。
     const int server_group = cplat_socket_linux_get_peer_account(fds_[2], CPLAT_ACCOUNT_KIND_GROUP, &ids[3], nullptr);
 
@@ -221,6 +228,7 @@ TEST_P(socketPeerAccountNoPeerTest, get_peer_account_fails_without_peer)
     // Arrange
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を埋めて用意する。
     cplat_error detail = {};
+
     // [状態] - 指定の種類の記述子を作る。
     switch (GetParam().kind)
     {
@@ -238,15 +246,18 @@ TEST_P(socketPeerAccountNoPeerTest, get_peer_account_fails_without_peer)
         fds_[0] = socket(AF_UNIX, SOCK_STREAM, 0);
         break;
     }
+
     if (GetParam().kind == NoPeerKind::Listening)
     {
         struct sockaddr_un address = {};
 
         address.sun_family = AF_UNIX;
+
         // [状態] - OS が選んだ抽象名前空間の名前を割り当てる。
         // [状態確認] - bind() の戻り値が 0 であること。
         ASSERT_EQ(0, bind(fds_[0], reinterpret_cast<struct sockaddr *>(&address),
                           static_cast<socklen_t>(sizeof(sa_family_t))));
+
         // [状態] - 接続を待ち受ける。
         // [状態確認] - listen() の戻り値が 0 であること。
         ASSERT_EQ(0, listen(fds_[0], 1));
@@ -258,6 +269,7 @@ TEST_P(socketPeerAccountNoPeerTest, get_peer_account_fails_without_peer)
 
     // Assert
     EXPECT_EQ(GetParam().expected, actual_ret); // [確認_異常系 回数=PARAM] - 戻り値が、期待する結果コードであること。
+
     // [確認_異常系 回数=PARAM] - 詳細の値が、期待する errno であること。
     EXPECT_EQ(static_cast<unsigned long>(GetParam().expected_errno), detail.code);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系 回数=PARAM] - 出力先が書き換えられていないこと。
@@ -300,6 +312,7 @@ TEST_P(socketPeerAccountCredentialTest, get_peer_account_selects_requested_kind)
     NiceMock<Mock_sys_socket> mock_sys_socket; // [状態] - sys/socket の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;           // [状態] - cplat の mock を用意する。
     cplat_account_id id = {};                  // [状態] - 出力先を用意する。
+
     // [状態] - cplat_internal_account_id_from_number() を、渡された数値と種別から識別子を作る動作にする。
     ON_CALL(mock_cplat, cplat_internal_account_id_from_number(_, _, _)).WillByDefault(make_id_from_number());
 
@@ -307,9 +320,11 @@ TEST_P(socketPeerAccountCredentialTest, get_peer_account_selects_requested_kind)
     // [Pre-Assert確認_正常系 回数=PARAM] - getsockopt() が SO_DOMAIN を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getsockopt() から、AF_UNIX を設定して 0 を返す。
     EXPECT_CALL(mock_sys_socket, getsockopt(_, _, _, 7, SOL_SOCKET, SO_DOMAIN, _, _)).WillOnce(return_int(AF_UNIX));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - getsockopt() が SO_ACCEPTCONN を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getsockopt() から、0 を設定して 0 を返す。
     EXPECT_CALL(mock_sys_socket, getsockopt(_, _, _, 7, SOL_SOCKET, SO_ACCEPTCONN, _, _)).WillOnce(return_int(0));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - getsockopt() が SO_PEERCRED を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - getsockopt() から、指定の uid と gid を設定して 0 を返す。
     EXPECT_CALL(mock_sys_socket, getsockopt(_, _, _, 7, SOL_SOCKET, SO_PEERCRED, _, _))
@@ -321,6 +336,7 @@ TEST_P(socketPeerAccountCredentialTest, get_peer_account_selects_requested_kind)
 
     // Assert
     EXPECT_EQ(GetParam().expected, actual_ret); // [確認_正常系 回数=PARAM] - 戻り値が、期待する結果コードであること。
+
     // [確認_正常系 回数=PARAM] - 識別子が期待値であること。(失敗した場合は、書き換えられずに空のままであること)
     EXPECT_EQ(std::string(GetParam().expected_id), id_text(id));
 }
@@ -386,8 +402,10 @@ TEST_P(socketPeerAccountQueryFailureTest, get_peer_account_reports_query_failure
 
     // Assert
     EXPECT_NE(CPLAT_OK, actual_ret); // [確認_異常系 回数=PARAM] - 戻り値が CPLAT_OK でないこと。
+
     // [確認_異常系 回数=PARAM] - 詳細の値が ENOBUFS であること。
     EXPECT_EQ(static_cast<unsigned long>(ENOBUFS), detail.code);
+
     // [確認_異常系 回数=PARAM] - 失敗した後に照会しないこと。
     EXPECT_EQ(GetParam().expected_calls, calls);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系 回数=PARAM] - 出力先が書き換えられていないこと。
@@ -408,10 +426,12 @@ TEST(socketPeerAccountConvertFailureTest, get_peer_account_reports_convert_failu
     NiceMock<Mock_cplat> mock_cplat;           // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id();    // [状態] - 出力先を埋めて用意する。
     cplat_error detail = {};
-    ON_CALL(mock_sys_socket, getsockopt(_, _, _, 7, SOL_SOCKET, SO_DOMAIN, _, _))
-        .WillByDefault(return_int(AF_UNIX)); // [状態] - SO_DOMAIN の照会に、AF_UNIX を返すように設定する。
-    ON_CALL(mock_sys_socket, getsockopt(_, _, _, 7, SOL_SOCKET, SO_ACCEPTCONN, _, _))
-        .WillByDefault(return_int(0)); // [状態] - SO_ACCEPTCONN の照会に、0 を返すように設定する。
+
+    // [状態] - SO_DOMAIN の照会に、AF_UNIX を返すように設定する。
+    ON_CALL(mock_sys_socket, getsockopt(_, _, _, 7, SOL_SOCKET, SO_DOMAIN, _, _)).WillByDefault(return_int(AF_UNIX));
+
+    // [状態] - SO_ACCEPTCONN の照会に、0 を返すように設定する。
+    ON_CALL(mock_sys_socket, getsockopt(_, _, _, 7, SOL_SOCKET, SO_ACCEPTCONN, _, _)).WillByDefault(return_int(0));
     ON_CALL(mock_sys_socket, getsockopt(_, _, _, 7, SOL_SOCKET, SO_PEERCRED, _, _))
         .WillByDefault(return_credential(1001U, 2002U)); // [状態] - SO_PEERCRED の照会に、資格を返すように設定する。
 
@@ -440,23 +460,27 @@ TEST(socketPeerAccountArgumentTest, get_peer_account_rejects_invalid_arguments)
     cplat_account_id id = make_filled_id();    // [状態] - 出力先を埋めて用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_sys_socket, getsockopt(_, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - getsockopt() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - getsockopt() が呼び出されないこと。
+    EXPECT_CALL(mock_sys_socket, getsockopt(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - ソケットに CPLAT_INVALID_SOCKET を指定して cplat_socket_linux_get_peer_account() を呼び出す。
     const int invalid_socket =
         cplat_socket_linux_get_peer_account(CPLAT_INVALID_SOCKET, CPLAT_ACCOUNT_KIND_USER, &id, nullptr);
+
     // [手順] - 種別に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_socket_linux_get_peer_account() を呼び出す。
     const int invalid_kind = cplat_socket_linux_get_peer_account(kFakeSocket, CPLAT_ACCOUNT_KIND_NONE, &id, nullptr);
+
     // [手順] - 出力先に nullptr を指定して cplat_socket_linux_get_peer_account() を呼び出す。
     const int null_output = cplat_socket_linux_get_peer_account(kFakeSocket, CPLAT_ACCOUNT_KIND_USER, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - 不正なソケットの戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_socket);
+
     // [確認_異常系] - 不正な種別の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_kind);
+
     // [確認_異常系] - 出力先が nullptr の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_output);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。

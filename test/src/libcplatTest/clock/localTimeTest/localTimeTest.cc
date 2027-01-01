@@ -110,10 +110,11 @@ TEST_F(localTimeTest, add_days_rejects_huge_days_as_out_of_range)
     // Pre-Assert
 
     // Act
-    int actual_half_max =
-        cplat_local_time_add_days(&value, INT64_MAX / 2, &output); // [手順] - INT64_MAX / 2 日を加算する。
-    int actual_half_min =
-        cplat_local_time_add_days(&value, INT64_MIN / 2, &output);          // [手順] - INT64_MIN / 2 日を加算する。
+    // [手順] - INT64_MAX / 2 日を加算する。
+    int actual_half_max = cplat_local_time_add_days(&value, INT64_MAX / 2, &output);
+
+    // [手順] - INT64_MIN / 2 日を加算する。
+    int actual_half_min = cplat_local_time_add_days(&value, INT64_MIN / 2, &output);
     int actual_max = cplat_local_time_add_days(&value, INT64_MAX, &output); // [手順] - INT64_MAX 日を加算する。
     int actual_min = cplat_local_time_add_days(&value, INT64_MIN, &output); // [手順] - INT64_MIN 日を加算する。
 
@@ -143,6 +144,7 @@ TEST_F(localTimeTest, add_days_accepts_last_supported_day_and_rejects_next_day)
 
     // Act
     int actual_last = cplat_local_time_add_days(&value, 1, &output); // [手順] - 1 日を加算する。
+
     // [手順] - 結果の暦年、月、日を取得する。
     int actual_year = cplat_local_time_get_year(&output, &year);
     int actual_month = cplat_local_time_get_month(&output, &month);
@@ -179,10 +181,13 @@ TEST_F(localTimeTest, add_years_checks_arguments_before_years_range)
     // Act
     // [手順] - value に nullptr、years に INT64_MAX を指定して呼び出す。
     int actual_null_value = cplat_local_time_add_years(nullptr, INT64_MAX, &output);
+
     // [手順] - value_out に nullptr、years に INT64_MIN を指定して呼び出す。
     int actual_null_output = cplat_local_time_add_years(&value, INT64_MIN, nullptr);
+
     // [手順] - 不正な値と INT64_MAX を指定して呼び出す。
     int actual_invalid = cplat_local_time_add_years(&invalid, INT64_MAX, &output);
+
     // [手順] - 正しい値と INT64_MAX を指定して呼び出す。
     int actual_range = cplat_local_time_add_years(&value, INT64_MAX, &output);
 
@@ -275,6 +280,7 @@ TEST_F(localTimeTest, format_preserves_buffer_and_value_when_timezone_resolution
     set_local_time_test_timezone(":/definitely/not/a/timezone/file");
     cplat_local_time value = {};
     char output[40] = "preserve";
+
     // [状態] - value に 2024-01-02 03:04:05.123456789 の日時を設定する。
     // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 123456789, &value));
@@ -335,6 +341,7 @@ TEST_F(localTimeTest, utc_year_boundary_maps_into_supported_local_year)
     int minute_10000 = 0;
     int second_10000 = 0;
     int64_t nanosecond_10000 = -1;
+
     // [状態] - from_10000 に after_maximum_year の UTC から変換した日時を設定する。
     // [状態確認] - cplat_local_time_from_utc() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_utc(&after_maximum_year, &from_10000));
@@ -398,6 +405,7 @@ TEST_F(localTimeTest, complete_sets_all_flags_and_keeps_the_cached_snapshot)
     // Arrange
     set_local_time_test_timezone("UTC0");
     cplat_local_time value = {};
+
     // [状態] - value に 2024-06-15 10:20:30.000000040 の日時を設定する。
     // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 6, 15, 10, 20, 30, 40, &value));
@@ -414,6 +422,7 @@ TEST_F(localTimeTest, complete_sets_all_flags_and_keeps_the_cached_snapshot)
     EXPECT_EQ(CPLAT_OK, actual_complete);        // [確認_正常系] - 全属性を補完する。
     EXPECT_EQ(0x1f, completed.state);            // [確認_正常系] - 既知ビットをすべて設定する。
     EXPECT_EQ(CPLAT_OK, actual_second_complete); // [確認_正常系] - 補完済み値を返す。
+
     // [確認_正常系] - 規則変更後もキャッシュを更新しない。
     EXPECT_EQ(0, std::memcmp(&completed, &value, sizeof(value)));
 }
@@ -481,6 +490,7 @@ TEST_F(localTimeTest, format_buffer_failure_preserves_buffer_and_cache)
     set_local_time_test_timezone("UTC0");
     cplat_local_time value = {};
     char output[8] = {'x', 'x', 'x', 'x', 'x', 'x', 'x', '\0'};
+
     // [状態] - value に 2024-01-02 03:04:05.000000006 の日時を設定する。
     // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 6, &value));
@@ -507,6 +517,7 @@ TEST_F(localTimeTest, format_boundary_buffer_sizes)
     char short_no_fraction[25] = "preserve";   // [状態] - 小数なしの必要量より 1 小さい出力先を用意する。
     char exact_nano_fraction[36] = {};         // [状態] - 9 桁小数の必要量 36 の出力先を用意する。
     char short_nano_fraction[35] = "preserve"; // [状態] - 9 桁小数の必要量より 1 小さい出力先を用意する。
+
     // [状態] - value に 2024-01-02 03:04:05.123456789 の日時を設定する。
     // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 123456789, &value));
@@ -533,6 +544,7 @@ TEST_F(localTimeTest, format_boundary_buffer_sizes)
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_short_nano_fraction); // [確認_異常系] - 35 バイトを拒否する。
     EXPECT_STREQ("preserve", short_nano_fraction);                     // [確認_異常系] - 失敗時に出力先を変更しない。
     EXPECT_EQ(CPLAT_OK, actual_exact_nano_fraction); // [確認_正常系] - 36 バイトで 9 桁の整形に成功する。
+
     // [確認_正常系] - 9 桁小数の文字列を返す。
     EXPECT_STREQ("2024-01-02T03:04:05.123456789+00:00", exact_nano_fraction);
 }
@@ -544,6 +556,7 @@ TEST_F(localTimeTest, format_succeeds_with_public_buffer_size)
     set_local_time_test_timezone("EST5");
     cplat_local_time value = {};
     char output[CPLAT_LOCAL_TIME_RFC3339_TEXT_SIZE] = {}; // [状態] - 公開定数の大きさで出力先を宣言する。
+
     // [状態] - value に 2024-01-02 03:04:05.123456789 の日時を設定する。
     // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 123456789, &value));
@@ -551,8 +564,8 @@ TEST_F(localTimeTest, format_succeeds_with_public_buffer_size)
     // Pre-Assert
 
     // Act
-    int actual_format =
-        cplat_local_time_format_rfc3339(&value, 9, output, sizeof(output)); // [手順] - 配列の sizeof を渡して整形する。
+    // [手順] - 配列の sizeof を渡して整形する。
+    int actual_format = cplat_local_time_format_rfc3339(&value, 9, output, sizeof(output));
 
     // Assert
     // [確認_正常系] - CPLAT_LOCAL_TIME_RFC3339_TEXT_SIZE が 36 以上であること。(終端込みの最大必要量を満たすことの確認)
@@ -568,6 +581,7 @@ TEST_F(localTimeTest, format_rejects_null_arguments_without_mutation)
     set_local_time_test_timezone("UTC0");
     cplat_local_time value = {};
     char output[40] = "preserve";
+
     // [状態] - value に 2024-01-02 03:04:05.123456789 の日時を設定する。
     // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 123456789, &value));
@@ -593,6 +607,7 @@ TEST_F(localTimeTest, out_of_range_get_civil_preserves_all_outputs_and_cache)
     set_local_time_test_timezone("QXZ3");
     cplat_local_time value = {};
     const cplat_utc_time utc_outside_local_range = {-50400, 77};
+
     // [状態] - value に utc_outside_local_range の UTC から変換した日時を設定する。
     // [状態確認] - cplat_local_time_from_utc() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_utc(&utc_outside_local_range, &value));
@@ -632,8 +647,9 @@ TEST_F(localTimeTest, getters_resolve_offset_and_preserve_utc_on_failure)
     cplat_utc_time utc = {123, 0};
     int dst = -1;
     int32_t offset = 0;
-    ASSERT_EQ(CPLAT_OK,
-              cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 0, &value)); // [状態確認] - 初期値を設定できること。
+
+    // [状態確認] - 初期値を設定できること。
+    ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 0, &value));
     unresolved = value;
 
     // Act

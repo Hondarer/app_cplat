@@ -49,14 +49,14 @@ TEST_F(hashtableLayoutTest, rejects_entry_stride_overflow)
     size_t mgmt_size = 1;
     size_t data_size = 1;
 
-    fill_config(&config, 1, SIZE_MAX, 8, 5,
-                CPLAT_HASHTABLE_KEY_STRING); // [状態] - entry_stride_checked 内の加算が破綻する key_size を用意する。
+    // [状態] - entry_stride_checked 内の加算が破綻する key_size を用意する。
+    fill_config(&config, 1, SIZE_MAX, 8, 5, CPLAT_HASHTABLE_KEY_STRING);
 
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_hashtable_required_size(
-        &config, &mgmt_size, &data_size); // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    int actual_ret = cplat_hashtable_required_size(&config, &mgmt_size, &data_size);
 
     // Assert
     // [確認_異常系] - キー ストライド計算がオーバーフローするときの cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -71,15 +71,14 @@ TEST_F(hashtableLayoutTest, rejects_bucket_region_offset_overflow)
     size_t mgmt_size = 1;
     size_t data_size = 1;
 
-    fill_config(
-        &config, SIZE_MAX / sizeof(uint64_t), 8, 8, 5,
-        CPLAT_HASHTABLE_KEY_STRING); // [状態] - バケット領域の乗算は成功するが加算が破綻する capacity を用意する。
+    // [状態] - バケット領域の乗算は成功するが加算が破綻する capacity を用意する。
+    fill_config(&config, SIZE_MAX / sizeof(uint64_t), 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);
 
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_hashtable_required_size(
-        &config, &mgmt_size, &data_size); // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    int actual_ret = cplat_hashtable_required_size(&config, &mgmt_size, &data_size);
 
     // Assert
     // [確認_異常系] - バケット領域オフセットの加算がオーバーフローするときの cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -94,15 +93,14 @@ TEST_F(hashtableLayoutTest, rejects_entries_region_multiplication_overflow)
     size_t mgmt_size = 1;
     size_t data_size = 1;
 
-    fill_config(
-        &config, 3, SIZE_MAX / 2, 8, 5,
-        CPLAT_HASHTABLE_KEY_STRING); // [状態] - entry_stride は算出できるが capacity 倍で破綻する組み合わせを用意する。
+    // [状態] - entry_stride は算出できるが capacity 倍で破綻する組み合わせを用意する。
+    fill_config(&config, 3, SIZE_MAX / 2, 8, 5, CPLAT_HASHTABLE_KEY_STRING);
 
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_hashtable_required_size(
-        &config, &mgmt_size, &data_size); // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    int actual_ret = cplat_hashtable_required_size(&config, &mgmt_size, &data_size);
 
     // Assert
     // [確認_異常系] - エントリ領域サイズの計算がオーバーフローするときの cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -117,15 +115,14 @@ TEST_F(hashtableLayoutTest, rejects_entries_region_offset_overflow)
     size_t mgmt_size = 1;
     size_t data_size = 1;
 
-    fill_config(
-        &config, 1, SIZE_MAX - 50, 8, 5,
-        CPLAT_HASHTABLE_KEY_STRING); // [状態] - entry_stride の乗算は成功するが加算が破綻する組み合わせを用意する。
+    // [状態] - entry_stride の乗算は成功するが加算が破綻する組み合わせを用意する。
+    fill_config(&config, 1, SIZE_MAX - 50, 8, 5, CPLAT_HASHTABLE_KEY_STRING);
 
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_hashtable_required_size(
-        &config, &mgmt_size, &data_size); // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    int actual_ret = cplat_hashtable_required_size(&config, &mgmt_size, &data_size);
 
     // Assert
     // [確認_異常系] - エントリ領域オフセットの加算がオーバーフローするときの cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -140,14 +137,14 @@ TEST_F(hashtableLayoutTest, rejects_data_region_multiplication_overflow)
     size_t mgmt_size = 1;
     size_t data_size = 1;
 
-    fill_config(&config, 2, 8, SIZE_MAX, 5,
-                CPLAT_HASHTABLE_KEY_STRING); // [状態] - データ領域サイズの乗算が破綻する value_size を用意する。
+    // [状態] - データ領域サイズの乗算が破綻する value_size を用意する。
+    fill_config(&config, 2, 8, SIZE_MAX, 5, CPLAT_HASHTABLE_KEY_STRING);
 
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_hashtable_required_size(
-        &config, &mgmt_size, &data_size); // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    int actual_ret = cplat_hashtable_required_size(&config, &mgmt_size, &data_size);
 
     // Assert
     // [確認_異常系] - データ領域サイズの計算がオーバーフローするときの cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -187,20 +184,28 @@ TEST_F(hashtableLayoutTest, value_align_rounds_up_data_region_and_aligns_referen
     // Assert
     // [確認_正常系] - 詰めて並べる設定に対する cplat_hashtable_required_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_packed_size);
+
     // [確認_正常系] - 整列させる設定に対する cplat_hashtable_required_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_aligned_size);
+
     // [確認_正常系] - packed_data_size が 4 * 5 と一致すること。(詰めた場合は value_size の総和になることの確認)
     EXPECT_EQ(static_cast<size_t>(4 * 5), packed_data_size);
+
     // [確認_正常系] - aligned_data_size が 4 * 8 と一致すること。(整列させた場合は境界へ切り上げた幅の総和になることの確認)
     EXPECT_EQ(static_cast<size_t>(4 * 8), aligned_data_size);
+
     // [確認_正常系] - 整列させる設定に対する cplat_hashtable_create() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_create);
+
     // [確認_正常系] - 1 件目に対する cplat_hashtable_get_value_ref() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_first);
+
     // [確認_正常系] - 2 件目に対する cplat_hashtable_get_value_ref() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_second);
+
     // [確認_正常系] - first_addr % 8u が 0 であること。(1 件目の値参照が指定した境界に整列していることの確認)
     EXPECT_EQ(0u, first_addr % 8u);
+
     // [確認_正常系] - second_addr % 8u が 0 であること。(2 件目の値参照が指定した境界に整列していることの確認)
     EXPECT_EQ(0u, second_addr % 8u);
 
@@ -234,8 +239,10 @@ TEST_F(hashtableLayoutTest, variable_key_descriptor_is_aligned_in_table_scope)
     // Assert
     // [確認_正常系] - 可変長キーとテーブル粒度に対する cplat_hashtable_create() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_create);
+
     // [確認_正常系] - first_addr % alignof(uint64_t) が 0 であること。(1 件目のキー descriptor が uint64_t 境界にあることの確認)
     EXPECT_EQ(0u, first_addr % alignof(uint64_t));
+
     // [確認_正常系] - second_addr % alignof(uint64_t) が 0 であること。(2 件目のキー descriptor が uint64_t 境界にあることの確認)
     EXPECT_EQ(0u, second_addr % alignof(uint64_t));
 
@@ -272,10 +279,13 @@ TEST_F(hashtableLayoutTest, internal_data_region_is_aligned_after_odd_key_storag
     // Assert
     // [確認_正常系] - 8 の倍数でないキー ストレージ容量に対する cplat_hashtable_create() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_create);
+
     // [確認_正常系] - cplat_hashtable_buffer_ref() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_buffer);
+
     // [確認_正常系] - data_addr % alignof(uint64_t) が 0 であること。(データ領域の先頭が uint64_t 境界にあることの確認)
     EXPECT_EQ(0u, data_addr % alignof(uint64_t));
+
     // [確認_正常系] - ref_addr % alignof(uint64_t) が 0 であること。(値 descriptor が uint64_t 境界にあることの確認)
     EXPECT_EQ(0u, ref_addr % alignof(uint64_t));
 

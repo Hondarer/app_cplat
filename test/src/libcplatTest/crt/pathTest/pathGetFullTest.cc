@@ -49,6 +49,7 @@ static void stub_linux_path_resolution(Mock_unistd *mock_unistd, Mock_stdlib *mo
 static void assert_path_get_full_success(char *path_out, size_t path_size, const char *path)
 {
     cplat_error err;
+
     // [状態確認] - cplat_path_get_full() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_path_get_full(path_out, path_size, &err, path));
 }
@@ -90,18 +91,22 @@ TEST_F(pathGetFullTest, returns_einval_for_null_path)
     // Pre-Assert
 
     // Act
-    int rc = cplat_path_get_full(path, sizeof(path), &err,
-                                 nullptr); // [手順] - パスに nullptr を渡して cplat_path_get_full() を呼び出す。
-    cplat_error_get_last(
-        &last_error); // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
+    // [手順] - パスに nullptr を渡して cplat_path_get_full() を呼び出す。
+    int rc = cplat_path_get_full(path, sizeof(path), &err, nullptr);
+
+    // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
+    cplat_error_get_last(&last_error);
 
     // Assert
     // [確認_異常系] - cplat_path_get_full() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
+
     // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(TLS に詳細エラーが記録されたことの確認)
     EXPECT_EQ(1, cplat_error_is_set(&last_error));
+
     // [確認_異常系] - path[0] が '\0' であること。(失敗時に出力先が空文字列へ初期化されたことの確認)
     EXPECT_EQ('\0', path[0]);
 }
@@ -119,23 +124,28 @@ TEST_F(pathGetFullTest, rejects_invalid_output_and_empty_path)
     // Pre-Assert
 
     // Act
-    int null_result =
-        cplat_path_get_full(nullptr, 8u, &null_detail,
-                            "."); // [手順] - 出力先に nullptr を指定して cplat_path_get_full() を呼び出す。
-    int zero_result = cplat_path_get_full(&zero_size_output, 0u, &zero_detail,
-                                          "."); // [手順] - 出力サイズに 0 を指定して cplat_path_get_full() を呼び出す。
-    int empty_result = cplat_path_get_full(empty_path_output, sizeof(empty_path_output), &empty_detail,
-                                           ""); // [手順] - 空パスを指定して cplat_path_get_full() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_path_get_full() を呼び出す。
+    int null_result = cplat_path_get_full(nullptr, 8u, &null_detail, ".");
+
+    // [手順] - 出力サイズに 0 を指定して cplat_path_get_full() を呼び出す。
+    int zero_result = cplat_path_get_full(&zero_size_output, 0u, &zero_detail, ".");
+
+    // [手順] - 空パスを指定して cplat_path_get_full() を呼び出す。
+    int empty_result = cplat_path_get_full(empty_path_output, sizeof(empty_path_output), &empty_detail, "");
 
     // Assert
     // [確認_異常系] - 出力先が nullptr の cplat_path_get_full() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_result);
+
     // [確認_異常系] - 出力サイズが 0 の cplat_path_get_full() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, zero_result);
+
     // [確認_異常系] - zero_size_output が 'x' であること。(サイズ 0 の出力先が変更されないことの確認)
     EXPECT_EQ('x', zero_size_output);
+
     // [確認_異常系] - 空パスを渡した cplat_path_get_full() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_result);
+
     // [確認_異常系] - empty_path_output が "" であること。(空パスの失敗時に出力先が空文字列になることの確認)
     EXPECT_STREQ("", empty_path_output);
 }
@@ -147,9 +157,10 @@ TEST_F(pathGetFullTest, expands_current_directory_to_absolute_path)
 #if defined(PLATFORM_LINUX)
     NiceMock<Mock_unistd> mock_unistd;
     NiceMock<Mock_stdlib> mock_stdlib;
-    stub_linux_path_resolution(&mock_unistd,
-                               &mock_stdlib); // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
-#endif                                        /* PLATFORM_LINUX */
+
+    // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
+    stub_linux_path_resolution(&mock_unistd, &mock_stdlib);
+#endif /* PLATFORM_LINUX */
     char actual[PLATFORM_PATH_SIZE] = {};
     char expected[PLATFORM_PATH_SIZE] = {}; // [状態] - 出力バッファーを 2 つ用意する。
 
@@ -157,13 +168,12 @@ TEST_F(pathGetFullTest, expands_current_directory_to_absolute_path)
 
     // Act
     // [サブ手順参照 名前=pathGetFullTest.assert_path_get_full_success]
-    assert_path_get_full_success(
-        actual, sizeof(actual),
-        "."); // [手順] - カレント ディレクトリ "." を指定して assert_path_get_full_success() を呼び出す。
+    // [手順] - カレント ディレクトリ "." を指定して assert_path_get_full_success() を呼び出す。
+    assert_path_get_full_success(actual, sizeof(actual), ".");
+
     // [サブ手順参照 名前=pathGetFullTest.assert_path_get_full_success]
-    assert_path_get_full_success(
-        expected, sizeof(expected),
-        actual); // [手順] - 得られた絶対パスを指定して assert_path_get_full_success() を呼び出す。
+    // [手順] - 得られた絶対パスを指定して assert_path_get_full_success() を呼び出す。
+    assert_path_get_full_success(expected, sizeof(expected), actual);
 
     // Assert
     // [確認_正常系] - actual が expected と一致すること。("." が絶対パスへ展開され、再正規化しても同一であることの確認)
@@ -177,9 +187,10 @@ TEST_F(pathGetFullTest, treats_backslash_by_platform_rule)
 #if defined(PLATFORM_LINUX)
     NiceMock<Mock_unistd> mock_unistd;
     NiceMock<Mock_stdlib> mock_stdlib;
-    stub_linux_path_resolution(&mock_unistd,
-                               &mock_stdlib); // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
-#endif                                        /* PLATFORM_LINUX */
+
+    // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
+    stub_linux_path_resolution(&mock_unistd, &mock_stdlib);
+#endif /* PLATFORM_LINUX */
     char base[PLATFORM_PATH_SIZE] = {};
     char candidate[PLATFORM_PATH_SIZE] = {};
     char actual[PLATFORM_PATH_SIZE] = {};
@@ -187,25 +198,25 @@ TEST_F(pathGetFullTest, treats_backslash_by_platform_rule)
 
     // [サブ手順参照 名前=pathGetFullTest.assert_path_get_full_success]
     assert_path_get_full_success(base, sizeof(base), ".");
+
     // [サブ手順参照 名前=pathGetFullTest.build_three_part_path]
-    build_three_part_path(candidate, sizeof(candidate), base, "alpha\\..",
-                          "beta.txt"); // [状態] - 入力を "alpha\\.." を挟んだ表記ゆれパスとする。
+    // [状態] - 入力を "alpha\\.." を挟んだ表記ゆれパスとする。
+    build_three_part_path(candidate, sizeof(candidate), base, "alpha\\..", "beta.txt");
 #if defined(PLATFORM_WINDOWS)
     // [サブ手順参照 名前=pathGetFullTest.build_path]
     build_path(expected, sizeof(expected), base, "beta.txt"); // [状態] - 期待値を正規化済みパスとする。
 #else
     // [サブ手順参照 名前=pathGetFullTest.build_three_part_path]
-    build_three_part_path(expected, sizeof(expected), base, "alpha\\..",
-                          "beta.txt"); // [状態] - 期待値を、"alpha\\.." を 1 つの名前として残したパスとする。
+    // [状態] - 期待値を、"alpha\\.." を 1 つの名前として残したパスとする。
+    build_three_part_path(expected, sizeof(expected), base, "alpha\\..", "beta.txt");
 #endif /* PLATFORM_WINDOWS */
 
     // Pre-Assert
 
     // Act
     // [サブ手順参照 名前=pathGetFullTest.assert_path_get_full_success]
-    assert_path_get_full_success(
-        actual, sizeof(actual),
-        candidate); // [手順] - '\\' と '..' を含むパスを指定して assert_path_get_full_success() を呼び出す。
+    // [手順] - '\\' と '..' を含むパスを指定して assert_path_get_full_success() を呼び出す。
+    assert_path_get_full_success(actual, sizeof(actual), candidate);
 
     // Assert
     // [確認_正常系] - actual が expected と一致すること。(Windows では "alpha\\.." が区切り文字と ".." として解消され、Linux では 1 つの名前として残ることの確認)
@@ -222,12 +233,12 @@ TEST_F(pathGetFullTest, normalizes_repeated_separators)
     // Pre-Assert
 
     // Act
-    int result = cplat_path_get_full(
-        actual, sizeof(actual), nullptr,
-        "/tmp//"); // [手順] - 連続したセパレーターを含む絶対パスを指定して cplat_path_get_full() を呼び出す。
+    // [手順] - 連続したセパレーターを含む絶対パスを指定して cplat_path_get_full() を呼び出す。
+    int result = cplat_path_get_full(actual, sizeof(actual), nullptr, "/tmp//");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_path_get_full() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - actual が "/tmp" であること。(連続したセパレーターが除去されたことの確認)
     EXPECT_STREQ("/tmp", actual);
 }
@@ -244,34 +255,40 @@ TEST_F(pathGetFullTest, normalizes_parent_above_root_and_two_character_segments)
     // Pre-Assert
 
     // Act
-    int parent_result = cplat_path_get_full(
-        parent_actual, sizeof(parent_actual), nullptr,
-        "/../../a"); // [手順] - ルートを越える親参照を含む絶対パスを指定して cplat_path_get_full() を呼び出す。
-    int plain_result = cplat_path_get_full(
-        plain_actual, sizeof(plain_actual), nullptr,
-        "/ab"); // [手順] - 2 文字の通常セグメントを持つ絶対パスを指定して cplat_path_get_full() を呼び出す。
-    int leading_dot_result = cplat_path_get_full(
-        leading_dot_actual, sizeof(leading_dot_actual), nullptr,
-        "/.x"); // [手順] - 先頭だけがドットの 2 文字セグメントを指定して cplat_path_get_full() を呼び出す。
-    int trailing_dot_result = cplat_path_get_full(
-        trailing_dot_actual, sizeof(trailing_dot_actual), nullptr,
-        "/x."); // [手順] - 末尾だけがドットの 2 文字セグメントを指定して cplat_path_get_full() を呼び出す。
+    // [手順] - ルートを越える親参照を含む絶対パスを指定して cplat_path_get_full() を呼び出す。
+    int parent_result = cplat_path_get_full(parent_actual, sizeof(parent_actual), nullptr, "/../../a");
+
+    // [手順] - 2 文字の通常セグメントを持つ絶対パスを指定して cplat_path_get_full() を呼び出す。
+    int plain_result = cplat_path_get_full(plain_actual, sizeof(plain_actual), nullptr, "/ab");
+
+    // [手順] - 先頭だけがドットの 2 文字セグメントを指定して cplat_path_get_full() を呼び出す。
+    int leading_dot_result = cplat_path_get_full(leading_dot_actual, sizeof(leading_dot_actual), nullptr, "/.x");
+
+    // [手順] - 末尾だけがドットの 2 文字セグメントを指定して cplat_path_get_full() を呼び出す。
+    int trailing_dot_result = cplat_path_get_full(trailing_dot_actual, sizeof(trailing_dot_actual), nullptr, "/x.");
 
     // Assert
     // [確認_正常系] - 親参照を含むパスに対する cplat_path_get_full() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, parent_result);
+
     // [確認_正常系] - parent_actual が "/a" であること。(ルートを越える親参照がルートに留まることの確認)
     EXPECT_STREQ("/a", parent_actual);
+
     // [確認_正常系] - 2 文字の通常セグメントに対する cplat_path_get_full() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, plain_result);
+
     // [確認_正常系] - plain_actual が "/ab" であること。(2 文字の通常セグメントが保持されることの確認)
     EXPECT_STREQ("/ab", plain_actual);
+
     // [確認_正常系] - 先頭だけがドットのセグメントに対する cplat_path_get_full() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, leading_dot_result);
+
     // [確認_正常系] - leading_dot_actual が "/.x" であること。(先頭だけがドットのセグメントが保持されることの確認)
     EXPECT_STREQ("/.x", leading_dot_actual);
+
     // [確認_正常系] - 末尾だけがドットのセグメントに対する cplat_path_get_full() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, trailing_dot_result);
+
     // [確認_正常系] - trailing_dot_actual が "/x." であること。(末尾だけがドットのセグメントが保持されることの確認)
     EXPECT_STREQ("/x.", trailing_dot_actual);
 }
@@ -287,15 +304,16 @@ TEST_F(pathGetFullTest, normalizes_repeated_windows_separators)
     // Pre-Assert
 
     // Act
-    int result = cplat_path_get_full(
-        actual, sizeof(actual), nullptr,
-        ".\\pathGetFullTest\\\\child"); // [手順] - '\\' と連続したセパレーターを含む相対パスを指定して cplat_path_get_full() を呼び出す。
+    // [手順] - '\\' と連続したセパレーターを含む相対パスを指定して cplat_path_get_full() を呼び出す。
+    int result = cplat_path_get_full(actual, sizeof(actual), nullptr, ".\\pathGetFullTest\\\\child");
 
     // Assert
     ASSERT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_path_get_full() の戻り値が CPLAT_OK であること。
     EXPECT_NE('\0', actual[0]);  // [確認_正常系] - actual[0] が '\0' 以外であること。(絶対パスが空でないことの確認)
+
     // [確認_正常系] - '\\' を探した std::strchr() の戻り値が nullptr であること。(バックスラッシュがスラッシュへ正規化されたことの確認)
     EXPECT_EQ(nullptr, std::strchr(actual, '\\'));
+
     // [確認_正常系] - "//" を探した std::strstr() の戻り値が nullptr であること。(連続したセパレーターが除去されたことの確認)
     EXPECT_EQ(nullptr, std::strstr(actual, "//"));
 }
@@ -305,19 +323,20 @@ TEST_F(pathGetFullTest, returns_full_path_for_non_ascii_path_over_260_bytes_wind
 {
     // Arrange
     std::string input = "C:/";
+
     for (int i = 0; i < 100; ++i)
     {
         input += "\xE3\x81\x82";
     }
-    char actual[PLATFORM_PATH_UTF8_SIZE] =
-        {}; // [状態] - 300 バイト超・UTF-16 103 文字の非 ASCII パスと出力バッファーを用意する。
+
+    // [状態] - 300 バイト超・UTF-16 103 文字の非 ASCII パスと出力バッファーを用意する。
+    char actual[PLATFORM_PATH_UTF8_SIZE] = {};
 
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_path_get_full(actual, sizeof(actual), nullptr,
-                            input.c_str()); // [手順] - 非 ASCII の長いパスを指定して cplat_path_get_full() を呼び出す。
+    // [手順] - 非 ASCII の長いパスを指定して cplat_path_get_full() を呼び出す。
+    int actual_ret = cplat_path_get_full(actual, sizeof(actual), nullptr, input.c_str());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);     // [確認_正常系] - cplat_path_get_full() の戻り値が CPLAT_OK であること。
@@ -328,9 +347,8 @@ TEST_F(pathGetFullTest, returns_full_path_for_non_ascii_path_over_260_bytes_wind
 TEST_F(pathGetFullTest, returns_enametoolong_when_wide_length_exceeds_limit_windows)
 {
     // Arrange
-    std::string input =
-        "C:/" + std::string(PLATFORM_LONG_PATH_WCHAR_COUNT,
-                            'a'); // [状態] - UTF-16 で PLATFORM_LONG_PATH_WCHAR_COUNT 文字を超える絶対パスを用意する。
+    // [状態] - UTF-16 で PLATFORM_LONG_PATH_WCHAR_COUNT 文字を超える絶対パスを用意する。
+    std::string input = "C:/" + std::string(PLATFORM_LONG_PATH_WCHAR_COUNT, 'a');
     std::vector<char> actual_buffer(PLATFORM_LONG_PATH_UTF8_SIZE, 'x');
     char *actual = actual_buffer.data();
     cplat_error err; // [状態] - 詳細エラーの受け取り先を用意する。
@@ -338,13 +356,13 @@ TEST_F(pathGetFullTest, returns_enametoolong_when_wide_length_exceeds_limit_wind
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_get_full(
-        actual, actual_buffer.size(), &err,
-        input.c_str()); // [手順] - UTF-16 文字数が上限を超える絶対パスを指定して cplat_path_get_full() を呼び出す。
+    // [手順] - UTF-16 文字数が上限を超える絶対パスを指定して cplat_path_get_full() を呼び出す。
+    int actual_ret = cplat_path_get_full(actual, actual_buffer.size(), &err, input.c_str());
 
     // Assert
     // [確認_異常系] - cplat_path_get_full() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
     EXPECT_EQ('\0', actual[0]); // [確認_異常系] - actual[0] が '\0' であること。
@@ -358,9 +376,10 @@ TEST_F(pathGetFullTest, returns_enametoolong_when_relative_path_is_too_long)
 #if defined(PLATFORM_LINUX)
     NiceMock<Mock_unistd> mock_unistd;
     NiceMock<Mock_stdlib> mock_stdlib;
-    stub_linux_path_resolution(&mock_unistd,
-                               &mock_stdlib); // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
-#endif                                        /* PLATFORM_LINUX */
+
+    // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
+    stub_linux_path_resolution(&mock_unistd, &mock_stdlib);
+#endif /* PLATFORM_LINUX */
     char relative[PLATFORM_PATH_SIZE] = {};
     char output[PLATFORM_PATH_SIZE] = {'x'};
     cplat_error err;
@@ -369,15 +388,16 @@ TEST_F(pathGetFullTest, returns_enametoolong_when_relative_path_is_too_long)
     // Pre-Assert
 
     // Act
-    int result = cplat_path_get_full(
-        output, sizeof(output), &err,
-        relative); // [手順] - カレント ディレクトリとの連結結果が長過ぎる相対パスを指定して cplat_path_get_full() を呼び出す。
+    // [手順] - カレント ディレクトリとの連結結果が長過ぎる相対パスを指定して cplat_path_get_full() を呼び出す。
+    int result = cplat_path_get_full(output, sizeof(output), &err, relative);
 
     // Assert
     // [確認_異常系] - cplat_path_get_full() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, result);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
+
     // [確認_異常系] - output[0] が '\0' であること。(失敗時に出力先が空文字列へ初期化されたことの確認)
     EXPECT_EQ('\0', output[0]);
 }
@@ -389,23 +409,26 @@ TEST_F(pathGetFullTest, returns_enametoolong_when_buffer_is_too_small)
 #if defined(PLATFORM_LINUX)
     NiceMock<Mock_unistd> mock_unistd;
     NiceMock<Mock_stdlib> mock_stdlib;
-    stub_linux_path_resolution(&mock_unistd,
-                               &mock_stdlib); // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
-#endif                                        /* PLATFORM_LINUX */
-    char path[4] = {};                        // [状態] - 4 バイトの小さすぎる出力バッファーを用意する。
-    cplat_error err;                          // [状態] - 詳細エラーの受け取り先を用意する。
+
+    // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
+    stub_linux_path_resolution(&mock_unistd, &mock_stdlib);
+#endif                 /* PLATFORM_LINUX */
+    char path[4] = {}; // [状態] - 4 バイトの小さすぎる出力バッファーを用意する。
+    cplat_error err;   // [状態] - 詳細エラーの受け取り先を用意する。
 
     // Pre-Assert
 
     // Act
-    int rc = cplat_path_get_full(path, sizeof(path), &err,
-                                 "."); // [手順] - 小さすぎる出力バッファーで cplat_path_get_full() を呼び出す。
+    // [手順] - 小さすぎる出力バッファーで cplat_path_get_full() を呼び出す。
+    int rc = cplat_path_get_full(path, sizeof(path), &err, ".");
 
     // Assert
     // [確認_異常系] - cplat_path_get_full() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
+
     // [確認_異常系] - path[0] が '\0' であること。(失敗時に出力先が空文字列へ初期化されたことの確認)
     EXPECT_EQ('\0', path[0]);
 }
@@ -417,9 +440,10 @@ TEST_F(pathGetFullTest, returns_absolute_path_for_nonexistent_target)
 #if defined(PLATFORM_LINUX)
     NiceMock<Mock_unistd> mock_unistd;
     NiceMock<Mock_stdlib> mock_stdlib;
-    stub_linux_path_resolution(&mock_unistd,
-                               &mock_stdlib); // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
-#endif                                        /* PLATFORM_LINUX */
+
+    // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
+    stub_linux_path_resolution(&mock_unistd, &mock_stdlib);
+#endif /* PLATFORM_LINUX */
     char base[PLATFORM_PATH_SIZE] = {};
     char candidate[PLATFORM_PATH_SIZE] = {};
     char actual[PLATFORM_PATH_SIZE] = {};
@@ -427,9 +451,11 @@ TEST_F(pathGetFullTest, returns_absolute_path_for_nonexistent_target)
 
     // [サブ手順参照 名前=pathGetFullTest.assert_path_get_full_success]
     assert_path_get_full_success(base, sizeof(base), ".");
+
     // [サブ手順参照 名前=pathGetFullTest.build_three_part_path]
-    build_three_part_path(candidate, sizeof(candidate), base, "ghost-dir/..",
-                          "ghost.bin"); // [状態] - 入力を存在しない "ghost-dir/.." を挟んだパスとする。
+    // [状態] - 入力を存在しない "ghost-dir/.." を挟んだパスとする。
+    build_three_part_path(candidate, sizeof(candidate), base, "ghost-dir/..", "ghost.bin");
+
     // [サブ手順参照 名前=pathGetFullTest.build_path]
     build_path(expected, sizeof(expected), base, "ghost.bin"); // [状態] - 期待値を正規化済みパスとする。
 
@@ -437,9 +463,8 @@ TEST_F(pathGetFullTest, returns_absolute_path_for_nonexistent_target)
 
     // Act
     // [サブ手順参照 名前=pathGetFullTest.assert_path_get_full_success]
-    assert_path_get_full_success(
-        actual, sizeof(actual),
-        candidate); // [手順] - 存在しないパスを指定して assert_path_get_full_success() を呼び出す。
+    // [手順] - 存在しないパスを指定して assert_path_get_full_success() を呼び出す。
+    assert_path_get_full_success(actual, sizeof(actual), candidate);
 
     // Assert
     // [確認_正常系] - actual が expected と一致すること。(実体解決できなくても絶対化済み文字列が返ることの確認)
@@ -461,14 +486,16 @@ TEST_F(pathGetFullTest, returns_enomem_when_normalization_allocation_fails)
     EXPECT_CALL(mock_cplat, cplat_calloc(PLATFORM_PATH_SIZE, sizeof(size_t))).WillOnce(Return(nullptr));
 
     // Act
-    int rc = cplat_path_get_full(path, sizeof(path), &err,
-                                 "/missing"); // [手順] - 絶対パスを指定して cplat_path_get_full() を呼び出す。
+    // [手順] - 絶対パスを指定して cplat_path_get_full() を呼び出す。
+    int rc = cplat_path_get_full(path, sizeof(path), &err, "/missing");
 
     // Assert
     // [確認_異常系] - cplat_path_get_full() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_OUT_OF_MEMORY であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_OUT_OF_MEMORY));
+
     // [確認_異常系] - path[0] が '\0' であること。(失敗時に出力先が空文字列へ初期化されたことの確認)
     EXPECT_EQ('\0', path[0]);
 }
@@ -493,12 +520,12 @@ TEST_F(pathGetFullTest, resolves_symlink_to_target_path_when_target_exists)
             });
 
     // Act
-    int result = cplat_path_get_full(
-        actual, sizeof(actual), nullptr,
-        "/work/target-link.bin"); // [手順] - symlink のパスを指定して cplat_path_get_full() を呼び出す。
+    // [手順] - symlink のパスを指定して cplat_path_get_full() を呼び出す。
+    int result = cplat_path_get_full(actual, sizeof(actual), nullptr, "/work/target-link.bin");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_path_get_full() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - actual が "/work/target.bin" であること。(実体ファイルのパスへ解決されることの確認)
     EXPECT_STREQ("/work/target.bin", actual);
 }
@@ -525,14 +552,15 @@ TEST_F(pathGetFullTest, reports_errno_when_getcwd_fails)
         .WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret =
-        cplat_path_get_full(actual, sizeof(actual), &detail,
-                            "relative.txt"); // [手順] - 相対パスを指定して cplat_path_get_full() を呼び出す。
+    // [手順] - 相対パスを指定して cplat_path_get_full() を呼び出す。
+    int actual_ret = cplat_path_get_full(actual, sizeof(actual), &detail, "relative.txt");
 
     // Assert
     EXPECT_NE(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_path_get_full() の戻り値が CPLAT_OK 以外であること。
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EACCES であること。
     EXPECT_EQ(EACCES, cplat_error_get_errno(&detail));
+
     // [確認_異常系] - actual が "" であること。(getcwd() 失敗時に出力バッファーが空文字列へ初期化されたことの確認)
     EXPECT_STREQ("", actual);
 }
@@ -551,12 +579,12 @@ TEST_F(pathGetFullTest, falls_back_to_normalized_path_when_realpath_fails)
     EXPECT_CALL(mock_stdlib, realpath(_, _, _, _, _)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_path_get_full(
-        actual, sizeof(actual), nullptr,
-        "/tmp/./pathGetFullTest_fallback"); // [手順] - 絶対パスを指定して cplat_path_get_full() を呼び出す。
+    // [手順] - 絶対パスを指定して cplat_path_get_full() を呼び出す。
+    int actual_ret = cplat_path_get_full(actual, sizeof(actual), nullptr, "/tmp/./pathGetFullTest_fallback");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_get_full() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - actual が "/tmp/pathGetFullTest_fallback" であること。(realpath() を使わず '.' を解消した正規化済みパスが返ることの確認)
     EXPECT_STREQ("/tmp/pathGetFullTest_fallback", actual);
 }

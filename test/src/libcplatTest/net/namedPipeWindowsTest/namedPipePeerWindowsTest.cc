@@ -77,20 +77,25 @@ TEST_P(namedPipePeerWindowsTest, server_side_reads_token_after_reverting)
     // [Pre-Assert確認_正常系 回数=PARAM] - OpenThreadToken() が、呼び出しの前からの偽装を控えるために 1 回呼び出されること。
     // [Pre-Assert手順] - OpenThreadToken() から FALSE を返す。(GetLastError() は ERROR_NO_TOKEN を返す)
     EXPECT_CALL(mocks.windows, OpenThreadToken(_, _, _, _, TOKEN_IMPERSONATE, TRUE, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - ImpersonateNamedPipeClient() が、パイプを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ImpersonateNamedPipeClient() から TRUE を返す。
     EXPECT_CALL(mocks.windows, ImpersonateNamedPipeClient(_, _, _, kPipe)).WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - OpenThreadToken() が、プロセスのユーザーで判定する指定で 1 回呼び出されること。
     // [Pre-Assert手順] - OpenThreadToken() から、相手のトークンを設定して TRUE を返す。
     EXPECT_CALL(mocks.windows, OpenThreadToken(_, _, _, _, TOKEN_QUERY, TRUE, _))
         .WillOnce(DoAll(SetArgPointee<6>(kPeerToken), Return(TRUE)));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - RevertToSelf() が 1 回呼び出されること。
     // [Pre-Assert手順] - RevertToSelf() から TRUE を返す。
     EXPECT_CALL(mocks.windows, RevertToSelf(_, _, _)).WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - cplat_internal_account_id_from_token() が、相手のトークンと種別を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、期待する識別子を設定して CPLAT_OK を返す。
     EXPECT_CALL(mocks.cplat, cplat_internal_account_id_from_token(kPeerToken, GetParam().kind, _, _))
         .WillOnce(DoAll(SetArgPointee<2>(expected), Return(CPLAT_OK)));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - CloseHandle() が、相手のトークンを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mocks.windows, CloseHandle(_, _, _, kPeerToken)).WillOnce(Return(TRUE));
@@ -101,6 +106,7 @@ TEST_P(namedPipePeerWindowsTest, server_side_reads_token_after_reverting)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系 回数=PARAM] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系 回数=PARAM] - 識別子が期待値であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id)));
 }
@@ -159,6 +165,7 @@ TEST_P(namedPipePeerServerStepWindowsTest, server_side_leaves_no_impersonation)
     int user = GetParam().has_previous;     // [状態] - スレッドのユーザーを、0 はプロセス、1 は元の偽装として記録する。
     const int user_before = user;
     const ServerStep failing = GetParam().failing_step;
+
     // 指定の段階だけを失敗させ、GetLastError() が返す値を設定する。
     const auto fails = [failing, &mocks](ServerStep step) -> bool
     {
@@ -171,6 +178,7 @@ TEST_P(namedPipePeerServerStepWindowsTest, server_side_leaves_no_impersonation)
 
         return true;
     };
+
     // [状態] - GetNamedPipeInfo() を、対象の段階では FALSE、ほかはサーバー側の端を設定して TRUE を返すように設定する。
     ON_CALL(mocks.windows, GetNamedPipeInfo(_, _, _, _, _, _, _, _))
         .WillByDefault(
@@ -179,6 +187,7 @@ TEST_P(namedPipePeerServerStepWindowsTest, server_side_leaves_no_impersonation)
                 *flags = PIPE_SERVER_END;
                 return fails(ServerStep::GetInfo) ? FALSE : TRUE;
             });
+
     // [状態] - OpenThreadToken() を、相手のトークンを開く段階で、対象の場合は FALSE、ほかはトークンを設定して TRUE を返すように設定する。
     ON_CALL(mocks.windows, OpenThreadToken(_, _, _, _, TOKEN_QUERY, TRUE, _))
         .WillByDefault(
@@ -187,6 +196,7 @@ TEST_P(namedPipePeerServerStepWindowsTest, server_side_leaves_no_impersonation)
                 *token = kPeerToken;
                 return fails(ServerStep::OpenToken) ? FALSE : TRUE;
             });
+
     // [状態] - cplat_internal_account_id_from_token() を、対象の段階では CPLAT_ERR_UNKNOWN、ほかは識別子を設定して CPLAT_OK を返すように設定する。
     ON_CALL(mocks.cplat, cplat_internal_account_id_from_token(_, _, _, _))
         .WillByDefault(
@@ -222,6 +232,7 @@ TEST_P(namedPipePeerServerStepWindowsTest, server_side_leaves_no_impersonation)
 
                 return TRUE;
             });
+
     // [状態] - ImpersonateNamedPipeClient() を、失敗させる場合は FALSE、ほかは相手を偽装した状態にして TRUE を返すように設定する。
     ON_CALL(mocks.windows, ImpersonateNamedPipeClient(_, _, _, kPipe))
         .WillByDefault(
@@ -236,6 +247,7 @@ TEST_P(namedPipePeerServerStepWindowsTest, server_side_leaves_no_impersonation)
 
                 return TRUE;
             });
+
     // [状態] - RevertToSelf() を、プロセスのユーザーに戻した状態にして TRUE を返すように設定する。
     ON_CALL(mocks.windows, RevertToSelf(_, _, _))
         .WillByDefault(
@@ -244,6 +256,7 @@ TEST_P(namedPipePeerServerStepWindowsTest, server_side_leaves_no_impersonation)
                 user = 0;
                 return TRUE;
             });
+
     // [状態] - SetThreadToken() を、控えたトークンを指定した場合に、元の偽装に戻した状態にして TRUE を返すように設定する。
     ON_CALL(mocks.windows, SetThreadToken(_, _, _, nullptr, kPreviousToken))
         .WillByDefault(
@@ -252,23 +265,29 @@ TEST_P(namedPipePeerServerStepWindowsTest, server_side_leaves_no_impersonation)
                 user = 1;
                 return TRUE;
             });
-    ON_CALL(mocks.windows, CloseHandle(_, _, _, _))
-        .WillByDefault(Return(TRUE)); // [状態] - CloseHandle() を、TRUE を返すように設定する。
+
+    // [状態] - CloseHandle() を、TRUE を返すように設定する。
+    ON_CALL(mocks.windows, CloseHandle(_, _, _, _)).WillByDefault(Return(TRUE));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系 回数=PARAM] - OpenThreadToken() が、元の偽装を控えるために、期待する回数だけ呼び出されること。
     EXPECT_CALL(mocks.windows, OpenThreadToken(_, _, _, _, TOKEN_IMPERSONATE, TRUE, _))
         .Times(failing == ServerStep::GetInfo ? 0 : 1);
+
     // [Pre-Assert確認_異常系 回数=PARAM] - ImpersonateNamedPipeClient() が、期待する回数だけ呼び出されること。
     EXPECT_CALL(mocks.windows, ImpersonateNamedPipeClient(_, _, _, kPipe)).Times(GetParam().expected_impersonate_count);
+
     // [Pre-Assert確認_異常系 回数=PARAM] - OpenThreadToken() が、相手のトークンを開くために、偽装に成功した場合だけ 1 回呼び出されること。
     EXPECT_CALL(mocks.windows, OpenThreadToken(_, _, _, _, TOKEN_QUERY, TRUE, _))
         .Times(GetParam().expected_revert_count);
+
     // [Pre-Assert確認_異常系 回数=PARAM] - RevertToSelf() が、期待する回数だけ呼び出されること。
     EXPECT_CALL(mocks.windows, RevertToSelf(_, _, _)).Times(GetParam().expected_revert_count);
+
     // [Pre-Assert確認_異常系 回数=PARAM] - SetThreadToken() が、控えたトークンを指定して、期待する回数だけ呼び出されること。
     EXPECT_CALL(mocks.windows, SetThreadToken(_, _, _, nullptr, kPreviousToken))
         .Times(GetParam().expected_restore_count);
+
     // [Pre-Assert確認_異常系 回数=PARAM] - CloseHandle() が、開いたハンドルの数だけ呼び出されること。
     EXPECT_CALL(mocks.windows, CloseHandle(_, _, _, _)).Times(GetParam().expected_close_count);
 
@@ -278,8 +297,10 @@ TEST_P(namedPipePeerServerStepWindowsTest, server_side_leaves_no_impersonation)
 
     // Assert
     EXPECT_EQ(GetParam().expected, actual_ret); // [確認_異常系 回数=PARAM] - 戻り値が、期待する結果コードであること。
+
     // [確認_異常系 回数=PARAM] - スレッドのユーザーが、呼び出しの前と同じであること。
     EXPECT_EQ(user_before, user);
+
     // [確認_異常系 回数=PARAM] - 失敗した場合に、出力先が書き換えられていないこと。
     EXPECT_EQ(GetParam().expected != CPLAT_OK, is_filled_id(id));
 }
@@ -339,26 +360,31 @@ TEST(namedPipePeerClientWindowsTest, client_side_reads_pipe_owner)
     PeerMocks mocks(PIPE_CLIENT_END);  // [状態] - クライアント側のパイプを返す mock を用意する。
     NiceMock<Mock_aclapi> mock_aclapi; // [状態] - aclapi の mock を用意する。
     PSID owner = nullptr;
+
     // [状態] - 所有者が LocalSystem の記述子を作る。
     PSECURITY_DESCRIPTOR descriptor = make_owner_descriptor(&owner);
     ASSERT_NE(nullptr, descriptor); // [状態確認] - 記述子を作れること。
     cplat_account_id expected = {};
+
     // [状態] - LocalSystem のユーザーの識別子を期待値とする。
     // [状態確認] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&expected, "S-1-5-18", CPLAT_ACCOUNT_KIND_USER));
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を埋めて用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mocks.windows, ImpersonateNamedPipeClient(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - ImpersonateNamedPipeClient() が呼び出されないこと。
-    EXPECT_CALL(mocks.windows, OpenProcess(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - OpenProcess() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - ImpersonateNamedPipeClient() が呼び出されないこと。
+    EXPECT_CALL(mocks.windows, ImpersonateNamedPipeClient(_, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - OpenProcess() が呼び出されないこと。
+    EXPECT_CALL(mocks.windows, OpenProcess(_, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_正常系] - GetSecurityInfo() が、パイプ、カーネル オブジェクト、所有者だけを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetSecurityInfo() から、用意した所有者と記述子を設定して ERROR_SUCCESS を返す。
     EXPECT_CALL(mock_aclapi, GetSecurityInfo(_, _, _, kPipe, SE_KERNEL_OBJECT, OWNER_SECURITY_INFORMATION, _, nullptr,
                                              nullptr, nullptr, _))
         .WillOnce(
             DoAll(SetArgPointee<6>(owner), SetArgPointee<10>(descriptor), Return(static_cast<DWORD>(ERROR_SUCCESS))));
+
     // [Pre-Assert確認_正常系] - LocalFree() が、記述子を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LocalFree() から、実物へ委譲する。
     EXPECT_CALL(mocks.windows, LocalFree(_, _, _, descriptor)).WillOnce(delegate_real_LocalFree);
@@ -381,8 +407,8 @@ TEST(namedPipePeerClientWindowsTest, client_side_rejects_group)
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を埋めて用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_aclapi, GetSecurityInfo(_, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - GetSecurityInfo() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - GetSecurityInfo() が呼び出されないこと。
+    EXPECT_CALL(mock_aclapi, GetSecurityInfo(_, _, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - GROUP を指定して cplat_named_pipe_get_peer_account() を呼び出す。
@@ -415,6 +441,7 @@ TEST(namedPipePeerClientWindowsTest, client_side_reports_failure_of_reading_owne
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+
     // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
@@ -427,6 +454,7 @@ TEST(namedPipePeerClientWindowsTest, client_side_reports_missing_owner)
     PeerMocks mocks(PIPE_CLIENT_END);  // [状態] - クライアント側のパイプを返す mock を用意する。
     NiceMock<Mock_aclapi> mock_aclapi; // [状態] - aclapi の mock を用意する。
     PSID owner = nullptr;
+
     // [状態] - 解放されたことを確かめる記述子を作る。
     PSECURITY_DESCRIPTOR descriptor = make_owner_descriptor(&owner);
     ASSERT_NE(nullptr, descriptor);         // [状態確認] - 記述子を作れること。
@@ -438,6 +466,7 @@ TEST(namedPipePeerClientWindowsTest, client_side_reports_missing_owner)
     EXPECT_CALL(mock_aclapi, GetSecurityInfo(_, _, _, _, _, _, _, _, _, _, _))
         .WillOnce(DoAll(SetArgPointee<6>(static_cast<PSID>(nullptr)), SetArgPointee<10>(descriptor),
                         Return(static_cast<DWORD>(ERROR_SUCCESS))));
+
     // [Pre-Assert確認_異常系] - LocalFree() が、記述子を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LocalFree() から、実物へ委譲する。
     EXPECT_CALL(mocks.windows, LocalFree(_, _, _, descriptor)).WillOnce(delegate_real_LocalFree);
@@ -459,27 +488,33 @@ TEST(namedPipePeerArgumentWindowsTest, get_peer_account_rejects_invalid_argument
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を埋めて用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mocks.windows, GetNamedPipeInfo(_, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - GetNamedPipeInfo() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - GetNamedPipeInfo() が呼び出されないこと。
+    EXPECT_CALL(mocks.windows, GetNamedPipeInfo(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - パイプに nullptr を指定して cplat_named_pipe_get_peer_account() を呼び出す。
     const int null_pipe = cplat_named_pipe_get_peer_account(nullptr, CPLAT_ACCOUNT_KIND_USER, &id, nullptr);
+
     // [手順] - パイプに INVALID_HANDLE_VALUE を指定して cplat_named_pipe_get_peer_account() を呼び出す。
     const int invalid_pipe =
         cplat_named_pipe_get_peer_account(INVALID_HANDLE_VALUE, CPLAT_ACCOUNT_KIND_USER, &id, nullptr);
+
     // [手順] - 種別に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_named_pipe_get_peer_account() を呼び出す。
     const int invalid_kind = cplat_named_pipe_get_peer_account(kPipe, CPLAT_ACCOUNT_KIND_NONE, &id, nullptr);
+
     // [手順] - 出力先に nullptr を指定して cplat_named_pipe_get_peer_account() を呼び出す。
     const int null_output = cplat_named_pipe_get_peer_account(kPipe, CPLAT_ACCOUNT_KIND_USER, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - パイプが nullptr の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_pipe);
+
     // [確認_異常系] - パイプが INVALID_HANDLE_VALUE の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_pipe);
+
     // [確認_異常系] - 不正な種別の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_kind);
+
     // [確認_異常系] - 出力先が nullptr の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_output);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
@@ -537,6 +572,7 @@ TEST(namedPipePeerDeathWindowsTest, restore_failure_aborts_process)
     // [手順] - SetThreadToken() が失敗する状態で cplat_named_pipe_get_peer_account() を呼び出す。
     // [確認_異常系] - 相手を識別した後に、元の偽装へ戻せない場合は、異常終了すること。
     EXPECT_DEATH(identify_with_restore_failure(TRUE), "named_pipe_windows\\.c");
+
     // [手順] - ImpersonateNamedPipeClient() と SetThreadToken() が失敗する状態で cplat_named_pipe_get_peer_account() を呼び出す。
     // [確認_異常系] - 偽装に失敗した後に、元の偽装へ戻せない場合も、異常終了すること。
     EXPECT_DEATH(identify_with_restore_failure(FALSE), "named_pipe_windows\\.c");

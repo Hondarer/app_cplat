@@ -24,15 +24,18 @@ void *operator new(std::size_t size)
         g_regex_new_fail_after = -1;
         throw std::bad_alloc();
     }
+
     if (g_regex_new_fail_after > 0)
     {
         g_regex_new_fail_after--;
     }
+
     void *memory = std::malloc(size);
     if (memory == nullptr)
     {
         throw std::bad_alloc();
     }
+
     return memory;
 }
 
@@ -109,6 +112,7 @@ TEST_F(regexCoverageTest, public_apis_translate_decode_exceptions)
     char buffer[16] = {};
     size_t part_count = 0U;
     int matched = 0;
+
     // [状態] - パターン "a" をコンパイルする。
     // [状態確認] - cplat_regex_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_regex_create("a", CPLAT_REGEX_DEFAULT, &regex, nullptr));
@@ -121,26 +125,29 @@ TEST_F(regexCoverageTest, public_apis_translate_decode_exceptions)
     // Pre-Assert
 
     // Act
-    int search_result = cplat_regex_search(
-        regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, nullptr, 0U, &matched,
-        nullptr); // [手順] - cplat_internal_regex_utf8_decode() が bad_alloc を送出する状態で cplat_regex_search() を呼び出す。
-    int replace_alloc_result = cplat_regex_replace(
-        regex, "a", 1U, "x", CPLAT_REGEX_DEFAULT, buffer, sizeof(buffer), nullptr,
-        nullptr); // [手順] - cplat_internal_regex_utf8_decode() が bad_alloc を送出する状態で cplat_regex_replace() を呼び出す。
-    int iter_create_result = cplat_regex_iter_create(
-        regex, "a", 1U, CPLAT_REGEX_DEFAULT, &iter,
-        nullptr); // [手順] - cplat_internal_regex_utf8_decode() が bad_alloc を送出する状態で cplat_regex_iter_create() を呼び出す。
-    int split_result = cplat_regex_split(
-        regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, parts, 1U, &part_count,
-        nullptr); // [手順] - cplat_internal_regex_utf8_decode() が bad_alloc を送出する状態で cplat_regex_split() を呼び出す。
+    // [手順] - cplat_internal_regex_utf8_decode() が bad_alloc を送出する状態で cplat_regex_search() を呼び出す。
+    int search_result = cplat_regex_search(regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, nullptr, 0U, &matched, nullptr);
+
+    // [手順] - cplat_internal_regex_utf8_decode() が bad_alloc を送出する状態で cplat_regex_replace() を呼び出す。
+    int replace_alloc_result =
+        cplat_regex_replace(regex, "a", 1U, "x", CPLAT_REGEX_DEFAULT, buffer, sizeof(buffer), nullptr, nullptr);
+
+    // [手順] - cplat_internal_regex_utf8_decode() が bad_alloc を送出する状態で cplat_regex_iter_create() を呼び出す。
+    int iter_create_result = cplat_regex_iter_create(regex, "a", 1U, CPLAT_REGEX_DEFAULT, &iter, nullptr);
+
+    // [手順] - cplat_internal_regex_utf8_decode() が bad_alloc を送出する状態で cplat_regex_split() を呼び出す。
+    int split_result = cplat_regex_split(regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, parts, 1U, &part_count, nullptr);
 
     // Assert
     // [確認_異常系] - bad_alloc 時の cplat_regex_search() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, search_result);
+
     // [確認_異常系] - bad_alloc 時の cplat_regex_replace() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, replace_alloc_result);
+
     // [確認_異常系] - bad_alloc 時の cplat_regex_iter_create() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, iter_create_result);
+
     // [確認_異常系] - bad_alloc 時の cplat_regex_split() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, split_result);
 
@@ -151,9 +158,9 @@ TEST_F(regexCoverageTest, public_apis_translate_decode_exceptions)
                        { throw std::regex_error(std::regex_constants::error_stack); });
 
     // Act_2
-    int search_regex_result = cplat_regex_search(
-        regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, &match, 1U, &matched,
-        nullptr); // [手順] - cplat_internal_regex_utf8_decode() が std::regex_error を送出する状態で cplat_regex_search() を呼び出す。
+    // [手順] - cplat_internal_regex_utf8_decode() が std::regex_error を送出する状態で cplat_regex_search() を呼び出す。
+    int search_regex_result =
+        cplat_regex_search(regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, &match, 1U, &matched, nullptr);
 
     // Assert_2
     // [確認_異常系] - std::regex_error 時の cplat_regex_search() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
@@ -165,9 +172,9 @@ TEST_F(regexCoverageTest, public_apis_translate_decode_exceptions)
         .WillByDefault([](const char *, std::size_t, std::wstring &, std::vector<std::size_t> &) -> bool { throw 1; });
 
     // Act_3
-    int search_unknown_result = cplat_regex_search(
-        regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, nullptr, 0U, &matched,
-        nullptr); // [手順] - cplat_internal_regex_utf8_decode() が未知例外を送出する状態で cplat_regex_search() を呼び出す。
+    // [手順] - cplat_internal_regex_utf8_decode() が未知例外を送出する状態で cplat_regex_search() を呼び出す。
+    int search_unknown_result =
+        cplat_regex_search(regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, nullptr, 0U, &matched, nullptr);
 
     // Assert_3
     // [確認_異常系] - 未知例外時の cplat_regex_search() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -187,9 +194,11 @@ TEST_F(regexCoverageTest, replace_encode_failure_and_iter_position_past_end)
     cplat_regex_iter *iter = nullptr;
     char buffer[16] = {};
     int has_match = 0;
+
     // [状態] - パターン "a" をコンパイルする。
     // [状態確認] - cplat_regex_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_regex_create("a", CPLAT_REGEX_DEFAULT, &regex, nullptr));
+
     // [状態] - 入力 "a" のイテレーターを生成する。
     // [状態確認] - cplat_regex_iter_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_regex_iter_create(regex, "a", 1U, CPLAT_REGEX_DEFAULT, &iter, nullptr));
@@ -200,9 +209,9 @@ TEST_F(regexCoverageTest, replace_encode_failure_and_iter_position_past_end)
     // Pre-Assert
 
     // Act
-    int encode_result = cplat_regex_replace(
-        regex, "a", 1U, "x", CPLAT_REGEX_DEFAULT, buffer, sizeof(buffer), nullptr,
-        nullptr); // [手順] - cplat_internal_regex_utf8_encode() が false を返す状態で cplat_regex_replace() を呼び出す。
+    // [手順] - cplat_internal_regex_utf8_encode() が false を返す状態で cplat_regex_replace() を呼び出す。
+    int encode_result =
+        cplat_regex_replace(regex, "a", 1U, "x", CPLAT_REGEX_DEFAULT, buffer, sizeof(buffer), nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_internal_regex_utf8_encode() 失敗時の cplat_regex_replace() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -215,9 +224,9 @@ TEST_F(regexCoverageTest, replace_encode_failure_and_iter_position_past_end)
         .WillByDefault([](const std::wstring &, std::string &) -> bool { throw std::bad_alloc(); });
 
     // Act_2
-    int encode_throw_result = cplat_regex_replace(
-        regex, "a", 1U, "x", CPLAT_REGEX_DEFAULT, buffer, sizeof(buffer), nullptr,
-        nullptr); // [手順] - cplat_internal_regex_utf8_encode() が bad_alloc を送出する状態で cplat_regex_replace() を呼び出す。
+    // [手順] - cplat_internal_regex_utf8_encode() が bad_alloc を送出する状態で cplat_regex_replace() を呼び出す。
+    int encode_throw_result =
+        cplat_regex_replace(regex, "a", 1U, "x", CPLAT_REGEX_DEFAULT, buffer, sizeof(buffer), nullptr, nullptr);
 
     // Assert_2
     // [確認_異常系] - cplat_internal_regex_utf8_encode() の例外時の cplat_regex_replace() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -229,16 +238,17 @@ TEST_F(regexCoverageTest, replace_encode_failure_and_iter_position_past_end)
     test_regex_iter_set_position(iter, 99U); // [状態] - 列挙位置を入力長より後ろへ進める。
 
     // Act_3
-    int next_result =
-        cplat_regex_iter_next(iter, nullptr, 0U, &has_match,
-                              nullptr); // [手順] - 終端を超えた位置を指定して cplat_regex_iter_next() を呼び出す。
-    bool past_end = test_regex_find_next_rejects_position_past_end(
-        regex); // [手順] - 空入力の位置 1 を指定して test_regex_find_next_rejects_position_past_end() を呼び出す。
+    // [手順] - 終端を超えた位置を指定して cplat_regex_iter_next() を呼び出す。
+    int next_result = cplat_regex_iter_next(iter, nullptr, 0U, &has_match, nullptr);
+
+    // [手順] - 空入力の位置 1 を指定して test_regex_find_next_rejects_position_past_end() を呼び出す。
+    bool past_end = test_regex_find_next_rejects_position_past_end(regex);
 
     // Assert_3
     // [確認_正常系] - 終端超過位置の cplat_regex_iter_next() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, next_result);
     EXPECT_EQ(0, has_match); // [確認_正常系] - 終端超過位置の has_match が 0 であること。(一致が無いことの確認)
+
     // [確認_正常系] - 位置超過の test_regex_find_next_rejects_position_past_end() の戻り値が false であること。
     EXPECT_FALSE(past_end);
 
@@ -260,40 +270,46 @@ TEST_F(regexCoverageTest, traits_cover_remaining_classname_and_isctype_condition
     // Pre-Assert
 
     // Act
-    bool bracket_upper = test_regex_isctype(
-        L'[', test_regex_lookup_classname(
-                  L"upper", false)); // [手順] - "[" と upper のクラスを指定して test_regex_isctype() を呼び出す。
-    bool brace_lower = test_regex_isctype(
-        L'{', test_regex_lookup_classname(
-                  L"lower", false)); // [手順] - "{" と lower のクラスを指定して test_regex_isctype() を呼び出す。
-    bool slash_digit = test_regex_isctype(
-        L'/', test_regex_lookup_classname(
-                  L"digit", false)); // [手順] - "/" と digit のクラスを指定して test_regex_isctype() を呼び出す。
-    bool at_xdigit = test_regex_isctype(
-        L'@', test_regex_lookup_classname(
-                  L"xdigit", false)); // [手順] - "@" と xdigit のクラスを指定して test_regex_isctype() を呼び出す。
-    bool del_cntrl = test_regex_isctype(
-        L'\x7F', test_regex_lookup_classname(
-                     L"cntrl", false)); // [手順] - DEL と cntrl のクラスを指定して test_regex_isctype() を呼び出す。
-    bool cr_space = test_regex_isctype(
-        L'\r', test_regex_lookup_classname(
-                   L"space", false)); // [手順] - CR と space のクラスを指定して test_regex_isctype() を呼び出す。
-    int hex_g =
-        test_regex_value(L'g', 16); // [手順] - 16 進の範囲外文字 g と基数 16 を指定して test_regex_value() を呼び出す。
-    int hex_G =
-        test_regex_value(L'G', 16); // [手順] - 16 進の範囲外文字 G と基数 16 を指定して test_regex_value() を呼び出す。
+    // [手順] - "[" と upper のクラスを指定して test_regex_isctype() を呼び出す。
+    bool bracket_upper = test_regex_isctype(L'[', test_regex_lookup_classname(L"upper", false));
+
+    // [手順] - "{" と lower のクラスを指定して test_regex_isctype() を呼び出す。
+    bool brace_lower = test_regex_isctype(L'{', test_regex_lookup_classname(L"lower", false));
+
+    // [手順] - "/" と digit のクラスを指定して test_regex_isctype() を呼び出す。
+    bool slash_digit = test_regex_isctype(L'/', test_regex_lookup_classname(L"digit", false));
+
+    // [手順] - "@" と xdigit のクラスを指定して test_regex_isctype() を呼び出す。
+    bool at_xdigit = test_regex_isctype(L'@', test_regex_lookup_classname(L"xdigit", false));
+
+    // [手順] - DEL と cntrl のクラスを指定して test_regex_isctype() を呼び出す。
+    bool del_cntrl = test_regex_isctype(L'\x7F', test_regex_lookup_classname(L"cntrl", false));
+
+    // [手順] - CR と space のクラスを指定して test_regex_isctype() を呼び出す。
+    bool cr_space = test_regex_isctype(L'\r', test_regex_lookup_classname(L"space", false));
+
+    // [手順] - 16 進の範囲外文字 g と基数 16 を指定して test_regex_value() を呼び出す。
+    int hex_g = test_regex_value(L'g', 16);
+
+    // [手順] - 16 進の範囲外文字 G と基数 16 を指定して test_regex_value() を呼び出す。
+    int hex_G = test_regex_value(L'G', 16);
 
     // Assert
     // [確認_異常系] - 非 ASCII を含むクラス名に対する test_regex_lookup_classname() の戻り値が 0 であること。
     EXPECT_EQ(0U, mixed);
+
     // [確認_正常系] - icase を指定した test_regex_lookup_classname() の戻り値が、icase を指定しない test_regex_lookup_classname() の戻り値と一致すること。(digit の icase が digit のままであることの確認)
     EXPECT_EQ(digit, digit_icase);
+
     // [確認_異常系] - "[" を upper で判定した test_regex_isctype() の戻り値が false であること。
     EXPECT_FALSE(bracket_upper);
+
     // [確認_異常系] - "{" を lower で判定した test_regex_isctype() の戻り値が false であること。
     EXPECT_FALSE(brace_lower);
+
     // [確認_異常系] - "/" を digit で判定した test_regex_isctype() の戻り値が false であること。
     EXPECT_FALSE(slash_digit);
+
     // [確認_異常系] - "@" を xdigit で判定した test_regex_isctype() の戻り値が false であること。
     EXPECT_FALSE(at_xdigit);
     EXPECT_TRUE(del_cntrl); // [確認_正常系] - DEL を cntrl で判定した test_regex_isctype() の戻り値が true であること。
@@ -312,44 +328,52 @@ TEST_F(regexCoverageTest, syntax_option_and_remaining_class_boundaries)
     // Pre-Assert
 
     // Act
-    bool both_syntax = test_regex_to_syntax_option(
-        CPLAT_REGEX_EXTENDED |
-        CPLAT_REGEX_BASIC); // [手順] - EXTENDED と BASIC の同時指定を指定して test_regex_to_syntax_option() を呼び出す。
-    bool extended_only = test_regex_to_syntax_option(
-        CPLAT_REGEX_EXTENDED); // [手順] - EXTENDED だけを指定して test_regex_to_syntax_option() を呼び出す。
-    bool default_syntax = test_regex_to_syntax_option(
-        CPLAT_REGEX_DEFAULT); // [手順] - 既定フラグを指定して test_regex_to_syntax_option() を呼び出す。
-    bool icase_nosub = test_regex_to_syntax_option(
-        CPLAT_REGEX_ICASE |
-        CPLAT_REGEX_NOSUB); // [手順] - ICASE と NOSUB を指定して test_regex_to_syntax_option() を呼び出す。
-    unsigned int bracket_class = test_regex_lookup_classname(
-        bracket_name, false); // [手順] - "[" だけのクラス名を指定して test_regex_lookup_classname() を呼び出す。
+    // [手順] - EXTENDED と BASIC の同時指定を指定して test_regex_to_syntax_option() を呼び出す。
+    bool both_syntax = test_regex_to_syntax_option(CPLAT_REGEX_EXTENDED | CPLAT_REGEX_BASIC);
+
+    // [手順] - EXTENDED だけを指定して test_regex_to_syntax_option() を呼び出す。
+    bool extended_only = test_regex_to_syntax_option(CPLAT_REGEX_EXTENDED);
+
+    // [手順] - 既定フラグを指定して test_regex_to_syntax_option() を呼び出す。
+    bool default_syntax = test_regex_to_syntax_option(CPLAT_REGEX_DEFAULT);
+
+    // [手順] - ICASE と NOSUB を指定して test_regex_to_syntax_option() を呼び出す。
+    bool icase_nosub = test_regex_to_syntax_option(CPLAT_REGEX_ICASE | CPLAT_REGEX_NOSUB);
+
+    // [手順] - "[" だけのクラス名を指定して test_regex_lookup_classname() を呼び出す。
+    unsigned int bracket_class = test_regex_lookup_classname(bracket_name, false);
     int slash_value = test_regex_value(L'/', 10); // [手順] - "/" と基数 10 を指定して test_regex_value() を呼び出す。
     int colon_value = test_regex_value(L':', 10); // [手順] - ":" と基数 10 を指定して test_regex_value() を呼び出す。
     int grave_value = test_regex_value(L'`', 16); // [手順] - "`" と基数 16 を指定して test_regex_value() を呼び出す。
-    bool graph_space = test_regex_isctype(
-        L' ', test_regex_lookup_classname(
-                  L"graph", false)); // [手順] - 空白 と graph のクラスを指定して test_regex_isctype() を呼び出す。
-    bool print_del = test_regex_isctype(
-        L'\x7F', test_regex_lookup_classname(
-                     L"print", false)); // [手順] - DEL と print のクラスを指定して test_regex_isctype() を呼び出す。
+
+    // [手順] - 空白 と graph のクラスを指定して test_regex_isctype() を呼び出す。
+    bool graph_space = test_regex_isctype(L' ', test_regex_lookup_classname(L"graph", false));
+
+    // [手順] - DEL と print のクラスを指定して test_regex_isctype() を呼び出す。
+    bool print_del = test_regex_isctype(L'\x7F', test_regex_lookup_classname(L"print", false));
 
     // Assert
     // [確認_異常系] - EXTENDED と BASIC を同時に指定した test_regex_to_syntax_option() の戻り値が false であること。
     EXPECT_FALSE(both_syntax);
+
     // [確認_正常系] - EXTENDED だけを指定した test_regex_to_syntax_option() の戻り値が true であること。
     EXPECT_TRUE(extended_only);
+
     // [確認_正常系] - 既定フラグを指定した test_regex_to_syntax_option() の戻り値が true であること。
     EXPECT_TRUE(default_syntax);
+
     // [確認_正常系] - ICASE と NOSUB を指定した test_regex_to_syntax_option() の戻り値が true であること。
     EXPECT_TRUE(icase_nosub);
+
     // [確認_異常系] - "[" だけのクラス名に対する test_regex_lookup_classname() の戻り値が 0 であること。
     EXPECT_EQ(0U, bracket_class);
     EXPECT_EQ(-1, slash_value); // [確認_異常系] - 10 進の "/" に対する test_regex_value() の戻り値が -1 であること。
     EXPECT_EQ(-1, colon_value); // [確認_異常系] - 10 進の ":" に対する test_regex_value() の戻り値が -1 であること。
     EXPECT_EQ(-1, grave_value); // [確認_異常系] - 16 進の "`" に対する test_regex_value() の戻り値が -1 であること。
+
     // [確認_異常系] - 空白を graph で判定した test_regex_isctype() の戻り値が false であること。
     EXPECT_FALSE(graph_space);
+
     // [確認_異常系] - DEL を print で判定した test_regex_isctype() の戻り値が false であること。
     EXPECT_FALSE(print_del);
 }
@@ -389,65 +413,80 @@ TEST_F(regexCoverageTest, remaining_source_conditions)
     // Pre-Assert
 
     // Act
-    class_at = test_regex_lookup_classname(
-        L"@", false); // [手順] - "@" だけのクラス名を指定して test_regex_lookup_classname() を呼び出す。
-    class_z = test_regex_lookup_classname(
-        L"Z", false); // [手順] - "Z" だけのクラス名を指定して test_regex_lookup_classname() を呼び出す。
-    create_limit =
-        cplat_regex_create(long_pattern.c_str(), CPLAT_REGEX_DEFAULT, &limit_regex,
-                           nullptr); // [手順] - 上限を超えるパターンを指定して cplat_regex_create() を呼び出す。
-    search_extra =
-        cplat_regex_search(regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, extra, 4U, &matched,
-                           nullptr); // [手順] - グループ数より多い格納先を指定して cplat_regex_search() を呼び出す。
+    // [手順] - "@" だけのクラス名を指定して test_regex_lookup_classname() を呼び出す。
+    class_at = test_regex_lookup_classname(L"@", false);
+
+    // [手順] - "Z" だけのクラス名を指定して test_regex_lookup_classname() を呼び出す。
+    class_z = test_regex_lookup_classname(L"Z", false);
+
+    // [手順] - 上限を超えるパターンを指定して cplat_regex_create() を呼び出す。
+    create_limit = cplat_regex_create(long_pattern.c_str(), CPLAT_REGEX_DEFAULT, &limit_regex, nullptr);
+
+    // [手順] - グループ数より多い格納先を指定して cplat_regex_search() を呼び出す。
+    search_extra = cplat_regex_search(regex, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, extra, 4U, &matched, nullptr);
     replace_text_null =
         cplat_regex_replace(regex, nullptr, 0U, "x", CPLAT_REGEX_DEFAULT, nullptr, 0U, nullptr,
                             nullptr); // [手順] - text に nullptr を指定して cplat_regex_replace() を呼び出す。
-    iter_regex_null =
-        cplat_regex_iter_create(nullptr, "a", 1U, CPLAT_REGEX_DEFAULT, &iter,
-                                nullptr); // [手順] - regex に nullptr を指定して cplat_regex_iter_create() を呼び出す。
-    iter_text_null =
-        cplat_regex_iter_create(regex, nullptr, 0U, CPLAT_REGEX_DEFAULT, &iter,
-                                nullptr); // [手順] - text に nullptr を指定して cplat_regex_iter_create() を呼び出す。
+
+    // [手順] - regex に nullptr を指定して cplat_regex_iter_create() を呼び出す。
+    iter_regex_null = cplat_regex_iter_create(nullptr, "a", 1U, CPLAT_REGEX_DEFAULT, &iter, nullptr);
+
+    // [手順] - text に nullptr を指定して cplat_regex_iter_create() を呼び出す。
+    iter_text_null = cplat_regex_iter_create(regex, nullptr, 0U, CPLAT_REGEX_DEFAULT, &iter, nullptr);
     next_has_null = cplat_regex_iter_next(
         reinterpret_cast<cplat_regex_iter *>(static_cast<uintptr_t>(0x1)), nullptr, 0U, nullptr,
         nullptr); // [手順] - has_match_out に nullptr を指定して cplat_regex_iter_next() を呼び出す。
-    split_regex_null =
-        cplat_regex_split(nullptr, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, nullptr, 0U, &part_count,
-                          nullptr); // [手順] - regex に nullptr を指定して cplat_regex_split() を呼び出す。
-    split_text_null =
-        cplat_regex_split(regex, nullptr, 0U, 0U, CPLAT_REGEX_DEFAULT, nullptr, 0U, &part_count,
-                          nullptr); // [手順] - text に nullptr を指定して cplat_regex_split() を呼び出す。
-    advanced = test_regex_advance_position(
-        two_low, 0U); // [手順] - 連続する下位サロゲートを指定して test_regex_advance_position() を呼び出す。
-    advanced_bmp = test_regex_advance_position(
-        bmp_pair, 0U); // [手順] - BMP 2 文字の先頭の位置を指定して test_regex_advance_position() を呼び出す。
-    cplat_regex_dispose(
-        nullptr); // [手順] - nullptr のコンパイル済みパターンを指定して cplat_regex_dispose() を呼び出す。
+
+    // [手順] - regex に nullptr を指定して cplat_regex_split() を呼び出す。
+    split_regex_null = cplat_regex_split(nullptr, "a", 1U, 0U, CPLAT_REGEX_DEFAULT, nullptr, 0U, &part_count, nullptr);
+
+    // [手順] - text に nullptr を指定して cplat_regex_split() を呼び出す。
+    split_text_null = cplat_regex_split(regex, nullptr, 0U, 0U, CPLAT_REGEX_DEFAULT, nullptr, 0U, &part_count, nullptr);
+
+    // [手順] - 連続する下位サロゲートを指定して test_regex_advance_position() を呼び出す。
+    advanced = test_regex_advance_position(two_low, 0U);
+
+    // [手順] - BMP 2 文字の先頭の位置を指定して test_regex_advance_position() を呼び出す。
+    advanced_bmp = test_regex_advance_position(bmp_pair, 0U);
+
+    // [手順] - nullptr のコンパイル済みパターンを指定して cplat_regex_dispose() を呼び出す。
+    cplat_regex_dispose(nullptr);
     cplat_regex_iter_dispose(nullptr); // [手順] - nullptr の列挙を指定して cplat_regex_iter_dispose() を呼び出す。
 
     // Assert
     // [確認_異常系] - "@" だけのクラス名に対する test_regex_lookup_classname() の戻り値が 0 であること。
     EXPECT_EQ(0U, class_at);
+
     // [確認_異常系] - 'Z' だけのクラス名に対する test_regex_lookup_classname() の戻り値が 0 であること。
     EXPECT_EQ(0U, class_z);
+
     // [確認_異常系] - 長過ぎるパターンの cplat_regex_create() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, create_limit);
+
     // [確認_正常系] - 余剰グループ付き cplat_regex_search() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, search_extra);
+
     // [確認_正常系] - 余剰グループの extra[3].begin が CPLAT_REGEX_NPOS であること。
     EXPECT_EQ(CPLAT_REGEX_NPOS, extra[3].begin);
+
     // [確認_異常系] - text が nullptr のときの cplat_regex_replace() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, replace_text_null);
+
     // [確認_異常系] - regex が nullptr のときの cplat_regex_iter_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, iter_regex_null);
+
     // [確認_異常系] - text が nullptr のときの cplat_regex_iter_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, iter_text_null);
+
     // [確認_異常系] - has_match_out が nullptr のときの cplat_regex_iter_next() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, next_has_null);
+
     // [確認_異常系] - regex が nullptr のときの cplat_regex_split() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, split_regex_null);
+
     // [確認_異常系] - text が nullptr のときの cplat_regex_split() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, split_text_null);
+
     // [確認_正常系] - 連続下位サロゲートの test_regex_advance_position() の戻り値が 2 であること。
     EXPECT_EQ(2U, advanced);
     EXPECT_EQ(1U, advanced_bmp); // [確認_正常系] - BMP 2 文字の test_regex_advance_position() の戻り値が 1 であること。
@@ -467,9 +506,11 @@ TEST_F(regexCoverageTest, iter_next_translates_allocation_failure)
     int has_match = 0;
     int throw_count = 0;
     int fail_after = 0;
+
     // [状態] - パターン "a" をコンパイルする。
     // [状態確認] - cplat_regex_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_regex_create("a", CPLAT_REGEX_DEFAULT, &regex, nullptr));
+
     // [状態] - 入力 "aaa" のイテレーターを生成する。
     // [状態確認] - cplat_regex_iter_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_regex_iter_create(regex, "aaa", 3U, CPLAT_REGEX_DEFAULT, &iter, nullptr));
@@ -483,15 +524,15 @@ TEST_F(regexCoverageTest, iter_next_translates_allocation_failure)
         g_regex_new_fail_after = fail_after;
         try
         {
-            result = cplat_regex_iter_next(
-                iter, nullptr, 0U, &has_match,
-                nullptr); // [手順] - 確保失敗を注入した状態で cplat_regex_iter_next() を呼び出す。
+            // [手順] - 確保失敗を注入した状態で cplat_regex_iter_next() を呼び出す。
+            result = cplat_regex_iter_next(iter, nullptr, 0U, &has_match, nullptr);
         }
         catch (const std::bad_alloc &)
         {
             result = CPLAT_ERR_OUT_OF_MEMORY;
         }
         g_regex_new_fail_after = -1;
+
         if (result == CPLAT_ERR_OUT_OF_MEMORY)
         {
             throw_count++;

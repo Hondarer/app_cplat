@@ -49,10 +49,12 @@ TEST(syncWaitTimerTest, sleep_waits_on_high_resolution_timer)
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、時刻 0、0、50 ミリ秒を順に返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).Times(3).WillRepeatedly(wait_timer_clock({0, 0, 50000000}));
     expect_one_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_one_timer]
+
     // [Pre-Assert確認_正常系] - SetWaitableTimer() が kFakeWaitTimer、相対時間 -500000 (50 ミリ秒)、周期 0、nullptr、nullptr、FALSE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
     EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-500000), 0, nullptr, nullptr, FALSE))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1、FALSE、INFINITE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForMultipleObjects() から、待つハンドルを記録して WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, FALSE, INFINITE))
@@ -64,11 +66,12 @@ TEST(syncWaitTimerTest, sleep_waits_on_high_resolution_timer)
             });
 
     // Act
-    int actual_ret = cplat_sleep(
-        cplat_test_timespan_from_milliseconds(50)); // [手順] - 50 ミリ秒を指定して cplat_sleep() を呼び出す。
+    // [手順] - 50 ミリ秒を指定して cplat_sleep() を呼び出す。
+    int actual_ret = cplat_sleep(cplat_test_timespan_from_milliseconds(50));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_sleep() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - actual_handles が {kFakeWaitTimer} であること。(タイマーだけを待つことの確認)
     EXPECT_EQ((std::vector<HANDLE>{kFakeWaitTimer}), actual_handles);
 }
@@ -87,6 +90,7 @@ TEST(syncWaitTimerTest, sleep_waits_again_for_remaining_time)
         .Times(4)
         .WillRepeatedly(wait_timer_clock({0, 0, 4000000, 10000000}));
     expect_one_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_one_timer]
+
     {
         InSequence sequence;
 
@@ -94,21 +98,24 @@ TEST(syncWaitTimerTest, sleep_waits_again_for_remaining_time)
         // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
         EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-100000), _, _, _, _))
             .WillOnce(Return(TRUE));
+
         // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1 回呼び出されること。
         // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
         EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, _, _)).WillOnce(Return(WAIT_OBJECT_0));
+
         // [Pre-Assert確認_正常系] - SetWaitableTimer() が相対時間 -60000 (残りの 6 ミリ秒) を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
         EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-60000), _, _, _, _))
             .WillOnce(Return(TRUE));
+
         // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1 回呼び出されること。
         // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
         EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, _, _)).WillOnce(Return(WAIT_OBJECT_0));
     }
 
     // Act
-    int actual_ret = cplat_sleep(
-        cplat_test_timespan_from_milliseconds(10)); // [手順] - 10 ミリ秒を指定して cplat_sleep() を呼び出す。
+    // [手順] - 10 ミリ秒を指定して cplat_sleep() を呼び出す。
+    int actual_ret = cplat_sleep(cplat_test_timespan_from_milliseconds(10));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_sleep() の戻り値が CPLAT_OK であること。
@@ -120,6 +127,7 @@ TEST(syncWaitTimerTest, sleep_rounds_up_and_limits_due_time)
     // Arrange
     // [状態] - 100、101、199 ナノ秒と、INT32_MAX 秒を超える長さを用意する。
     const cplat_timespan durations[] = {{0, 100}, {0, 101}, {0, 199}, {INT64_C(3000000000), 0}};
+
     // [状態] - 期待する相対時間 (100 ナノ秒単位) を用意する。
     const std::vector<LONGLONG> expected_due_times = {-1, -2, -2, -INT64_C(21474836470000000)};
     const int64_t elapsed_ns = INT64_C(3000000000000000000); // [状態] - すべての長さを過ぎた時刻を用意する。
@@ -134,14 +142,17 @@ TEST(syncWaitTimerTest, sleep_rounds_up_and_limits_due_time)
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(12)
         .WillRepeatedly(wait_timer_clock({0, 0, elapsed_ns, 0, 0, elapsed_ns, 0, 0, elapsed_ns, 0, 0, elapsed_ns}));
+
     // [Pre-Assert確認_正常系] - CreateWaitableTimerExW() が 4 回呼び出されること。
     // [Pre-Assert手順] - CreateWaitableTimerExW() から kFakeWaitTimer を返す。
     EXPECT_CALL(mock_windows, CreateWaitableTimerExW(_, _, _, _, _, _, _))
         .Times(4)
         .WillRepeatedly(Return(kFakeWaitTimer));
+
     // [Pre-Assert確認_正常系] - CloseHandle() が kFakeWaitTimer を指定して 4 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeWaitTimer)).Times(4).WillRepeatedly(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - SetWaitableTimer() が 4 回呼び出されること。
     // [Pre-Assert手順] - SetWaitableTimer() から、設定した相対時間を記録して TRUE を返す。
     EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, _, _, _, _, _))
@@ -153,6 +164,7 @@ TEST(syncWaitTimerTest, sleep_rounds_up_and_limits_due_time)
                 actual_due_times.push_back(due_time->QuadPart);
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 4 回呼び出されること。
     // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, _, _))
@@ -168,6 +180,7 @@ TEST(syncWaitTimerTest, sleep_rounds_up_and_limits_due_time)
     // Assert
     // [確認_正常系] - actual_rets が 4 個の CPLAT_OK であること。
     EXPECT_EQ((std::vector<int>(4U, CPLAT_OK)), actual_rets);
+
     // [確認_正常系] - actual_due_times が expected_due_times と一致すること。
     EXPECT_EQ(expected_due_times, actual_due_times);
 }
@@ -195,6 +208,7 @@ TEST(syncWaitTimerTest, join_waits_on_thread_and_timer)
     // Arrange
     std::atomic<bool> stop{false};
     cplat_thread *thread = nullptr;
+
     // [状態] - 停止の指示を受けるまで終了しない thread を生成する。
     // [状態確認] - cplat_thread_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_thread_create(&thread, run_until_stopped, &stop));
@@ -213,6 +227,7 @@ TEST(syncWaitTimerTest, join_waits_on_thread_and_timer)
             .Times(4)
             .WillRepeatedly(wait_timer_clock({0, 0, 4000000, 10000000}));
         expect_one_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_one_timer]
+
         {
             InSequence sequence;
 
@@ -220,11 +235,13 @@ TEST(syncWaitTimerTest, join_waits_on_thread_and_timer)
             // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
             EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-100000), _, _, _, _))
                 .WillOnce(Return(TRUE));
+
             // [Pre-Assert確認_正常系] - SetWaitableTimer() が相対時間 -60000 (残りの 6 ミリ秒) を指定して 1 回呼び出されること。
             // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
             EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-60000), _, _, _, _))
                 .WillOnce(Return(TRUE));
         }
+
         // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 3 回呼び出されること。(期限の後に、待たない確認を 1 回行うことの確認)
         // [Pre-Assert手順] - WaitForMultipleObjects() から、ハンドルの数と最後のハンドルを記録し、タイマーがある場合は末尾のタイマーの通知、ない場合は WAIT_TIMEOUT を返す。
         EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, _, _, FALSE, _))
@@ -238,18 +255,20 @@ TEST(syncWaitTimerTest, join_waits_on_thread_and_timer)
                 });
 
         // Act
-        actual_ret =
-            cplat_thread_join(thread, cplat_test_timespan_from_milliseconds(
-                                          10)); // [手順] - 期限 10 ミリ秒を指定して cplat_thread_join() を呼び出す。
+        // [手順] - 期限 10 ミリ秒を指定して cplat_thread_join() を呼び出す。
+        actual_ret = cplat_thread_join(thread, cplat_test_timespan_from_milliseconds(10));
     }
 
     // Assert
     // [確認_異常系] - cplat_thread_join() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
+
     // [確認_正常系] - actual_counts が {2, 2, 1} であること。(期限の後の確認ではタイマーを使わないことの確認)
     EXPECT_EQ((std::vector<DWORD>{2U, 2U, 1U}), actual_counts);
+
     // [確認_正常系] - 1 回目の最後のハンドルが kFakeWaitTimer であること。
     EXPECT_EQ(kFakeWaitTimer, actual_last_handles[0]);
+
     // [確認_正常系] - 3 回目の最後のハンドルが kFakeWaitTimer 以外であること。
     EXPECT_NE(kFakeWaitTimer, actual_last_handles[2]);
 
@@ -264,6 +283,7 @@ TEST(syncWaitTimerTest, join_does_not_create_timer_without_finite_timeout)
     // Arrange
     std::atomic<bool> stop{false};
     cplat_thread *thread = nullptr;
+
     // [状態] - 停止の指示を受けるまで終了しない thread を生成する。
     // [状態確認] - cplat_thread_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_thread_create(&thread, run_until_stopped, &stop));
@@ -271,21 +291,25 @@ TEST(syncWaitTimerTest, join_does_not_create_timer_without_finite_timeout)
 
     // Pre-Assert
     expect_no_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_no_timer]
+
     // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1、FALSE、0 を指定して 1 回呼び出されること。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, FALSE, 0U)).Times(1);
+
     // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1、FALSE、INFINITE を指定して 1 回呼び出されること。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, FALSE, INFINITE)).Times(1);
 
     // Act
-    int actual_ret_zero = cplat_thread_join(
-        thread, cplat_test_timespan_zero());     // [手順] - 時間幅 0 を指定して cplat_thread_join() を呼び出す。
+    // [手順] - 時間幅 0 を指定して cplat_thread_join() を呼び出す。
+    int actual_ret_zero = cplat_thread_join(thread, cplat_test_timespan_zero());
     stop.store(true, std::memory_order_release); // [手順] - thread へ停止を指示する。
-    int actual_ret_infinite = cplat_thread_join(
-        thread, cplat_test_timespan_infinity()); // [手順] - 無期限を指定して cplat_thread_join() を呼び出す。
+
+    // [手順] - 無期限を指定して cplat_thread_join() を呼び出す。
+    int actual_ret_infinite = cplat_thread_join(thread, cplat_test_timespan_infinity());
 
     // Assert
     // [確認_異常系] - 時間幅 0 の cplat_thread_join() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret_zero);
+
     // [確認_正常系] - 無期限の cplat_thread_join() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_infinite);
 }
@@ -295,6 +319,7 @@ TEST(syncWaitTimerTest, join_prefers_finished_thread_over_timer)
 {
     // Arrange
     cplat_thread *thread = nullptr;
+
     // [状態] - すぐに終了する thread を生成する。
     // [状態確認] - cplat_thread_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_thread_create(&thread, finish_immediately, nullptr));
@@ -302,6 +327,7 @@ TEST(syncWaitTimerTest, join_prefers_finished_thread_over_timer)
     NiceMock<Mock_cplat> mock_cplat;
     DWORD actual_timer_status = WAIT_FAILED;
     DWORD actual_status = WAIT_FAILED;
+
     // [状態] - cplat_monotonic_time_now() から常に起点の時刻を返すように既定動作を設定する。(実行が遅れても、待つ前に期限へ達しないようにするため)
     ON_CALL(mock_cplat, cplat_monotonic_time_now(_)).WillByDefault(wait_timer_clock({0}));
 
@@ -327,13 +353,13 @@ TEST(syncWaitTimerTest, join_prefers_finished_thread_over_timer)
             });
 
     // Act
-    int actual_ret = cplat_thread_join(
-        thread,
-        cplat_test_timespan_from_milliseconds(1)); // [手順] - 期限 1 ミリ秒を指定して cplat_thread_join() を呼び出す。
+    // [手順] - 期限 1 ミリ秒を指定して cplat_thread_join() を呼び出す。
+    int actual_ret = cplat_thread_join(thread, cplat_test_timespan_from_milliseconds(1));
 
     // Assert
     // [確認_正常系] - actual_timer_status が WAIT_OBJECT_0 であること。(時間が過ぎたことの確認)
     EXPECT_EQ(static_cast<DWORD>(WAIT_OBJECT_0), actual_timer_status);
+
     // [確認_正常系] - actual_status が WAIT_OBJECT_0 であること。(両方が通知された状態で thread の添字が返ったことの確認)
     EXPECT_EQ(static_cast<DWORD>(WAIT_OBJECT_0), actual_status);
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_thread_join() の戻り値が CPLAT_OK であること。
@@ -355,6 +381,7 @@ TEST_P(syncWaitTimerFailureTest, sleep_reports_failure)
     // Arrange
     NiceMock<Mock_windows> mock_windows;
     NiceMock<Mock_cplat> mock_cplat;
+
     // [状態] - cplat_monotonic_time_now() から常に起点の時刻を返すように既定動作を設定する。(実行が遅れても、待つ前に期限へ達しないようにするため)
     ON_CALL(mock_cplat, cplat_monotonic_time_now(_)).WillByDefault(wait_timer_clock({0}));
 
@@ -362,8 +389,8 @@ TEST_P(syncWaitTimerFailureTest, sleep_reports_failure)
     inject_wait_timer_failure(mock_windows, GetParam()); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
 
     // Act
-    int actual_ret = cplat_sleep(
-        cplat_test_timespan_from_milliseconds(10)); // [手順] - 10 ミリ秒を指定して cplat_sleep() を呼び出す。
+    // [手順] - 10 ミリ秒を指定して cplat_sleep() を呼び出す。
+    int actual_ret = cplat_sleep(cplat_test_timespan_from_milliseconds(10));
 
     // Assert
     // [確認_異常系 回数=PARAM] - cplat_sleep() の戻り値が expected_result と一致すること。
@@ -376,6 +403,7 @@ TEST_P(syncWaitTimerFailureTest, join_reports_failure_and_can_wait_again)
     // Arrange
     std::atomic<bool> stop{false};
     cplat_thread *thread = nullptr;
+
     // [状態] - 停止の指示を受けるまで終了しない thread を生成する。
     // [状態確認] - cplat_thread_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_thread_create(&thread, run_until_stopped, &stop));
@@ -384,6 +412,7 @@ TEST_P(syncWaitTimerFailureTest, join_reports_failure_and_can_wait_again)
     {
         NiceMock<Mock_windows> mock_windows;
         NiceMock<Mock_cplat> mock_cplat;
+
         // [状態] - cplat_monotonic_time_now() から常に起点の時刻を返すように既定動作を設定する。(実行が遅れても、待つ前に期限へ達しないようにするため)
         ON_CALL(mock_cplat, cplat_monotonic_time_now(_)).WillByDefault(wait_timer_clock({0}));
 
@@ -391,9 +420,8 @@ TEST_P(syncWaitTimerFailureTest, join_reports_failure_and_can_wait_again)
         inject_wait_timer_failure(mock_windows, GetParam()); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
 
         // Act
-        actual_ret =
-            cplat_thread_join(thread, cplat_test_timespan_from_milliseconds(
-                                          10)); // [手順] - 期限 10 ミリ秒を指定して cplat_thread_join() を呼び出す。
+        // [手順] - 期限 10 ミリ秒を指定して cplat_thread_join() を呼び出す。
+        actual_ret = cplat_thread_join(thread, cplat_test_timespan_from_milliseconds(10));
     }
 
     // Assert
@@ -402,9 +430,9 @@ TEST_P(syncWaitTimerFailureTest, join_reports_failure_and_can_wait_again)
 
     // Act_2
     stop.store(true, std::memory_order_release); // [手順] - thread へ停止を指示する。
-    int actual_ret_again = cplat_thread_join(
-        thread,
-        cplat_test_timespan_infinity()); // [手順] - 同じ thread を指定して、もう一度 cplat_thread_join() を呼び出す。
+
+    // [手順] - 同じ thread を指定して、もう一度 cplat_thread_join() を呼び出す。
+    int actual_ret_again = cplat_thread_join(thread, cplat_test_timespan_infinity());
 
     // Assert_2
     // [確認_正常系 回数=PARAM] - 2 回目の cplat_thread_join() の戻り値が CPLAT_OK であること。

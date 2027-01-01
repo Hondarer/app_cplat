@@ -90,6 +90,7 @@ MOCK_CPLAT_FORMAT(int, cplat_access_fmt, (int mode, cplat_error *detail_out, con
 MOCK_CPLAT_FORMAT(int, cplat_pinned_prompt_printf, (cplat_pinned_prompt *screen, cplat_pinned_prompt_channel channel, const char *format, ...), (screen, channel, text), (screen, channel, "%s", (format != nullptr) ? format : ""))
 MOCK_CPLAT_FORMAT(int, cplat_tracer_writef_at, (cplat_tracer *handle, cplat_trace_level level, const cplat_utc_time *timestamp, const char *format, ...), (handle, level, timestamp, text), (handle, level, timestamp, "%s", format))
 MOCK_CPLAT_FORMAT(int, cplat_tracer_write_hexf_at, (cplat_tracer *handle, cplat_trace_level level, const cplat_utc_time *timestamp, const void *data, size_t size, const char *format, ...), (handle, level, timestamp, data, size, text), (handle, level, timestamp, data, size, "%s", format))
+
 // clang-format on
 
 // ---------------------------------------------------------------------------
@@ -122,6 +123,7 @@ MOCK_CPLAT_VFORMAT(int, cplat_vremove_fmt, (cplat_error *detail_out, const char 
 MOCK_CPLAT_VFORMAT(int, cplat_vstat_fmt, (cplat_file_stat_t *buf, cplat_error *detail_out, const char *format, va_list format_args), (buf, detail_out, text), (buf, detail_out, format, format_args))
 MOCK_CPLAT_VFORMAT(int, cplat_vmkdir_fmt, (cplat_error *detail_out, const char *format, va_list format_args), (detail_out, text), (detail_out, format, format_args))
 MOCK_CPLAT_VFORMAT(int, cplat_vaccess_fmt, (int mode, cplat_error *detail_out, const char *format, va_list format_args), (mode, detail_out, text), (mode, detail_out, format, format_args))
+
 // clang-format on
 
 // ---------------------------------------------------------------------------
@@ -155,6 +157,7 @@ MOCK_CPLAT_FORWARD(cplat_path_concat_n, cplat_vpath_concat_n, part_count, (char 
 MOCK_CPLAT_FORWARD(cplat_path_join_n, cplat_vpath_join_n, part_count, (char *path_out, size_t path_size, cplat_error *detail_out, size_t part_count, ...), (path_out, path_size, detail_out, part_count, variadic_args), (path_out, path_size, detail_out, part_count))
 MOCK_CPLAT_FORWARD(cplat_string_catalog_format, cplat_string_catalog_vformat, string_key, (const cplat_string_catalog *catalog, char *dest, size_t dest_size, int string_key, ...), (catalog, dest, dest_size, string_key, variadic_args), (catalog, dest, dest_size, string_key))
 MOCK_CPLAT_FORWARD(cplat_string_catalog_filter_slot_format, cplat_string_catalog_filter_slot_vformat, string_key, (cplat_string_catalog_filter_slot *slot, char *dest, size_t dest_size, int *matched_out, int string_key, ...), (slot, dest, dest_size, matched_out, string_key, variadic_args), (slot, dest, dest_size, matched_out, string_key))
+
 // clang-format on
 
 // ---------------------------------------------------------------------------

@@ -43,11 +43,13 @@ void test_argparser_reset_default(void)
     {
         argparser_dispose_core(parser);
     }
+
     if (s_default_lock != NULL)
     {
         cplat_local_lock_dispose(s_default_lock);
         s_default_lock = NULL;
     }
+
     cplat_atomic_store_i32(&s_default_initialize_once.state, 0, CPLAT_MEMORY_ORDER_RELAXED);
 }
 
@@ -55,6 +57,7 @@ char *test_argparser_replace_program_description(cplat_argparser *parser, char *
 {
     char *previous = parser->program_description;
     parser->program_description = description;
+
     return previous;
 }
 

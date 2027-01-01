@@ -51,22 +51,26 @@ class NotifySocket
             std::memset(&address, 0, sizeof(address));
             address.sun_family = AF_UNIX;
             (void)std::snprintf(address.sun_path, sizeof(address.sun_path), "%s", path_.c_str());
+
             if (::bind(fd_, reinterpret_cast<const struct sockaddr *>(&address), sizeof(address)) != 0)
             {
                 (void)::close(fd_);
                 fd_ = -1;
             }
         }
+
         (void)::setenv("NOTIFY_SOCKET", path_.c_str(), 1);
     }
 
     ~NotifySocket()
     {
         (void)::unsetenv("NOTIFY_SOCKET");
+
         if (fd_ >= 0)
         {
             (void)::close(fd_);
         }
+
         (void)::unlink(path_.c_str());
     }
 
@@ -92,10 +96,12 @@ class NotifySocket
             {
                 return true;
             }
+
             sleep_ms(5);
         }
 
         std::vector<std::string> messages = receive_all();
+
         return std::find(messages.begin(), messages.end(), message) != messages.end();
     }
 
@@ -110,6 +116,7 @@ class NotifySocket
             {
                 break;
             }
+
             messages_.push_back(std::string(buffer, static_cast<size_t>(received)));
         }
 
@@ -132,6 +139,7 @@ inline int index_of(const std::vector<std::string> &messages, const std::string 
             return static_cast<int>(i);
         }
     }
+
     return -1;
 }
 
@@ -196,12 +204,14 @@ class ServiceLinuxRunBase : public ::testing::Test
     {
         g_run_calls.clear();
         g_reload_count = 0;
+
         {
             std::lock_guard<std::mutex> lock(g_reload_mutex);
             g_reload_entered = false;
             g_release_reload = false;
             g_reload_finished = false;
         }
+
         g_dispatched_events.clear();
         g_on_start_action = nullptr;
         g_on_run_action = nullptr;
@@ -221,10 +231,12 @@ class ServiceLinuxRunBase : public ::testing::Test
         g_close_calls = 0;
         (void)::unsetenv("WATCHDOG_USEC"); // [状態] - watchdog を要求しない状態とする。
         (void)::unsetenv("WATCHDOG_PID");  // [状態] - watchdog の対象のプロセスを限定しない状態とする。
-        ON_CALL(mock_systemd_, sd_bus_open_system(_, _, _, _))
-            .WillByDefault(Return(-ENOENT)); // [状態] - D-Bus に接続できない状態とする。
+
+        // [状態] - D-Bus に接続できない状態とする。
+        ON_CALL(mock_systemd_, sd_bus_open_system(_, _, _, _)).WillByDefault(Return(-ENOENT));
         install_real_sync_defaults();
         ASSERT_EQ(CPLAT_OK, cplat_internal_service_stop_init()); // [状態確認] - 停止抽象を初期化できること。
+
         // [状態確認] - テスト開始前のシグナル マスクを保存できること。
         ASSERT_EQ(0, ::pthread_sigmask(SIG_SETMASK, nullptr, &saved_signal_mask_));
         ASSERT_EQ(CPLAT_OK, cplat_service_prepare_run()); // [状態確認] - SIGHUP をブロックできること。

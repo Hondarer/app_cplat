@@ -114,9 +114,11 @@ TEST_F(uiLanguageTest, PrefersLcAllOverOtherVariables)
     // [状態] - LC_ALL へ英語のロケールを設定する。
     // [状態確認] - LC_ALL を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_setenv("LC_ALL", "en_US.UTF-8", 1, nullptr));
+
     // [状態] - LC_MESSAGES へ別のロケールを設定する。
     // [状態確認] - LC_MESSAGES を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_setenv("LC_MESSAGES", "fr_FR", 1, nullptr));
+
     // [状態] - LANG へ別のロケールを設定する。
     // [状態確認] - LANG を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_setenv("LANG", "ja_JP.UTF-8", 1, nullptr));
@@ -142,6 +144,7 @@ TEST_F(uiLanguageTest, PrefersLcMessagesOverLang)
     // [状態] - LC_MESSAGES へ英語のロケールを設定する。
     // [状態確認] - LC_MESSAGES を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_setenv("LC_MESSAGES", "en_US.UTF-8", 1, nullptr));
+
     // [状態] - LANG へ日本語のロケールを設定する。
     // [状態確認] - LANG を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_setenv("LANG", "ja_JP.UTF-8", 1, nullptr));
@@ -167,6 +170,7 @@ TEST_F(uiLanguageTest, SkipsUninterpretableValue)
     // [状態] - LC_ALL へ解釈できない値を設定する。
     // [状態確認] - LC_ALL を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_setenv("LC_ALL", "!!!", 1, nullptr));
+
     // [状態] - LANG へ日本語のロケールを設定する。
     // [状態確認] - LANG を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_setenv("LANG", "ja_JP.UTF-8", 1, nullptr));
@@ -178,6 +182,7 @@ TEST_F(uiLanguageTest, SkipsUninterpretableValue)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_ui_language_get_tag() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - tag が "ja-JP" であること。(解釈できない LC_ALL を読み飛ばし、LANG の指定を使用したことの確認)
     EXPECT_STREQ("ja-JP", tag);
 }
@@ -193,6 +198,7 @@ TEST_F(uiLanguageTest, StopsAtLanguageNeutralLocale)
     // [状態] - LC_ALL へ C を設定する。
     // [状態確認] - LC_ALL を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_setenv("LC_ALL", "C", 1, nullptr));
+
     // [状態] - LANG へ日本語のロケールを設定する。
     // [状態確認] - LANG を設定した cplat_setenv() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_setenv("LANG", "ja_JP.UTF-8", 1, nullptr));
@@ -266,8 +272,8 @@ TEST_F(uiLanguageTest, ReportsSmallBuffer)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_ui_language_get_tag(
-        tag, sizeof(tag)); // [手順] - ja-JP が収まらない出力先を指定して cplat_ui_language_get_tag() を呼び出す。
+    // [手順] - ja-JP が収まらない出力先を指定して cplat_ui_language_get_tag() を呼び出す。
+    int actual_ret = cplat_ui_language_get_tag(tag, sizeof(tag));
 
     // Assert
     // [確認_異常系] - cplat_ui_language_get_tag() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -286,16 +292,19 @@ TEST_F(uiLanguageTest, RejectsInvalidOutputArguments)
     // Pre-Assert
 
     // Act
-    int actual_ret_null = cplat_ui_language_get_tag(
-        nullptr, sizeof(tag)); // [手順] - 出力先に nullptr を指定して cplat_ui_language_get_tag() を呼び出す。
-    int actual_ret_zero = cplat_ui_language_get_tag(
-        tag, 0); // [手順] - 出力先サイズに 0 を指定して cplat_ui_language_get_tag() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_ui_language_get_tag() を呼び出す。
+    int actual_ret_null = cplat_ui_language_get_tag(nullptr, sizeof(tag));
+
+    // [手順] - 出力先サイズに 0 を指定して cplat_ui_language_get_tag() を呼び出す。
+    int actual_ret_zero = cplat_ui_language_get_tag(tag, 0);
 
     // Assert
     // [確認_異常系] - 出力先が nullptr の cplat_ui_language_get_tag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null);
+
     // [確認_異常系] - 出力先サイズが 0 の cplat_ui_language_get_tag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_zero);
+
     // [確認_異常系] - tag[0] が 'x' であること。(不正引数の呼び出しで出力先が変更されないことの確認)
     EXPECT_EQ('x', tag[0]);
 }
@@ -313,8 +322,8 @@ TEST_F(uiLanguageTest, ReturnsNeutralWhenEnvironmentIsUnset)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_ui_language_get_tag(
-        tag, sizeof(tag)); // [手順] - 環境変数が未設定の状態で cplat_ui_language_get_tag() を呼び出す。
+    // [手順] - 環境変数が未設定の状態で cplat_ui_language_get_tag() を呼び出す。
+    int actual_ret = cplat_ui_language_get_tag(tag, sizeof(tag));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_ui_language_get_tag() の戻り値が CPLAT_OK であること。
@@ -336,18 +345,21 @@ TEST_F(uiLanguageTest, ReturnsWindowsUiLanguageWhenEnvironmentIsUnset)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_ui_language_get_tag(
-        tag, sizeof(tag)); // [手順] - 環境変数が未設定の状態で cplat_ui_language_get_tag() を呼び出す。
+    // [手順] - 環境変数が未設定の状態で cplat_ui_language_get_tag() を呼び出す。
+    int actual_ret = cplat_ui_language_get_tag(tag, sizeof(tag));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_ui_language_get_tag() の戻り値が CPLAT_OK であること。
+
     if (tag[0] != '\0')
     {
         // OS の表示言語は実行環境によって異なるため、値ではなく表記が規則に従うことを確認する
         normalize_ret = cplat_internal_ui_language_normalize(tag, normalized, sizeof(normalized));
     }
+
     // [確認_正常系] - normalize_ret が CPLAT_OK であること。(空の言語タグを許容し、取得した言語タグを解釈できることの確認)
     EXPECT_EQ(CPLAT_OK, normalize_ret);
+
     // [確認_正常系] - normalized が tag と一致すること。(取得した言語タグが空または正規化済みの表記であることの確認)
     EXPECT_STREQ(tag, normalized);
 }
@@ -395,8 +407,8 @@ TEST_F(uiLanguageTest, ConvertsMockedWindowsUiLanguage)
             });
 
     // Act
-    int actual_ret = cplat_ui_language_get_tag(
-        tag, sizeof(tag)); // [手順] - 環境変数が未設定の状態で cplat_ui_language_get_tag() を呼び出す。
+    // [手順] - 環境変数が未設定の状態で cplat_ui_language_get_tag() を呼び出す。
+    int actual_ret = cplat_ui_language_get_tag(tag, sizeof(tag));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_ui_language_get_tag() の戻り値が CPLAT_OK であること。
@@ -416,6 +428,7 @@ TEST_F(uiLanguageTest, FallsBackToUserDefaultLocaleName)
     // [Pre-Assert確認_正常系] - GetUserPreferredUILanguages() が任意の回数呼び出されること。
     // [Pre-Assert手順] - GetUserPreferredUILanguages() から FALSE を返す。
     EXPECT_CALL(mock_windows, GetUserPreferredUILanguages(_, _, _, _, _, _, _)).WillRepeatedly(Return(FALSE));
+
     // [Pre-Assert確認_正常系] - GetUserDefaultLocaleName() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetUserDefaultLocaleName() から、en-US を設定して文字数を返す。
     EXPECT_CALL(mock_windows, GetUserDefaultLocaleName(_, _, _, _, _))
@@ -434,11 +447,12 @@ TEST_F(uiLanguageTest, FallsBackToUserDefaultLocaleName)
             });
 
     // Act
-    int actual_ret = cplat_ui_language_get_tag(
-        tag, sizeof(tag)); // [手順] - 環境変数が未設定の状態で cplat_ui_language_get_tag() を呼び出す。
+    // [手順] - 環境変数が未設定の状態で cplat_ui_language_get_tag() を呼び出す。
+    int actual_ret = cplat_ui_language_get_tag(tag, sizeof(tag));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_ui_language_get_tag() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - tag が "en-US" であること。(地域設定の名前を言語タグとして取得したことの確認)
     EXPECT_STREQ("en-US", tag);
 }
@@ -456,13 +470,14 @@ TEST_F(uiLanguageTest, ReturnsNeutralWhenWindowsApisFail)
     // [Pre-Assert確認_異常系] - GetUserPreferredUILanguages() が任意の回数呼び出されること。
     // [Pre-Assert手順] - GetUserPreferredUILanguages() から FALSE を返す。
     EXPECT_CALL(mock_windows, GetUserPreferredUILanguages(_, _, _, _, _, _, _)).WillRepeatedly(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetUserDefaultLocaleName() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetUserDefaultLocaleName() から 0 を返す。
     EXPECT_CALL(mock_windows, GetUserDefaultLocaleName(_, _, _, _, _)).WillOnce(Return(0));
 
     // Act
-    int actual_ret = cplat_ui_language_get_tag(
-        tag, sizeof(tag)); // [手順] - 環境変数が未設定の状態で cplat_ui_language_get_tag() を呼び出す。
+    // [手順] - 環境変数が未設定の状態で cplat_ui_language_get_tag() を呼び出す。
+    int actual_ret = cplat_ui_language_get_tag(tag, sizeof(tag));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_ui_language_get_tag() の戻り値が CPLAT_OK であること。

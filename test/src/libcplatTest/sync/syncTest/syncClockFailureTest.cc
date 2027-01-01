@@ -29,10 +29,11 @@ TEST(syncClockFailureTest, failed_clock_preserves_wait_deadline_outputs)
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).Times(2).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
-    int initialize_result =
-        cplat_deadline_from_timespan(&timeout, &deadline); // [手順] - 開始時の時計取得を失敗させる。
-    int remaining_result =
-        cplat_deadline_remaining(&deadline, &remaining); // [手順] - 残り時間取得時の時計取得を失敗させる。
+    // [手順] - 開始時の時計取得を失敗させる。
+    int initialize_result = cplat_deadline_from_timespan(&timeout, &deadline);
+
+    // [手順] - 残り時間取得時の時計取得を失敗させる。
+    int remaining_result = cplat_deadline_remaining(&deadline, &remaining);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, initialize_result); // [確認_異常系] - deadline 作成が CPLAT_ERR_UNKNOWN を返すこと。
@@ -50,6 +51,7 @@ TEST(syncClockFailureTest, local_lock_reports_initial_and_retry_clock_failures)
 {
     // Arrange
     cplat_local_lock *lock = nullptr;
+
     // [状態] - local lock を生成する。
     // [状態確認] - cplat_local_lock_create() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock));
@@ -69,18 +71,21 @@ TEST(syncClockFailureTest, local_lock_reports_initial_and_retry_clock_failures)
                 return CPLAT_OK;
             })
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
+
     // [Pre-Assert確認_異常系] - pthread_mutex_trylock() が 2 回呼び出されること。
     // [Pre-Assert手順] - 最初は EBUSY を返し、再取得では実関数へ委譲する。
     EXPECT_CALL(mock_pthread, pthread_mutex_trylock(_, _, _, _)).WillOnce(Return(EBUSY)).WillOnce(DoDefault());
 
     // Act
-    int initial_result = cplat_local_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(10)); // [手順] - 開始時の時刻取得を失敗させる。
-    int retry_result = cplat_local_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(10)); // [手順] - 再試行の時刻取得を失敗させる。
-    int recover_result =
-        cplat_local_lock_lock(lock, cplat_test_timespan_zero()); // [手順] - 時刻取得が不要な即時取得を行う。
-    cplat_local_lock_unlock(lock);                               // [手順] - 取得したロックを解放する。
+    // [手順] - 開始時の時刻取得を失敗させる。
+    int initial_result = cplat_local_lock_lock(lock, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 再試行の時刻取得を失敗させる。
+    int retry_result = cplat_local_lock_lock(lock, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 時刻取得が不要な即時取得を行う。
+    int recover_result = cplat_local_lock_lock(lock, cplat_test_timespan_zero());
+    cplat_local_lock_unlock(lock); // [手順] - 取得したロックを解放する。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, initial_result); // [確認_異常系] - 開始時の失敗を CPLAT_ERR_UNKNOWN として返すこと。
@@ -97,6 +102,7 @@ TEST(syncClockFailureTest, interprocess_lock_preserves_state_on_clock_failures)
     // Arrange
     InterprocessOsMocks os;
     cplat_interprocess_lock *lock = nullptr;
+
     // [状態] - ロックを生成する。
     // [状態確認] - cplat_interprocess_lock_open() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(kLockIdentity, 0U, &lock));
@@ -115,23 +121,27 @@ TEST(syncClockFailureTest, interprocess_lock_preserves_state_on_clock_failures)
                 return CPLAT_OK;
             })
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
+
     // [Pre-Assert確認_異常系] - kFakeFd と LOCK_EX | LOCK_NB を指定した flock() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は errno に EWOULDBLOCK を設定して失敗し、再取得は成功する。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_EX | LOCK_NB))
         .WillOnce(DoAll(Assign(&errno, EWOULDBLOCK), Return(-1)))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - kFakeFd と LOCK_UN を指定した flock() が 1 回呼び出されること。
     // [Pre-Assert手順] - 取得後の解放で 0 を返す。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_UN)).WillOnce(Return(0));
 
     // Act
-    int initial_result = cplat_interprocess_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(10)); // [手順] - 開始時の時刻取得を失敗させる。
-    int retry_result = cplat_interprocess_lock_lock(
-        lock, cplat_test_timespan_from_milliseconds(10)); // [手順] - 再試行の時刻取得を失敗させる。
-    int recover_result =
-        cplat_interprocess_lock_lock(lock, cplat_test_timespan_zero()); // [手順] - 同じハンドルを即時取得する。
-    int unlock_result = cplat_interprocess_lock_unlock(lock);           // [手順] - 取得したロックを解放する。
+    // [手順] - 開始時の時刻取得を失敗させる。
+    int initial_result = cplat_interprocess_lock_lock(lock, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 再試行の時刻取得を失敗させる。
+    int retry_result = cplat_interprocess_lock_lock(lock, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 同じハンドルを即時取得する。
+    int recover_result = cplat_interprocess_lock_lock(lock, cplat_test_timespan_zero());
+    int unlock_result = cplat_interprocess_lock_unlock(lock); // [手順] - 取得したロックを解放する。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, initial_result); // [確認_異常系] - 開始時の失敗を CPLAT_ERR_UNKNOWN として返すこと。
@@ -149,6 +159,7 @@ TEST(syncClockFailureTest, interprocess_rwlock_shared_preserves_state_on_clock_f
     // Arrange
     InterprocessOsMocks os;
     cplat_interprocess_rwlock *lock = nullptr;
+
     // [状態] - ロックを生成する。
     // [状態確認] - cplat_interprocess_rwlock_open() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(kLockIdentity, 0U, &lock));
@@ -167,22 +178,26 @@ TEST(syncClockFailureTest, interprocess_rwlock_shared_preserves_state_on_clock_f
                 return CPLAT_OK;
             })
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
+
     // [Pre-Assert確認_異常系] - kFakeFd と LOCK_SH | LOCK_NB を指定した flock() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は errno に EWOULDBLOCK を設定して失敗し、再取得は成功する。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_SH | LOCK_NB))
         .WillOnce(DoAll(Assign(&errno, EWOULDBLOCK), Return(-1)))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - kFakeFd と LOCK_UN を指定した flock() が 1 回呼び出されること。
     // [Pre-Assert手順] - 取得後の解放で 0 を返す。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_UN)).WillOnce(Return(0));
 
     // Act
-    int initial_result = cplat_interprocess_rwlock_lock_shared(
-        lock, cplat_test_timespan_from_milliseconds(10)); // [手順] - 開始時の時刻取得を失敗させる。
-    int retry_result = cplat_interprocess_rwlock_lock_shared(
-        lock, cplat_test_timespan_from_milliseconds(10)); // [手順] - 再試行の時刻取得を失敗させる。
-    int recover_result = cplat_interprocess_rwlock_lock_shared(
-        lock, cplat_test_timespan_zero());                      // [手順] - 同じハンドルを即時取得する。
+    // [手順] - 開始時の時刻取得を失敗させる。
+    int initial_result = cplat_interprocess_rwlock_lock_shared(lock, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 再試行の時刻取得を失敗させる。
+    int retry_result = cplat_interprocess_rwlock_lock_shared(lock, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 同じハンドルを即時取得する。
+    int recover_result = cplat_interprocess_rwlock_lock_shared(lock, cplat_test_timespan_zero());
     int unlock_result = cplat_interprocess_rwlock_unlock(lock); // [手順] - 取得したロックを解放する。
 
     // Assert
@@ -201,6 +216,7 @@ TEST(syncClockFailureTest, interprocess_rwlock_exclusive_preserves_state_on_cloc
     // Arrange
     InterprocessOsMocks os;
     cplat_interprocess_rwlock *lock = nullptr;
+
     // [状態] - ロックを生成する。
     // [状態確認] - cplat_interprocess_rwlock_open() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_rwlock_open(kLockIdentity, 0U, &lock));
@@ -219,22 +235,26 @@ TEST(syncClockFailureTest, interprocess_rwlock_exclusive_preserves_state_on_cloc
                 return CPLAT_OK;
             })
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
+
     // [Pre-Assert確認_異常系] - kFakeFd と LOCK_EX | LOCK_NB を指定した flock() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は errno に EWOULDBLOCK を設定して失敗し、再取得は成功する。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_EX | LOCK_NB))
         .WillOnce(DoAll(Assign(&errno, EWOULDBLOCK), Return(-1)))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - kFakeFd と LOCK_UN を指定した flock() が 1 回呼び出されること。
     // [Pre-Assert手順] - 取得後の解放で 0 を返す。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_UN)).WillOnce(Return(0));
 
     // Act
-    int initial_result = cplat_interprocess_rwlock_lock_exclusive(
-        lock, cplat_test_timespan_from_milliseconds(10)); // [手順] - 開始時の時刻取得を失敗させる。
-    int retry_result = cplat_interprocess_rwlock_lock_exclusive(
-        lock, cplat_test_timespan_from_milliseconds(10)); // [手順] - 再試行の時刻取得を失敗させる。
-    int recover_result = cplat_interprocess_rwlock_lock_exclusive(
-        lock, cplat_test_timespan_zero());                      // [手順] - 同じハンドルを即時取得する。
+    // [手順] - 開始時の時刻取得を失敗させる。
+    int initial_result = cplat_interprocess_rwlock_lock_exclusive(lock, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 再試行の時刻取得を失敗させる。
+    int retry_result = cplat_interprocess_rwlock_lock_exclusive(lock, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 同じハンドルを即時取得する。
+    int recover_result = cplat_interprocess_rwlock_lock_exclusive(lock, cplat_test_timespan_zero());
     int unlock_result = cplat_interprocess_rwlock_unlock(lock); // [手順] - 取得したロックを解放する。
 
     // Assert
@@ -253,12 +273,15 @@ TEST(syncClockFailureTest, condvar_clock_failure_keeps_caller_mutex_locked)
     // Arrange
     cplat_condvar *cv = nullptr;
     cplat_local_lock *lock = nullptr;
+
     // [状態] - 条件変数を生成する。
     // [状態確認] - cplat_condvar_create() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_condvar_create(&cv));
+
     // [状態] - mutex を生成する。
     // [状態確認] - cplat_local_lock_create() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock));
+
     // [状態] - mutex を取得する。
     // [状態確認] - cplat_local_lock_lock() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_local_lock_lock(lock, cplat_test_timespan_zero()));
@@ -269,15 +292,17 @@ TEST(syncClockFailureTest, condvar_clock_failure_keeps_caller_mutex_locked)
     // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
     // [Pre-Assert手順] - 出力を設定せず CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
+
     // [Pre-Assert確認_異常系] - pthread_cond_timedwait() が呼び出されないこと。
     EXPECT_CALL(mock_pthread, pthread_cond_timedwait(_, _, _, _, _, _)).Times(0);
 
     // Act
-    int wait_result =
-        cplat_condvar_wait(cv, lock, cplat_test_timespan_from_milliseconds(10)); // [手順] - 期限の取得を失敗させる。
-    int still_locked_result =
-        cplat_local_lock_lock(lock, cplat_test_timespan_zero()); // [手順] - 呼び出し元の mutex の保持を調べる。
-    cplat_local_lock_unlock(lock);                               // [手順] - 呼び出し元の mutex を解放する。
+    // [手順] - 期限の取得を失敗させる。
+    int wait_result = cplat_condvar_wait(cv, lock, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 呼び出し元の mutex の保持を調べる。
+    int still_locked_result = cplat_local_lock_lock(lock, cplat_test_timespan_zero());
+    cplat_local_lock_unlock(lock); // [手順] - 呼び出し元の mutex を解放する。
     int recover_result = cplat_local_lock_lock(lock, cplat_test_timespan_zero()); // [手順] - 解放後に再取得する。
 
     // Assert
@@ -296,6 +321,7 @@ TEST(syncClockFailureTest, local_rwlock_clock_failures_allow_subsequent_read_and
 {
     // Arrange
     cplat_local_rwlock *lock = nullptr;
+
     // [状態] - rwlock を生成する。
     // [状態確認] - cplat_local_rwlock_create() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_local_rwlock_create(&lock));
@@ -307,16 +333,19 @@ TEST(syncClockFailureTest, local_rwlock_clock_failures_allow_subsequent_read_and
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).Times(2).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
-    int shared_result = cplat_local_rwlock_lock_shared(
-        lock, cplat_test_timespan_from_milliseconds(10)); // [手順] - 共有取得の期限生成を失敗させる。
-    int exclusive_result = cplat_local_rwlock_lock_exclusive(
-        lock, cplat_test_timespan_from_milliseconds(10)); // [手順] - 排他取得の期限生成を失敗させる。
-    int read_result =
-        cplat_local_rwlock_lock_shared(lock, cplat_test_timespan_zero()); // [手順] - 失敗後に共有取得する。
-    cplat_local_rwlock_unlock_shared(lock);                               // [手順] - 共有ロックを解放する。
-    int write_result =
-        cplat_local_rwlock_lock_exclusive(lock, cplat_test_timespan_zero()); // [手順] - 失敗後に排他取得する。
-    cplat_local_rwlock_unlock_exclusive(lock);                               // [手順] - 排他ロックを解放する。
+    // [手順] - 共有取得の期限生成を失敗させる。
+    int shared_result = cplat_local_rwlock_lock_shared(lock, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 排他取得の期限生成を失敗させる。
+    int exclusive_result = cplat_local_rwlock_lock_exclusive(lock, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 失敗後に共有取得する。
+    int read_result = cplat_local_rwlock_lock_shared(lock, cplat_test_timespan_zero());
+    cplat_local_rwlock_unlock_shared(lock); // [手順] - 共有ロックを解放する。
+
+    // [手順] - 失敗後に排他取得する。
+    int write_result = cplat_local_rwlock_lock_exclusive(lock, cplat_test_timespan_zero());
+    cplat_local_rwlock_unlock_exclusive(lock); // [手順] - 排他ロックを解放する。
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, shared_result);    // [確認_異常系] - 共有取得が CPLAT_ERR_UNKNOWN を返すこと。
@@ -333,6 +362,7 @@ TEST(syncClockFailureTest, join_clock_failures_preserve_thread_for_later_join)
 {
     // Arrange
     cplat_thread *thread = nullptr;
+
     // [状態] - 終了する thread を生成する。
     // [状態確認] - cplat_thread_create() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_thread_create(&thread, [](void *) {}, nullptr));
@@ -352,17 +382,20 @@ TEST(syncClockFailureTest, join_clock_failures_preserve_thread_for_later_join)
                 return CPLAT_OK;
             })
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
+
     // [Pre-Assert確認_異常系] - pthread_tryjoin_np() が 1 回呼び出されること。
     // [Pre-Assert手順] - 終了待ちが継続するよう EBUSY を返す。
     EXPECT_CALL(mock_pthread, pthread_tryjoin_np(_, _, _, _, _)).WillOnce(Return(EBUSY));
 
     // Act
-    int initial_result =
-        cplat_thread_join(thread, cplat_test_timespan_from_milliseconds(10)); // [手順] - 開始時の時刻取得を失敗させる。
-    int retry_result =
-        cplat_thread_join(thread, cplat_test_timespan_from_milliseconds(10)); // [手順] - 再試行の時刻取得を失敗させる。
-    int recover_result =
-        cplat_thread_join(thread, cplat_test_timespan_infinity()); // [手順] - 保持したハンドルで終了待ちを完了する。
+    // [手順] - 開始時の時刻取得を失敗させる。
+    int initial_result = cplat_thread_join(thread, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 再試行の時刻取得を失敗させる。
+    int retry_result = cplat_thread_join(thread, cplat_test_timespan_from_milliseconds(10));
+
+    // [手順] - 保持したハンドルで終了待ちを完了する。
+    int recover_result = cplat_thread_join(thread, cplat_test_timespan_infinity());
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, initial_result); // [確認_異常系] - 開始時の失敗が CPLAT_ERR_UNKNOWN であること。

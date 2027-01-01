@@ -161,8 +161,8 @@ TEST_F(ipcEndpointTest, ResolveRejectsNullArguments)
     const int null_resolved_rc = cplat_ipc_internal_endpoint_resolve(&ep, nullptr, nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              null_endpoint_rc); // [確認_異常系] - エンドポイントが NULL の場合に拒否すること。
+    // [確認_異常系] - エンドポイントが NULL の場合に拒否すること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_endpoint_rc);
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_resolved_rc); // [確認_異常系] - 格納先が NULL の場合に拒否すること。
 }
 
@@ -205,6 +205,7 @@ TEST_F(ipcEndpointTest, ResolveSystemScopeSetsExpectedServerUser)
     // Act
     const int default_rc = cplat_ipc_internal_endpoint_resolve(&default_ep, &default_resolved, nullptr);
     const int specified_rc = cplat_ipc_internal_endpoint_resolve(&specified_ep, &specified_resolved, nullptr);
+
     // [手順] - 指定しない場合の期待するユーザーを、文字列にする。
     const int text_rc = cplat_account_id_to_string(default_text, sizeof(default_text), &default_resolved.server_user);
 
@@ -212,9 +213,11 @@ TEST_F(ipcEndpointTest, ResolveSystemScopeSetsExpectedServerUser)
     EXPECT_EQ(CPLAT_OK, default_rc);   // [確認_正常系] - server_user の指定がない宛先を解決できること。
     EXPECT_EQ(CPLAT_OK, specified_rc); // [確認_正常系] - server_user を指定した宛先を解決できること。
     EXPECT_EQ(CPLAT_OK, text_rc);      // [確認_正常系] - 期待するユーザーを文字列にできること。
+
     // [確認_正常系] - 指定がない場合は、OS の管理用のユーザーを期待すること。
     EXPECT_STREQ(default_user, default_text);
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, default_resolved.server_user.kind); // [確認_正常系] - 種別がユーザーであること。
+
     // [確認_正常系] - 指定した場合は、そのユーザーを期待すること。
     EXPECT_NE(0, cplat_account_id_equals(&specified_ep.server_user, &specified_resolved.server_user));
 }
@@ -276,8 +279,9 @@ TEST_F(ipcEndpointTest, ResolveRejectsInvalidTokens)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_ns_rc); // [確認_異常系] - 使えない文字を含む名前空間を拒否すること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              bad_inst_rc); // [確認_異常系] - 使えない文字を含むインスタンス名を拒否すること。
+
+    // [確認_異常系] - 使えない文字を含むインスタンス名を拒否すること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_inst_rc);
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_target_rc);  // [確認_異常系] - 宛先名が NULL の場合に拒否すること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_target_rc); // [確認_異常系] - 宛先名が空の場合に拒否すること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_target_rc);   // [確認_異常系] - 使えない文字を含む宛先名を拒否すること。
@@ -380,10 +384,12 @@ TEST_F(ipcEndpointTest, ResolveUsesDefaultNamespaceAndInstanceForNullOrEmpty)
     EXPECT_EQ(CPLAT_OK, null_rc);                                // [確認_正常系] - 名前が NULL の場合に解決できること。
     EXPECT_EQ(CPLAT_OK, empty_rc);                               // [確認_正常系] - 名前が空の場合に解決できること。
     EXPECT_STREQ(null_resolved.address, empty_resolved.address); // [確認_正常系] - NULL と空で同じ解決結果になること。
-    EXPECT_NE(nullptr,
-              std::strstr(null_resolved.address, "cplat-ipc")); // [確認_正常系] - 既定の名前空間が含まれること。
-    EXPECT_NE(nullptr,
-              std::strstr(null_resolved.address, "default")); // [確認_正常系] - 既定のインスタンス名が含まれること。
+
+    // [確認_正常系] - 既定の名前空間が含まれること。
+    EXPECT_NE(nullptr, std::strstr(null_resolved.address, "cplat-ipc"));
+
+    // [確認_正常系] - 既定のインスタンス名が含まれること。
+    EXPECT_NE(nullptr, std::strstr(null_resolved.address, "default"));
 }
 
 // 3 つのスコープで、名前の境目だけが異なる組と、インスタンス名だけが異なる組が、別の名前へ解決することを確認する。
@@ -477,8 +483,9 @@ TEST_F(ipcEndpointTest, ResolveUserScopeBuildsAbstractName)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 解決できること。
-    EXPECT_EQ(join_endpoint_name({"cplat-ipc-u" + uid_text, "ns1", "inst1", "svc"}),
-              std::string(resolved.address));        // [確認_正常系] - 実効 uid を含む抽象名になること。
+
+    // [確認_正常系] - 実効 uid を含む抽象名になること。
+    EXPECT_EQ(join_endpoint_name({"cplat-ipc-u" + uid_text, "ns1", "inst1", "svc"}), std::string(resolved.address));
     EXPECT_EQ(CPLAT_IPC_SCOPE_USER, resolved.scope); // [確認_正常系] - スコープを引き継ぐこと。
     EXPECT_EQ(CPLAT_OK, default_rc);                 // [確認_正常系] - 既定の名前で解決できること。
     EXPECT_EQ(
@@ -584,6 +591,7 @@ TEST_F(ipcEndpointTest, ResolveSystemScopeBuildsSocketPathWithinLimit)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, default_rc); // [確認_正常系] - 既定の名前で解決できること。
+
     // [確認_正常系] - 名前空間、インスタンス名、宛先名のディレクトリの下のパスになること。
     EXPECT_STREQ("/run/cplat-ipc/default/svc/socket", default_resolved.address);
     EXPECT_EQ(CPLAT_IPC_SCOPE_SYSTEM, default_resolved.scope); // [確認_正常系] - スコープを引き継ぐこと。
@@ -723,6 +731,7 @@ TEST_F(ipcEndpointTest, ResolveBuildsPipeNames)
     system_ep.scope = CPLAT_IPC_SCOPE_SYSTEM;
     const cplat_account_id self = self_user_id();
     char self_text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = "";
+
     // [状態確認] - 自身のユーザーの識別子を文字列にできること。
     ASSERT_EQ(CPLAT_OK, cplat_account_id_to_string(self_text, sizeof(self_text), &self));
     cplat_ipc_internal_resolved_endpoint custom_resolved{};
@@ -745,12 +754,15 @@ TEST_F(ipcEndpointTest, ResolveBuildsPipeNames)
     EXPECT_EQ(CPLAT_IPC_SCOPE_CUSTOM, custom_resolved.scope); // [確認_正常系] - CUSTOM のスコープを引き継ぐこと。
     EXPECT_EQ(CPLAT_IPC_SCOPE_USER, user_resolved.scope);     // [確認_正常系] - USER のスコープを引き継ぐこと。
     EXPECT_EQ(CPLAT_IPC_SCOPE_SYSTEM, system_resolved.scope); // [確認_正常系] - SYSTEM のスコープを引き継ぐこと。
+
     // [確認_正常系] - CUSTOM のパイプ名に custom_dir のハッシュが含まれること。
     EXPECT_EQ(join_endpoint_name({"\\\\.\\pipe\\ns1", "c", fnv1a_hex(custom_ep.custom_dir), "inst1", "svc"}),
               std::string(custom_resolved.address));
+
     // [確認_正常系] - USER のパイプ名に、自身のユーザーの SID が含まれること。
     EXPECT_EQ(join_endpoint_name({"\\\\.\\pipe\\ns1", "u", self_text, "inst1", "svc"}),
               std::string(user_resolved.address));
+
     // [確認_正常系] - SYSTEM のパイプ名が、実行するユーザーに左右されないこと。
     EXPECT_EQ(join_endpoint_name({"\\\\.\\pipe\\ns1", "s", "inst1", "svc"}), std::string(system_resolved.address));
 }
@@ -826,11 +838,13 @@ TEST_F(ipcEndpointTest, ResolveTreatsBackslashAndSlashInCustomDirAsSame)
         cplat_ipc_internal_resolved_endpoint resolved{};
 
         ep.custom_dir = same_dirs[i];
+
         // [状態確認] - 区切り文字だけが異なるパスを解決できること。
         ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
         same_names[i] = resolved.address;
 
         ep.custom_dir = other_dirs[i];
+
         // [状態確認] - 区切り文字のほかも異なるパスを解決できること。
         ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
         other_names[i] = resolved.address;
@@ -859,6 +873,7 @@ TEST_F(ipcEndpointTest, ResolveAcceptsLongCustomDir)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 解決できること。
+
     // [確認_正常系] - パス全体のハッシュを含む名前になること。
     EXPECT_EQ(join_endpoint_name({"\\\\.\\pipe\\cplat-ipc", "c", fnv1a_hex(long_dir), "default", "svc"}),
               std::string(resolved.address));
@@ -913,6 +928,7 @@ TEST_F(ipcEndpointTest, GetOpsReturnsOpsOfRunningOs)
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 取得できること。
     EXPECT_NE(nullptr, ops); // [確認_正常系] - 操作の表が NULL でないこと。
+
     // [確認_正常系] - Linux では Unix ドメイン ソケット、Windows では名前付きパイプの表であること。
     EXPECT_EQ(expected, ops);
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_rc); // [確認_異常系] - 格納先が NULL の場合に拒否すること。
@@ -949,11 +965,14 @@ TEST_F(ipcEndpointTest, VerifyAcceptsOnlySameUserInUserScope)
     EXPECT_EQ(CPLAT_OK, same_server_rc); // [確認_正常系] - 同じユーザーのサーバーを許すこと。
     EXPECT_EQ(fake_conn(), same_conn);   // [確認_正常系] - 渡した接続の相手を問い合わせること。
     EXPECT_EQ(CPLAT_OK, same_client_rc); // [確認_正常系] - 同じユーザーのクライアントを許すこと。
+
     // [確認_正常系] - 確かめたクライアントのユーザーを返すこと。
     EXPECT_NE(0, cplat_account_id_equals(&self, &same_peer));
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, other_server_rc); // [確認_異常系] - 異なるユーザーのサーバーを拒否すること。
+
     // [確認_異常系] - 異なるユーザーのクライアントを拒否すること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, other_client_rc);
+
     // [確認_異常系] - 拒否した場合は、クライアントのユーザーを返さないこと。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_NONE, other_peer.kind);
 }
@@ -966,6 +985,7 @@ TEST_F(ipcEndpointTest, VerifyComparesServerWithExpectedUserInSystemScope)
     const cplat_ipc_internal_transport_ops ops = fake_peer_ops();
     const cplat_account_id self = self_user_id();
     const cplat_account_id other = other_user_id();
+
     // [状態] - サーバーのユーザーに、自身と異なるユーザーを指定する。
     const cplat_ipc_internal_resolved_endpoint resolved = system_resolved_endpoint(other);
     cplat_account_id client_peer{};
@@ -980,9 +1000,11 @@ TEST_F(ipcEndpointTest, VerifyComparesServerWithExpectedUserInSystemScope)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, expected_server_rc); // [確認_正常系] - 指定したユーザーのサーバーを許すこと。
+
     // [確認_異常系] - 自身と同じユーザーでも、指定と異なるサーバーを拒否すること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, own_server_rc);
     EXPECT_EQ(CPLAT_OK, client_rc); // [確認_正常系] - 自身と異なるユーザーのクライアントを許すこと。
+
     // [確認_正常系] - 確かめたクライアントのユーザーを返すこと。
     EXPECT_NE(0, cplat_account_id_equals(&other, &client_peer));
 }
@@ -1080,9 +1102,11 @@ TEST_F(ipcEndpointTest, VerifyRejectsWhenPeerUserIsUnavailable)
 
         // Assert
         EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, server_rc); // [確認_異常系] - 確かめられないサーバーを拒否すること。
+
         // [確認_異常系] - 確かめられないクライアントを拒否すること。
         EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, client_rc);
         EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, memory_rc); // [確認_異常系] - メモリの不足は、その結果コードを返すこと。
+
         // [確認_異常系] - 後で確かめ直す必要があることを、CPLAT_ERR_WOULD_BLOCK で返すこと。
         EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK, would_block_rc);
         EXPECT_EQ(4, g_peer.calls); // [確認_異常系] - 確認のたびに、接続相手を 1 回ずつ問い合わせること。

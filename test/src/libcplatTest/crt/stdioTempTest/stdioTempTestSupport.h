@@ -63,6 +63,7 @@ class TempWorkDir
             {
                 break;
             }
+
             dir += L"\\" + std::wstring(take, L'd');
             if (!create_dir(dir))
             {
@@ -97,10 +98,12 @@ class TempWorkDir
         const std::wstring pattern = L"\\\\?\\" + dir_ + L"\\*";
         HANDLE find = FindFirstFileW(pattern.c_str(), &data);
         bool empty = true;
+
         if (find == INVALID_HANDLE_VALUE)
         {
             return true;
         }
+
         do
         {
             if (std::wcscmp(data.cFileName, L".") != 0 && std::wcscmp(data.cFileName, L"..") != 0)
@@ -108,7 +111,9 @@ class TempWorkDir
                 empty = false;
             }
         } while (FindNextFileW(find, &data));
+
         (void)FindClose(find);
+
         return empty;
     }
 
@@ -119,7 +124,9 @@ class TempWorkDir
         {
             return false;
         }
+
         created_.push_back(dir);
+
         return true;
     }
 
@@ -131,11 +138,14 @@ std::string to_utf8_with_slashes(const std::wstring &text)
 {
     const int size = WideCharToMultiByte(CP_UTF8, 0, text.c_str(), -1, nullptr, 0, nullptr, nullptr);
     std::string result(static_cast<size_t>(size > 0 ? size : 1), '\0');
+
     if (size > 0)
     {
         (void)WideCharToMultiByte(CP_UTF8, 0, text.c_str(), -1, &result[0], size, nullptr, nullptr);
     }
+
     result.resize(std::strlen(result.c_str()));
+
     for (char &ch : result)
     {
         if (ch == '\\')
@@ -143,6 +153,7 @@ std::string to_utf8_with_slashes(const std::wstring &text)
             ch = '/';
         }
     }
+
     return result;
 }
 
@@ -150,11 +161,14 @@ std::wstring utf8_path_to_backslash_wide(const char *path)
 {
     const int capacity = MultiByteToWideChar(CP_UTF8, 0, path, -1, nullptr, 0);
     std::wstring wide(static_cast<size_t>(capacity > 0 ? capacity : 1), L'\0');
+
     if (capacity > 0)
     {
         (void)MultiByteToWideChar(CP_UTF8, 0, path, -1, &wide[0], capacity);
     }
+
     wide.resize(std::wcslen(wide.c_str()));
+
     for (wchar_t &ch : wide)
     {
         if (ch == L'/')
@@ -162,6 +176,7 @@ std::wstring utf8_path_to_backslash_wide(const char *path)
             ch = L'\\';
         }
     }
+
     return wide;
 }
 
@@ -173,6 +188,7 @@ bool is_temp_file_path(const std::string &path, const std::string &dir_utf8, con
     {
         return false;
     }
+
     for (size_t i = head.size(); i < head.size() + 16U; ++i)
     {
         if (std::strchr("0123456789abcdef", path[i]) == nullptr)
@@ -180,6 +196,7 @@ bool is_temp_file_path(const std::string &path, const std::string &dir_utf8, con
             return false;
         }
     }
+
     return path.compare(head.size() + 16U, 4U, ".tmp") == 0;
 }
 

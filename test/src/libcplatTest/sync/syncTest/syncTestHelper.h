@@ -53,6 +53,7 @@ static inline uint64_t test_monotonic_ms(void)
 {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
+
     return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)ts.tv_nsec / 1000000ULL;
 }
 #elif defined(PLATFORM_WINDOWS)
@@ -77,6 +78,7 @@ static inline void make_test_interprocess_path(char *buf, size_t size, const cha
     {
         tmp_dir[--len] = '\0';
     }
+
     snprintf(buf, size, "%s/cplat_%s_%ld.lock", tmp_dir, tag, (long)_getpid());
 }
     #define TEST_INTERPROCESS_UNLINK(path) _unlink(path)

@@ -232,6 +232,7 @@ TEST_F(ipcIntegrationWindowsRawTest, SystemScopeCommunicatesWithSpecifiedServerU
     // Arrange
     const std::string target = "system-" + std::to_string(cplat_process_get_pid());
     cplat_account_id self{};
+
     // [状態確認] - 自身のユーザーを取得できること。
     ASSERT_EQ(CPLAT_OK,
               cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &self, nullptr));
@@ -241,13 +242,16 @@ TEST_F(ipcIntegrationWindowsRawTest, SystemScopeCommunicatesWithSpecifiedServerU
     ep.instance_name = instance_.c_str();
     ep.target_name = target.c_str();
     cplat_ipc_endpoint other_ep = ep;
+
     // [状態] - 2 つ目の宛先には、識別子の最後のバイトだけが自身と異なるユーザーを指定する。
     other_ep.server_user.value[other_ep.server_user.size - 1U] ^= 1U;
     cplat_ipc_server_options options{};
     options.access_policy.mode = CPLAT_IPC_ACCESS_AUTHENTICATED_USERS;
     cplat_ipc_server *server = nullptr;
+
     // [状態確認] - サーバー生成が成功すること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, &options, &server, nullptr));
+
     // [状態確認] - ハンドラーを登録できること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, whoami_handler, nullptr));
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr)); // [状態確認] - サーバー起動が成功すること。
@@ -266,6 +270,7 @@ TEST_F(ipcIntegrationWindowsRawTest, SystemScopeCommunicatesWithSpecifiedServerU
     EXPECT_EQ(CPLAT_OK, rc);               // [確認_正常系] - 指定したユーザーのサーバーと通信できること。
     EXPECT_EQ(CPLAT_OK, status);           // [確認_正常系] - 処理側の結果が CPLAT_OK であること。
     EXPECT_EQ(sizeof(peer), response_len); // [確認_正常系] - ユーザーの識別子を受け取ること。
+
     // [確認_正常系] - 処理側が、自身を、要求を送ったユーザーとして受け取ること。
     EXPECT_NE(0, cplat_account_id_equals(&self, &peer));
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, other_rc); // [確認_異常系] - 指定と異なるユーザーのサーバーを拒否すること。

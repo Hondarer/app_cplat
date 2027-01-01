@@ -76,10 +76,13 @@ TEST_F(ownerOnlyLockIntegrationTest, lock_file_has_exact_protection_and_can_be_s
     // [手順] - 所有者限定を指定して cplat_interprocess_lock_open() を呼び出す。
     const int open_ret = cplat_interprocess_lock_open(path_.c_str(), CPLAT_INTERPROCESS_LOCK_OWNER_ONLY, &lock_);
     const std::string actual = protection_of(path_); // [手順] - 作成したファイルの権限を、OS の関数で読む。
+
     // [手順] - 同じパスと所有者限定を指定して cplat_interprocess_lock_open() を呼び出す。
     const int other_ret = cplat_interprocess_lock_open(path_.c_str(), CPLAT_INTERPROCESS_LOCK_OWNER_ONLY, &other_);
+
     // [手順] - 1 つ目のハンドルで cplat_interprocess_lock_lock() を呼び出す。
     const int lock_ret = cplat_interprocess_lock_lock(lock_, cplat_timespan_zero());
+
     // [手順] - 2 つ目のハンドルで cplat_interprocess_lock_lock() を呼び出す。
     const int busy_ret = cplat_interprocess_lock_lock(other_, cplat_timespan_zero());
 
@@ -127,16 +130,19 @@ TEST_F(ownerOnlyLockIntegrationTest, existing_shared_file_is_rejected_without_ch
     // Act
     // [手順] - 所有者限定を指定して cplat_interprocess_lock_open() を呼び出す。
     const int lock_ret = cplat_interprocess_lock_open(path_.c_str(), CPLAT_INTERPROCESS_LOCK_OWNER_ONLY, &lock_);
+
     // [手順] - 所有者限定を指定して cplat_interprocess_rwlock_open() を呼び出す。
     const int rwlock_ret = cplat_interprocess_rwlock_open(path_.c_str(), CPLAT_INTERPROCESS_LOCK_OWNER_ONLY, &rwlock_);
     const std::string after = protection_of(path_);  // [手順] - 拒否した後の権限を読む。
     const std::string contents = contents_of(path_); // [手順] - 拒否した後の内容を読む。
+
     // [手順] - 指定を 0 として cplat_interprocess_lock_open() を呼び出す。
     const int plain_ret = cplat_interprocess_lock_open(path_.c_str(), 0U, &other_);
 
     // Assert
     // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, lock_ret);
+
     // [確認_異常系] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rwlock_ret);
     EXPECT_EQ(before, after);                    // [確認_異常系] - 権限が変わらないこと。
@@ -152,9 +158,11 @@ TEST_F(ownerOnlyLockIntegrationTest, descriptor_keeps_owner_only_check)
     // Arrange
     unsigned char descriptor[512];
     size_t descriptor_size = sizeof(descriptor);
+
     // [状態] - 所有者限定でロックを開く。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(path_.c_str(), CPLAT_INTERPROCESS_LOCK_OWNER_ONLY, &lock_));
+
     // [状態] - ロックをディスクリプターに書き出す。
     // [状態確認] - cplat_interprocess_lock_export_descriptor() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_export_descriptor(lock_, descriptor, &descriptor_size));
@@ -167,12 +175,14 @@ TEST_F(ownerOnlyLockIntegrationTest, descriptor_keeps_owner_only_check)
     cplat_interprocess_lock_dispose(other_);
     other_ = nullptr;
     const bool shared = share_file(path_); // [手順] - ほかのユーザーが読める権限に変える。
+
     // [手順] - 権限を変えた後に cplat_interprocess_lock_import_descriptor() を呼び出す。
     const int after_ret = cplat_interprocess_lock_import_descriptor(descriptor, descriptor_size, &other_);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, before_ret); // [確認_正常系] - 権限を変える前の戻り値が CPLAT_OK であること。
     EXPECT_TRUE(shared);             // [確認_正常系] - 権限を変えられること。
+
     // [確認_異常系] - 権限を変えた後の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, after_ret);
     EXPECT_EQ(nullptr, other_); // [確認_異常系] - ロックの格納先が書き換えられていないこと。
@@ -186,9 +196,11 @@ TEST_F(ownerOnlyLockIntegrationTest, version_1_descriptor_is_rejected)
     // Arrange
     unsigned char descriptor[512];
     size_t descriptor_size = sizeof(descriptor);
+
     // [状態] - 所有者限定でロックを開く。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(path_.c_str(), CPLAT_INTERPROCESS_LOCK_OWNER_ONLY, &lock_));
+
     // [状態] - ロックをディスクリプターに書き出す。
     // [状態確認] - cplat_interprocess_lock_export_descriptor() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_export_descriptor(lock_, descriptor, &descriptor_size));

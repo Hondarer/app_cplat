@@ -306,6 +306,7 @@ extern "C"
     {
         char *const *argv;          /**< コマンドと引数の配列 (NULL 終端)。NULL を渡してはなりません。 */
         char *const *env_overrides; /**< 追加・上書きする KEY=VALUE 配列 (NULL 終端)。NULL 可。 */
+
         /**
          *  作業ディレクトリ。NULL の場合は親の作業ディレクトリを継承します。\n
          *  Windows では、拡張パスの接頭辞を付けても長いパスを受け付けないため、MAX_PATH 以上のパスを指定できません。

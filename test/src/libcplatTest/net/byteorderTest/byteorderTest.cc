@@ -32,8 +32,10 @@ TEST(byteorderTest, hton16_places_most_significant_byte_first)
 
     // Assert
     to_bytes(converted, bytes);
+
     // [確認_正常系] - bytes[0] が 0x12U であること。(cplat_hton16() の結果の先頭バイトが上位バイトであることの確認)
     EXPECT_EQ(0x12U, bytes[0]);
+
     // [確認_正常系] - bytes[1] が 0x34U であること。(cplat_hton16() の結果の 2 バイト目が下位バイトであることの確認)
     EXPECT_EQ(0x34U, bytes[1]);
 }
@@ -50,8 +52,8 @@ TEST(byteorderTest, ntoh16_reads_most_significant_byte_first)
     // Pre-Assert
 
     // Act
-    uint16_t converted =
-        cplat_ntoh16(network); // [手順] - ビッグ エンディアンのバイト列を指定して cplat_ntoh16() を呼び出す。
+    // [手順] - ビッグ エンディアンのバイト列を指定して cplat_ntoh16() を呼び出す。
+    uint16_t converted = cplat_ntoh16(network);
 
     // Assert
     // [確認_正常系] - cplat_ntoh16() の戻り値が 0x1234U であること。(ビッグ エンディアンのバイト列をホスト バイト オーダーの値として解釈することの確認)
@@ -71,12 +73,16 @@ TEST(byteorderTest, hton32_places_most_significant_byte_first)
 
     // Assert
     to_bytes(converted, bytes);
+
     // [確認_正常系] - bytes[0] が 0x12U であること。(cplat_hton32() の結果の 1 バイト目であることの確認)
     EXPECT_EQ(0x12U, bytes[0]);
+
     // [確認_正常系] - bytes[1] が 0x34U であること。(cplat_hton32() の結果の 2 バイト目であることの確認)
     EXPECT_EQ(0x34U, bytes[1]);
+
     // [確認_正常系] - bytes[2] が 0x56U であること。(cplat_hton32() の結果の 3 バイト目であることの確認)
     EXPECT_EQ(0x56U, bytes[2]);
+
     // [確認_正常系] - bytes[3] が 0x78U であること。(cplat_hton32() の結果の 4 バイト目であることの確認)
     EXPECT_EQ(0x78U, bytes[3]);
 }
@@ -93,8 +99,8 @@ TEST(byteorderTest, ntoh32_reads_most_significant_byte_first)
     // Pre-Assert
 
     // Act
-    uint32_t converted =
-        cplat_ntoh32(network); // [手順] - ビッグ エンディアンのバイト列を指定して cplat_ntoh32() を呼び出す。
+    // [手順] - ビッグ エンディアンのバイト列を指定して cplat_ntoh32() を呼び出す。
+    uint32_t converted = cplat_ntoh32(network);
 
     // Assert
     // [確認_正常系] - cplat_ntoh32() の戻り値が 0x12345678U であること。(ビッグ エンディアンのバイト列をホスト バイト オーダーの値として解釈することの確認)
@@ -113,8 +119,8 @@ TEST(byteorderTest, hton16_and_ntoh16_round_trip)
     // Act
     for (size_t i = 0U; i < 7U; ++i)
     {
-        actual_ret[i] = cplat_ntoh16(cplat_hton16(
-            values[i])); // [手順] - 各値を cplat_hton16() で変換した結果を指定して cplat_ntoh16() を呼び出す。
+        // [手順] - 各値を cplat_hton16() で変換した結果を指定して cplat_ntoh16() を呼び出す。
+        actual_ret[i] = cplat_ntoh16(cplat_hton16(values[i]));
     }
 
     // Assert
@@ -138,8 +144,8 @@ TEST(byteorderTest, hton32_and_ntoh32_round_trip)
     // Act
     for (size_t i = 0U; i < 8U; ++i)
     {
-        actual_ret[i] = cplat_ntoh32(cplat_hton32(
-            values[i])); // [手順] - 各値を cplat_hton32() で変換した結果を指定して cplat_ntoh32() を呼び出す。
+        // [手順] - 各値を cplat_hton32() で変換した結果を指定して cplat_ntoh32() を呼び出す。
+        actual_ret[i] = cplat_ntoh32(cplat_hton32(values[i]));
     }
 
     // Assert
@@ -160,20 +166,25 @@ TEST(byteorderTest, hton16_swaps_boundary_values)
     // Pre-Assert
 
     // Act
-    uint16_t converted_low =
-        cplat_hton16((uint16_t)0x00FFU); // [手順] - 下位バイトのみの値を指定して cplat_hton16() を呼び出す。
-    uint16_t converted_high =
-        cplat_hton16((uint16_t)0xFF00U); // [手順] - 上位バイトのみの値を指定して cplat_hton16() を呼び出す。
+    // [手順] - 下位バイトのみの値を指定して cplat_hton16() を呼び出す。
+    uint16_t converted_low = cplat_hton16((uint16_t)0x00FFU);
+
+    // [手順] - 上位バイトのみの値を指定して cplat_hton16() を呼び出す。
+    uint16_t converted_high = cplat_hton16((uint16_t)0xFF00U);
 
     // Assert
     to_bytes(converted_low, low_only);
     to_bytes(converted_high, high_only);
+
     // [確認_正常系] - low_only[0] が 0x00U であること。(0x00FF を変換した cplat_hton16() の結果の先頭バイトであることの確認)
     EXPECT_EQ(0x00U, low_only[0]);
+
     // [確認_正常系] - low_only[1] が 0xFFU であること。(0x00FF を変換した cplat_hton16() の結果の 2 バイト目であることの確認)
     EXPECT_EQ(0xFFU, low_only[1]);
+
     // [確認_正常系] - high_only[0] が 0xFFU であること。(0xFF00 を変換した cplat_hton16() の結果の先頭バイトであることの確認)
     EXPECT_EQ(0xFFU, high_only[0]);
+
     // [確認_正常系] - high_only[1] が 0x00U であること。(0xFF00 を変換した cplat_hton16() の結果の 2 バイト目であることの確認)
     EXPECT_EQ(0x00U, high_only[1]);
 }
@@ -187,25 +198,33 @@ TEST(byteorderTest, hton64_places_most_significant_byte_first)
     // Pre-Assert
 
     // Act
-    uint64_t converted = cplat_hton64(
-        UINT64_C(0x123456789ABCDEF0)); // [手順] - 0x123456789ABCDEF0 を指定して cplat_hton64() を呼び出す。
+    // [手順] - 0x123456789ABCDEF0 を指定して cplat_hton64() を呼び出す。
+    uint64_t converted = cplat_hton64(UINT64_C(0x123456789ABCDEF0));
 
     // Assert
     to_bytes(converted, bytes);
+
     // [確認_正常系] - bytes[0] が 0x12U であること。(cplat_hton64() の結果の 1 バイト目であることの確認)
     EXPECT_EQ(0x12U, bytes[0]);
+
     // [確認_正常系] - bytes[1] が 0x34U であること。(cplat_hton64() の結果の 2 バイト目であることの確認)
     EXPECT_EQ(0x34U, bytes[1]);
+
     // [確認_正常系] - bytes[2] が 0x56U であること。(cplat_hton64() の結果の 3 バイト目であることの確認)
     EXPECT_EQ(0x56U, bytes[2]);
+
     // [確認_正常系] - bytes[3] が 0x78U であること。(cplat_hton64() の結果の 4 バイト目であることの確認)
     EXPECT_EQ(0x78U, bytes[3]);
+
     // [確認_正常系] - bytes[4] が 0x9AU であること。(cplat_hton64() の結果の 5 バイト目であることの確認)
     EXPECT_EQ(0x9AU, bytes[4]);
+
     // [確認_正常系] - bytes[5] が 0xBCU であること。(cplat_hton64() の結果の 6 バイト目であることの確認)
     EXPECT_EQ(0xBCU, bytes[5]);
+
     // [確認_正常系] - bytes[6] が 0xDEU であること。(cplat_hton64() の結果の 7 バイト目であることの確認)
     EXPECT_EQ(0xDEU, bytes[6]);
+
     // [確認_正常系] - bytes[7] が 0xF0U であること。(cplat_hton64() の結果の 8 バイト目であることの確認)
     EXPECT_EQ(0xF0U, bytes[7]);
 }
@@ -222,8 +241,8 @@ TEST(byteorderTest, ntoh64_reads_most_significant_byte_first)
     // Pre-Assert
 
     // Act
-    uint64_t converted =
-        cplat_ntoh64(network); // [手順] - ビッグ エンディアンのバイト列を指定して cplat_ntoh64() を呼び出す。
+    // [手順] - ビッグ エンディアンのバイト列を指定して cplat_ntoh64() を呼び出す。
+    uint64_t converted = cplat_ntoh64(network);
 
     // Assert
     // [確認_正常系] - cplat_ntoh64() の戻り値が UINT64_C(0x123456789ABCDEF0) であること。(ビッグ エンディアンのバイト列をホスト バイト オーダーの値として解釈することの確認)
@@ -244,8 +263,8 @@ TEST(byteorderTest, hton64_and_ntoh64_round_trip)
     // Act
     for (size_t i = 0U; i < 8U; ++i)
     {
-        actual_ret[i] = cplat_ntoh64(cplat_hton64(
-            values[i])); // [手順] - 各値を cplat_hton64() で変換した結果を指定して cplat_ntoh64() を呼び出す。
+        // [手順] - 各値を cplat_hton64() で変換した結果を指定して cplat_ntoh64() を呼び出す。
+        actual_ret[i] = cplat_ntoh64(cplat_hton64(values[i]));
     }
 
     // Assert

@@ -37,8 +37,8 @@ TEST_F(syncFailureInjectionTest, local_lock_create_fails_when_mutex_init_fails)
     EXPECT_CALL(mock_pthread, pthread_mutex_init(_, _, _, _, _)).WillOnce(Return(ENOMEM)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret =
-        cplat_local_lock_create(&lock); // [手順] - ハンドルの格納先を指定して cplat_local_lock_create() を呼び出す。
+    // [手順] - ハンドルの格納先を指定して cplat_local_lock_create() を呼び出す。
+    int actual_ret = cplat_local_lock_create(&lock);
 
     // Assert
     // [確認_異常系] - cplat_local_lock_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -59,8 +59,8 @@ TEST_F(syncFailureInjectionTest, local_lock_create_fails_when_allocation_fails)
     EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret =
-        cplat_local_lock_create(&lock); // [手順] - ハンドルの格納先を指定して cplat_local_lock_create() を呼び出す。
+    // [手順] - ハンドルの格納先を指定して cplat_local_lock_create() を呼び出す。
+    int actual_ret = cplat_local_lock_create(&lock);
 
     // Assert
     // [確認_異常系] - cplat_local_lock_create() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -84,9 +84,8 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_fails_for_unopenable_pat
     EXPECT_CALL(os_.fcntl, open(_, _, _, StrEq(kLockIdentity), _, _)).WillOnce(Return(-1));
 
     // Act
-    int actual_ret = cplat_interprocess_lock_open(
-        kLockIdentity, 0U,
-        &lock); // [手順] - open() が失敗する状態で kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
+    // [手順] - open() が失敗する状態で kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
+    int actual_ret = cplat_interprocess_lock_open(kLockIdentity, 0U, &lock);
 
     // Assert
     // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -106,9 +105,8 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_reports_open_failure)
     EXPECT_CALL(os_.fcntl, open(_, _, _, _, _, _)).WillOnce(Return(-1)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_interprocess_lock_open(
-        kLockIdentity, 0U,
-        &lock); // [手順] - open() が失敗する状態で kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
+    // [手順] - open() が失敗する状態で kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
+    int actual_ret = cplat_interprocess_lock_open(kLockIdentity, 0U, &lock);
 
     // Assert
     // [確認_異常系] - open() 失敗時の cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -130,8 +128,8 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_fails_when_identity_dupl
     EXPECT_CALL(mock_cplat, cplat_strdup(_)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_interprocess_lock_open(
-        kLockIdentity, 0U, &lock); // [手順] - kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
+    // [手順] - kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
+    int actual_ret = cplat_interprocess_lock_open(kLockIdentity, 0U, &lock);
 
     // Assert
     // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -152,8 +150,8 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_open_fails_when_allocation_fa
     EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_interprocess_lock_open(
-        kLockIdentity, 0U, &lock); // [手順] - kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
+    // [手順] - kLockIdentity を指定して cplat_interprocess_lock_open() を呼び出す。
+    int actual_ret = cplat_interprocess_lock_open(kLockIdentity, 0U, &lock);
 
     // Assert
     // [確認_異常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -175,6 +173,7 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_unlock_reports_flock_failure)
     // [状態] - interprocess lock を開いた状態とする。
     // [状態確認] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_open(kLockIdentity, 0U, &lock));
+
     // [状態] - ロックを取得済みにする。
     // [状態確認] - cplat_interprocess_lock_lock() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_interprocess_lock_lock(lock, cplat_test_timespan_zero()));
@@ -185,8 +184,8 @@ TEST_F(syncFailureInjectionTest, interprocess_lock_unlock_reports_flock_failure)
     EXPECT_CALL(os_.sys_file, flock(_, _, _, _, LOCK_UN)).WillOnce(Return(-1)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_interprocess_lock_unlock(
-        lock); // [手順] - ロックを取得済みのハンドルを指定して cplat_interprocess_lock_unlock() を呼び出す。
+    // [手順] - ロックを取得済みのハンドルを指定して cplat_interprocess_lock_unlock() を呼び出す。
+    int actual_ret = cplat_interprocess_lock_unlock(lock);
 
     // Assert
     // [確認_異常系] - cplat_interprocess_lock_unlock() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -214,8 +213,8 @@ TEST_F(syncFailureInjectionTest, thread_create_fails_when_pthread_create_fails)
     EXPECT_CALL(mock_pthread, pthread_create(_, _, _, _, _, _, _)).WillOnce(Return(EAGAIN)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_thread_create(
-        &thread, [](void *) {}, nullptr); // [手順] - スレッド関数を指定して cplat_thread_create() を呼び出す。
+    // [手順] - スレッド関数を指定して cplat_thread_create() を呼び出す。
+    int actual_ret = cplat_thread_create(&thread, [](void *) {}, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_thread_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -228,6 +227,7 @@ TEST_F(syncFailureInjectionTest, local_lock_maps_pthread_failure_results)
 {
     // Arrange
     cplat_local_lock *lock = nullptr;
+
     // [状態] - local lock を生成する。
     // [状態確認] - cplat_local_lock_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock));
@@ -239,9 +239,8 @@ TEST_F(syncFailureInjectionTest, local_lock_maps_pthread_failure_results)
     EXPECT_CALL(mock_pthread, pthread_mutex_trylock(_, _, _, _)).WillOnce(Return(EACCES));
 
     // Act
-    int try_result = cplat_local_lock_lock(
-        lock,
-        cplat_test_timespan_zero()); // [手順] - pthread_mutex_trylock() が EACCES を返す状態で cplat_local_lock_lock() を呼び出す。
+    // [手順] - pthread_mutex_trylock() が EACCES を返す状態で cplat_local_lock_lock() を呼び出す。
+    int try_result = cplat_local_lock_lock(lock, cplat_test_timespan_zero());
 
     // Assert
     // [確認_異常系] - EACCES に対する cplat_local_lock_lock() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -256,6 +255,7 @@ TEST_F(syncFailureInjectionTest, local_lock_lock_returns_error_and_unlock_aborts
 {
     // Arrange
     cplat_local_lock *lock = nullptr;
+
     // [状態] - local lock を生成する。
     // [状態確認] - cplat_local_lock_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock));
@@ -268,11 +268,14 @@ TEST_F(syncFailureInjectionTest, local_lock_lock_returns_error_and_unlock_aborts
     // Assert
     {
         NiceMock<Mock_pthread> mock_pthread;
-        ON_CALL(mock_pthread, pthread_mutex_lock(_, _, _, _))
-            .WillByDefault(Return(EBUSY)); // [状態] - pthread_mutex_lock() から EBUSY を返すように既定動作を設定する。
+
+        // [状態] - pthread_mutex_lock() から EBUSY を返すように既定動作を設定する。
+        ON_CALL(mock_pthread, pthread_mutex_lock(_, _, _, _)).WillByDefault(Return(EBUSY));
+
         // [確認_異常系] - pthread_mutex_lock() が EBUSY のとき CPLAT_ERR_BUSY を返すこと。
         EXPECT_EQ(CPLAT_ERR_BUSY, cplat_local_lock_lock(lock, cplat_test_timespan_infinity()));
     }
+
     // [確認_異常系] - pthread_mutex_unlock() 失敗時の cplat_local_lock_unlock() でプロセスが異常終了すること。
     EXPECT_DEATH(
         {
@@ -299,8 +302,8 @@ TEST_F(syncFailureInjectionTest, condvar_create_reports_condition_attribute_fail
     EXPECT_CALL(mock_pthread, pthread_condattr_init(_, _, _, _)).WillOnce(Return(ENOMEM)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret =
-        cplat_condvar_create(&cv); // [手順] - 条件変数の格納先を指定して cplat_condvar_create() を呼び出す。
+    // [手順] - 条件変数の格納先を指定して cplat_condvar_create() を呼び出す。
+    int actual_ret = cplat_condvar_create(&cv);
 
     // Assert
     // [確認_異常系] - 属性初期化失敗時の cplat_condvar_create() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -331,9 +334,8 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_fails_when_dladdr_
     EXPECT_CALL(mock_dlfcn, dladdr(_, _, _, _, _)).WillOnce(Return(0)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_thread_create_holding_module(
-        &thread, dummy_thread_func,
-        nullptr); // [手順] - dladdr() が失敗する状態で cplat_thread_create_holding_module() を呼び出す。
+    // [手順] - dladdr() が失敗する状態で cplat_thread_create_holding_module() を呼び出す。
+    int actual_ret = cplat_thread_create_holding_module(&thread, dummy_thread_func, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -362,8 +364,10 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_cal
                 dl->dli_saddr = nullptr;
                 return 1;
             });
+
     // [状態] - dlopen() から偽のハンドルを返すように既定動作を設定する。
     ON_CALL(mock_dlfcn, dlopen(_, _, _, _, _)).WillByDefault(Return(fake_handle));
+
     // [状態] - cplat_calloc() から nullptr を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_calloc(_, _)).WillByDefault(Return(nullptr));
 
@@ -374,9 +378,8 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_cal
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1).WillRepeatedly(Return(0));
 
     // Act
-    int actual_ret = cplat_thread_create_holding_module(
-        &thread, dummy_thread_func,
-        nullptr); // [手順] - cplat_calloc() が失敗する状態で cplat_thread_create_holding_module() を呼び出す。
+    // [手順] - cplat_calloc() が失敗する状態で cplat_thread_create_holding_module() を呼び出す。
+    int actual_ret = cplat_thread_create_holding_module(&thread, dummy_thread_func, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -405,8 +408,10 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_mal
                 dl->dli_saddr = nullptr;
                 return 1;
             });
+
     // [状態] - dlopen() から偽のハンドルを返すように既定動作を設定する。
     ON_CALL(mock_dlfcn, dlopen(_, _, _, _, _)).WillByDefault(Return(fake_handle));
+
     // cplat_calloc は製品コードへ委譲 (スレッド ハンドル用の実メモリ確保)
     // [状態] - cplat_malloc() から nullptr を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_malloc(_)).WillByDefault(Return(nullptr));
@@ -418,9 +423,8 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_mal
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1).WillRepeatedly(Return(0));
 
     // Act
-    int actual_ret = cplat_thread_create_holding_module(
-        &thread, dummy_thread_func,
-        nullptr); // [手順] - cplat_malloc() が失敗する状態で cplat_thread_create_holding_module() を呼び出す。
+    // [手順] - cplat_malloc() が失敗する状態で cplat_thread_create_holding_module() を呼び出す。
+    int actual_ret = cplat_thread_create_holding_module(&thread, dummy_thread_func, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -449,6 +453,7 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_pth
                 dl->dli_saddr = nullptr;
                 return 1;
             });
+
     // [状態] - dlopen() から偽のハンドルを返すように既定動作を設定する。
     ON_CALL(mock_dlfcn, dlopen(_, _, _, _, _)).WillByDefault(Return(fake_handle));
 
@@ -456,15 +461,15 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_cleans_up_when_pth
     // [Pre-Assert確認_異常系] - pthread_create() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - pthread_create() から 1 回目は EAGAIN を返し、以降は libc の処理へ委譲する。
     EXPECT_CALL(mock_pthread, pthread_create(_, _, _, _, _, _, _)).WillOnce(Return(EAGAIN)).WillRepeatedly(DoDefault());
+
     // 偽のハンドルを実際の dlclose に渡すとクラッシュするため、成功 (0) を返す。
     // [Pre-Assert確認_異常系] - dlclose() が 1 回呼び出されること。(クリーンアップの確認)
     // [Pre-Assert手順] - dlclose() から 0 を返す。
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1).WillRepeatedly(Return(0));
 
     // Act
-    int actual_ret = cplat_thread_create_holding_module(
-        &thread, dummy_thread_func,
-        nullptr); // [手順] - pthread_create() が失敗する状態で cplat_thread_create_holding_module() を呼び出す。
+    // [手順] - pthread_create() が失敗する状態で cplat_thread_create_holding_module() を呼び出す。
+    int actual_ret = cplat_thread_create_holding_module(&thread, dummy_thread_func, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -480,8 +485,8 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_rejects_null_threa
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_thread_create_holding_module(nullptr, dummy_thread_func,
-                                                        nullptr); // [手順] - nullptr を thread に指定して呼び出す。
+    // [手順] - nullptr を thread に指定して呼び出す。
+    int actual_ret = cplat_thread_create_holding_module(nullptr, dummy_thread_func, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -497,8 +502,8 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_rejects_null_func)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_thread_create_holding_module(&thread, nullptr, nullptr); // [手順] - nullptr を func に指定して呼び出す。
+    // [手順] - nullptr を func に指定して呼び出す。
+    int actual_ret = cplat_thread_create_holding_module(&thread, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -538,15 +543,15 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_runs_and_releases_
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(1);
 
     // Act
-    int actual_ret = cplat_thread_create_holding_module(
-        &thread, holding_module_set_flag,
-        const_cast<int *>(&flag)); // [手順] - cplat_thread_create_holding_module() を呼び出す。
-    int actual_ret_join =
-        cplat_thread_join(thread, cplat_test_timespan_infinity()); // [手順] - cplat_thread_join() で終了を待つ。
+    // [手順] - cplat_thread_create_holding_module() を呼び出す。
+    int actual_ret = cplat_thread_create_holding_module(&thread, holding_module_set_flag, const_cast<int *>(&flag));
+
+    // [手順] - cplat_thread_join() で終了を待つ。
+    int actual_ret_join = cplat_thread_join(thread, cplat_test_timespan_infinity());
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(CPLAT_OK, actual_ret_join); // [確認_正常系] - cplat_thread_join() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(1, flag);                   // [確認_正常系] - スレッド関数が arg に印を立てていること。
 }
@@ -563,19 +568,20 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_succeeds_without_h
     // [Pre-Assert確認_正常系] - dlopen() が 1 回呼び出されること。
     // [Pre-Assert手順] - dlopen() から nullptr を返す。(実行ファイル本体を名前で開けない場合)
     EXPECT_CALL(mock_dlfcn, dlopen(_, _, _, _, _)).WillOnce(Return(nullptr));
+
     // [Pre-Assert確認_正常系] - dlclose() が呼び出されないこと。
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_thread_create_holding_module(
-        &thread, holding_module_set_flag,
-        const_cast<int *>(&flag)); // [手順] - cplat_thread_create_holding_module() を呼び出す。
-    int actual_ret_join =
-        cplat_thread_join(thread, cplat_test_timespan_infinity()); // [手順] - cplat_thread_join() で終了を待つ。
+    // [手順] - cplat_thread_create_holding_module() を呼び出す。
+    int actual_ret = cplat_thread_create_holding_module(&thread, holding_module_set_flag, const_cast<int *>(&flag));
+
+    // [手順] - cplat_thread_join() で終了を待つ。
+    int actual_ret_join = cplat_thread_join(thread, cplat_test_timespan_infinity());
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(CPLAT_OK, actual_ret_join); // [確認_正常系] - cplat_thread_join() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(1, flag);                   // [確認_正常系] - スレッド関数が arg に印を立てていること。
 }
@@ -593,6 +599,7 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_can_detach)
     // [手順] - cplat_thread_create_holding_module() を呼び出す。
     int actual_ret = cplat_thread_create_holding_module(&thread, holding_module_set_flag, const_cast<int *>(&flag));
     cplat_thread_detach(thread); // [手順] - cplat_thread_detach() で切り離す。
+
     for (int i = 0; i < 1000 && flag == 0; i++)
     {
         cplat_thread_yield(); // [手順] - 印が立つまで (最大 1000 回、10 ミリ秒ずつ) cplat_thread_yield() で待つ。
@@ -600,9 +607,9 @@ TEST_F(syncFailureInjectionTest, thread_create_holding_module_can_detach)
     }
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(1, flag);    // [確認_正常系] - 切り離した後もスレッド関数が arg に印を立てること。
+    // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    EXPECT_EQ(1, flag); // [確認_正常系] - 切り離した後もスレッド関数が arg に印を立てること。
 }
 
 #endif /* PLATFORM_LINUX */

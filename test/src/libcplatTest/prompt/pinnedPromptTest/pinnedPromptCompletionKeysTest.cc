@@ -39,15 +39,18 @@ TEST_P(pinnedPromptCompletionKeysTest, keys_and_trigger_conditions)
     int calls = 0;
     PromptTestLine output(64U);
     cplat_pinned_prompt_completion_set(screen, pinned_completion, &calls);
+
     // Pre-Assert
     // (端末操作と入力列は PinnedPromptPlatformMock が mock_cplat の ON_CALL で供給する)
     // Act
     // [手順] - パラメーターの入力列を固定プロンプトで読み取る。
     int result = cplat_pinned_prompt_readline(screen, &output, "\033[32m\xE3\x81\x82> \033[0m");
+
     // Assert
     EXPECT_EQ(CPLAT_OK, result);                        // [確認_正常系] - 入力が成功すること。
     EXPECT_STREQ(std::get<1>(GetParam()), output.data); // [確認_正常系] - 入力結果が期待値と一致すること。
     EXPECT_EQ(std::get<2>(GetParam()), calls);          // [確認_正常系] - 補完の呼び出し回数が一致すること。
+
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
 }

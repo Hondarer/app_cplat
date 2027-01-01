@@ -49,8 +49,8 @@ TEST_F(hashtableMoreTest, validate_returns_out_of_memory_when_calloc_fails)
     EXPECT_CALL(mock_cplat_, cplat_calloc(_, _)).WillOnce(DoDefault()).WillOnce(DoDefault()).WillOnce(Return(nullptr));
 
     // Act
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht); // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
     (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 

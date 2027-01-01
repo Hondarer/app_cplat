@@ -25,8 +25,10 @@ class sysStatFileStatIsRegularTest : public testing::Test
 
         stream = cplat_fopen(kFilePath, "wb", nullptr);
         ASSERT_NE(nullptr, stream); // [状態確認] - cplat_fopen() の戻り値が nullptr 以外であること。
+
         // [状態確認] - cplat_fclose() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_fclose(stream, nullptr));
+
         // [状態確認] - cplat_mkdir() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_mkdir(kDirPath, nullptr));
     }
@@ -55,8 +57,8 @@ TEST_F(sysStatFileStatIsRegularTest, returns_one_for_regular_file)
     // Pre-Assert
 
     // Act
-    int actual_ret_is_regular = cplat_file_stat_is_regular(
-        &file_stat); // [手順] - ファイル情報を指定して cplat_file_stat_is_regular() を呼び出す。
+    // [手順] - ファイル情報を指定して cplat_file_stat_is_regular() を呼び出す。
+    int actual_ret_is_regular = cplat_file_stat_is_regular(&file_stat);
 
     // Assert
     // [確認_正常系] - 通常ファイルに対する cplat_file_stat_is_regular() の戻り値が 1 であること。
@@ -78,8 +80,8 @@ TEST_F(sysStatFileStatIsRegularTest, returns_zero_for_directory)
     // Pre-Assert
 
     // Act
-    int actual_ret_is_regular = cplat_file_stat_is_regular(
-        &file_stat); // [手順] - ファイル情報を指定して cplat_file_stat_is_regular() を呼び出す。
+    // [手順] - ファイル情報を指定して cplat_file_stat_is_regular() を呼び出す。
+    int actual_ret_is_regular = cplat_file_stat_is_regular(&file_stat);
 
     // Assert
     // [確認_異常系] - ディレクトリに対する cplat_file_stat_is_regular() の戻り値が 0 であること。
@@ -96,8 +98,8 @@ TEST_F(sysStatFileStatIsRegularTest, returns_zero_for_null)
     // Pre-Assert
 
     // Act
-    int actual_ret_is_regular =
-        cplat_file_stat_is_regular(nullptr); // [手順] - nullptr を指定して cplat_file_stat_is_regular() を呼び出す。
+    // [手順] - nullptr を指定して cplat_file_stat_is_regular() を呼び出す。
+    int actual_ret_is_regular = cplat_file_stat_is_regular(nullptr);
 
     // Assert
     // [確認_異常系] - nullptr に対する cplat_file_stat_is_regular() の戻り値が 0 であること。

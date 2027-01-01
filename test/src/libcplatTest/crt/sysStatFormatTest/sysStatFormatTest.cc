@@ -17,12 +17,12 @@ TEST_F(sysStatFormatTest, test_null_buf)
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_stat(_, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_stat() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - cplat_stat() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_stat(_, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_stat_fmt(nullptr, nullptr, "test_%d.txt",
-                                    1); // [手順] - buf に nullptr を渡して cplat_stat_fmt() を呼び出す。
+    // [手順] - buf に nullptr を渡して cplat_stat_fmt() を呼び出す。
+    int actual_ret = cplat_stat_fmt(nullptr, nullptr, "test_%d.txt", 1);
 
     // Assert
     // [確認_異常系] - cplat_stat_fmt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -37,12 +37,12 @@ TEST_F(sysStatFormatTest, test_null_format)
     cplat_file_stat_t st;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_stat(_, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_stat() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - cplat_stat() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_stat(_, _, _)).Times(0);
 
     // Act
-    int actual_ret =
-        cplat_stat_fmt(&st, nullptr, nullptr); // [手順] - format に nullptr を渡して cplat_stat_fmt() を呼び出す。
+    // [手順] - format に nullptr を渡して cplat_stat_fmt() を呼び出す。
+    int actual_ret = cplat_stat_fmt(&st, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_stat_fmt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -55,17 +55,17 @@ TEST_F(sysStatFormatTest, test_buffer_overflow)
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     cplat_file_stat_t st;
+
     // [状態] - 書式化のバッファー (PLATFORM_LONG_PATH_UTF8_SIZE バイト) を超えるファイル名を用意する。
     std::string long_string((size_t)PLATFORM_LONG_PATH_UTF8_SIZE, 'a');
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_stat(_, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_stat() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - cplat_stat() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_stat(_, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_stat_fmt(
-        &st, nullptr, "%s.txt",
-        long_string.c_str()); // [手順] - バッファー サイズを超えるファイル名を指定して cplat_stat_fmt() を呼び出す。
+    // [手順] - バッファー サイズを超えるファイル名を指定して cplat_stat_fmt() を呼び出す。
+    int actual_ret = cplat_stat_fmt(&st, nullptr, "%s.txt", long_string.c_str());
 
     // Assert
     // [確認_異常系] - cplat_stat_fmt() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -85,9 +85,8 @@ TEST_F(sysStatFormatTest, test_successful_call_with_format)
     EXPECT_CALL(mock_cplat, cplat_stat(&st, _, StrEq("test_123.txt"))).WillOnce(Return(CPLAT_OK));
 
     // Act
-    int actual_ret = cplat_stat_fmt(
-        &st, nullptr, "test_%d.txt",
-        123); // [手順] - フォーマット文字列 "test_%d.txt" と引数 123 を指定して cplat_stat_fmt() を呼び出す。
+    // [手順] - フォーマット文字列 "test_%d.txt" と引数 123 を指定して cplat_stat_fmt() を呼び出す。
+    int actual_ret = cplat_stat_fmt(&st, nullptr, "test_%d.txt", 123);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_stat_fmt() の戻り値が CPLAT_OK であること。
@@ -106,9 +105,8 @@ TEST_F(sysStatFormatTest, test_successful_call_with_multiple_parameters)
     EXPECT_CALL(mock_cplat, cplat_stat(&st, _, StrEq("output_1_2_3.txt"))).WillOnce(Return(CPLAT_OK));
 
     // Act
-    int actual_ret = cplat_stat_fmt(
-        &st, nullptr, "output_%d_%d_%d.txt", 1, 2,
-        3); // [手順] - フォーマット文字列 "output_%d_%d_%d.txt" と引数 1, 2, 3 を指定して cplat_stat_fmt() を呼び出す。
+    // [手順] - フォーマット文字列 "output_%d_%d_%d.txt" と引数 1, 2, 3 を指定して cplat_stat_fmt() を呼び出す。
+    int actual_ret = cplat_stat_fmt(&st, nullptr, "output_%d_%d_%d.txt", 1, 2, 3);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_stat_fmt() の戻り値が CPLAT_OK であること。
@@ -127,9 +125,8 @@ TEST_F(sysStatFormatTest, test_stat_returns_error)
     EXPECT_CALL(mock_cplat, cplat_stat(&st, _, StrEq("nonexistent.txt"))).WillOnce(Return(CPLAT_ERR_NOT_FOUND));
 
     // Act
-    int actual_ret = cplat_stat_fmt(
-        &st, nullptr,
-        "nonexistent.txt"); // [手順] - 存在しないファイル名 "nonexistent.txt" を指定して cplat_stat_fmt() を呼び出す。
+    // [手順] - 存在しないファイル名 "nonexistent.txt" を指定して cplat_stat_fmt() を呼び出す。
+    int actual_ret = cplat_stat_fmt(&st, nullptr, "nonexistent.txt");
 
     // Assert
     // [確認_異常系] - cplat_stat_fmt() の戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -143,12 +140,12 @@ TEST_F(sysStatFormatTest, mkdir_fmt_rejects_null_format)
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_mkdir(_, _))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_mkdir() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - cplat_mkdir() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_mkdir(_, _)).Times(0);
 
     // Act
-    const int result =
-        cplat_mkdir_fmt(nullptr, nullptr); // [手順] - format に nullptr を指定して cplat_mkdir_fmt() を呼び出す。
+    // [手順] - format に nullptr を指定して cplat_mkdir_fmt() を呼び出す。
+    const int result = cplat_mkdir_fmt(nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_mkdir_fmt() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -168,8 +165,8 @@ TEST_F(sysStatFormatTest, mkdir_fmt_passes_formatted_path)
     EXPECT_CALL(mock_cplat, cplat_mkdir(StrEq("temporary_42"), &detail)).WillOnce(Return(CPLAT_OK));
 
     // Act
-    const int result =
-        cplat_mkdir_fmt(&detail, "temporary_%d", 42); // [手順] - 書式引数 42 を指定して cplat_mkdir_fmt() を呼び出す。
+    // [手順] - 書式引数 42 を指定して cplat_mkdir_fmt() を呼び出す。
+    const int result = cplat_mkdir_fmt(&detail, "temporary_%d", 42);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_mkdir_fmt() の戻り値が CPLAT_OK であること。
@@ -182,10 +179,12 @@ TEST_F(sysStatFormatTest, mkdir_fmt_accepts_non_ascii_path_over_260_bytes_window
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     std::string base = "C:/";
+
     for (int i = 0; i < 100; ++i)
     {
         base += "\xE3\x81\x82";
     }
+
     std::string expected_path = base + "_dir"; // [状態] - 260 バイト超・UTF-16 260 文字未満の期待パスを用意する。
 
     // Pre-Assert
@@ -194,9 +193,8 @@ TEST_F(sysStatFormatTest, mkdir_fmt_accepts_non_ascii_path_over_260_bytes_window
     EXPECT_CALL(mock_cplat, cplat_mkdir(StrEq(expected_path.c_str()), _)).WillOnce(Return(CPLAT_OK));
 
     // Act
-    int actual_ret = cplat_mkdir_fmt(
-        nullptr, "%s_dir",
-        base.c_str()); // [手順] - 260 バイト超の非 ASCII パスを書式指定して cplat_mkdir_fmt() を呼び出す。
+    // [手順] - 260 バイト超の非 ASCII パスを書式指定して cplat_mkdir_fmt() を呼び出す。
+    int actual_ret = cplat_mkdir_fmt(nullptr, "%s_dir", base.c_str());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_mkdir_fmt() の戻り値が CPLAT_OK であること。

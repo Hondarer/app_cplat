@@ -22,14 +22,17 @@ int compare_file_id_for_test(const cplat_file_id *left, const cplat_file_id *rig
     {
         return 0;
     }
+
     if (left->volume != right->volume)
     {
         return 0;
     }
+
     if (std::memcmp(left->index, right->index, sizeof(left->index)) != 0)
     {
         return 0;
     }
+
     return 1;
 }
 
@@ -62,7 +65,8 @@ TEST_F(fileTest, init_and_close_are_safe_for_unopened_handle)
     cplat_file_close(&file, nullptr); // [手順] - 続けてもう一度 cplat_file_close() を呼び出す。
 
     // Assert
-    SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(未オープンのハンドルに対する cplat_file_init() と多重の cplat_file_close() がクラッシュしないことの確認)
+    // [確認_正常系] - SUCCEED() に到達すること。(未オープンのハンドルに対する cplat_file_init() と多重の cplat_file_close() がクラッシュしないことの確認)
+    SUCCEED();
 }
 
 // 不正な引数で各関数が CPLAT_ERR_INVALID_ARGUMENT を返すことの確認
@@ -88,14 +92,19 @@ TEST_F(fileTest, invalid_arguments_fail)
     // Assert
     // [確認_異常系] - file が nullptr の cplat_file_open() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_open_file);
+
     // [確認_異常系] - path が nullptr の cplat_file_open() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_open_path);
+
     // [確認_異常系] - 未オープンの cplat_file_write() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_write);
+
     // [確認_異常系] - 未オープンの cplat_file_get_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_size_closed);
+
     // [確認_異常系] - file が nullptr の cplat_file_get_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_size_file);
+
     // [確認_異常系] - size が nullptr の cplat_file_get_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_size_out);
 }
@@ -113,12 +122,13 @@ TEST_F(fileTest, open_rejects_negative_flags)
     // Pre-Assert
 
     // Act
-    int result = cplat_file_open(&file, kPath, -1,
-                                 &detail); // [手順] - 負のフラグを指定して cplat_file_open() を呼び出す。
+    // [手順] - 負のフラグを指定して cplat_file_open() を呼び出す。
+    int result = cplat_file_open(&file, kPath, -1, &detail);
 
     // Assert
     // [確認_異常系] - 負のフラグに対する cplat_file_open() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
+
     // [確認_異常系] - 負のフラグに対する cplat_error_get_errno() の戻り値が EINVAL であること。
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
@@ -151,12 +161,16 @@ TEST_F(fileTest, file_id_invalid_arguments_fail)
     // Assert
     // [確認_異常系] - 未オープンの cplat_file_get_id() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_id_closed);
+
     // [確認_異常系] - file が nullptr の cplat_file_get_id() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_id_file);
+
     // [確認_異常系] - path が nullptr の cplat_file_get_path_id() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_path_null);
+
     // [確認_異常系] - 存在しないパスの cplat_file_get_path_id() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_get_path_missing);
+
     // [確認_異常系] - id が nullptr の cplat_file_get_path_id() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_path_id);
 }
@@ -215,9 +229,8 @@ TEST_F(fileTest, read_invalid_arguments_fail)
     // Pre-Assert
 
     // Act
-    int actual_ret_not_open =
-        cplat_file_read(&file, buf, sizeof(buf), &read_len,
-                        nullptr); // [手順] - 未オープンのハンドルを指定して cplat_file_read() を呼び出す。
+    // [手順] - 未オープンのハンドルを指定して cplat_file_read() を呼び出す。
+    int actual_ret_not_open = cplat_file_read(&file, buf, sizeof(buf), &read_len, nullptr);
 
     // Assert
     // [確認_異常系] - 未オープンのハンドルを渡した cplat_file_read() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -241,6 +254,7 @@ TEST_F(fileTest, append_open_reports_existing_size)
     // [Pre-Assert手順] - open() から、センチネル記述子 7 を返す。
     EXPECT_CALL(mock_fcntl_, open(_, _, _, StrEq(kPath), O_WRONLY | O_CREAT | O_APPEND | kWriteThroughFlag, 0644))
         .WillOnce(Return(kFakeFd));
+
     // [Pre-Assert確認_正常系] - fstat() が kFakeFd を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fstat() から、サイズ 5 を設定して 0 を返す。
     EXPECT_CALL(mock_sys_stat_, fstat(_, _, _, kFakeFd, _))
@@ -255,14 +269,17 @@ TEST_F(fileTest, append_open_reports_existing_size)
     int actual_ret_file_open =
         cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_APPEND | CPLAT_FILE_OPEN_WRITE_THROUGH,
                         nullptr); // [手順] - CREATE | APPEND | WRITE_THROUGH を指定して cplat_file_open() を呼び出す。
-    int actual_ret_file_get_size =
-        cplat_file_get_size(&file, &size, nullptr); // [手順] - cplat_file_get_size() を呼び出す。
+
+    // [手順] - cplat_file_get_size() を呼び出す。
+    int actual_ret_file_get_size = cplat_file_get_size(&file, &size, nullptr);
 
     // Assert
     // [確認_正常系] - CREATE | APPEND | WRITE_THROUGH の cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_open);
+
     // [確認_正常系] - cplat_file_get_size() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_get_size);
+
     // [確認_正常系] - size が 5 であること。(fstat() が設定したサイズ 5 が報告されたことの確認)
     EXPECT_EQ((size_t)5, size);
 
@@ -286,6 +303,7 @@ TEST_F(fileTest, truncate_open_resets_existing_file_size)
     EXPECT_CALL(mock_fcntl_,
                 open(_, _, _, StrEq(kPath), O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | kWriteThroughFlag, 0644))
         .WillOnce(Return(kFakeFd));
+
     // [Pre-Assert確認_正常系] - fstat() が kFakeFd を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fstat() から、サイズ 0 を設定して 0 を返す。
     EXPECT_CALL(mock_sys_stat_, fstat(_, _, _, kFakeFd, _))
@@ -301,14 +319,17 @@ TEST_F(fileTest, truncate_open_resets_existing_file_size)
         &file, kPath,
         CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_TRUNCATE | CPLAT_FILE_OPEN_APPEND | CPLAT_FILE_OPEN_WRITE_THROUGH,
         nullptr); // [手順] - TRUNCATE を含むフラグを指定して cplat_file_open() を呼び出す。
-    int actual_ret_file_get_size =
-        cplat_file_get_size(&file, &size, nullptr); // [手順] - cplat_file_get_size() を呼び出す。
+
+    // [手順] - cplat_file_get_size() を呼び出す。
+    int actual_ret_file_get_size = cplat_file_get_size(&file, &size, nullptr);
 
     // Assert
     // [確認_正常系] - TRUNCATE 付き cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_open);
+
     // [確認_正常系] - cplat_file_get_size() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_get_size);
+
     // [確認_正常系] - size が 0 であること。(fstat() が設定したサイズ 0 が報告されたことの確認)
     EXPECT_EQ((size_t)0, size);
 
@@ -332,9 +353,11 @@ TEST_F(fileTest, write_then_reopen_appends)
     EXPECT_CALL(mock_fcntl_,
                 open(_, _, _, StrEq(kPath), O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | kWriteThroughFlag, 0644))
         .WillOnce(Return(kFakeFd));
+
     // [Pre-Assert確認_正常系] - write() が kFakeFd、3u を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - write() から 3 を返す。
     EXPECT_CALL(mock_unistd_, write(_, _, _, kFakeFd, _, 3u)).WillOnce(Return(3));
+
     // [Pre-Assert確認_正常系] - fstat() が kFakeFd を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fstat() から、サイズ 3 を設定して 0 を返す。
     EXPECT_CALL(mock_sys_stat_, fstat(_, _, _, kFakeFd, _))
@@ -350,17 +373,21 @@ TEST_F(fileTest, write_then_reopen_appends)
         &file, kPath,
         CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_TRUNCATE | CPLAT_FILE_OPEN_APPEND | CPLAT_FILE_OPEN_WRITE_THROUGH,
         nullptr); // [手順] - 新規作成となるパスを指定して cplat_file_open() を呼び出す。
-    int actual_ret_file_write = cplat_file_write(
-        &file, "abc", 3, nullptr); // [手順] - "abc" と長さ 3 を指定して cplat_file_write() を呼び出す。
+
+    // [手順] - "abc" と長さ 3 を指定して cplat_file_write() を呼び出す。
+    int actual_ret_file_write = cplat_file_write(&file, "abc", 3, nullptr);
     int actual_ret_file_get_size = cplat_file_get_size(&file, &size, nullptr);
 
     // Assert
     // [確認_正常系] - 新規作成の cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_open);
+
     // [確認_正常系] - "abc" を渡した cplat_file_write() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_write);
+
     // [確認_正常系] - 書き込み後の cplat_file_get_size() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_get_size);
+
     // [確認_正常系] - size が 3 であること。(fstat() が設定したサイズ 3 が報告されたことの確認)
     EXPECT_EQ((size_t)3, size);
 
@@ -369,6 +396,7 @@ TEST_F(fileTest, write_then_reopen_appends)
     // [Pre-Assert手順] - open() から kFakeFd を返す。
     EXPECT_CALL(mock_fcntl_, open(_, _, _, StrEq(kPath), O_WRONLY | O_CREAT | O_APPEND | kWriteThroughFlag, 0644))
         .WillOnce(Return(kFakeFd));
+
     // [Pre-Assert確認_正常系] - write() が kFakeFd、3u を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - write() から書き込み長 3 を返す。
     EXPECT_CALL(mock_unistd_, write(_, _, _, kFakeFd, _, 3u)).WillOnce(Return(3));
@@ -378,12 +406,14 @@ TEST_F(fileTest, write_then_reopen_appends)
     int actual_ret_file_open_2 =
         cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_APPEND | CPLAT_FILE_OPEN_WRITE_THROUGH,
                         nullptr); // [手順] - クローズ後に追記モードを指定して cplat_file_open() を呼び出す。
-    int actual_ret_file_write_2 = cplat_file_write(
-        &file, "def", 3, nullptr); // [手順] - "def" と長さ 3 を指定して cplat_file_write() を呼び出す。
+
+    // [手順] - "def" と長さ 3 を指定して cplat_file_write() を呼び出す。
+    int actual_ret_file_write_2 = cplat_file_write(&file, "def", 3, nullptr);
 
     // Assert_2
     // [確認_正常系] - 再オープンの cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_open_2);
+
     // [確認_正常系] - "def" を渡した cplat_file_write() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_write_2);
 
@@ -402,6 +432,7 @@ TEST_F(fileTest, file_id_matches_between_handle_and_path)
     cplat_file_id path_id;
 
     cplat_file_init(&file); // [状態] - 未オープンのハンドルを用意する。
+
     // [状態] - cplat_internal_file_id_equals() から、volume と index の比較の結果を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_internal_file_id_equals(_, _)).WillByDefault(compare_file_id_for_test);
 
@@ -415,6 +446,7 @@ TEST_F(fileTest, file_id_matches_between_handle_and_path)
                 set_file_id_for_test(id_out, 11U, 22U);
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_正常系] - stat() が kPath と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - stat() から、volume 11、index 22 を設定して 0 を返す。
     EXPECT_CALL(mock_sys_stat_, stat(_, _, _, StrEq(kPath), _))
@@ -430,15 +462,19 @@ TEST_F(fileTest, file_id_matches_between_handle_and_path)
         cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_APPEND | CPLAT_FILE_OPEN_WRITE_THROUGH,
                         nullptr);              // [手順] - cplat_file_open() を呼び出す。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_open); // [状態確認] - cplat_file_open() の戻り値が CPLAT_OK であること。
-    int actual_ret_file_get_id =
-        cplat_file_get_id(&file, &handle_id, nullptr); // [手順] - ハンドルを指定して cplat_file_get_id() を呼び出す。
-    int actual_ret_file_get_path_id = cplat_file_get_path_id(
-        kPath, &path_id, nullptr); // [手順] - パスを指定して cplat_file_get_path_id() を呼び出す。
+
+    // [手順] - ハンドルを指定して cplat_file_get_id() を呼び出す。
+    int actual_ret_file_get_id = cplat_file_get_id(&file, &handle_id, nullptr);
+
+    // [手順] - パスを指定して cplat_file_get_path_id() を呼び出す。
+    int actual_ret_file_get_path_id = cplat_file_get_path_id(kPath, &path_id, nullptr);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret_file_get_id); // [確認_正常系] - cplat_file_get_id() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - cplat_file_get_path_id() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_get_path_id);
+
     // [確認_正常系] - cplat_file_id_equals() の戻り値が 1 であること。(handle_id と path_id が一致することの確認)
     EXPECT_EQ(1, cplat_file_id_equals(&handle_id, &path_id));
 
@@ -457,6 +493,7 @@ TEST_F(fileTest, file_id_differs_when_path_stat_differs)
     cplat_file_id path_id;
 
     cplat_file_init(&file); // [状態] - 未オープンのハンドルを用意する。
+
     // [状態] - cplat_internal_file_id_equals() から、volume と index の比較の結果を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_internal_file_id_equals(_, _)).WillByDefault(compare_file_id_for_test);
 
@@ -470,6 +507,7 @@ TEST_F(fileTest, file_id_differs_when_path_stat_differs)
                 set_file_id_for_test(id_out, 11U, 22U);
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_正常系] - stat() が kPath と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - stat() から、ハンドル側と異なる index 33 を設定して 0 を返す。
     EXPECT_CALL(mock_sys_stat_, stat(_, _, _, StrEq(kPath), _))
@@ -485,15 +523,19 @@ TEST_F(fileTest, file_id_differs_when_path_stat_differs)
         cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_APPEND | CPLAT_FILE_OPEN_WRITE_THROUGH,
                         nullptr);              // [手順] - cplat_file_open() を呼び出す。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_open); // [状態確認] - cplat_file_open() の戻り値が CPLAT_OK であること。
-    int actual_ret_file_get_id =
-        cplat_file_get_id(&file, &handle_id, nullptr); // [手順] - ハンドルを指定して cplat_file_get_id() を呼び出す。
-    int actual_ret_file_get_path_id = cplat_file_get_path_id(
-        kPath, &path_id, nullptr); // [手順] - パスを指定して cplat_file_get_path_id() を呼び出す。
+
+    // [手順] - ハンドルを指定して cplat_file_get_id() を呼び出す。
+    int actual_ret_file_get_id = cplat_file_get_id(&file, &handle_id, nullptr);
+
+    // [手順] - パスを指定して cplat_file_get_path_id() を呼び出す。
+    int actual_ret_file_get_path_id = cplat_file_get_path_id(kPath, &path_id, nullptr);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret_file_get_id); // [確認_正常系] - cplat_file_get_id() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - cplat_file_get_path_id() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_get_path_id);
+
     // [確認_正常系] - cplat_file_id_equals() の戻り値が 0 であること。(handle_id と path_id が一致しないことの確認)
     EXPECT_EQ(0, cplat_file_id_equals(&handle_id, &path_id));
 
@@ -514,20 +556,22 @@ TEST_F(fileTest, default_access_remains_write_only)
     // [Pre-Assert確認_正常系] - open() が kPath と等しい文字列、O_WRONLY | O_CREAT、0644 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - open() から、センチネル記述子 7 を返す。
     EXPECT_CALL(mock_fcntl_, open(_, _, _, StrEq(kPath), O_WRONLY | O_CREAT, 0644)).WillOnce(Return(kFakeFd));
+
     // [Pre-Assert確認_正常系] - write() が kFakeFd、3u を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - write() から書き込み長 3 を返す。
     EXPECT_CALL(mock_unistd_, write(_, _, _, kFakeFd, _, 3u)).WillOnce(Return(3));
 
     // Act
-    int actual_ret_file_open =
-        cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_CREATE,
-                        nullptr); // [手順] - READ/WRITE を指定せず CREATE のみを指定して cplat_file_open() を呼び出す。
-    int actual_ret_file_write = cplat_file_write(
-        &file, "abc", 3, nullptr); // [手順] - "abc" と長さ 3 を指定して cplat_file_write() を呼び出す。
+    // [手順] - READ/WRITE を指定せず CREATE のみを指定して cplat_file_open() を呼び出す。
+    int actual_ret_file_open = cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_CREATE, nullptr);
+
+    // [手順] - "abc" と長さ 3 を指定して cplat_file_write() を呼び出す。
+    int actual_ret_file_write = cplat_file_write(&file, "abc", 3, nullptr);
 
     // Assert
     // [確認_正常系] - READ/WRITE 無指定の cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_open);
+
     // [確認_正常系] - 既定 (書き込み専用) の cplat_file_write() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_file_write);
 
@@ -548,20 +592,22 @@ TEST_F(fileTest, explicit_write_only_open_allows_write)
     // [Pre-Assert確認_正常系] - open() が kPath と等しい文字列、O_WRONLY | O_CREAT、0644 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - open() から、センチネル記述子 7 を返す。
     EXPECT_CALL(mock_fcntl_, open(_, _, _, StrEq(kPath), O_WRONLY | O_CREAT, 0644)).WillOnce(Return(kFakeFd));
+
     // [Pre-Assert確認_正常系] - write() が kFakeFd、3u を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - write() から書き込み長 3 を返す。
     EXPECT_CALL(mock_unistd_, write(_, _, _, kFakeFd, _, 3u)).WillOnce(Return(3));
 
     // Act
-    int open_result = cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_WRITE,
-                                      nullptr); // [手順] - CREATE | WRITE を指定して cplat_file_open() を呼び出す。
-    int write_result =
-        cplat_file_write(&file, "abc", 3u,
-                         nullptr); // [手順] - オープンしたファイルに 3 バイトを指定して cplat_file_write() を呼び出す。
+    // [手順] - CREATE | WRITE を指定して cplat_file_open() を呼び出す。
+    int open_result = cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_WRITE, nullptr);
+
+    // [手順] - オープンしたファイルに 3 バイトを指定して cplat_file_write() を呼び出す。
+    int write_result = cplat_file_write(&file, "abc", 3u, nullptr);
 
     // Assert
     // [確認_正常系] - CREATE | WRITE の cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, open_result);
+
     // [確認_正常系] - WRITE のみでオープンした cplat_file_write() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, write_result);
 
@@ -582,20 +628,21 @@ TEST_F(fileTest, read_only_open_rejects_write)
     // [Pre-Assert確認_正常系] - open() が kPath と等しい文字列、O_RDONLY、0644 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - open() から、センチネル記述子 7 を返す。
     EXPECT_CALL(mock_fcntl_, open(_, _, _, StrEq(kPath), O_RDONLY, 0644)).WillOnce(Return(kFakeFd));
-    EXPECT_CALL(mock_unistd_, write(_, _, _, _, _, _))
-        .Times(
-            0); // [Pre-Assert確認_異常系] - write() が呼び出されないこと。(読み取り専用でオープンした後は write() へ進まないことの確認)
+
+    // [Pre-Assert確認_異常系] - write() が呼び出されないこと。(読み取り専用でオープンした後は write() へ進まないことの確認)
+    EXPECT_CALL(mock_unistd_, write(_, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret_file_open =
-        cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_READ,
-                        nullptr); // [手順] - CPLAT_FILE_OPEN_READ のみを指定して cplat_file_open() を呼び出す。
-    int actual_ret_file_write =
-        cplat_file_write(&file, "x", 1, nullptr); // [手順] - 1 バイトを指定して cplat_file_write() を呼び出す。
+    // [手順] - CPLAT_FILE_OPEN_READ のみを指定して cplat_file_open() を呼び出す。
+    int actual_ret_file_open = cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_READ, nullptr);
+
+    // [手順] - 1 バイトを指定して cplat_file_write() を呼び出す。
+    int actual_ret_file_write = cplat_file_write(&file, "x", 1, nullptr);
 
     // Assert
     // [確認_正常系] - 読み取り専用の cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_open);
+
     // [確認_異常系] - 読み取り専用ハンドルへの cplat_file_write() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret_file_write);
 
@@ -619,9 +666,8 @@ TEST_F(fileTest, read_only_open_fails_for_missing_file)
         .WillOnce(DoAll(Assign(&errno, ENOENT), Return(-1)));
 
     // Act
-    int actual_ret_file_open =
-        cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_READ,
-                        nullptr); // [手順] - CREATE を伴わず READ のみを指定して cplat_file_open() を呼び出す。
+    // [手順] - CREATE を伴わず READ のみを指定して cplat_file_open() を呼び出す。
+    int actual_ret_file_open = cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_READ, nullptr);
 
     // Assert
     // [確認_異常系] - 存在しないファイルに対する cplat_file_open() の戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -642,9 +688,11 @@ TEST_F(fileTest, read_write_open_allows_write_and_reports_size)
     // [Pre-Assert確認_正常系] - open() が kPath と等しい文字列、O_RDWR | O_CREAT、0644 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - open() から kFakeFd を返す。
     EXPECT_CALL(mock_fcntl_, open(_, _, _, StrEq(kPath), O_RDWR | O_CREAT, 0644)).WillOnce(Return(kFakeFd));
+
     // [Pre-Assert確認_正常系] - write() が kFakeFd、5u を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - write() から 5 を返す。
     EXPECT_CALL(mock_unistd_, write(_, _, _, kFakeFd, _, 5u)).WillOnce(Return(5));
+
     // [Pre-Assert確認_正常系] - fstat() が kFakeFd を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fstat() から、サイズ 5 を設定して 0 を返す。
     EXPECT_CALL(mock_sys_stat_, fstat(_, _, _, kFakeFd, _))
@@ -659,18 +707,23 @@ TEST_F(fileTest, read_write_open_allows_write_and_reports_size)
     int actual_ret_file_open =
         cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_READ | CPLAT_FILE_OPEN_WRITE,
                         nullptr); // [手順] - CREATE | READ | WRITE を指定して cplat_file_open() を呼び出す。
-    int actual_ret_file_write = cplat_file_write(
-        &file, "abcde", 5, nullptr); // [手順] - "abcde" と長さ 5 を指定して cplat_file_write() を呼び出す。
-    int actual_ret_file_get_size =
-        cplat_file_get_size(&file, &size, nullptr); // [手順] - cplat_file_get_size() を呼び出す。
+
+    // [手順] - "abcde" と長さ 5 を指定して cplat_file_write() を呼び出す。
+    int actual_ret_file_write = cplat_file_write(&file, "abcde", 5, nullptr);
+
+    // [手順] - cplat_file_get_size() を呼び出す。
+    int actual_ret_file_get_size = cplat_file_get_size(&file, &size, nullptr);
 
     // Assert
     // [確認_正常系] - CREATE | READ | WRITE の cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_open);
+
     // [確認_正常系] - 読み書き両用ハンドルへの cplat_file_write() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_file_write);
+
     // [確認_正常系] - cplat_file_get_size() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_get_size);
+
     // [確認_正常系] - size が 5 であること。(fstat() が設定したサイズ 5 が報告されたことの確認)
     EXPECT_EQ((size_t)5, size);
 
@@ -741,6 +794,7 @@ TEST_F(fileTest, set_size_extends_and_truncates_file)
     size_t size = 0;
 
     cplat_file_init(&file);
+
     // [状態] - CREATE | READ | WRITE でオープンする。
     // [状態確認] - cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(
@@ -751,6 +805,7 @@ TEST_F(fileTest, set_size_extends_and_truncates_file)
     // [Pre-Assert確認_正常系] - ftruncate() が kFakeFd、128 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ftruncate() から 0 を返す。
     EXPECT_CALL(mock_unistd_, ftruncate(_, _, _, kFakeFd, 128)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - fstat() が kFakeFd を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fstat() から、サイズ 128 を設定して 0 を返す。
     EXPECT_CALL(mock_sys_stat_, fstat(_, _, _, kFakeFd, _))
@@ -762,15 +817,17 @@ TEST_F(fileTest, set_size_extends_and_truncates_file)
             });
 
     // Act
-    int actual_ret_set_size_1 = cplat_file_set_size(
-        &file, 128, nullptr); // [手順] - 128 バイトへの拡張を指定して cplat_file_set_size() を呼び出す。
+    // [手順] - 128 バイトへの拡張を指定して cplat_file_set_size() を呼び出す。
+    int actual_ret_set_size_1 = cplat_file_set_size(&file, 128, nullptr);
     int actual_ret_get_size_1 = cplat_file_get_size(&file, &size, nullptr);
 
     // Assert
     // [確認_正常系] - 128 バイトへ拡張する cplat_file_set_size() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_set_size_1);
+
     // [確認_正常系] - 1 回目の cplat_file_get_size() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_get_size_1);
+
     // [確認_正常系] - size が 128 であること。(fstat() が設定したサイズ 128 が報告されたことの確認)
     EXPECT_EQ((size_t)128, size);
 
@@ -778,6 +835,7 @@ TEST_F(fileTest, set_size_extends_and_truncates_file)
     // [Pre-Assert確認_正常系] - ftruncate() が kFakeFd、16 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ftruncate() から 0 を返す。
     EXPECT_CALL(mock_unistd_, ftruncate(_, _, _, kFakeFd, 16)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - fstat() が kFakeFd を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fstat() から、サイズ 16 を設定して 0 を返す。
     EXPECT_CALL(mock_sys_stat_, fstat(_, _, _, kFakeFd, _))
@@ -789,15 +847,17 @@ TEST_F(fileTest, set_size_extends_and_truncates_file)
             });
 
     // Act_2
-    int actual_ret_set_size_2 = cplat_file_set_size(
-        &file, 16, nullptr); // [手順] - 16 バイトへの縮小を指定して cplat_file_set_size() を呼び出す。
+    // [手順] - 16 バイトへの縮小を指定して cplat_file_set_size() を呼び出す。
+    int actual_ret_set_size_2 = cplat_file_set_size(&file, 16, nullptr);
     int actual_ret_get_size_2 = cplat_file_get_size(&file, &size, nullptr);
 
     // Assert_2
     // [確認_正常系] - 16 バイトへ縮小する cplat_file_set_size() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_set_size_2);
+
     // [確認_正常系] - 2 回目の cplat_file_get_size() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_get_size_2);
+
     // [確認_正常系] - size が 16 であること。(fstat() が設定したサイズ 16 が報告されたことの確認)
     EXPECT_EQ((size_t)16, size);
 
@@ -815,6 +875,7 @@ TEST_F(fileTest, read_returns_written_content)
     size_t read_len = 0;
 
     cplat_file_init(&file);
+
     // [状態] - READ でオープンする。
     // [状態確認] - cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_READ, nullptr));
@@ -831,11 +892,12 @@ TEST_F(fileTest, read_returns_written_content)
             });
 
     // Act
-    int actual_ret_read = cplat_file_read(&file, buf, sizeof(buf), &read_len,
-                                          nullptr); // [手順] - 16 バイトを要求して cplat_file_read() を呼び出す。
+    // [手順] - 16 バイトを要求して cplat_file_read() を呼び出す。
+    int actual_ret_read = cplat_file_read(&file, buf, sizeof(buf), &read_len, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_read); // [確認_正常系] - cplat_file_read() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - read_len が 5 であること。(read() が返した長さ 5 が報告されたことの確認)
     EXPECT_EQ((size_t)5, read_len);
     EXPECT_STREQ("abcde", buf); // [確認_正常系] - buf が "abcde" であること。
@@ -854,6 +916,7 @@ TEST_F(fileTest, read_at_end_of_file_returns_zero_length)
     size_t read_len = 0;
 
     cplat_file_init(&file);
+
     // [状態] - READ でオープンする。
     // [状態確認] - cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_READ, nullptr));
@@ -873,15 +936,19 @@ TEST_F(fileTest, read_at_end_of_file_returns_zero_length)
     // Act
     int actual_ret_read = cplat_file_read(&file, buf, sizeof(buf), &read_len, nullptr);
     size_t first_len = read_len;
-    int actual_ret_read_eof = cplat_file_read(&file, buf, sizeof(buf), &read_len,
-                                              nullptr); // [手順] - 終端到達後に再度 cplat_file_read() を呼び出す。
+
+    // [手順] - 終端到達後に再度 cplat_file_read() を呼び出す。
+    int actual_ret_read_eof = cplat_file_read(&file, buf, sizeof(buf), &read_len, nullptr);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret_read); // [確認_正常系] - 1 回目の cplat_file_read() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - first_len が 2 であること。(1 回目の read() が返した長さ 2 が報告されたことの確認)
     ASSERT_EQ((size_t)2, first_len);
+
     // [確認_正常系] - 終端到達後の cplat_file_read() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_read_eof);
+
     // [確認_正常系] - read_len が 0 であること。(ファイル終端で 2 回目の読み取りバイト数が 0 であることの確認)
     EXPECT_EQ((size_t)0, read_len);
 
@@ -898,9 +965,11 @@ TEST_F(fileTest, flush_reports_success)
     cplat_error detail;
 
     cplat_file_init(&file);
+
     // [状態] - CREATE | TRUNCATE でオープンする。
     // [状態確認] - cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_TRUNCATE, nullptr));
+
     // [状態] - "data" 4 バイトを書き込む。
     // [状態確認] - cplat_file_write() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_file_write(&file, "data", 4, nullptr));
@@ -911,11 +980,12 @@ TEST_F(fileTest, flush_reports_success)
     EXPECT_CALL(mock_unistd_, fsync(_, _, _, kFakeFd)).WillOnce(Return(0));
 
     // Act
-    int result =
-        cplat_file_flush(&file, &detail); // [手順] - 書き込み済みハンドルを指定して cplat_file_flush() を呼び出す。
+    // [手順] - 書き込み済みハンドルを指定して cplat_file_flush() を呼び出す。
+    int result = cplat_file_flush(&file, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_file_flush() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - cplat_error_get_domain() の戻り値が CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, cplat_error_get_domain(&detail));
 
@@ -972,6 +1042,7 @@ DWORD echo_get_full_path_name(const char *, const int, const char *, LPCWSTR fil
     }
 
     std::memcpy(buffer, file_name, static_cast<size_t>(needed) * sizeof(wchar_t));
+
     return needed - 1U;
 }
 
@@ -980,8 +1051,10 @@ void setup_windows_path_id_mocks(Mock_cplat &mock_cplat, Mock_windows &mock_wind
 {
     // [状態] - GetFullPathNameW() が入力の絶対パスをそのまま返すように既定動作を設定する。
     ON_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).WillByDefault(echo_get_full_path_name);
+
     // [状態] - CloseHandle() が偽のハンドルに対して TRUE を返すように既定動作を設定する。
     ON_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).WillByDefault(Return(TRUE));
+
     // [状態] - cplat_internal_file_id_from_handle() が既知の識別子を設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeHandle, _, _))
         .WillByDefault(
@@ -1005,6 +1078,7 @@ TEST_F(fileTest, get_path_id_drive_path_below_threshold_has_no_extended_prefix)
     cplat_file_id id = {};
     cplat_error detail;
     const size_t path_len = kExtendedThreshold - 1U;
+
     // [状態] - しきい値未満 (247 文字) のドライブ絶対パスを用意する。
     const std::string path = make_drive_path_utf8(path_len);
     const std::wstring expected = make_drive_path_w(path_len);
@@ -1017,14 +1091,16 @@ TEST_F(fileTest, get_path_id_drive_path_below_threshold_has_no_extended_prefix)
                                           FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
                                           OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr))
         .WillOnce(Return(kFakeHandle));
-    EXPECT_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeHandle, _, _))
-        .Times(1); // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle))
-        .Times(1); // [Pre-Assert確認_正常系] - CloseHandle() が 1 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeHandle, _, _)).Times(1);
+
+    // [Pre-Assert確認_正常系] - CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).Times(1);
 
     // Act
-    int actual_ret = cplat_file_get_path_id(
-        path.c_str(), &id, &detail); // [手順] - しきい値未満のドライブ絶対パスで cplat_file_get_path_id() を呼び出す。
+    // [手順] - しきい値未満のドライブ絶対パスで cplat_file_get_path_id() を呼び出す。
+    int actual_ret = cplat_file_get_path_id(path.c_str(), &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_file_get_path_id() の戻り値が CPLAT_OK であること。
@@ -1039,6 +1115,7 @@ TEST_F(fileTest, get_path_id_drive_path_at_threshold_uses_extended_prefix)
     NiceMock<Mock_windows> mock_windows;
     cplat_file_id id = {};
     cplat_error detail;
+
     // [状態] - しきい値 (248 文字) のドライブ絶対パスを用意する。
     const std::string path = make_drive_path_utf8(kExtendedThreshold);
     const std::wstring expected = L"\\\\?\\" + make_drive_path_w(kExtendedThreshold);
@@ -1051,10 +1128,12 @@ TEST_F(fileTest, get_path_id_drive_path_at_threshold_uses_extended_prefix)
                                           FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
                                           OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr))
         .WillOnce(Return(kFakeHandle));
-    EXPECT_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeHandle, _, _))
-        .Times(1); // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle))
-        .Times(1); // [Pre-Assert確認_正常系] - CloseHandle() が 1 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeHandle, _, _)).Times(1);
+
+    // [Pre-Assert確認_正常系] - CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).Times(1);
 
     // Act
     // [手順] - しきい値の長さのドライブ絶対パスで cplat_file_get_path_id() を呼び出す。
@@ -1073,6 +1152,7 @@ TEST_F(fileTest, get_path_id_unc_path_at_threshold_uses_extended_unc_prefix)
     NiceMock<Mock_windows> mock_windows;
     cplat_file_id id = {};
     cplat_error detail;
+
     // [状態] - しきい値 (248 文字) の UNC 絶対パスを用意する。
     const std::string path = make_unc_path_utf8(kExtendedThreshold);
     const std::wstring expected = L"\\\\?\\UNC\\" + make_unc_path_w(kExtendedThreshold).substr(2U);
@@ -1085,14 +1165,16 @@ TEST_F(fileTest, get_path_id_unc_path_at_threshold_uses_extended_unc_prefix)
                                           FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
                                           OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr))
         .WillOnce(Return(kFakeHandle));
-    EXPECT_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeHandle, _, _))
-        .Times(1); // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 1 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle))
-        .Times(1); // [Pre-Assert確認_正常系] - CloseHandle() が 1 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeHandle, _, _)).Times(1);
+
+    // [Pre-Assert確認_正常系] - CloseHandle() が 1 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).Times(1);
 
     // Act
-    int actual_ret = cplat_file_get_path_id(
-        path.c_str(), &id, &detail); // [手順] - しきい値の長さの UNC 絶対パスで cplat_file_get_path_id() を呼び出す。
+    // [手順] - しきい値の長さの UNC 絶対パスで cplat_file_get_path_id() を呼び出す。
+    int actual_ret = cplat_file_get_path_id(path.c_str(), &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_file_get_path_id() の戻り値が CPLAT_OK であること。

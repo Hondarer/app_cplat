@@ -44,14 +44,17 @@ class serviceApiTest : public testing::Test
         s_service_name.clear();     // [状態] - W 版へ渡されたサービス名の記録を空にする。
         s_config_result = TRUE;     // [状態] - 構成変更の W 版の戻り値を TRUE にする。
         s_dispatch_result = TRUE;   // [状態] - ディスパッチャーの W 版の戻り値を TRUE にする。
+
         // [状態] - ディスパッチャーの W 版が失敗時に設定する LastError を ERROR_SUCCESS にする。
         s_dispatch_error = ERROR_SUCCESS;
         SetLastError(ERROR_SUCCESS); // [状態] - Windows の直前エラーをクリアする。
+
         // [状態] - 構成変更の W 版 (testfw の mock) が、渡された値を記録して s_config_result を返すようにする。
         ON_CALL(mock_windows,
                 ChangeServiceConfig2W(testing::_, testing::_, testing::_, testing::_, testing::_, testing::_))
             .WillByDefault([](const char *, const int, const char *, SC_HANDLE service, DWORD level, LPVOID info)
                            { return record_change_service_config2w(service, level, info); });
+
         // [状態] - ディスパッチャーの W 版 (testfw の mock) が、渡された値を記録して s_dispatch_result を返すようにする。
         ON_CALL(mock_windows, StartServiceCtrlDispatcherW(testing::_, testing::_, testing::_, testing::_))
             .WillByDefault([](const char *, const int, const char *, const SERVICE_TABLE_ENTRYW *table)
@@ -72,6 +75,7 @@ BOOL record_change_service_config2w(SC_HANDLE service, DWORD level, LPVOID info)
     {
         s_description = description->lpDescription;
     }
+
     return s_config_result;
 }
 
@@ -83,10 +87,12 @@ BOOL record_start_service_ctrl_dispatcher_w(const SERVICE_TABLE_ENTRYW *table)
     s_service_name = table[0].lpServiceName;
     s_service_proc = table[0].lpServiceProc;
     s_terminated = table[1].lpServiceName == nullptr && table[1].lpServiceProc == nullptr;
+
     if (s_dispatch_result == FALSE)
     {
         SetLastError(s_dispatch_error);
     }
+
     return s_dispatch_result;
 }
 } // namespace
@@ -104,10 +110,12 @@ TEST_F(serviceApiTest, ConvertsDescription)
     char text[] = "説明"; // [状態] - UTF-8 の説明文を用意する。
     SERVICE_DESCRIPTIONA description = {text};
     SC_HANDLE service = reinterpret_cast<SC_HANDLE>(1);
+
     // Pre-Assert
     // Act
     // [手順] - UTF-8 の説明文を指定する。
     BOOL actual_ret = ChangeServiceConfig2U(service, SERVICE_CONFIG_DESCRIPTION, &description);
+
     // Assert
     EXPECT_TRUE(actual_ret);                         // [確認_正常系] - 戻り値が TRUE であること。
     EXPECT_EQ(1, s_config_calls);                    // [確認_正常系] - W 版が 1 回呼び出されること。
@@ -127,6 +135,7 @@ TEST_F(serviceApiTest, RejectsNullInfo)
     // [手順] - lpInfo に nullptr を指定する。
     BOOL actual_ret = ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_DESCRIPTION, nullptr);
     DWORD error = GetLastError();
+
     // Assert
     EXPECT_FALSE(actual_ret);                  // [確認_異常系] - 戻り値が FALSE であること。
     EXPECT_EQ(ERROR_INVALID_PARAMETER, error); // [確認_異常系] - 不正な引数のエラーが設定されること。
@@ -139,10 +148,12 @@ TEST_F(serviceApiTest, PassesNullDescription)
 {
     // Arrange
     SERVICE_DESCRIPTIONA description = {}; // [状態] - lpDescription を nullptr にする。
+
     // Pre-Assert
     // Act
     // [手順] - NULL の説明を指定する。
     BOOL actual_ret = ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_DESCRIPTION, &description);
+
     // Assert
     EXPECT_TRUE(actual_ret);         // [確認_正常系] - 戻り値が TRUE であること。
     EXPECT_EQ(1, s_config_calls);    // [確認_正常系] - W 版が 1 回呼び出されること。
@@ -155,11 +166,13 @@ TEST_F(serviceApiTest, RejectsUnsupportedLevel)
 {
     // Arrange
     SERVICE_DESCRIPTIONA description = {};
+
     // Pre-Assert
     // Act
     // [手順] - 未対応の情報レベルを指定する。
     BOOL actual_ret = ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_FAILURE_ACTIONS, &description);
     DWORD error = GetLastError();
+
     // Assert
     EXPECT_FALSE(actual_ret);                  // [確認_異常系] - 戻り値が FALSE であること。
     EXPECT_EQ(ERROR_INVALID_PARAMETER, error); // [確認_異常系] - 不正な引数のエラーが設定されること。
@@ -173,11 +186,13 @@ TEST_F(serviceApiTest, RejectsConversionFailure)
     // Arrange
     char text[] = "\x80";
     SERVICE_DESCRIPTIONA description = {text};
+
     // Pre-Assert
     // Act
     // [手順] - 変換が失敗する説明文を指定する。
     BOOL actual_ret = ChangeServiceConfig2U(reinterpret_cast<SC_HANDLE>(1), SERVICE_CONFIG_DESCRIPTION, &description);
     DWORD error = GetLastError();
+
     // Assert
     EXPECT_FALSE(actual_ret);                       // [確認_異常系] - 戻り値が FALSE であること。
     EXPECT_EQ(ERROR_NO_UNICODE_TRANSLATION, error); // [確認_異常系] - 不正な文字列のエラーが設定されること。
@@ -191,10 +206,12 @@ TEST_F(serviceApiTest, PreservesNativeFailure)
     // Arrange
     SERVICE_DESCRIPTIONA description = {};
     s_config_result = FALSE; // [状態] - W 版が FALSE を返すようにする。
+
     // Pre-Assert
     // Act
     // [手順] - W 版が失敗する条件で呼び出す。
     BOOL actual_ret = ChangeServiceConfig2U(nullptr, SERVICE_CONFIG_DESCRIPTION, &description);
+
     // Assert
     EXPECT_FALSE(actual_ret);     // [確認_異常系] - W 版の FALSE が返ること。
     EXPECT_EQ(1, s_config_calls); // [確認_異常系] - W 版が 1 回呼び出されること。
@@ -207,9 +224,11 @@ TEST_F(serviceApiTest, ConvertsServiceTable)
     // Arrange
     // [状態] - UTF-8 のサービス名と終端を用意する。
     const SERVICE_TABLE_ENTRYU table[] = {{"サービス", service_main}, {nullptr, nullptr}};
+
     // Pre-Assert
     // Act
     BOOL actual_ret = StartServiceCtrlDispatcherU(table); // [手順] - UTF-8 サービス テーブルを指定する。
+
     // Assert
     EXPECT_TRUE(actual_ret);                 // [確認_正常系] - 戻り値が TRUE であること。
     EXPECT_EQ(1, s_dispatch_calls);          // [確認_正常系] - W 版が 1 回呼び出されること。
@@ -227,6 +246,7 @@ TEST_F(serviceApiTest, RejectsNullServiceTable)
     // Act
     BOOL actual_ret = StartServiceCtrlDispatcherU(nullptr); // [手順] - NULL のテーブルを指定する。
     DWORD error = GetLastError();
+
     // Assert
     EXPECT_FALSE(actual_ret);                  // [確認_異常系] - 戻り値が FALSE であること。
     EXPECT_EQ(ERROR_INVALID_PARAMETER, error); // [確認_異常系] - 不正な引数のエラーが設定されること。
@@ -240,12 +260,15 @@ TEST_F(serviceApiTest, PreservesDispatcherFailure)
     // Arrange
     const SERVICE_TABLE_ENTRYU table[] = {{"サービス", service_main}, {nullptr, nullptr}};
     s_dispatch_result = FALSE; // [状態] - W 版が FALSE を返すようにする。
+
     // [状態] - W 版が LastError に ERROR_FAILED_SERVICE_CONTROLLER_CONNECT を設定するようにする。
     s_dispatch_error = ERROR_FAILED_SERVICE_CONTROLLER_CONNECT;
+
     // Pre-Assert
     // Act
     BOOL actual_ret = StartServiceCtrlDispatcherU(table); // [手順] - W 版が失敗する条件で呼び出す。
     DWORD error = GetLastError();
+
     // Assert
     EXPECT_FALSE(actual_ret);                                  // [確認_異常系] - W 版の FALSE が返ること。
     EXPECT_EQ(ERROR_FAILED_SERVICE_CONTROLLER_CONNECT, error); // [確認_異常系] - W 版の LastError が返ること。

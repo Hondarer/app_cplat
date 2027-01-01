@@ -47,6 +47,7 @@ class sysStatMakedirsTest : public testing::Test
 static std::string to_windows_sep(const char *path)
 {
     std::string result(path);
+
     for (char &ch : result)
     {
         if (ch == '/')
@@ -54,6 +55,7 @@ static std::string to_windows_sep(const char *path)
             ch = '\\';
         }
     }
+
     return result;
 }
 #endif /* PLATFORM_WINDOWS */
@@ -97,14 +99,16 @@ TEST_F(sysStatMakedirsTest, stat_rejects_null_arguments)
     // Pre-Assert
 
     // Act
-    const int null_buffer_result =
-        cplat_stat(nullptr, nullptr, "missing"); // [手順] - 出力先に nullptr を指定して cplat_stat() を呼び出す。
-    const int null_path_result =
-        cplat_stat(&stat_buffer, nullptr, nullptr); // [手順] - パスに nullptr を指定して cplat_stat() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_stat() を呼び出す。
+    const int null_buffer_result = cplat_stat(nullptr, nullptr, "missing");
+
+    // [手順] - パスに nullptr を指定して cplat_stat() を呼び出す。
+    const int null_path_result = cplat_stat(&stat_buffer, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - 出力先 nullptr の cplat_stat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_buffer_result);
+
     // [確認_異常系] - パス nullptr の cplat_stat() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_path_result);
 }
@@ -128,8 +132,8 @@ TEST_F(sysStatMakedirsTest, stat_reports_missing_path)
             });
 
     // Act
-    const int result =
-        cplat_stat(&stat_buffer, nullptr, "missing"); // [手順] - 存在しないパスを指定して cplat_stat() を呼び出す。
+    // [手順] - 存在しないパスを指定して cplat_stat() を呼び出す。
+    const int result = cplat_stat(&stat_buffer, nullptr, "missing");
 
     // Assert
     EXPECT_NE(CPLAT_OK, result); // [確認_異常系] - 存在しないパスの cplat_stat() の戻り値が CPLAT_OK 以外であること。
@@ -169,8 +173,8 @@ TEST_F(sysStatMakedirsTest, mkdir_reports_existing_directory)
             });
 
     // Act
-    const int result =
-        cplat_mkdir("existing", nullptr); // [手順] - 既存ディレクトリを指定して cplat_mkdir() を呼び出す。
+    // [手順] - 既存ディレクトリを指定して cplat_mkdir() を呼び出す。
+    const int result = cplat_mkdir("existing", nullptr);
 
     // Assert
     // [確認_異常系] - 既存ディレクトリの cplat_mkdir() の戻り値が CPLAT_OK 以外であること。
@@ -182,14 +186,14 @@ TEST_F(sysStatMakedirsTest, mkdir_reports_existing_directory)
 TEST_F(sysStatMakedirsTest, overlong_path_returns_name_too_long)
 {
     // Arrange
-    const std::string path(PLATFORM_LONG_PATH_UTF8_SIZE,
-                           'x'); // [状態] - PLATFORM_LONG_PATH_UTF8_SIZE 以上のパスを用意する。
+    // [状態] - PLATFORM_LONG_PATH_UTF8_SIZE 以上のパスを用意する。
+    const std::string path(PLATFORM_LONG_PATH_UTF8_SIZE, 'x');
 
     // Pre-Assert
 
     // Act
-    const int result =
-        cplat_makedirs(path.c_str(), nullptr); // [手順] - 長過ぎるパスを指定して cplat_makedirs() を呼び出す。
+    // [手順] - 長過ぎるパスを指定して cplat_makedirs() を呼び出す。
+    const int result = cplat_makedirs(path.c_str(), nullptr);
 
     // Assert
     // [確認_異常系] - 長過ぎるパスの cplat_makedirs() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -219,17 +223,19 @@ TEST_F(sysStatMakedirsTest, single_level_creates_directory)
                 st->st_mode = S_IFDIR | 0755;
                 return 0;
             });
+
     // [Pre-Assert確認_正常系] - mkdir() が "dir1" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - mkdir() から 0 を返す。
     EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("dir1"), _)).WillOnce(Return(0));
 
     // Act
-    int actual_ret = cplat_makedirs(
-        "dir1", nullptr); // [手順] - 存在しない単一階層ディレクトリを指定して cplat_makedirs() を呼び出す。
+    // [手順] - 存在しない単一階層ディレクトリを指定して cplat_makedirs() を呼び出す。
+    int actual_ret = cplat_makedirs("dir1", nullptr);
     int ret2 = cplat_makedirs("dir1", nullptr); // [手順] - 既存ディレクトリを指定して cplat_makedirs() を再度呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 1 回目の cplat_makedirs() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 2 回目の cplat_makedirs() の戻り値が CPLAT_OK であること。(再呼び出しがべき等であることの確認)
     EXPECT_EQ(CPLAT_OK, ret2);
 }
@@ -250,9 +256,11 @@ TEST_F(sysStatMakedirsTest, nested_levels_creates_all_directories)
                 errno = ENOENT;
                 return -1;
             });
+
     // [Pre-Assert確認_正常系] - mkdir() が "root" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - mkdir() から 0 を返す。
     EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("root"), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - stat() が "root/sub" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - stat() から、errno に ENOENT を設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat_, stat(_, _, _, StrEq("root/sub"), _))
@@ -262,9 +270,11 @@ TEST_F(sysStatMakedirsTest, nested_levels_creates_all_directories)
                 errno = ENOENT;
                 return -1;
             });
+
     // [Pre-Assert確認_正常系] - mkdir() が "root/sub" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - mkdir() から 0 を返す。
     EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("root/sub"), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - stat() が "root/sub/leaf" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - stat() から、errno に ENOENT を設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat_, stat(_, _, _, StrEq("root/sub/leaf"), _))
@@ -274,14 +284,14 @@ TEST_F(sysStatMakedirsTest, nested_levels_creates_all_directories)
                 errno = ENOENT;
                 return -1;
             });
+
     // [Pre-Assert確認_正常系] - mkdir() が "root/sub/leaf" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - mkdir() から 0 を返す。
     EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("root/sub/leaf"), _)).WillOnce(Return(0));
 
     // Act
-    int actual_ret = cplat_makedirs(
-        "root/sub/leaf",
-        nullptr); // [手順] - 中間ディレクトリが存在しない 2 階層パスを指定して cplat_makedirs() を呼び出す。
+    // [手順] - 中間ディレクトリが存在しない 2 階層パスを指定して cplat_makedirs() を呼び出す。
+    int actual_ret = cplat_makedirs("root/sub/leaf", nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_makedirs() の戻り値が CPLAT_OK であること。
@@ -303,9 +313,11 @@ TEST_F(sysStatMakedirsTest, relative_path_creates_nested_directories)
                 errno = ENOENT;
                 return -1;
             });
+
     // [Pre-Assert確認_正常系] - mkdir() が "rel" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - mkdir() から 0 を返す。
     EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("rel"), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - stat() が "rel/sub" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - stat() から、errno に ENOENT を設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat_, stat(_, _, _, StrEq("rel/sub"), _))
@@ -315,13 +327,14 @@ TEST_F(sysStatMakedirsTest, relative_path_creates_nested_directories)
                 errno = ENOENT;
                 return -1;
             });
+
     // [Pre-Assert確認_正常系] - mkdir() が "rel/sub" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - mkdir() から 0 を返す。
     EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("rel/sub"), _)).WillOnce(Return(0));
 
     // Act
-    const int result =
-        cplat_makedirs("rel/sub", nullptr); // [手順] - 相対パスの複数階層を指定して cplat_makedirs() を呼び出す。
+    // [手順] - 相対パスの複数階層を指定して cplat_makedirs() を呼び出す。
+    const int result = cplat_makedirs("rel/sub", nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 相対パスの cplat_makedirs() の戻り値が CPLAT_OK であること。
@@ -343,13 +356,14 @@ TEST_F(sysStatMakedirsTest, repeated_root_separators_do_not_create_intermediate_
                 errno = ENOENT;
                 return -1;
             });
+
     // [Pre-Assert確認_正常系] - mkdir() が "///target" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - mkdir() から 0 を返す。
     EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("///target"), _)).WillOnce(Return(0));
 
     // Act
-    const int result = cplat_makedirs(
-        "///target", nullptr); // [手順] - ルート直後に区切り文字が連続するパスを指定して cplat_makedirs() を呼び出す。
+    // [手順] - ルート直後に区切り文字が連続するパスを指定して cplat_makedirs() を呼び出す。
+    const int result = cplat_makedirs("///target", nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_makedirs() の戻り値が CPLAT_OK であること。
@@ -370,13 +384,14 @@ TEST_F(sysStatMakedirsTest, returns_success_when_mkdir_creates_target)
                 errno = ENOENT;
                 return -1;
             });
+
     // [Pre-Assert確認_正常系] - stat() の後の mkdir() が "target" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - mkdir() から 0 を返す。
     EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("target"), _)).WillOnce(Return(0));
 
     // Act
-    int result = cplat_makedirs(
-        "target", nullptr); // [手順] - stat() が失敗した後に mkdir() が成功する状態で cplat_makedirs() を呼び出す。
+    // [手順] - stat() が失敗した後に mkdir() が成功する状態で cplat_makedirs() を呼び出す。
+    int result = cplat_makedirs("target", nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_makedirs() の戻り値が CPLAT_OK であること。
@@ -398,6 +413,7 @@ TEST_F(sysStatMakedirsTest, returns_success_when_target_appears_after_mkdir_fail
                 errno = ENOENT;
                 return -1;
             });
+
     // [Pre-Assert確認_正常系] - 1 回目の stat() の後の mkdir() が "target" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - mkdir() から、errno に EEXIST を設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("target"), _))
@@ -407,6 +423,7 @@ TEST_F(sysStatMakedirsTest, returns_success_when_target_appears_after_mkdir_fail
                 errno = EEXIST;
                 return -1;
             });
+
     // [Pre-Assert確認_正常系] - mkdir() の後の stat() が "target" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - stat() から、mkdir() の後の呼び出しに対して、ディレクトリを示す情報を設定して 0 を返す。
     EXPECT_CALL(mock_sys_stat_, stat(_, _, _, StrEq("target"), _))
@@ -419,9 +436,8 @@ TEST_F(sysStatMakedirsTest, returns_success_when_target_appears_after_mkdir_fail
             });
 
     // Act
-    int result = cplat_makedirs(
-        "target",
-        nullptr); // [手順] - mkdir() が失敗した後の stat() が成功する競合生成の状態で cplat_makedirs() を呼び出す。
+    // [手順] - mkdir() が失敗した後の stat() が成功する競合生成の状態で cplat_makedirs() を呼び出す。
+    int result = cplat_makedirs("target", nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_makedirs() の戻り値が CPLAT_OK であること。
@@ -443,6 +459,7 @@ TEST_F(sysStatMakedirsTest, returns_unknown_when_intermediate_directory_cannot_b
                 errno = ENOENT;
                 return -1;
             });
+
     // [Pre-Assert確認_異常系] - 1 回目の stat() の後の mkdir() が "parent" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - mkdir() から、errno に EACCES を設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("parent"), _))
@@ -452,6 +469,7 @@ TEST_F(sysStatMakedirsTest, returns_unknown_when_intermediate_directory_cannot_b
                 errno = EACCES;
                 return -1;
             });
+
     // [Pre-Assert確認_異常系] - mkdir() の後の stat() が "parent" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - stat() から、mkdir() の後の呼び出しに対して errno に ENOENT を設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat_, stat(_, _, _, StrEq("parent"), _))
@@ -463,9 +481,8 @@ TEST_F(sysStatMakedirsTest, returns_unknown_when_intermediate_directory_cannot_b
             });
 
     // Act
-    int result = cplat_makedirs(
-        "parent/leaf",
-        nullptr); // [手順] - 中間ディレクトリの stat()、mkdir()、再 stat() が失敗する状態で cplat_makedirs() を呼び出す。
+    // [手順] - 中間ディレクトリの stat()、mkdir()、再 stat() が失敗する状態で cplat_makedirs() を呼び出す。
+    int result = cplat_makedirs("parent/leaf", nullptr);
 
     // Assert
     // [確認_異常系] - cplat_makedirs() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
@@ -483,6 +500,7 @@ TEST_F(sysStatMakedirsTest, handles_race_and_non_directory_via_mocks_on_linux)
     // Pre-Assert
     {
         InSequence seq;
+
         // [Pre-Assert確認_正常系] - "race_dir" と等しい文字列を指定した stat() が 1 回呼び出されること。
         // [Pre-Assert手順] - stat() から、errno に ENOENT を設定して -1 を返す。
         EXPECT_CALL(mock_sys_stat_, stat(_, _, _, StrEq("race_dir"), _))
@@ -492,6 +510,7 @@ TEST_F(sysStatMakedirsTest, handles_race_and_non_directory_via_mocks_on_linux)
                     errno = ENOENT;
                     return -1;
                 });
+
         // [Pre-Assert確認_正常系] - "race_dir" と等しい文字列を指定した mkdir() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - mkdir() から、errno に EEXIST を設定して -1 を返す。
         EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("race_dir"), _))
@@ -501,6 +520,7 @@ TEST_F(sysStatMakedirsTest, handles_race_and_non_directory_via_mocks_on_linux)
                     errno = EEXIST;
                     return -1;
                 });
+
         // [Pre-Assert確認_正常系] - "race_dir" と等しい文字列を指定した stat() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - stat() から、ディレクトリを示す情報を設定して 0 を返す。
         EXPECT_CALL(mock_sys_stat_, stat(_, _, _, StrEq("race_dir"), _))
@@ -520,6 +540,7 @@ TEST_F(sysStatMakedirsTest, handles_race_and_non_directory_via_mocks_on_linux)
                     errno = ENOENT;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - "race_file" と等しい文字列を指定した mkdir() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - mkdir() から、errno に EEXIST を設定して -1 を返す。
         EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("race_file"), _))
@@ -529,6 +550,7 @@ TEST_F(sysStatMakedirsTest, handles_race_and_non_directory_via_mocks_on_linux)
                     errno = EEXIST;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - "race_file" と等しい文字列を指定した stat() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - stat() から、通常ファイルを示す情報を設定して 0 を返す。
         EXPECT_CALL(mock_sys_stat_, stat(_, _, _, StrEq("race_file"), _))
@@ -548,10 +570,13 @@ TEST_F(sysStatMakedirsTest, handles_race_and_non_directory_via_mocks_on_linux)
     // Assert
     // [確認_正常系] - 競合で既存ディレクトリができた場合の cplat_makedirs() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, rc_dir);
+
     // [確認_異常系] - 通常ファイルがある場合の cplat_makedirs() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc_file);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_NOT_A_DIRECTORY であることの確認)
     EXPECT_EQ(1, cplat_error_is(&file_detail, CPLAT_CAUSE_NOT_A_DIRECTORY));
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が ENOTDIR であること。
     EXPECT_EQ(ENOTDIR, cplat_error_get_errno(&file_detail));
 }
@@ -565,6 +590,7 @@ TEST_F(sysStatMakedirsTest, preserves_mkdir_eacces_at_intermediate_and_leaf_on_l
     // Pre-Assert
     {
         InSequence seq;
+
         // [Pre-Assert確認_異常系] - "perm_dir" と等しい文字列を指定した stat() が 1 回呼び出されること。
         // [Pre-Assert手順] - stat() から、errno に ENOENT を設定して -1 を返す。
         EXPECT_CALL(mock_sys_stat_, stat(_, _, _, StrEq("perm_dir"), _))
@@ -574,6 +600,7 @@ TEST_F(sysStatMakedirsTest, preserves_mkdir_eacces_at_intermediate_and_leaf_on_l
                     errno = ENOENT;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - "perm_dir" と等しい文字列を指定した mkdir() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - mkdir() から、errno に EACCES を設定して -1 を返す。
         EXPECT_CALL(mock_sys_stat_, mkdir(_, _, _, StrEq("perm_dir"), _))
@@ -583,6 +610,7 @@ TEST_F(sysStatMakedirsTest, preserves_mkdir_eacces_at_intermediate_and_leaf_on_l
                     errno = EACCES;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - "perm_dir" と等しい文字列を指定した stat() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - stat() から、errno に ENOENT を設定して -1 を返す。
         EXPECT_CALL(mock_sys_stat_, stat(_, _, _, StrEq("perm_dir"), _))
@@ -600,6 +628,7 @@ TEST_F(sysStatMakedirsTest, preserves_mkdir_eacces_at_intermediate_and_leaf_on_l
     // Assert
     // [確認_異常系] - cplat_makedirs() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc);
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EACCES であること。
     EXPECT_EQ(EACCES, cplat_error_get_errno(&detail));
 }
@@ -612,13 +641,16 @@ TEST_F(sysStatMakedirsTest, linux_non_root_reports_permission_denied_under_read_
     {
         GTEST_SKIP() << "root では権限不足を再現できないため省略します。";
     }
+
     std::string root = "/tmp/cplat_makedirs_perm_test";
     std::string nested = root + "/sub";
     std::error_code ec;
     (void)std::filesystem::remove_all(root, ec);
+
     // [状態] - 親ディレクトリを作成する。
     // [状態確認] - cplat_mkdir() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_mkdir(root.c_str(), nullptr));
+
     // [状態] - 親ディレクトリを読み取り専用にする。
     // [状態確認] - chmod() の戻り値が 0 であること。
     ASSERT_EQ(0, ::chmod(root.c_str(), 0555));
@@ -632,6 +664,7 @@ TEST_F(sysStatMakedirsTest, linux_non_root_reports_permission_denied_under_read_
     // Assert
     // [確認_異常系] - cplat_makedirs() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc);
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EACCES であること。
     EXPECT_EQ(EACCES, cplat_error_get_errno(&detail));
 
@@ -652,24 +685,27 @@ TEST_F(sysStatMakedirsTest, windows_separator_path_creates_directory)
     std::error_code ec;
     (void)std::filesystem::remove_all(root, ec);
 
-    std::string windows_path =
-        to_windows_sep(nested.c_str()); // [状態] - 区切りを '\\' に置き換えた Windows スタイルのパスとする。
+    // [状態] - 区切りを '\\' に置き換えた Windows スタイルのパスとする。
+    std::string windows_path = to_windows_sep(nested.c_str());
 
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_makedirs(windows_path.c_str(),
-                       nullptr); // [手順] - Windows スタイル区切りの 2 階層パスを指定して cplat_makedirs() を呼び出す。
-    int actual_ret_exist =
-        cplat_stat(&st, nullptr, nested.c_str()); // [手順] - 正規化後のリーフのパスを指定して cplat_stat() を呼び出す。
-    int ret2 = cplat_makedirs(windows_path.c_str(),
-                              nullptr); // [手順] - 既存ディレクトリを指定して cplat_makedirs() を再度呼び出す。
+    // [手順] - Windows スタイル区切りの 2 階層パスを指定して cplat_makedirs() を呼び出す。
+    int actual_ret = cplat_makedirs(windows_path.c_str(), nullptr);
+
+    // [手順] - 正規化後のリーフのパスを指定して cplat_stat() を呼び出す。
+    int actual_ret_exist = cplat_stat(&st, nullptr, nested.c_str());
+
+    // [手順] - 既存ディレクトリを指定して cplat_makedirs() を再度呼び出す。
+    int ret2 = cplat_makedirs(windows_path.c_str(), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 1 回目の cplat_makedirs() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 正規化後のパスに対する cplat_stat() の戻り値が CPLAT_OK であること。(リーフが存在することの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret_exist);
+
     // [確認_正常系] - 既存ディレクトリに対する cplat_makedirs() の戻り値が CPLAT_OK であること。(再呼び出しがべき等であることの確認)
     EXPECT_EQ(CPLAT_OK, ret2);
 
@@ -682,24 +718,26 @@ TEST_F(sysStatMakedirsTest, creates_non_ascii_directory_over_260_bytes_windows)
 {
     // Arrange
     char temp_dir[PLATFORM_PATH_UTF8_SIZE] = {};
+
     // [状態] - 一時ディレクトリを取得する。
     // [状態確認] - cplat_path_get_temp_dir() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_path_get_temp_dir(temp_dir, sizeof(temp_dir), nullptr));
     std::string dir_name;
+
     for (int i = 0; i < 90; ++i)
     {
         dir_name += "\xE3\x81\x82";
     }
-    std::string target =
-        std::string(temp_dir) + "/" + dir_name; // [状態] - 一時ディレクトリ配下に 270 バイトの非 ASCII パスを用意する。
+
+    // [状態] - 一時ディレクトリ配下に 270 バイトの非 ASCII パスを用意する。
+    std::string target = std::string(temp_dir) + "/" + dir_name;
     (void)cplat_rmdir(target.c_str(), nullptr);
 
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_makedirs(
-        target.c_str(),
-        nullptr); // [手順] - 260 バイト超の非 ASCII ディレクトリ パスを指定して cplat_makedirs() を呼び出す。
+    // [手順] - 260 バイト超の非 ASCII ディレクトリ パスを指定して cplat_makedirs() を呼び出す。
+    int actual_ret = cplat_makedirs(target.c_str(), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_makedirs() の戻り値が CPLAT_OK であること。
@@ -713,24 +751,29 @@ TEST_F(sysStatMakedirsTest, rejects_non_directory_and_keeps_idempotency_windows)
 {
     // Arrange
     char temp_dir[PLATFORM_PATH_UTF8_SIZE] = {};
+
     // [状態] - 一時ディレクトリを取得する。
     // [状態確認] - cplat_path_get_temp_dir() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_path_get_temp_dir(temp_dir, sizeof(temp_dir), nullptr));
     std::string base = std::string(temp_dir) + "/cplat_makedirs_nondir_win";
     std::error_code ec;
     (void)std::filesystem::remove_all(base, ec);
+
     // [状態] - 作業用のディレクトリを作成する。
     // [状態確認] - cplat_makedirs() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_makedirs(base.c_str(), nullptr));
 
     std::string regular_file = base + "/existing_file.txt";
+
     {
         std::ofstream ofs(regular_file, std::ios::binary);
         ofs << "data";
         ASSERT_TRUE(ofs.good()); // [状態確認] - ofs.good() の戻り値が true であること。
     }
+
     std::string under_file = regular_file + "/child";
     std::string existing_dir = base + "/existing_dir";
+
     // [状態] - 既存のディレクトリを作成する。
     // [状態確認] - cplat_makedirs() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_makedirs(existing_dir.c_str(), nullptr));
@@ -750,18 +793,25 @@ TEST_F(sysStatMakedirsTest, rejects_non_directory_and_keeps_idempotency_windows)
     // Assert
     // [確認_異常系] - 末尾が通常ファイルの場合の cplat_makedirs() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc_leaf);
+
     // [確認_異常系] - 末尾が通常ファイルの場合の cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_NOT_A_DIRECTORY であることの確認)
     EXPECT_EQ(1, cplat_error_is(&leaf_detail, CPLAT_CAUSE_NOT_A_DIRECTORY));
+
     // [確認_異常系] - 末尾が通常ファイルの場合の cplat_error_get_errno() の戻り値が ENOTDIR であること。
     EXPECT_EQ(ENOTDIR, cplat_error_get_errno(&leaf_detail));
+
     // [確認_異常系] - 中間が通常ファイルの場合の cplat_makedirs() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc_mid);
+
     // [確認_異常系] - 中間が通常ファイルの場合の cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_NOT_A_DIRECTORY であることの確認)
     EXPECT_EQ(1, cplat_error_is(&mid_detail, CPLAT_CAUSE_NOT_A_DIRECTORY));
+
     // [確認_異常系] - 中間が通常ファイルの場合の cplat_error_get_errno() の戻り値が ENOTDIR であること。
     EXPECT_EQ(ENOTDIR, cplat_error_get_errno(&mid_detail));
+
     // [確認_正常系] - 既存ディレクトリに対する cplat_makedirs() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, rc_idempotent);
+
     // [確認_異常系] - 通常ファイル配下のパスに対する cplat_stat() の戻り値が CPLAT_OK 以外であること。
     EXPECT_NE(CPLAT_OK, rc_child_stat);
 
@@ -782,6 +832,7 @@ TEST_F(sysStatMakedirsTest, handles_race_and_eacces_preservation_via_mocks_windo
     // Pre-Assert
     {
         InSequence seq;
+
         // 1) 中間階層の wmkdir が EACCES で失敗し、再確認 _wstat64 が ENOENT で失敗 -> EACCES を保持
         // [Pre-Assert確認_異常系] - L"C:/perm_mid" と等しい文字列を指定した wstat64() が 1 回呼び出されること。
         // [Pre-Assert手順] - wstat64() から、errno に ENOENT を設定して -1 を返す。
@@ -792,6 +843,7 @@ TEST_F(sysStatMakedirsTest, handles_race_and_eacces_preservation_via_mocks_windo
                     errno = ENOENT;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - L"C:/perm_mid" と等しい文字列を指定した wmkdir() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - wmkdir() から、errno に EACCES を設定して -1 を返す。
         EXPECT_CALL(mock_direct, wmkdir(_, _, _, testing::StrEq(L"C:/perm_mid")))
@@ -801,6 +853,7 @@ TEST_F(sysStatMakedirsTest, handles_race_and_eacces_preservation_via_mocks_windo
                     errno = EACCES;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - L"C:/perm_mid" と等しい文字列を指定した wstat64() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - wstat64() から、errno に ENOENT を設定して -1 を返す。
         EXPECT_CALL(mock_sys_stat, wstat64(_, _, _, testing::StrEq(L"C:/perm_mid"), _))
@@ -821,6 +874,7 @@ TEST_F(sysStatMakedirsTest, handles_race_and_eacces_preservation_via_mocks_windo
                     errno = ENOENT;
                     return -1;
                 });
+
         // [Pre-Assert確認_正常系] - L"C:/race_dir" と等しい文字列を指定した wmkdir() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - wmkdir() から、errno に EEXIST を設定して -1 を返す。
         EXPECT_CALL(mock_direct, wmkdir(_, _, _, testing::StrEq(L"C:/race_dir")))
@@ -830,6 +884,7 @@ TEST_F(sysStatMakedirsTest, handles_race_and_eacces_preservation_via_mocks_windo
                     errno = EEXIST;
                     return -1;
                 });
+
         // [Pre-Assert確認_正常系] - L"C:/race_dir" と等しい文字列を指定した wstat64() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - wstat64() から、ディレクトリを示す情報を設定して 0 を返す。
         EXPECT_CALL(mock_sys_stat, wstat64(_, _, _, testing::StrEq(L"C:/race_dir"), _))
@@ -850,6 +905,7 @@ TEST_F(sysStatMakedirsTest, handles_race_and_eacces_preservation_via_mocks_windo
                     errno = ENOENT;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - L"C:/race_file" と等しい文字列を指定した wmkdir() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - wmkdir() から、errno に EEXIST を設定して -1 を返す。
         EXPECT_CALL(mock_direct, wmkdir(_, _, _, testing::StrEq(L"C:/race_file")))
@@ -859,6 +915,7 @@ TEST_F(sysStatMakedirsTest, handles_race_and_eacces_preservation_via_mocks_windo
                     errno = EEXIST;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - L"C:/race_file" と等しい文字列を指定した wstat64() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - wstat64() から、通常ファイルを示す情報を設定して 0 を返す。
         EXPECT_CALL(mock_sys_stat, wstat64(_, _, _, testing::StrEq(L"C:/race_file"), _))
@@ -878,14 +935,19 @@ TEST_F(sysStatMakedirsTest, handles_race_and_eacces_preservation_via_mocks_windo
     // Assert
     // [確認_異常系] - cplat_makedirs() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc_eacces);
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EACCES であること。
     EXPECT_EQ(EACCES, cplat_error_get_errno(&eacces_detail));
+
     // [確認_正常系] - 競合で既存ディレクトリができた場合の cplat_makedirs() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, rc_race_dir);
+
     // [確認_異常系] - 通常ファイルがある場合の cplat_makedirs() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc_race_file);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_NOT_A_DIRECTORY であることの確認)
     EXPECT_EQ(1, cplat_error_is(&race_file_detail, CPLAT_CAUSE_NOT_A_DIRECTORY));
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が ENOTDIR であること。
     EXPECT_EQ(ENOTDIR, cplat_error_get_errno(&race_file_detail));
 }

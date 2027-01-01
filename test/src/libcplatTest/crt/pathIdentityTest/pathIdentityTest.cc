@@ -38,14 +38,17 @@ int compare_file_id_for_test(const cplat_file_id *left, const cplat_file_id *rig
     {
         return 0;
     }
+
     if (left->volume != right->volume)
     {
         return 0;
     }
+
     if (std::memcmp(left->index, right->index, sizeof(left->index)) != 0)
     {
         return 0;
     }
+
     return 1;
 }
 
@@ -66,6 +69,7 @@ int query_file_id_from_handle_for_test(HANDLE handle, cplat_file_id *id_out, cpl
     if (error_code == ERROR_NOT_SUPPORTED || error_code == ERROR_INVALID_PARAMETER)
     {
         BY_HANDLE_FILE_INFORMATION info;
+
         if (GetFileInformationByHandle(handle, &info))
         {
             const uint64_t index_value =
@@ -76,15 +80,18 @@ int query_file_id_from_handle_for_test(HANDLE handle, cplat_file_id *id_out, cpl
             cplat_error_clear(detail_out);
             return CPLAT_OK;
         }
+
         cplat_error_capture_windows_error(detail_out, static_cast<unsigned long>(GetLastError()));
         return CPLAT_ERR_UNKNOWN;
     }
 
     cplat_error_capture_windows_error(detail_out, static_cast<unsigned long>(error_code));
+
     if (error_code == ERROR_ACCESS_DENIED)
     {
         return CPLAT_ERR_PERMISSION_DENIED;
     }
+
     return CPLAT_ERR_UNKNOWN;
 }
 
@@ -125,6 +132,7 @@ DWORD echo_get_full_path_name(const char *, const int, const char *, LPCWSTR fil
     }
 
     std::memcpy(buffer, file_name, static_cast<size_t>(needed) * sizeof(wchar_t));
+
     return needed - 1U;
 }
 
@@ -133,8 +141,10 @@ void setup_native_path_mocks(Mock_cplat &mock_cplat, Mock_windows &mock_windows)
 {
     // [状態] - GetFullPathNameW() が入力の絶対パスをそのまま返すように既定動作を設定する。
     ON_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).WillByDefault(echo_get_full_path_name);
+
     // [状態] - CloseHandle() が偽のハンドルに対して TRUE を返すように既定動作を設定する。
     ON_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).WillByDefault(testing::Return(TRUE));
+
     // [状態] - cplat_internal_file_id_from_handle() が既知の識別子を設定して CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_internal_file_id_from_handle(kFakeHandle, _, _))
         .WillByDefault(
@@ -171,12 +181,16 @@ class pathIdentityTest : public testing::Test
         work_dir_ =
             std::string("pathIdentityTest_work_") + testing::UnitTest::GetInstance()->current_test_info()->name();
         (void)std::filesystem::remove_all(work_dir_, ec);
+
         // [状態確認] - カレント ディレクトリに、テストごとの作業用ディレクトリを作成できること。
         ASSERT_TRUE(std::filesystem::create_directory(work_dir_, ec));
+
         // [状態] - 作業用ディレクトリに、内容のあるファイル a.txt を作成する。
         write_file(path("a.txt"));
+
         // [状態] - 作業用ディレクトリに、内容のあるファイル b.txt を作成する。
         write_file(path("b.txt"));
+
         // [状態確認] - 作業用ディレクトリに、ディレクトリ dir を作成できること。
         ASSERT_TRUE(std::filesystem::create_directory(path("dir"), ec));
     }
@@ -219,9 +233,8 @@ TEST_F(pathIdentityTest, null_lhs_returns_invalid_argument)
     // Pre-Assert
 
     // Act
-    const int rc =
-        cplat_path_is_same_file(nullptr, path("a.txt").c_str(), &same,
-                                &detail); // [手順] - lhs に nullptr を渡して cplat_path_is_same_file() を呼び出す。
+    // [手順] - lhs に nullptr を渡して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(nullptr, path("a.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -241,9 +254,8 @@ TEST_F(pathIdentityTest, null_rhs_returns_invalid_argument)
     // Pre-Assert
 
     // Act
-    const int rc =
-        cplat_path_is_same_file(path("a.txt").c_str(), nullptr, &same,
-                                &detail); // [手順] - rhs に nullptr を渡して cplat_path_is_same_file() を呼び出す。
+    // [手順] - rhs に nullptr を渡して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), nullptr, &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -262,9 +274,8 @@ TEST_F(pathIdentityTest, null_same_out_returns_invalid_argument)
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), path("a.txt").c_str(), nullptr,
-        &detail); // [手順] - same_out に nullptr を渡して cplat_path_is_same_file() を呼び出す。
+    // [手順] - same_out に nullptr を渡して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), path("a.txt").c_str(), nullptr, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -283,9 +294,8 @@ TEST_F(pathIdentityTest, empty_path_returns_invalid_argument)
     // Pre-Assert
 
     // Act
-    const int rc =
-        cplat_path_is_same_file(path("a.txt").c_str(), "", &same,
-                                &detail); // [手順] - rhs に空文字を渡して cplat_path_is_same_file() を呼び出す。
+    // [手順] - rhs に空文字を渡して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), "", &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -305,9 +315,8 @@ TEST_F(pathIdentityTest, same_path_is_same_file)
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), path("a.txt").c_str(), &same,
-        &detail); // [手順] - 同じパスの a.txt を 2 つ指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - 同じパスの a.txt を 2 つ指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), path("a.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);                   // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -324,15 +333,15 @@ TEST_F(pathIdentityTest, relative_and_absolute_paths_are_same_file)
     char absolute[PLATFORM_PATH_UTF8_SIZE];
     int same = 0; // [状態] - same を 0 で初期化する。
     cplat_error detail;
+
     // [状態確認] - a.txt の絶対パスを取得できること。
     ASSERT_EQ(CPLAT_OK, cplat_path_get_full(absolute, sizeof(absolute), nullptr, path("a.txt").c_str()));
 
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), absolute, &same,
-        &detail); // [手順] - a.txt の相対パスと絶対パスを指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - a.txt の相対パスと絶対パスを指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), absolute, &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -351,9 +360,8 @@ TEST_F(pathIdentityTest, different_files_are_not_same_file)
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), path("b.txt").c_str(), &same,
-        &detail); // [手順] - 異なるファイル a.txt と b.txt を指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - 異なるファイル a.txt と b.txt を指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), path("b.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -370,15 +378,15 @@ TEST_F(pathIdentityTest, hard_link_is_same_file)
     cplat_error detail;
     std::error_code ec;
     std::filesystem::create_hard_link(path("a.txt"), path("hard.txt"), ec);
+
     // [状態確認] - a.txt のハード リンク hard.txt を作成できること (Windows は CreateHardLinkW による)。
     ASSERT_FALSE(ec);
 
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), path("hard.txt").c_str(), &same,
-        &detail); // [手順] - a.txt とハード リンク hard.txt を指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - a.txt とハード リンク hard.txt を指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), path("hard.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -397,9 +405,8 @@ TEST_F(pathIdentityTest, missing_lhs_is_not_same_file)
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("missing.txt").c_str(), path("a.txt").c_str(), &same,
-        &detail); // [手順] - lhs に存在しない missing.txt を指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - lhs に存在しない missing.txt を指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("missing.txt").c_str(), path("a.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);                   // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -419,9 +426,8 @@ TEST_F(pathIdentityTest, missing_rhs_is_not_same_file)
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), path("missing.txt").c_str(), &same,
-        &detail); // [手順] - rhs に存在しない missing.txt を指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - rhs に存在しない missing.txt を指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), path("missing.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);                   // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -441,9 +447,8 @@ TEST_F(pathIdentityTest, both_missing_are_not_same_file)
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("missing.txt").c_str(), path("missing.txt").c_str(), &same,
-        &detail); // [手順] - 両方に存在しない同じパス missing.txt を指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - 両方に存在しない同じパス missing.txt を指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("missing.txt").c_str(), path("missing.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -462,9 +467,8 @@ TEST_F(pathIdentityTest, same_directory_is_same_file)
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("dir").c_str(), (path("dir") + "/../dir").c_str(), &same,
-        &detail); // [手順] - ディレクトリ dir と dir/../dir を指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - ディレクトリ dir と dir/../dir を指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("dir").c_str(), (path("dir") + "/../dir").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -483,9 +487,8 @@ TEST_F(pathIdentityTest, directory_and_file_are_not_same_file)
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("dir").c_str(), path("a.txt").c_str(), &same,
-        &detail); // [手順] - ディレクトリ dir とファイル a.txt を指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - ディレクトリ dir とファイル a.txt を指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("dir").c_str(), path("a.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -502,15 +505,15 @@ TEST_F(pathIdentityTest, symbolic_link_is_same_file)
     // Arrange
     int same = 0; // [状態] - same を 0 で初期化する。
     cplat_error detail;
+
     // [状態確認] - a.txt を指すシンボリック リンク sym.txt を作成できること。
     ASSERT_EQ(0, ::symlink("a.txt", path("sym.txt").c_str()));
 
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), path("sym.txt").c_str(), &same,
-        &detail); // [手順] - a.txt とシンボリック リンク sym.txt を指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - a.txt とシンボリック リンク sym.txt を指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), path("sym.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -529,9 +532,8 @@ TEST_F(pathIdentityTest, not_directory_component_is_not_same_file)
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        (path("a.txt") + "/child").c_str(), path("a.txt").c_str(), &same,
-        &detail); // [手順] - ファイル a.txt の下の a.txt/child と a.txt を指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - ファイル a.txt の下の a.txt/child と a.txt を指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file((path("a.txt") + "/child").c_str(), path("a.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -560,9 +562,8 @@ TEST_F(pathIdentityTest, stat_permission_denied_returns_permission_denied)
             });
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        "denied.txt", path("a.txt").c_str(), &same,
-        &detail); // [手順] - stat() が EACCES で失敗するパスを lhs に指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - stat() が EACCES で失敗するパスを lhs に指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file("denied.txt", path("a.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
@@ -581,10 +582,9 @@ TEST_F(pathIdentityTest, stat_name_too_long_returns_buffer_too_small)
     cplat_error detail;
 
     // Pre-Assert
-    EXPECT_CALL(mock_sys_stat, stat(_, _, _, testing::Not(StrEq("long.txt")), _))
-        .Times(
-            testing::
-                AnyNumber()); // [Pre-Assert確認_正常系] - lhs の stat() が任意の回数呼び出されること。(lhs の実ファイルの照会は実 stat() へ委譲する)
+    // [Pre-Assert確認_正常系] - lhs の stat() が任意の回数呼び出されること。(lhs の実ファイルの照会は実 stat() へ委譲する)
+    EXPECT_CALL(mock_sys_stat, stat(_, _, _, testing::Not(StrEq("long.txt")), _)).Times(testing::AnyNumber());
+
     // [Pre-Assert確認_異常系] - stat() が "long.txt" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - stat() から、errno に ENAMETOOLONG を設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat, stat(_, _, _, StrEq("long.txt"), _))
@@ -596,12 +596,12 @@ TEST_F(pathIdentityTest, stat_name_too_long_returns_buffer_too_small)
             });
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), "long.txt", &same,
-        &detail); // [手順] - stat() が ENAMETOOLONG で失敗するパスを rhs に指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - stat() が ENAMETOOLONG で失敗するパスを rhs に指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), "long.txt", &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+
     // [確認_異常系] - detail の errno が ENAMETOOLONG であること。
     EXPECT_EQ(ENAMETOOLONG, cplat_error_get_errno(&detail));
     EXPECT_EQ(-1, same); // [確認_異常系] - same が -1 のまま変更されていないこと。
@@ -618,10 +618,9 @@ TEST_F(pathIdentityTest, stat_other_failure_returns_unknown)
     cplat_error detail;
 
     // Pre-Assert
-    EXPECT_CALL(mock_sys_stat, stat(_, _, _, testing::Not(StrEq("broken.txt")), _))
-        .Times(
-            testing::
-                AnyNumber()); // [Pre-Assert確認_正常系] - lhs の stat() が任意の回数呼び出されること。(lhs の実ファイルの照会は実 stat() へ委譲する)
+    // [Pre-Assert確認_正常系] - lhs の stat() が任意の回数呼び出されること。(lhs の実ファイルの照会は実 stat() へ委譲する)
+    EXPECT_CALL(mock_sys_stat, stat(_, _, _, testing::Not(StrEq("broken.txt")), _)).Times(testing::AnyNumber());
+
     // [Pre-Assert確認_異常系] - stat() が "broken.txt" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - stat() から、errno に EIO を設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat, stat(_, _, _, StrEq("broken.txt"), _))
@@ -633,9 +632,8 @@ TEST_F(pathIdentityTest, stat_other_failure_returns_unknown)
             });
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), "broken.txt", &same,
-        &detail); // [手順] - stat() が EIO で失敗するパスを rhs に指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - stat() が EIO で失敗するパスを rhs に指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), "broken.txt", &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc);               // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -657,9 +655,8 @@ TEST_F(pathIdentityTest, case_only_difference_is_same_file)
     // Pre-Assert
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), path("A.TXT").c_str(), &same,
-        &detail); // [手順] - a.txt と、大文字と小文字だけが違う A.TXT を指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - a.txt と、大文字と小文字だけが違う A.TXT を指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), path("A.TXT").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -677,18 +674,17 @@ TEST_F(pathIdentityTest, opens_with_attribute_query_access_and_all_share_modes)
     cplat_error detail;
 
     // Pre-Assert
+    // [Pre-Assert確認_正常系] - CreateFileW() がアクセス権 0、すべての共有、OPEN_EXISTING、FILE_FLAG_BACKUP_SEMANTICS を指定して 2 回呼び出されること。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, 0U, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                                           nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr))
-        .Times(
-            2); // [Pre-Assert確認_正常系] - CreateFileW() がアクセス権 0、すべての共有、OPEN_EXISTING、FILE_FLAG_BACKUP_SEMANTICS を指定して 2 回呼び出されること。
-    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(_, _, _))
-        .Times(
-            2); // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 2 回呼び出されること。(OS 照会の引数と回数は fileIdTest で確認する)
+        .Times(2);
+
+    // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 2 回呼び出されること。(OS 照会の引数と回数は fileIdTest で確認する)
+    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(_, _, _)).Times(2);
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), path("a.txt").c_str(), &same,
-        &detail); // [手順] - 同じパスの a.txt を 2 つ指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - 同じパスの a.txt を 2 つ指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), path("a.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -706,13 +702,12 @@ TEST_F(pathIdentityTest, invalid_utf8_returns_invalid_encoding)
     cplat_error detail;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateFileW() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - CreateFileW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        "\x80", path("a.txt").c_str(), &same,
-        &detail); // [手順] - lhs に不正な UTF-8 の "\x80" を指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - lhs に不正な UTF-8 の "\x80" を指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file("\x80", path("a.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ENCODING であること。
@@ -742,12 +737,12 @@ TEST_F(pathIdentityTest, create_file_access_denied_returns_permission_denied)
             });
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), path("b.txt").c_str(), &same,
-        &detail); // [手順] - CreateFileW() が ERROR_ACCESS_DENIED で失敗する状態で cplat_path_is_same_file() を呼び出す。
+    // [手順] - CreateFileW() が ERROR_ACCESS_DENIED で失敗する状態で cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), path("b.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+
     // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
     EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED, cplat_error_get_windows_error(&detail));
     EXPECT_EQ(-1, same); // [確認_異常系] - same が -1 のまま変更されていないこと。
@@ -775,12 +770,12 @@ TEST_F(pathIdentityTest, create_file_other_failure_returns_unknown)
             });
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), path("b.txt").c_str(), &same,
-        &detail); // [手順] - CreateFileW() が ERROR_SHARING_VIOLATION で失敗する状態で cplat_path_is_same_file() を呼び出す。
+    // [手順] - CreateFileW() が ERROR_SHARING_VIOLATION で失敗する状態で cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), path("b.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
+
     // [確認_異常系] - detail の Win32 エラーが ERROR_SHARING_VIOLATION であること。
     EXPECT_EQ((unsigned long)ERROR_SHARING_VIOLATION, cplat_error_get_windows_error(&detail));
     EXPECT_EQ(-1, same); // [確認_異常系] - same が -1 のまま変更されていないこと。
@@ -806,16 +801,17 @@ TEST_F(pathIdentityTest, get_file_id_access_denied_returns_permission_denied)
                 cplat_error_capture_windows_error(detail_out, static_cast<unsigned long>(ERROR_ACCESS_DENIED));
                 return CPLAT_ERR_PERMISSION_DENIED;
             });
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
-        .Times(1); // [Pre-Assert確認_異常系] - CloseHandle() が 1 回呼び出され、開いたハンドルを閉じること。
+
+    // [Pre-Assert確認_異常系] - CloseHandle() が 1 回呼び出され、開いたハンドルを閉じること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(1);
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), path("b.txt").c_str(), &same,
-        &detail); // [手順] - 識別子の取得が ERROR_ACCESS_DENIED で失敗する状態で cplat_path_is_same_file() を呼び出す。
+    // [手順] - 識別子の取得が ERROR_ACCESS_DENIED で失敗する状態で cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), path("b.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
+
     // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
     EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED, cplat_error_get_windows_error(&detail));
     EXPECT_EQ(-1, same); // [確認_異常系] - same が -1 のまま変更されていないこと。
@@ -841,16 +837,17 @@ TEST_F(pathIdentityTest, get_file_id_other_failure_returns_unknown)
                 cplat_error_capture_windows_error(detail_out, static_cast<unsigned long>(ERROR_GEN_FAILURE));
                 return CPLAT_ERR_UNKNOWN;
             });
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _))
-        .Times(1); // [Pre-Assert確認_異常系] - CloseHandle() が 1 回呼び出され、開いたハンドルを閉じること。
+
+    // [Pre-Assert確認_異常系] - CloseHandle() が 1 回呼び出され、開いたハンドルを閉じること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(1);
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path("a.txt").c_str(), path("b.txt").c_str(), &same,
-        &detail); // [手順] - 識別子の取得が ERROR_GEN_FAILURE で失敗する状態で cplat_path_is_same_file() を呼び出す。
+    // [手順] - 識別子の取得が ERROR_GEN_FAILURE で失敗する状態で cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path("a.txt").c_str(), path("b.txt").c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
+
     // [確認_異常系] - detail の Win32 エラーが ERROR_GEN_FAILURE であること。
     EXPECT_EQ((unsigned long)ERROR_GEN_FAILURE, cplat_error_get_windows_error(&detail));
     EXPECT_EQ(-1, same); // [確認_異常系] - same が -1 のまま変更されていないこと。
@@ -867,6 +864,7 @@ TEST_F(pathIdentityTest, drive_path_below_threshold_has_no_extended_prefix)
     int same = 0; // [状態] - same を 0 で初期化する。
     cplat_error detail;
     const size_t path_len = kExtendedThreshold - 1U;
+
     // [状態] - しきい値未満 (247 文字) のドライブ絶対パスを用意する。
     const std::string path = make_drive_path_utf8(path_len);
     const std::wstring expected = make_drive_path_w(path_len);
@@ -880,15 +878,16 @@ TEST_F(pathIdentityTest, drive_path_below_threshold_has_no_extended_prefix)
                                           OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr))
         .Times(2)
         .WillRepeatedly(testing::Return(kFakeHandle));
-    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(kFakeHandle, _, _))
-        .Times(2); // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 2 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle))
-        .Times(2); // [Pre-Assert確認_正常系] - CloseHandle() が 2 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 2 回呼び出されること。
+    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(kFakeHandle, _, _)).Times(2);
+
+    // [Pre-Assert確認_正常系] - CloseHandle() が 2 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).Times(2);
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path.c_str(), path.c_str(), &same,
-        &detail); // [手順] - しきい値未満のドライブ絶対パスを 2 つ指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - しきい値未満のドライブ絶対パスを 2 つ指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path.c_str(), path.c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -905,6 +904,7 @@ TEST_F(pathIdentityTest, drive_path_at_threshold_uses_extended_prefix)
     NiceMock<Mock_windows> mock_windows;
     int same = 0; // [状態] - same を 0 で初期化する。
     cplat_error detail;
+
     // [状態] - しきい値 (248 文字) のドライブ絶対パスを用意する。
     const std::string path = make_drive_path_utf8(kExtendedThreshold);
     const std::wstring expected = L"\\\\?\\" + make_drive_path_w(kExtendedThreshold);
@@ -918,15 +918,16 @@ TEST_F(pathIdentityTest, drive_path_at_threshold_uses_extended_prefix)
                                           OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr))
         .Times(2)
         .WillRepeatedly(testing::Return(kFakeHandle));
-    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(kFakeHandle, _, _))
-        .Times(2); // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 2 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle))
-        .Times(2); // [Pre-Assert確認_正常系] - CloseHandle() が 2 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 2 回呼び出されること。
+    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(kFakeHandle, _, _)).Times(2);
+
+    // [Pre-Assert確認_正常系] - CloseHandle() が 2 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).Times(2);
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path.c_str(), path.c_str(), &same,
-        &detail); // [手順] - しきい値の長さのドライブ絶対パスを 2 つ指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - しきい値の長さのドライブ絶対パスを 2 つ指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path.c_str(), path.c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -943,6 +944,7 @@ TEST_F(pathIdentityTest, unc_path_at_threshold_uses_extended_unc_prefix)
     NiceMock<Mock_windows> mock_windows;
     int same = 0; // [状態] - same を 0 で初期化する。
     cplat_error detail;
+
     // [状態] - しきい値 (248 文字) の UNC 絶対パスを用意する。
     const std::string path = make_unc_path_utf8(kExtendedThreshold);
     const std::wstring expected = L"\\\\?\\UNC\\" + make_unc_path_w(kExtendedThreshold).substr(2U);
@@ -956,15 +958,16 @@ TEST_F(pathIdentityTest, unc_path_at_threshold_uses_extended_unc_prefix)
                                           OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr))
         .Times(2)
         .WillRepeatedly(testing::Return(kFakeHandle));
-    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(kFakeHandle, _, _))
-        .Times(2); // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 2 回呼び出されること。
-    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle))
-        .Times(2); // [Pre-Assert確認_正常系] - CloseHandle() が 2 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_internal_file_id_from_handle() が 2 回呼び出されること。
+    EXPECT_CALL(mock_cplat_, cplat_internal_file_id_from_handle(kFakeHandle, _, _)).Times(2);
+
+    // [Pre-Assert確認_正常系] - CloseHandle() が 2 回呼び出されること。
+    EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFakeHandle)).Times(2);
 
     // Act
-    const int rc = cplat_path_is_same_file(
-        path.c_str(), path.c_str(), &same,
-        &detail); // [手順] - しきい値の長さの UNC 絶対パスを 2 つ指定して cplat_path_is_same_file() を呼び出す。
+    // [手順] - しきい値の長さの UNC 絶対パスを 2 つ指定して cplat_path_is_same_file() を呼び出す。
+    const int rc = cplat_path_is_same_file(path.c_str(), path.c_str(), &same, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。

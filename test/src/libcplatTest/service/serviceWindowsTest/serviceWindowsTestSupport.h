@@ -56,6 +56,7 @@ cplat_service_definition make_def()
     def.display_name = "Test Windows Service";
     def.description = "Test Windows Description";
     def.on_run = dummy_on_run;
+
     return def;
 }
 

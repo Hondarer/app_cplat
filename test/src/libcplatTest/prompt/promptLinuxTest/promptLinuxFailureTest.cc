@@ -21,23 +21,29 @@ TEST(promptLinuxFailureTest, registration_failure_retains_failed_restoration)
     prompt_platform_context context = {};
     test_prompt_set_sigwinch_installed(0);
     test_prompt_set_resize_pending(0);
+
     // Pre-Assert
     // [Pre-Assert確認_異常系] - tcgetattr() が 1 回呼び出されること。(端末設定を 1 回保存することの確認)
     // [Pre-Assert手順] - tcgetattr() から 0 を返す。
     EXPECT_CALL(termios_mock, tcgetattr(_, _, _, _, _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - tcsetattr() が 3 回呼び出されること。(設定、失敗した復元、再復元の 3 回であることの確認)
     // [Pre-Assert手順] - tcsetattr() から 1 回目は 0、2 回目は -1、3 回目は 0 を返す。
     EXPECT_CALL(termios_mock, tcsetattr(_, _, _, _, _, _)).WillOnce(Return(0)).WillOnce(Return(-1)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - sigemptyset() が 1 回呼び出されること。
     // [Pre-Assert手順] - sigemptyset() から 0 を返す。
     EXPECT_CALL(signal_mock, sigemptyset(_, _, _, _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - sigaction() が 1 回呼び出されること。(通知登録の失敗が 1 回であることの確認)
     // [Pre-Assert手順] - sigaction() から -1 を返す。
     EXPECT_CALL(signal_mock, sigaction(_, _, _, _, _, _)).WillOnce(Return(-1));
+
     // Act
     int enter = prompt_platform_enter_raw(&context); // [手順] - 通知登録と直後の復元を失敗させる。
     int pending = context.raw_active;
     int retry = prompt_platform_leave_raw(&context); // [手順] - 復元を再試行する。
+
     // Assert
     EXPECT_EQ(-1, enter);             // [確認_異常系] - 行入力への切り替え不可を返すこと。
     EXPECT_EQ(1, pending);            // [確認_異常系] - 復元義務を保持すること。
@@ -56,20 +62,25 @@ TEST(promptLinuxFailureTest, both_restore_items_are_retried_without_overwriting_
     context.signal_active = 1;
     context.orig_term.c_lflag = 123;
     test_prompt_set_sigwinch_installed(1);
+
     // Pre-Assert
-    EXPECT_CALL(termios_mock, tcgetattr(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - tcgetattr() が呼び出されないこと。(元の設定を再取得しないことの確認)
+    // [Pre-Assert確認_異常系] - tcgetattr() が呼び出されないこと。(元の設定を再取得しないことの確認)
+    EXPECT_CALL(termios_mock, tcgetattr(_, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - tcsetattr() が 2 回呼び出されること。(端末設定の復元を 2 回試みることの確認)
     // [Pre-Assert手順] - tcsetattr() から 1 回目は -1、2 回目は 0 を返す。
     EXPECT_CALL(termios_mock, tcsetattr(_, _, _, _, _, _)).WillOnce(Return(-1)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - sigaction() が 2 回呼び出されること。(通知の復元を 2 回試みることの確認)
     // [Pre-Assert手順] - sigaction() から 1 回目は -1、2 回目は 0 を返す。
     EXPECT_CALL(signal_mock, sigaction(_, _, _, _, _, _)).WillOnce(Return(-1)).WillOnce(Return(0));
+
     // Act
     int enter = prompt_platform_enter_raw(&context); // [手順] - 復元未完のまま入力を再開する。
     int raw_pending = context.raw_active;
     int signal_pending = context.signal_active;
     int retry = prompt_platform_leave_raw(&context); // [手順] - 両項目の復元を再試行する。
+
     // Assert
     EXPECT_EQ(-1, enter);                           // [確認_異常系] - 復元できなければ取得を開始しないこと。
     EXPECT_EQ(1, raw_pending);                      // [確認_異常系] - 端末設定の復元義務が残ること。
@@ -87,6 +98,7 @@ TEST(promptLinuxFailureTest, read_and_poll_errors_are_distinct_from_timeout)
     NiceMock<Mock_poll> poll_mock;
     prompt_platform_context context = {};
     test_prompt_set_resize_pending(0);
+
     // Pre-Assert
     // [Pre-Assert確認_異常系] - poll() が 1 と -1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - poll() から、fds[0].revents に POLLIN を設定して 1 を返す。
@@ -97,24 +109,29 @@ TEST(promptLinuxFailureTest, read_and_poll_errors_are_distinct_from_timeout)
                 fds[0].revents = POLLIN;
                 return 1;
             });
+
     // [Pre-Assert確認_異常系] - read() が 1 回呼び出されること。
     // [Pre-Assert手順] - read() から、errno に EIO を設定して -1 を返す。
     EXPECT_CALL(unistd_mock, read(_, _, _, _, _, _)).WillOnce(DoAll(Assign(&errno, EIO), Return(-1)));
+
     // [Pre-Assert確認_異常系] - poll() が 1 と PROMPT_PLATFORM_SHORT_WAIT_MS を指定して 3 回呼び出されること。(入力あり後の失敗、中断、タイムアウトの順であることの確認)
     // [Pre-Assert手順] - poll() から 1 回目は、errno に EIO を設定して -1 を返し、2 回目は、errno に EINTR を設定して -1 を返し、3 回目は 0 を返す。
     EXPECT_CALL(poll_mock, poll(_, _, _, _, 1U, PROMPT_PLATFORM_SHORT_WAIT_MS))
         .WillOnce(DoAll(Assign(&errno, EIO), Return(-1)))
         .WillOnce(DoAll(Assign(&errno, EINTR), Return(-1)))
         .WillOnce(Return(0));
+
     // Act
     int read_error = prompt_platform_read_char(&context);    // [手順] - 読み取り失敗を取得する。
     int wait_error = prompt_platform_read_char_nb(&context); // [手順] - 待機失敗を取得する。
     int timeout = prompt_platform_read_char_nb(&context);    // [手順] - 中断後のタイムアウトを取得する。
+
     // Assert
     EXPECT_EQ(PROMPT_PLATFORM_ERROR, read_error); // [確認_異常系] - 読み取り失敗を EOF と区別すること。
     EXPECT_EQ(PROMPT_PLATFORM_ERROR, wait_error); // [確認_異常系] - 待機失敗をタイムアウトと区別すること。
     EXPECT_EQ(PROMPT_PLATFORM_TIMEOUT, timeout);  // [確認_正常系] - 中断を再待機してタイムアウトを返すこと。
 }
+
 // シグナルマスク初期化失敗時に端末を復元して行入力へ切り替えられることの確認
 TEST(promptLinuxFailureTest, mask_failure_rolls_back_before_fallback)
 {
@@ -123,20 +140,26 @@ TEST(promptLinuxFailureTest, mask_failure_rolls_back_before_fallback)
     NiceMock<Mock_signal> signal_mock;
     prompt_platform_context context = {};
     test_prompt_set_sigwinch_installed(0);
+
     // Pre-Assert
     // [Pre-Assert確認_異常系] - tcgetattr() が 1 回呼び出されること。(端末設定を 1 回保存することの確認)
     // [Pre-Assert手順] - tcgetattr() から 0 を返す。
     EXPECT_CALL(termios_mock, tcgetattr(_, _, _, _, _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - tcsetattr() が 2 回呼び出されること。(変更と復元の 2 回であることの確認)
     // [Pre-Assert手順] - tcsetattr() から 0 を返す。
     EXPECT_CALL(termios_mock, tcsetattr(_, _, _, _, _, _)).Times(2).WillRepeatedly(Return(0));
+
     // [Pre-Assert確認_異常系] - sigemptyset() が 1 回呼び出されること。
     // [Pre-Assert手順] - sigemptyset() から -1 を返す。
     EXPECT_CALL(signal_mock, sigemptyset(_, _, _, _)).WillOnce(Return(-1));
-    EXPECT_CALL(signal_mock, sigaction(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - sigaction() が呼び出されないこと。(登録を開始しないことの確認)
+
+    // [Pre-Assert確認_異常系] - sigaction() が呼び出されないこと。(登録を開始しないことの確認)
+    EXPECT_CALL(signal_mock, sigaction(_, _, _, _, _, _)).Times(0);
+
     // Act
     int result = prompt_platform_enter_raw(&context); // [手順] - シグナルマスク初期化を失敗させる。
+
     // Assert
     EXPECT_EQ(1, result);             // [確認_異常系] - 復元済みの移行失敗を返すこと。
     EXPECT_EQ(0, context.raw_active); // [確認_正常系] - 端末設定を復元すること。
@@ -149,17 +172,20 @@ TEST(promptLinuxFailureTest, pending_resize_does_not_block_on_input)
     NiceMock<Mock_unistd> unistd_mock;
     NiceMock<Mock_poll> poll_mock;
     prompt_platform_context context = {};
+
     // Pre-Assert
-    EXPECT_CALL(unistd_mock, read(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - read() が呼び出されないこと。
-    EXPECT_CALL(poll_mock, poll(_, _, _, _, _, _))
-        .Times(
-            0); // [Pre-Assert確認_正常系] - poll() が呼び出されないこと。(保留通知がある場合は入力待ちを呼ばないことの確認)
+    // [Pre-Assert確認_正常系] - read() が呼び出されないこと。
+    EXPECT_CALL(unistd_mock, read(_, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - poll() が呼び出されないこと。(保留通知がある場合は入力待ちを呼ばないことの確認)
+    EXPECT_CALL(poll_mock, poll(_, _, _, _, _, _)).Times(0);
+
     // Act
     test_prompt_set_resize_pending(1);
     int blocking = prompt_platform_read_char(&context); // [手順] - 待機入力前の通知を消費する。
     test_prompt_set_resize_pending(1);
     int short_wait = prompt_platform_read_char_nb(&context); // [手順] - 短時間待機前の通知を消費する。
+
     // Assert
     EXPECT_EQ(PROMPT_PLATFORM_RESIZE, blocking);   // [確認_正常系] - 待機入力も通知を先に返すこと。
     EXPECT_EQ(PROMPT_PLATFORM_RESIZE, short_wait); // [確認_正常系] - 短時間待機も通知を先に返すこと。
@@ -182,11 +208,13 @@ TEST(promptLinuxFailureTest, init_cancelable_handles_pipe_and_fcntl_failures)
     // Act
     // [手順] - pipe2() が失敗する状態で prompt_platform_init_cancelable() を呼び出す。
     const int pipe2_failure_ret = prompt_platform_init_cancelable(&context);
+
     // [手順] - NULL を指定して prompt_platform_init_cancelable() を呼び出す。
     const int null_context_ret = prompt_platform_init_cancelable(NULL);
 
     // Assert
     EXPECT_EQ(-1, pipe2_failure_ret); // [確認_異常系] - pipe2() が失敗した場合の戻り値が -1 であること。
+
     // [確認_異常系] - context.cancel_pipe_active が 0 であること。(失敗時に状態を変更しないことの確認)
     EXPECT_EQ(0, context.cancel_pipe_active);
     EXPECT_EQ(-1, null_context_ret); // [確認_異常系] - NULL を指定した場合の戻り値が -1 であること。
@@ -214,14 +242,19 @@ TEST(promptLinuxFailureTest, stop_input_handles_errors_and_eagain)
     // Act / Assert
     // [確認_異常系] - nullptr を指定した prompt_platform_stop_input() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, prompt_platform_stop_input(NULL));
+
     // [確認_異常系] - nullptr を指定した prompt_platform_is_input_canceled() の戻り値が 0 であること。
     EXPECT_EQ(0, prompt_platform_is_input_canceled(NULL));
+
     // [確認_異常系] - 未初期化の uninit を指定した prompt_platform_stop_input() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, prompt_platform_stop_input(&uninit));
+
     // [確認_異常系] - 中止要求後の uninit を指定した prompt_platform_is_input_canceled() の戻り値が 1 であること。
     EXPECT_EQ(1, prompt_platform_is_input_canceled(&uninit));
+
     // [確認_正常系] - EAGAIN を許容した prompt_platform_stop_input() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, prompt_platform_stop_input(&ctx));
+
     // [確認_異常系] - 書き込み失敗時の prompt_platform_stop_input() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, prompt_platform_stop_input(&ctx));
 }
@@ -241,10 +274,13 @@ TEST(promptLinuxFailureTest, read_line_handles_cancel_errors_and_invalid_limit)
     // Act / Assert: 引数異常と入力上限 1
     // [確認_異常系] - nullptr の ctx を指定した prompt_platform_read_line() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, prompt_platform_read_line(NULL, &buf, 4U));
+
     // [確認_異常系] - nullptr の buf を指定した prompt_platform_read_line() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, prompt_platform_read_line(&ctx, NULL, 4U));
+
     // [確認_異常系] - 入力上限に 0 を指定した prompt_platform_read_line() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, prompt_platform_read_line(&ctx, &buf, 0U));
+
     // [確認_異常系] - 入力上限に 1 を指定した prompt_platform_read_line() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, prompt_platform_read_line(&ctx, &buf, 1U));
 
@@ -271,6 +307,7 @@ TEST(promptLinuxFailureTest, read_line_handles_cancel_errors_and_invalid_limit)
                 fds[1].revents = POLLIN;
                 return 1;
             });
+
     // [Pre-Assert確認_異常系] - read() が STDIN_FILENO と 1 を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - read() から 1 回目は 'a'、2 回目は 'b' を出力引数に設定して 1 を返す。
     EXPECT_CALL(unistd_mock, read(_, _, _, STDIN_FILENO, _, 1U))

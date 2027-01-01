@@ -37,6 +37,7 @@ void fill_variable_config(cplat_hashtable_config *config, size_t capacity, size_
 void fill_value(std::vector<unsigned char> *buf, const char *text)
 {
     buf->assign(buf->size(), 0);
+
     if (text != nullptr)
     {
         std::memcpy(buf->data(), text, std::strlen(text));
@@ -49,6 +50,7 @@ cplat_utc_time make_timestamp(time_t sec)
 
     ts.tv_sec = sec;
     ts.tv_nsec = 0;
+
     return ts;
 }
 
@@ -89,8 +91,9 @@ TEST_F(hashtableResizeTest, grow_preserves_record_numbers_and_stamps)
     (void)cplat_hashtable_get_table_timestamp_val(ht, &timestamp_before);
     grown = config;
     grown.capacity = 16; // [状態] - レコード数を 4 から 16 へ増やす。
-    int actual_ret_resize =
-        cplat_hashtable_resize(ht, &grown); // [手順] - 拡大した設定を指定して cplat_hashtable_resize() を呼び出す。
+
+    // [手順] - 拡大した設定を指定して cplat_hashtable_resize() を呼び出す。
+    int actual_ret_resize = cplat_hashtable_resize(ht, &grown);
     int actual_ret_find = cplat_hashtable_find_recno(ht, "a", &rec_a_after);
     int actual_ret_generation = cplat_hashtable_get_table_generation(ht, &generation_after);
     int actual_ret_timestamp = cplat_hashtable_get_table_timestamp_val(ht, &timestamp_after);
@@ -101,24 +104,33 @@ TEST_F(hashtableResizeTest, grow_preserves_record_numbers_and_stamps)
     // Assert
     // [確認_正常系] - 拡大した cplat_hashtable_resize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_resize);
+
     // [確認_正常系] - 拡大後の cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_find);
+
     // [確認_正常系] - rec_a_after が rec_a_before と一致すること。(拡大でレコード番号が保存されたことの確認)
     EXPECT_EQ(rec_a_before, rec_a_after);
+
     // [確認_正常系] - 拡大後の cplat_hashtable_get_table_generation() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_generation);
+
     // [確認_正常系] - generation_after が generation_before と一致すること。(拡大でテーブル世代が進まないことの確認)
     EXPECT_EQ(generation_before, generation_after);
+
     // [確認_正常系] - 拡大後の cplat_hashtable_get_table_timestamp_val() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_timestamp);
+
     // [確認_正常系] - timestamp_after.tv_sec が timestamp_before.tv_sec と一致すること。(拡大でテーブル時刻が変わらないことの確認)
     EXPECT_EQ(timestamp_before.tv_sec, timestamp_after.tv_sec);
+
     // [確認_正常系] - 拡大後の cplat_hashtable_count_status() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_counts);
     EXPECT_EQ(2u, in_use); // [確認_正常系] - in_use が 2 であること。(使用中件数が保たれたことの確認)
     EXPECT_EQ(14u, empty); // [確認_正常系] - empty が 14 であること。(増やしたぶんが空きとして使えることの確認)
+
     // [確認_正常系] - 拡大後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_validate);
+
     // [確認_正常系] - 拡大後の cplat_hashtable_add() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_add_more);
 
@@ -147,14 +159,15 @@ TEST_F(hashtableResizeTest, shrink_renumbers_records_and_keeps_values)
 
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
-    (void)cplat_hashtable_insert_direct(
-        ht, 7, "a", 1, value.data(), &timestamp,
-        4); // [手順] - 縮小後の範囲外になるレコード 7 を指定して cplat_hashtable_insert_direct() を呼び出す。
+
+    // [手順] - 縮小後の範囲外になるレコード 7 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 7, "a", 1, value.data(), &timestamp, 4);
     (void)cplat_hashtable_find_recno(ht, "a", &rec_before);
     shrunk = config;
     shrunk.capacity = 2; // [状態] - レコード数を 8 から 2 へ減らす。
-    int actual_ret_resize =
-        cplat_hashtable_resize(ht, &shrunk); // [手順] - 縮小した設定を指定して cplat_hashtable_resize() を呼び出す。
+
+    // [手順] - 縮小した設定を指定して cplat_hashtable_resize() を呼び出す。
+    int actual_ret_resize = cplat_hashtable_resize(ht, &shrunk);
     int actual_ret_find = cplat_hashtable_find_recno(ht, "a", &rec_after);
     int actual_ret_read = cplat_hashtable_find_value_copy(ht, "a", read_back.data(), read_back.size(), &required);
     int actual_ret_generation = cplat_hashtable_find_generation(ht, "a", &generation_after);
@@ -163,23 +176,32 @@ TEST_F(hashtableResizeTest, shrink_renumbers_records_and_keeps_values)
 
     // Assert
     EXPECT_EQ(7u, rec_before); // [確認_正常系] - rec_before が 7 であること。(縮小前は指定した番号にあることの確認)
+
     // [確認_正常系] - 縮小した cplat_hashtable_resize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_resize);
+
     // [確認_正常系] - 縮小後の cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_find);
+
     // [確認_正常系] - rec_after が 1 であること。(範囲外だったレコード番号が詰め直されたことの確認)
     EXPECT_EQ(1u, rec_after);
+
     // [確認_正常系] - cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_read);
+
     // [確認_正常系] - read_back.data() の戻り値が "keep" であること。(値が保たれたことの確認)
     EXPECT_STREQ("keep", reinterpret_cast<const char *>(read_back.data()));
+
     // [確認_正常系] - cplat_hashtable_find_generation() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_generation);
+
     // [確認_正常系] - generation_after が 4 であること。(レコードの世代カウンターが引き継がれたことの確認)
     EXPECT_EQ(4u, generation_after);
+
     // [確認_正常系] - 縮小後の cplat_hashtable_count() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_counts);
     EXPECT_EQ(1u, in_use); // [確認_正常系] - in_use が 1 であること。(使用中件数が保たれたことの確認)
+
     // [確認_正常系] - 縮小後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 
@@ -216,11 +238,14 @@ TEST_F(hashtableResizeTest, shrink_rejects_when_in_use_records_do_not_fit)
     // Assert
     // [確認_異常系] - 使用中が収まらない縮小の cplat_hashtable_resize() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret_resize);
+
     // [確認_正常系] - 失敗後の cplat_hashtable_count() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_counts);
     EXPECT_EQ(3u, in_use); // [確認_正常系] - in_use が 3 であること。(失敗してもテーブルが変わらないことの確認)
+
     // [確認_正常系] - 失敗後の cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_find);
+
     // [確認_正常系] - 失敗後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 
@@ -257,6 +282,7 @@ TEST_F(hashtableResizeTest, shrink_rejects_deleted_records_when_reuse_is_disable
     // Assert
     // [確認_異常系] - 削除済みを捨てられない縮小の cplat_hashtable_resize() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret_resize);
+
     // [確認_正常系] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_counts);
     EXPECT_EQ(2u, deleted); // [確認_正常系] - deleted が 2 であること。(削除済みが 1 件も捨てられていないことの確認)
@@ -286,19 +312,20 @@ TEST_F(hashtableResizeTest, shrink_drops_oldest_deleted_records_when_reuse_is_en
 
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
-    (void)cplat_hashtable_insert_direct(
-        ht, 1, "a", 1, value.data(), &timestamp,
-        9); // [手順] - 使用中の状態でレコード 1 を指定して cplat_hashtable_insert_direct() を呼び出す。
-    (void)cplat_hashtable_insert_direct(
-        ht, 2, "b", 2, value.data(), &timestamp,
-        8); // [手順] - 世代が新しい削除済みの状態でレコード 2 を指定して cplat_hashtable_insert_direct() を呼び出す。
-    (void)cplat_hashtable_insert_direct(
-        ht, 3, "c", 2, value.data(), &timestamp,
-        3); // [手順] - 世代が古い削除済みの状態でレコード 3 を指定して cplat_hashtable_insert_direct() を呼び出す。
+
+    // [手順] - 使用中の状態でレコード 1 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 1, "a", 1, value.data(), &timestamp, 9);
+
+    // [手順] - 世代が新しい削除済みの状態でレコード 2 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 2, "b", 2, value.data(), &timestamp, 8);
+
+    // [手順] - 世代が古い削除済みの状態でレコード 3 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 3, "c", 2, value.data(), &timestamp, 3);
     shrunk = config;
     shrunk.capacity = 2; // [状態] - 3 件のうち 1 件が収まらないレコード数にする。
     int actual_ret_resize = cplat_hashtable_resize(ht, &shrunk);
     int actual_ret_counts = cplat_hashtable_deleted_count(ht, &deleted);
+
     /* 削除済みは find_recno で引けないため、走査してキーを読み、どちらが残ったかを判定する。 */
     int actual_ret_scan =
         cplat_hashtable_next_record(ht, 0, CPLAT_HASHTABLE_SCAN_DELETED, &deleted_record, &has_deleted);
@@ -308,16 +335,21 @@ TEST_F(hashtableResizeTest, shrink_drops_oldest_deleted_records_when_reuse_is_en
     // Assert
     // [確認_正常系] - 削除済みを除外して縮小した cplat_hashtable_resize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_resize);
+
     // [確認_正常系] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_counts);
     EXPECT_EQ(1u, deleted); // [確認_正常系] - deleted が 1 であること。(削除済みが 1 件だけ残ったことの確認)
+
     // [確認_正常系] - cplat_hashtable_next_record() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_scan);
     EXPECT_EQ(1, has_deleted); // [確認_正常系] - has_deleted が 1 であること。(削除済みが 1 件見つかったことの確認)
+
     // [確認_正常系] - cplat_hashtable_get_key_copy() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_key);
+
     // [確認_正常系] - kept_key.data() の戻り値が "b" であること。(世代が新しい削除済みが残り、古い方が破棄されたことの確認)
     EXPECT_STREQ("b", kept_key.data());
+
     // [確認_正常系] - 縮小後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 
@@ -356,14 +388,19 @@ TEST_F(hashtableResizeTest, resizes_variable_storage_and_rejects_when_it_does_no
     // Assert
     // [確認_正常系] - 可変長ストレージを増やした cplat_hashtable_resize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_grow);
+
     // [確認_正常系] - cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_read);
+
     // [確認_正常系] - read_back.data() の戻り値が "value-alpha" であること。(可変長の値が保たれたことの確認)
     EXPECT_STREQ("value-alpha", read_back.data());
+
     // [確認_正常系] - 増やしたストレージへ追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_add_after);
+
     // [確認_異常系] - 収まらない縮小の cplat_hashtable_resize() の戻り値が CPLAT_ERR_STORAGE_FULL であること。
     EXPECT_EQ(CPLAT_ERR_STORAGE_FULL, actual_ret_shrink);
+
     // [確認_正常系] - 失敗後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 
@@ -402,18 +439,23 @@ TEST_F(hashtableResizeTest, resize_guards_reject_invalid_arguments)
     int actual_ret_invalid_config = cplat_hashtable_resize(ht, &changed);
     changed = config;
     changed.capacity = 8;
-    int actual_ret_external = cplat_hashtable_resize(
-        external, &changed); // [手順] - 外部領域のテーブルと縮めた設定を指定して cplat_hashtable_resize() を呼び出す。
+
+    // [手順] - 外部領域のテーブルと縮めた設定を指定して cplat_hashtable_resize() を呼び出す。
+    int actual_ret_external = cplat_hashtable_resize(external, &changed);
 
     // Assert
     // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_resize() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+
     // [確認_異常系] - 設定に nullptr を渡した cplat_hashtable_resize() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_config);
+
     // [確認_異常系] - 変えてはならない項目を変えた設定を渡した cplat_hashtable_resize() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_incompatible);
+
     // [確認_異常系] - 設定として不正な値を渡した cplat_hashtable_resize() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid_config);
+
     // [確認_異常系] - 外部領域のテーブルに対する cplat_hashtable_resize() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret_external);
 
@@ -464,18 +506,25 @@ TEST_F(hashtableResizeTest, rebuild_into_moves_table_to_caller_supplied_region)
     // Assert
     // [確認_正常系] - 外部領域へ移した cplat_hashtable_rebuild_into() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_rebuild);
+
     // [確認_正常系] - 移行先に対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_find_dst);
+
     // [確認_正常系] - rec_after が rec_before と一致すること。(拡大なのでレコード番号が保存されたことの確認)
     EXPECT_EQ(rec_before, rec_after);
+
     // [確認_正常系] - 移行先に対する cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_read);
+
     // [確認_正常系] - read_back.data() の戻り値が "v1" であること。(値が保たれたことの確認)
     EXPECT_STREQ("v1", reinterpret_cast<const char *>(read_back.data()));
+
     // [確認_正常系] - 移行先に対する cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_validate);
+
     // [確認_正常系] - 移行元に対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。(移行元が変更されずに残ったことの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret_src_intact);
+
     // [確認_正常系] - rec_src_after が rec_before と一致すること。(移行元のレコード番号が変わらないことの確認)
     EXPECT_EQ(rec_before, rec_src_after);
 
@@ -516,6 +565,7 @@ TEST_F(hashtableResizeTest, rebuild_into_guards_reject_invalid_arguments)
         cplat_hashtable_rebuild_into(src, &shrunk, nullptr, mgmt_size, data_buf.data(), data_size, &dst);
     int actual_ret_null_out =
         cplat_hashtable_rebuild_into(src, &shrunk, mgmt_buf.data(), mgmt_size, data_buf.data(), data_size, nullptr);
+
     /* 使用中 2 件がレコード数 1 へ収まらないため、領域へ触れずに失敗する。 */
     int actual_ret_limit =
         cplat_hashtable_rebuild_into(src, &shrunk, mgmt_buf.data(), mgmt_size, data_buf.data(), data_size, &dst);
@@ -523,13 +573,17 @@ TEST_F(hashtableResizeTest, rebuild_into_guards_reject_invalid_arguments)
     // Assert
     // [確認_異常系] - 移行元に nullptr を渡した cplat_hashtable_rebuild_into() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_src);
+
     // [確認_異常系] - 管理領域に nullptr を渡した cplat_hashtable_rebuild_into() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_mgmt);
+
     // [確認_異常系] - 出力先に nullptr を渡した cplat_hashtable_rebuild_into() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_out);
+
     // [確認_異常系] - 収まらない移行の cplat_hashtable_rebuild_into() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret_limit);
     EXPECT_EQ(nullptr, dst); // [確認_異常系] - dst が nullptr であること。(失敗時に出力先が nullptr になったことの確認)
+
     // [確認_異常系] - mgmt_buf[0] が 0 であること。(失敗時に渡された領域へ触れていないことの確認)
     EXPECT_EQ(0u, mgmt_buf[0]);
 
@@ -561,61 +615,76 @@ TEST_F(hashtableResizeTest, resize_rejects_every_immutable_config_field)
 
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
+
     {
         cplat_hashtable_config changed = config;
 
         changed.key_type = CPLAT_HASHTABLE_FIELD_BINARY;
-        results.push_back(cplat_hashtable_resize(
-            ht, &changed)); // [手順] - キーの形式を変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+
+        // [手順] - キーの形式を変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+        results.push_back(cplat_hashtable_resize(ht, &changed));
     }
+
     {
         cplat_hashtable_config changed = config;
 
         changed.value_type = CPLAT_HASHTABLE_FIELD_VARIABLE_STRING;
         changed.value_size = 0;
         changed.value_storage_size = 64;
-        results.push_back(cplat_hashtable_resize(
-            ht, &changed)); // [手順] - 値の形式を変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+
+        // [手順] - 値の形式を変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+        results.push_back(cplat_hashtable_resize(ht, &changed));
     }
+
     {
         cplat_hashtable_config changed = config;
 
         changed.key_size = 16;
-        results.push_back(cplat_hashtable_resize(
-            ht, &changed)); // [手順] - 固定長キーの長さを変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+
+        // [手順] - 固定長キーの長さを変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+        results.push_back(cplat_hashtable_resize(ht, &changed));
     }
+
     {
         cplat_hashtable_config changed = config;
 
         changed.value_align = 8;
-        results.push_back(cplat_hashtable_resize(
-            ht, &changed)); // [手順] - 値の格納境界を変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+
+        // [手順] - 値の格納境界を変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+        results.push_back(cplat_hashtable_resize(ht, &changed));
     }
+
     {
         cplat_hashtable_config changed = config;
 
         changed.timestamp_scope = CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE;
-        results.push_back(cplat_hashtable_resize(
-            ht, &changed)); // [手順] - 刻印の粒度を変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+
+        // [手順] - 刻印の粒度を変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+        results.push_back(cplat_hashtable_resize(ht, &changed));
     }
+
     {
         cplat_hashtable_config changed = config;
 
         changed.lifetime = 9;
-        results.push_back(cplat_hashtable_resize(
-            ht, &changed)); // [手順] - 寿命を変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+
+        // [手順] - 寿命を変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+        results.push_back(cplat_hashtable_resize(ht, &changed));
     }
+
     {
         cplat_hashtable_config changed = config;
 
         changed.reuse_deleted = 1;
-        results.push_back(cplat_hashtable_resize(
-            ht, &changed)); // [手順] - 削除済みの再利用可否を変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+
+        // [手順] - 削除済みの再利用可否を変えた設定を指定して cplat_hashtable_resize() を呼び出す。
+        results.push_back(cplat_hashtable_resize(ht, &changed));
     }
 
     // Assert
     // [確認_正常系] - results.size() の戻り値が 7 であること。(7 通りすべてを試したことの確認)
     ASSERT_EQ(7u, results.size());
+
     for (size_t i = 0; i < results.size(); ++i)
     {
         // [確認_異常系 回数=7] - 変えてはならない項目を変えた cplat_hashtable_resize() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -649,9 +718,9 @@ TEST_F(hashtableResizeTest, shrink_drops_multiple_deleted_records_in_generation_
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
     (void)cplat_hashtable_insert_direct(ht, 1, "a", 2, value.data(), &timestamp, 30);
     (void)cplat_hashtable_insert_direct(ht, 2, "b", 2, value.data(), &timestamp, 10);
-    (void)cplat_hashtable_insert_direct(
-        ht, 3, "c", 2, value.data(), &timestamp,
-        20); // [手順] - 世代の異なる削除済みの状態でレコード 3 を指定して cplat_hashtable_insert_direct() を呼び出す。
+
+    // [手順] - 世代の異なる削除済みの状態でレコード 3 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 3, "c", 2, value.data(), &timestamp, 20);
     shrunk = config;
     shrunk.capacity = 1; // [状態] - 3 件のうち 2 件が収まらないレコード数にする。
     int actual_ret_resize = cplat_hashtable_resize(ht, &shrunk);
@@ -664,17 +733,23 @@ TEST_F(hashtableResizeTest, shrink_drops_multiple_deleted_records_in_generation_
     // Assert
     // [確認_正常系] - 削除済みを 2 件除外して縮小した cplat_hashtable_resize() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_resize);
+
     // [確認_正常系] - cplat_hashtable_deleted_count() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_counts);
     EXPECT_EQ(1u, deleted); // [確認_正常系] - deleted が 1 であること。(削除済みが 1 件だけ残ったことの確認)
+
     // [確認_正常系] - cplat_hashtable_next_record() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_scan);
+
     // [確認_正常系] - has_deleted が 1 であること。(削除済みのレコードが見つかったことの確認)
     EXPECT_EQ(1, has_deleted);
+
     // [確認_正常系] - cplat_hashtable_get_key_copy() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_key);
+
     // [確認_正常系] - kept_key.data() の戻り値が "a" であること。(世代が最も新しい削除済みだけが残ったことの確認)
     EXPECT_STREQ("a", kept_key.data());
+
     // [確認_正常系] - 縮小後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 
@@ -707,13 +782,14 @@ TEST_F(hashtableResizeTest, resize_reports_out_of_memory_when_calloc_fails)
     EXPECT_CALL(mock_cplat_, cplat_calloc(_, _)).WillOnce(Return(nullptr));
 
     // Act_2
-    int actual_ret_resize = cplat_hashtable_resize(
-        ht, &grown); // [手順] - 確保に失敗する状態で拡大した設定を指定して cplat_hashtable_resize() を呼び出す。
+    // [手順] - 確保に失敗する状態で拡大した設定を指定して cplat_hashtable_resize() を呼び出す。
+    int actual_ret_resize = cplat_hashtable_resize(ht, &grown);
     int actual_ret_count = cplat_hashtable_count(ht, &in_use);
 
     // Assert
     // [確認_異常系] - 確保に失敗するときの cplat_hashtable_resize() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret_resize);
+
     // [確認_正常系] - 失敗後の cplat_hashtable_count() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_count);
     EXPECT_EQ(1u, in_use); // [確認_正常系] - in_use が 1 であること。(失敗してもテーブルが変わらないことの確認)
@@ -756,8 +832,10 @@ TEST_F(hashtableResizeTest, rebuild_into_rejects_invalid_and_incompatible_config
     // Assert
     // [確認_異常系] - 設定として不正な値を渡した cplat_hashtable_rebuild_into() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_invalid);
+
     // [確認_異常系] - 変えてはならない項目を変えた設定を渡した cplat_hashtable_rebuild_into() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_incompatible);
+
     // [確認_異常系] - 小さい管理領域を渡した cplat_hashtable_rebuild_into() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_too_small);
     EXPECT_EQ(nullptr, dst); // [確認_異常系] - dst が nullptr であること。(失敗時に出力先が nullptr になったことの確認)
@@ -792,14 +870,14 @@ TEST_F(hashtableResizeTest, resize_reports_out_of_memory_when_new_region_allocat
     EXPECT_CALL(mock_cplat_, cplat_calloc(_, _)).WillOnce(DoDefault()).WillOnce(Return(nullptr));
 
     // Act_2
-    int actual_ret_resize = cplat_hashtable_resize(
-        ht,
-        &grown); // [手順] - 移行先の確保に失敗する状態で拡大した設定を指定して cplat_hashtable_resize() を呼び出す。
+    // [手順] - 移行先の確保に失敗する状態で拡大した設定を指定して cplat_hashtable_resize() を呼び出す。
+    int actual_ret_resize = cplat_hashtable_resize(ht, &grown);
     int actual_ret_count = cplat_hashtable_count(ht, &in_use);
 
     // Assert
     // [確認_異常系] - 移行先の確保に失敗するときの cplat_hashtable_resize() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret_resize);
+
     // [確認_正常系] - 失敗後の cplat_hashtable_count() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_count);
     EXPECT_EQ(1u, in_use); // [確認_正常系] - in_use が 1 であること。(失敗してもテーブルが変わらないことの確認)

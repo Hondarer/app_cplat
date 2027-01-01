@@ -28,8 +28,10 @@ TEST_F(ipcTransportUnixLinuxTest, PeerUserIsAvailableOnBothEndsBeforeReceiving)
     // Assert
     EXPECT_EQ(CPLAT_OK, server_rc); // [確認_正常系] - 接続した側が、サーバーのユーザーを取得できること。
     EXPECT_EQ(CPLAT_OK, client_rc); // [確認_正常系] - 受け付けた側が、クライアントのユーザーを取得できること。
+
     // [確認_正常系] - サーバーのユーザーが、自身の実効ユーザーと一致すること。
     EXPECT_NE(0, cplat_account_id_equals(&self, &server_id));
+
     // [確認_正常系] - クライアントのユーザーが、自身の実効ユーザーと一致すること。
     EXPECT_NE(0, cplat_account_id_equals(&self, &client_id));
 }
@@ -58,9 +60,9 @@ TEST_F(ipcTransportUnixLinuxTest, PeerUserReturnsResultOfPublicFunction)
     const int failure_rc = ops_->conn_get_peer_user(client_, &id, &detail);
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              other_rc);   // [確認_正常系] - 異なるユーザーでも、取得した結果を返すこと (許可の判断をしないこと)。
-    EXPECT_TRUE(is_other); // [確認_正常系] - 取得した識別子を返すこと。
+    // [確認_正常系] - 異なるユーザーでも、取得した結果を返すこと (許可の判断をしないこと)。
+    EXPECT_EQ(CPLAT_OK, other_rc);
+    EXPECT_TRUE(is_other);                        // [確認_正常系] - 取得した識別子を返すこと。
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, failure_rc); // [確認_異常系] - 取得の失敗の結果コードを返すこと。
 }
 
@@ -76,6 +78,7 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptFailureProducesNoEvent)
     addr.sun_family = AF_UNIX;
     const size_t name_len = std::strlen(resolved_.address);
     std::memcpy(&addr.sun_path[1], resolved_.address, name_len);
+
     // [状態確認] - 生のソケットで接続できること。
     ASSERT_EQ(0, connect(raw_fd, reinterpret_cast<struct sockaddr *>(&addr),
                          static_cast<socklen_t>(offsetof(struct sockaddr_un, sun_path) + 1U + name_len)));
@@ -112,6 +115,7 @@ TEST_F(ipcTransportUnixLinuxTest, RecvAllHandlesEintrAndPartialReads)
     open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
     connect_pair();  // [サブ手順参照 名前=ipcTransportUnixLinuxTest.connect_pair]
     const char payload[8] = {'0', '1', '2', '3', '4', '5', '6', '7'};
+
     // [状態確認] - クライアントから 8 バイトを送れること。
     ASSERT_EQ(CPLAT_OK, ops_->conn_send_all(client_, payload, sizeof(payload), deadline_after_10s(), nullptr));
     NiceMock<Mock_sys_socket> mock_socket;
@@ -248,6 +252,7 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectConnAllocationFailure)
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc); // [確認_異常系] - 確保の失敗を CPLAT_ERR_OUT_OF_MEMORY で返すこと。
     EXPECT_EQ(nullptr, client_);            // [確認_異常系] - 接続ハンドルを返さないこと。
     ASSERT_NE(nullptr, server_conn_);       // [確認_異常系] - サーバー側では接続を受け付けていること。
+
     // [確認_異常系] - クライアントのソケットが閉じられ、サーバー側が切断を観測すること。
     EXPECT_EQ(0, ops_->conn_peer_alive(server_conn_));
 }
@@ -318,6 +323,7 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorCreateEntriesAllocationFailure)
 
     // [確認_異常系] - 失敗の前後で、ほかの 3 つの cplat_calloc() が成功していること。
     EXPECT_EQ(3U, record.allocated.size());
+
     // [確認_異常系] - 成功した cplat_calloc() の領域が、それぞれ 1 回ずつ解放されること。
     EXPECT_TRUE(all_allocations_freed_once(record));
 }
@@ -345,6 +351,7 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorCreatePollFdsAllocationFailure)
 
     // [確認_異常系] - 失敗の前後で、ほかの 3 つの cplat_calloc() が成功していること。
     EXPECT_EQ(3U, record.allocated.size());
+
     // [確認_異常系] - 成功した cplat_calloc() の領域が、それぞれ 1 回ずつ解放されること。
     EXPECT_TRUE(all_allocations_freed_once(record));
 }
@@ -372,6 +379,7 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorCreatePollMapAllocationFailure)
 
     // [確認_異常系] - 失敗の前後で、ほかの 3 つの cplat_calloc() が成功していること。
     EXPECT_EQ(3U, record.allocated.size());
+
     // [確認_異常系] - 成功した cplat_calloc() の領域が、それぞれ 1 回ずつ解放されること。
     EXPECT_TRUE(all_allocations_freed_once(record));
 }
@@ -409,6 +417,7 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptPeerConnAllocationFailure)
 {
     // Arrange
     open_listener(); // [サブ手順参照 名前=ipcTransportUnixLinuxTest.open_listener]
+
     // [状態確認] - クライアントが接続できること。
     ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr));
     NiceMock<Mock_cplat> mock_cplat;
@@ -425,6 +434,7 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptPeerConnAllocationFailure)
     const int rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
     const int alive = ops_->conn_peer_alive(client_);
     cplat_ipc_internal_transport_conn *second_client = nullptr;
+
     // [状態確認] - 2 つ目のクライアントが接続できること。
     ASSERT_EQ(CPLAT_OK, ops_->client_connect(&resolved_, deadline_after_10s(), &second_client, nullptr));
     size_t second_count = 0U;
@@ -1388,8 +1398,9 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorRemoveConnRemovesOnlyMatchingConn)
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - リアクターの待機が成功すること。
     ASSERT_EQ(1U, count);    // [確認_正常系] - イベントが 1 件だけ届くこと。
-    EXPECT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE,
-              events[0].kind);                   // [確認_正常系] - 読み取り可能のイベントであること。
+
+    // [確認_正常系] - 読み取り可能のイベントであること。
+    EXPECT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, events[0].kind);
     EXPECT_EQ(&server_tag, events[0].user_data); // [確認_正常系] - 外していない接続のイベントであること。
 }
 
@@ -1590,12 +1601,14 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitStopsAcceptingAtMaxEvents)
     // Assert
     EXPECT_EQ(CPLAT_OK, first_rc); // [確認_正常系] - 1 回目の待機が成功すること。
     EXPECT_EQ(1U, first_count);    // [確認_正常系] - 要素数の 1 件だけを返すこと。
-    EXPECT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT,
-              first_event.kind);    // [確認_正常系] - 受け付けのイベントであること。
+
+    // [確認_正常系] - 受け付けのイベントであること。
+    EXPECT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT, first_event.kind);
     EXPECT_EQ(CPLAT_OK, second_rc); // [確認_正常系] - 2 回目の待機が成功すること。
     EXPECT_EQ(1U, second_count);    // [確認_正常系] - 残りの受け付けを返すこと。
-    EXPECT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT,
-              second_event.kind); // [確認_正常系] - 受け付けのイベントであること。
+
+    // [確認_正常系] - 受け付けのイベントであること。
+    EXPECT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT, second_event.kind);
 }
 
 // 受け付けでイベントの格納先が埋まった場合に、接続のイベントを次の待機に回すことを確認する。
@@ -1630,12 +1643,14 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitDefersConnEventsAtMaxEvents)
     // Assert
     EXPECT_EQ(CPLAT_OK, first_rc); // [確認_正常系] - 1 回目の待機が成功すること。
     EXPECT_EQ(1U, first_count);    // [確認_正常系] - 要素数の 1 件だけを返すこと。
-    EXPECT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT,
-              first_event.kind);    // [確認_正常系] - 受け付けのイベントを先に返すこと。
+
+    // [確認_正常系] - 受け付けのイベントを先に返すこと。
+    EXPECT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT, first_event.kind);
     EXPECT_EQ(CPLAT_OK, second_rc); // [確認_正常系] - 2 回目の待機が成功すること。
     EXPECT_EQ(1U, second_count);    // [確認_正常系] - 残りのイベントを返すこと。
-    EXPECT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE,
-              second_event.kind);                   // [確認_正常系] - 読み取り可能のイベントであること。
+
+    // [確認_正常系] - 読み取り可能のイベントであること。
+    EXPECT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, second_event.kind);
     EXPECT_EQ(&server_tag, second_event.user_data); // [確認_正常系] - 登録した接続のイベントであること。
 }
 

@@ -17,8 +17,8 @@ TEST_F(pathNameJoinTest, inserts_separator_between_plain_fragments)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a",
-                                     "b"); // [手順] - cplat_path_join() を呼び出す。
+    // [手順] - cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a", "b");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
@@ -34,8 +34,8 @@ TEST_F(pathNameJoinTest, collapses_duplicate_separators_at_boundary)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a/",
-                                     "/b"); // [手順] - cplat_path_join() を呼び出す。
+    // [手順] - cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a/", "/b");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
@@ -51,9 +51,8 @@ TEST_F(pathNameJoinTest, preserves_trailing_separator_at_boundary)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_path_join(actual, sizeof(actual), nullptr, "a/",
-                        "b"); // [手順] - 末尾だけにセパレータを持つ断片を指定して cplat_path_join() を呼び出す。
+    // [手順] - 末尾だけにセパレータを持つ断片を指定して cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a/", "b");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
@@ -69,9 +68,8 @@ TEST_F(pathNameJoinTest, preserves_leading_separator_at_boundary)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_path_join(actual, sizeof(actual), nullptr, "a",
-                        "/b"); // [手順] - 先頭だけにセパレータを持つ断片を指定して cplat_path_join() を呼び出す。
+    // [手順] - 先頭だけにセパレータを持つ断片を指定して cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a", "/b");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
@@ -92,11 +90,12 @@ TEST_F(pathNameJoinTest, treats_trailing_backslash_at_boundary_by_platform_rule)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a\\",
-                                     "b"); // [手順] - 末尾に '\\' を持つ断片を指定して cplat_path_join() を呼び出す。
+    // [手順] - 末尾に '\\' を持つ断片を指定して cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a\\", "b");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - actual が expected と一致すること。(Windows では "a\\b"、Linux では "a\\/b" であることの確認)
     EXPECT_STREQ(expected, actual);
 }
@@ -115,11 +114,12 @@ TEST_F(pathNameJoinTest, treats_leading_backslash_at_boundary_by_platform_rule)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a",
-                                     "\\b"); // [手順] - 先頭に '\\' を持つ断片を指定して cplat_path_join() を呼び出す。
+    // [手順] - 先頭に '\\' を持つ断片を指定して cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a", "\\b");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - actual が expected と一致すること。(Windows では "a\\b"、Linux では "a/\\b" であることの確認)
     EXPECT_STREQ(expected, actual);
 }
@@ -133,8 +133,8 @@ TEST_F(pathNameJoinTest, preserves_absolute_first_fragment)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "/abs",
-                                     "b"); // [手順] - cplat_path_join() を呼び出す。
+    // [手順] - cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "/abs", "b");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
@@ -150,8 +150,8 @@ TEST_F(pathNameJoinTest, skips_empty_fragments)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a", "",
-                                     "b"); // [手順] - cplat_path_join() を呼び出す。
+    // [手順] - cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a", "", "b");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
@@ -167,8 +167,8 @@ TEST_F(pathNameJoinTest, succeeds_with_empty_result_when_all_fragments_empty)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "",
-                                     ""); // [手順] - cplat_path_join() を呼び出す。
+    // [手順] - cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "", "");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
@@ -184,8 +184,8 @@ TEST_F(pathNameJoinTest, returns_single_fragment_as_is)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr,
-                                     "only"); // [手順] - cplat_path_join() を呼び出す。
+    // [手順] - cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "only");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
@@ -207,6 +207,7 @@ TEST_F(pathNameJoinTest, joins_maximum_sixteen_fragments)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - actual が "1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/16" であること。
     EXPECT_STREQ("1/2/3/4/5/6/7/8/9/10/11/12/13/14/15/16", actual);
 }
@@ -222,17 +223,19 @@ TEST_F(pathNameJoinTest, returns_einval_for_null_fragment)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_path_join_n(actual, sizeof(actual), &err, 2, "a",
-                          nullptr); // [手順] - 2 番目の断片に nullptr を指定して cplat_path_join_n() を呼び出す。
-    cplat_error_get_last(
-        &last_error); // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
+    // [手順] - 2 番目の断片に nullptr を指定して cplat_path_join_n() を呼び出す。
+    int actual_ret = cplat_path_join_n(actual, sizeof(actual), &err, 2, "a", nullptr);
+
+    // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
+    cplat_error_get_last(&last_error);
 
     // Assert
     // [確認_異常系] - cplat_path_join_n() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
+
     // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(TLS に詳細エラーが記録されたことの確認)
     EXPECT_EQ(1, cplat_error_is_set(&last_error));
 }
@@ -247,12 +250,13 @@ TEST_F(pathNameJoinTest, returns_einval_for_zero_part_count)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join_n(actual, sizeof(actual), &err,
-                                       0); // [手順] - part_count に 0 を指定して cplat_path_join_n() を呼び出す。
+    // [手順] - part_count に 0 を指定して cplat_path_join_n() を呼び出す。
+    int actual_ret = cplat_path_join_n(actual, sizeof(actual), &err, 0);
 
     // Assert
     // [確認_異常系] - cplat_path_join_n() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
@@ -267,12 +271,12 @@ TEST_F(pathNameJoinTest, returns_einval_for_zero_path_size)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, 0u, &err, "a",
-                                     "b"); // [手順] - cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, 0u, &err, "a", "b"); // [手順] - cplat_path_join() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
@@ -286,8 +290,8 @@ TEST_F(pathNameJoinTest, succeeds_when_result_exactly_fits_with_separator)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a",
-                                     "b"); // [手順] - cplat_path_join() を呼び出す。
+    // [手順] - cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), nullptr, "a", "b");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_join() の戻り値が CPLAT_OK であること。
@@ -304,12 +308,12 @@ TEST_F(pathNameJoinTest, returns_enametoolong_when_separator_insertion_overflows
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, sizeof(actual), &err, "a",
-                                     "b"); // [手順] - cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), &err, "a", "b"); // [手順] - cplat_path_join() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
 }
@@ -318,19 +322,19 @@ TEST_F(pathNameJoinTest, returns_enametoolong_when_separator_insertion_overflows
 TEST_F(pathNameJoinTest, returns_enametoolong_without_overflow_when_no_room_for_separator)
 {
     // Arrange
-    char actual[2] = {
-        'X', 'X'};   // [状態] - "a" 単独ならちょうど収まるが結合には不足するバッファーをセンチネル付きで用意する。
+    // [状態] - "a" 単独ならちょうど収まるが結合には不足するバッファーをセンチネル付きで用意する。
+    char actual[2] = {'X', 'X'};
     cplat_error err; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, sizeof(actual), &err, "a",
-                                     "b"); // [手順] - cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), &err, "a", "b"); // [手順] - cplat_path_join() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
 }
@@ -345,12 +349,12 @@ TEST_F(pathNameJoinTest, returns_enametoolong_when_single_fragment_does_not_fit)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(actual, sizeof(actual), &err,
-                                     "abcde"); // [手順] - cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(actual, sizeof(actual), &err, "abcde"); // [手順] - cplat_path_join() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
 }
@@ -364,12 +368,12 @@ TEST_F(pathNameJoinTest, returns_einval_for_null_path_out)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_join(nullptr, 16, &err, "a",
-                                     "b"); // [手順] - cplat_path_join() を呼び出す。
+    int actual_ret = cplat_path_join(nullptr, 16, &err, "a", "b"); // [手順] - cplat_path_join() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_path_join() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }

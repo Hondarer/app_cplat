@@ -115,6 +115,7 @@ class PinnedPromptPlatformMock
     void set_input_results(const int *results, size_t count)
     {
         std::lock_guard<std::mutex> lock(mutex_);
+
         if (results == nullptr || count == 0U)
         {
             input_results_.clear();
@@ -123,6 +124,7 @@ class PinnedPromptPlatformMock
         {
             input_results_.assign(results, results + count);
         }
+
         input_offset_ = 0U;
         read_char_nb_calls_ = 0U;
     }
@@ -136,10 +138,12 @@ class PinnedPromptPlatformMock
     {
         std::vector<int> values;
         values.reserve(bytes.size());
+
         for (char ch : bytes)
         {
             values.push_back(static_cast<int>(static_cast<unsigned char>(ch)));
         }
+
         set_input_results(values);
     }
 
@@ -147,10 +151,12 @@ class PinnedPromptPlatformMock
     {
         std::vector<int> values;
         values.reserve(count);
+
         for (size_t i = 0U; i < count; ++i)
         {
             values.push_back(static_cast<int>(bytes[i]));
         }
+
         set_input_results(values);
     }
 
@@ -266,6 +272,7 @@ class PinnedPromptPlatformMock
         {
             return PROMPT_PLATFORM_EOF;
         }
+
         return input_results_[input_offset_++];
     }
 
@@ -417,6 +424,7 @@ inline void pinned_completion(const char *line, size_t cursor, cplat_prompt_comp
 {
     auto *calls = static_cast<int *>(user_data);
     (*calls)++;
+
     if (std::string(line) == "s")
     {
         (void)cplat_prompt_completions_add(candidates, 0U, "src/");

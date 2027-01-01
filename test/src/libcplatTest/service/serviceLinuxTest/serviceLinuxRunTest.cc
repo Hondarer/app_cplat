@@ -27,7 +27,9 @@ extern "C" int cplat_internal_service_linux_events_start(const cplat_service_def
     {
         return events_start_result;
     }
+
     events_phase = 0;
+
     return cplat_local_lock_create(&notify_lock);
 }
 
@@ -35,6 +37,7 @@ extern "C" int cplat_internal_service_linux_events_stop(void)
 {
     cplat_local_lock_dispose(notify_lock);
     notify_lock = nullptr;
+
     return events_stop_result;
 }
 
@@ -97,8 +100,8 @@ TEST_F(serviceLinuxRunTest, run_service_notifies_ready_and_stopping_in_order)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_internal_service_os_run(&def, &exit_code); // [手順] - cplat_internal_service_os_run() を呼び出す。
+    // [手順] - cplat_internal_service_os_run() を呼び出す。
+    int actual_ret = cplat_internal_service_os_run(&def, &exit_code);
 
     // Assert
     std::vector<std::string> messages = notify.receive_all();
@@ -129,13 +132,16 @@ TEST_F(serviceLinuxRunTest, stopping_during_reload_suppresses_ready)
         std::unique_lock<std::mutex> lock(g_reload_mutex);
         g_reload_entered = true;
         g_reload_cv.notify_all();
+
         if (!g_reload_cv.wait_for(lock, std::chrono::seconds(10), []() { return g_release_reload; }))
         {
             g_reload_timed_out = 1;
         }
+
         g_reload_finished = true;
         g_reload_cv.notify_all();
     };
+
     // イベント監視スレッドによる再読込の配送を再現する。
     std::thread reload;
     g_on_run_action = [&def, &reload]()
@@ -150,10 +156,12 @@ TEST_F(serviceLinuxRunTest, stopping_during_reload_suppresses_ready)
     g_on_stop_action = [&notify, &reload]()
     {
         g_stopping_received_in_on_stop = notify.wait_for_message("STOPPING=1", 10000) ? 1 : 0;
+
         {
             std::lock_guard<std::mutex> lock(g_reload_mutex);
             g_release_reload = true;
         }
+
         g_reload_cv.notify_all();
         std::unique_lock<std::mutex> lock(g_reload_mutex);
         g_reload_finished_before_on_stop_return =
@@ -167,8 +175,8 @@ TEST_F(serviceLinuxRunTest, stopping_during_reload_suppresses_ready)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_internal_service_os_run(
-        &def, &exit_code); // [手順] - on_reload と停止が競合する状態で cplat_internal_service_os_run() を呼び出す。
+    // [手順] - on_reload と停止が競合する状態で cplat_internal_service_os_run() を呼び出す。
+    int actual_ret = cplat_internal_service_os_run(&def, &exit_code);
 
     if (reload.joinable())
     {
@@ -181,11 +189,13 @@ TEST_F(serviceLinuxRunTest, stopping_during_reload_suppresses_ready)
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_internal_service_os_run() の戻り値が CPLAT_OK であること。
     ASSERT_NE(-1, stopping_index);   // [確認_正常系] - STOPPING=1 が届くこと。
     EXPECT_NE(-1, index_of(messages, "RELOADING=1")); // [確認_正常系] - RELOADING=1 が届くこと。
+
     // [確認_正常系] - STOPPING=1 の後に READY=1 が届かないこと。
     EXPECT_EQ(-1, index_of(messages, "READY=1", static_cast<size_t>(stopping_index + 1)));
     EXPECT_EQ(1, g_reload_count.load());          // [確認_正常系] - on_reload が 1 回呼ばれること。
     EXPECT_EQ(1, g_reload_started_before_stop);   // [確認_正常系] - 停止要求の前に on_reload が始まること。
     EXPECT_EQ(1, g_stopping_received_in_on_stop); // [確認_正常系] - on_stop 中に STOPPING=1 を確認すること。
+
     // [確認_正常系] - on_stop 復帰前に on_reload が完了すること。
     EXPECT_EQ(1, g_reload_finished_before_on_stop_return);
     EXPECT_EQ(0, g_reload_timed_out); // [確認_正常系] - on_reload が時間切れにならないこと。
@@ -205,8 +215,8 @@ TEST_F(serviceLinuxRunTest, reload_notifications_are_not_sent_while_stopping)
     // Pre-Assert
 
     // Act
-    cplat_internal_service_dispatch_reload(
-        &def); // [手順] - 停止中に cplat_internal_service_dispatch_reload() を呼び出す。
+    // [手順] - 停止中に cplat_internal_service_dispatch_reload() を呼び出す。
+    cplat_internal_service_dispatch_reload(&def);
 
     // Assert
     std::vector<std::string> messages = notify.receive_all();
@@ -243,6 +253,7 @@ TEST_F(serviceLinuxRunTest, ready_after_reload_keeps_running_phase)
     int reloading_index = index_of(messages, "RELOADING=1");
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_internal_service_os_run() の戻り値が CPLAT_OK であること。
     ASSERT_NE(-1, reloading_index);  // [確認_正常系] - RELOADING=1 が届くこと。
+
     // [確認_正常系] - RELOADING=1 の後に READY=1 が届くこと。
     EXPECT_NE(-1, index_of(messages, "READY=1", static_cast<size_t>(reloading_index + 1)));
     EXPECT_EQ(1, g_phase_after_reload); // [確認_正常系] - 再読込完了後も動作中段階 (1) を維持すること。
@@ -271,8 +282,10 @@ TEST_F(serviceLinuxRunTest, ready_after_reload_carries_watchdog_extension_while_
     // Assert
     std::vector<std::string> messages = notify.receive_all();
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_internal_service_os_run() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 期限の延長が付かない READY=1 は、休止の前の 1 回だけであること。
     EXPECT_EQ(1, count_of(messages, "READY=1"));
+
     // [確認_正常系] - 再読込の後の READY=1 に、期限の延長が付くこと。
     EXPECT_EQ(1, count_of(messages, "READY=1\nWATCHDOG_USEC=3153600000000000"));
 
@@ -307,6 +320,7 @@ TEST_F(serviceLinuxRunTest, notification_trace_is_written_after_unlock)
                 EXPECT_EQ(nullptr, g_notification_lock_held);
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_正常系] - sd_notify() 失敗トレース時に通知ロックを保持していないこと。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat_,
@@ -336,6 +350,7 @@ TEST_F(serviceLinuxRunTest, reports_events_start_failure)
 
     // Pre-Assert
     allow_any_trace();
+
     // [Pre-Assert確認_異常系] - サービスを開始しない旨を 1 回記録すること。
     expect_start_failure_trace();
 

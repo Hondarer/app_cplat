@@ -54,8 +54,8 @@ TEST_F(promptCoverageTest, readline_accepts_lf_and_ctrl_h)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        readline("ab\x08\n", &buf); // [手順] - "ab"、Ctrl+H、LF の順の入力を指定して readline() を呼び出す。
+    // [手順] - "ab"、Ctrl+H、LF の順の入力を指定して readline() を呼び出す。
+    int actual_ret = readline("ab\x08\n", &buf);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
@@ -73,9 +73,8 @@ TEST_F(promptCoverageTest, readline_ignores_remaining_unknown_sequences)
     // Pre-Assert
 
     // Act
-    int actual_ret = readline(
-        "\x01\x1Bx\x1B[1X\x1B[4Xq\n",
-        &buf); // [手順] - 未対応制御文字、未知 ESC、終端が不正な Home と End、"q"、LF の順の入力を指定して readline() を呼び出す。
+    // [手順] - 未対応制御文字、未知 ESC、終端が不正な Home と End、"q"、LF の順の入力を指定して readline() を呼び出す。
+    int actual_ret = readline("\x01\x1Bx\x1B[1X\x1B[4Xq\n", &buf);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
@@ -93,9 +92,8 @@ TEST_F(promptCoverageTest, readline_ignores_editing_keys_at_line_edges)
     // Pre-Assert
 
     // Act
-    int actual_ret = readline(
-        "\x1B[3~\x1B[D\x1B[C\x1B[H\x1B[F\n",
-        &buf); // [手順] - 空行に対する Delete、Left、Right、Home、End、LF の順の入力を指定して readline() を呼び出す。
+    // [手順] - 空行に対する Delete、Left、Right、Home、End、LF の順の入力を指定して readline() を呼び出す。
+    int actual_ret = readline("\x1B[3~\x1B[D\x1B[C\x1B[H\x1B[F\n", &buf);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - readline() の戻り値が CPLAT_OK であること。
@@ -115,9 +113,8 @@ TEST_F(promptCoverageTest, readline_redisplays_after_resize_with_null_prompt)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_prompt_readline_at(
-        prompt_, &buf, nullptr, "promptCoverageTest.cc",
-        2); // [手順] - プロンプトに nullptr を指定し、リサイズ通知後の入力を読み取る状態で cplat_prompt_readline_at() を呼び出す。
+    // [手順] - プロンプトに nullptr を指定し、リサイズ通知後の入力を読み取る状態で cplat_prompt_readline_at() を呼び出す。
+    int actual_ret = cplat_prompt_readline_at(prompt_, &buf, nullptr, "promptCoverageTest.cc", 2);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
@@ -142,6 +139,7 @@ TEST_F(promptCoverageTest, readline_fallback_paths_return_input)
     EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
         .WillOnce(returnPromptInput(first_input))
         .WillOnce(returnPromptInput(second_input));
+
     // [Pre-Assert確認_異常系] - cplat_realloc() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
@@ -150,14 +148,15 @@ TEST_F(promptCoverageTest, readline_fallback_paths_return_input)
     prompt_->is_tty = 0;
     int actual_ret_non_tty = cplat_prompt_readline_at(prompt_, &first_output, "> ", "fallback.c", 1);
     prompt_->is_tty = 1;
-    int actual_ret_allocation = cplat_prompt_readline_at(
-        prompt_, &second_output, nullptr, "fallback.c",
-        2); // [手順] - 非 TTY と確保失敗の fallback の状態で cplat_prompt_readline_at() を呼び出す。
+
+    // [手順] - 非 TTY と確保失敗の fallback の状態で cplat_prompt_readline_at() を呼び出す。
+    int actual_ret_allocation = cplat_prompt_readline_at(prompt_, &second_output, nullptr, "fallback.c", 2);
 
     // Assert
     // [確認_正常系] - 非 TTY の cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_non_tty);
     EXPECT_STREQ("first", first_output.data); // [確認_正常系] - first_output が "first" であること。
+
     // [確認_正常系] - コンテキスト確保失敗時の cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_allocation);
     EXPECT_STREQ("second", second_output.data); // [確認_正常系] - second_output が "second" であること。
@@ -181,9 +180,9 @@ TEST_F(promptCoverageTest, contexts_distinguish_file_and_line_and_expand_twice)
     contexts[2] = test_prompt_find_or_create_context(prompt_, first_file, 11);
     contexts[3] = test_prompt_find_or_create_context(prompt_, first_file, 12);
     contexts[4] = test_prompt_find_or_create_context(prompt_, first_file, 13);
-    contexts[5] = test_prompt_find_or_create_context(
-        prompt_, first_file,
-        10); // [手順] - 最初と同じ呼び出し位置を指定して test_prompt_find_or_create_context() を呼び出す。
+
+    // [手順] - 最初と同じ呼び出し位置を指定して test_prompt_find_or_create_context() を呼び出す。
+    contexts[5] = test_prompt_find_or_create_context(prompt_, first_file, 10);
 
     // Assert
     for (size_t i = 0u; i < 5u; i++)
@@ -191,6 +190,7 @@ TEST_F(promptCoverageTest, contexts_distinguish_file_and_line_and_expand_twice)
         // [確認_正常系 回数=5] - 新規作成時の test_prompt_find_or_create_context() の戻り値が nullptr 以外であること。
         ASSERT_NE(nullptr, contexts[i]);
     }
+
     // [確認_正常系] - 再検索時の test_prompt_find_or_create_context() の戻り値が &prompt_->contexts[0] と一致すること。
     EXPECT_EQ(&prompt_->contexts[0], contexts[5]);
     EXPECT_EQ(5u, prompt_->ctx_count); // [確認_正常系] - prompt_->ctx_count が 5 であること。
@@ -203,13 +203,16 @@ TEST_F(promptCoverageTest, contexts_distinguish_file_and_line_and_expand_twice)
 TEST_F(promptCoverageTest, history_helpers_cover_remaining_boundaries)
 {
     // Arrange
-    prompt_history_context *context =
-        test_prompt_find_or_create_context(prompt_, "history.c", 1); // [状態] - 空の履歴コンテキストを用意する。
-    prompt_history_context *null_entry_context = test_prompt_find_or_create_context(
-        prompt_, "null-entry.c", 1); // [状態] - nullptr エントリ試験用の履歴コンテキストを用意する。
+    // [状態] - 空の履歴コンテキストを用意する。
+    prompt_history_context *context = test_prompt_find_or_create_context(prompt_, "history.c", 1);
+
+    // [状態] - nullptr エントリ試験用の履歴コンテキストを用意する。
+    prompt_history_context *null_entry_context = test_prompt_find_or_create_context(prompt_, "null-entry.c", 1);
     char *first_entry = nullptr;
+
     // [状態確認] - test_prompt_find_or_create_context() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, context);
+
     // [状態確認] - nullptr エントリ試験用の test_prompt_find_or_create_context() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, null_entry_context);
 
@@ -239,13 +242,14 @@ TEST_F(promptCoverageTest, history_helpers_cover_remaining_boundaries)
     context->count = 2u;
     context->browse_idx = 0;
     context->entries[1] = nullptr;
-    test_prompt_history_next(
-        prompt_, context,
-        nullptr); // [手順] - 履歴の重複、nullptr エントリ、容量制限、前後端を扱う状態で test_prompt_history_next() を呼び出す。
+
+    // [手順] - 履歴の重複、nullptr エントリ、容量制限、前後端を扱う状態で test_prompt_history_next() を呼び出す。
+    test_prompt_history_next(prompt_, context, nullptr);
 
     // Assert
     // [確認_正常系] - context->browse_idx が 1 であること。(nullptr の新しい履歴位置まで進んだことの確認)
     EXPECT_EQ(1, context->browse_idx);
+
     // [確認_正常系] - prompt_->edit_buf が "sav" であること。(容量制限により退避文字列が切り詰められたことの確認)
     EXPECT_STREQ("sav", prompt_->edit_buf);
 }
@@ -256,8 +260,9 @@ TEST_F(promptCoverageTest, history_helpers_cover_remaining_boundaries)
 TEST_F(promptCoverageTest, history_add_ignores_zero_history_max)
 {
     // Arrange
-    prompt_history_context *context =
-        test_prompt_find_or_create_context(prompt_, "zero-history.c", 1); // [状態] - 空の履歴コンテキストを用意する。
+    // [状態] - 空の履歴コンテキストを用意する。
+    prompt_history_context *context = test_prompt_find_or_create_context(prompt_, "zero-history.c", 1);
+
     // [状態確認] - test_prompt_find_or_create_context() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, context);
     size_t saved_history_max = prompt_->history_max;
@@ -266,11 +271,12 @@ TEST_F(promptCoverageTest, history_add_ignores_zero_history_max)
     // Pre-Assert
 
     // Act
-    test_prompt_history_add(prompt_, context,
-                            "line"); // [手順] - 履歴上限が 0 の状態で test_prompt_history_add() を呼び出す。
+    // [手順] - 履歴上限が 0 の状態で test_prompt_history_add() を呼び出す。
+    test_prompt_history_add(prompt_, context, "line");
 
     // Assert
     EXPECT_EQ(0u, context->count); // [確認_正常系] - context->count が 0 であること。(履歴の件数が変わらないことの確認)
+
     // [確認_正常系] - context->head が 0 であること。(最古の履歴位置が変わらないことの確認)
     EXPECT_EQ(0u, context->head);
 
@@ -291,12 +297,12 @@ TEST_F(promptCoverageTest, context_creation_fails_when_entries_allocation_fails)
     EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr));
 
     // Act
-    prompt_history_context *context =
-        test_prompt_find_or_create_context(prompt_, "failure.c",
-                                           1); // [手順] - test_prompt_find_or_create_context() を呼び出す。
+    // [手順] - test_prompt_find_or_create_context() を呼び出す。
+    prompt_history_context *context = test_prompt_find_or_create_context(prompt_, "failure.c", 1);
 
     // Assert
     EXPECT_EQ(nullptr, context); // [確認_異常系] - test_prompt_find_or_create_context() の戻り値が nullptr であること。
+
     // [確認_異常系] - prompt_->ctx_count が 0 であること。(失敗したコンテキストが件数へ加算されないことの確認)
     EXPECT_EQ(0u, prompt_->ctx_count);
 }
@@ -328,18 +334,21 @@ TEST_F(promptCoverageTest, readline_fmt_handles_null_error_and_growth)
     promptFakeSetInput("b\n");
     int actual_ret_null = cplat_prompt_readline_fmt_at(prompt_, &buf, "format.c", 2, nullptr);
     promptFakeSetInput("c\n");
-    int actual_ret_growth = cplat_prompt_readline_fmt_at(
-        prompt_, &buf, "format.c", 3, "%s",
-        long_prompt.c_str()); // [手順] - 長い書式を指定して cplat_prompt_readline_fmt_at() を呼び出す。
+
+    // [手順] - 長い書式を指定して cplat_prompt_readline_fmt_at() を呼び出す。
+    int actual_ret_growth = cplat_prompt_readline_fmt_at(prompt_, &buf, "format.c", 3, "%s", long_prompt.c_str());
 
     // Assert_2
     // [確認_正常系] - 書式エラー時の cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_error);
+
     // [確認_正常系] - nullptr 書式の cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_null);
+
     // [確認_正常系] - 長い書式の cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_growth);
     EXPECT_STREQ("c", buf.data); // [確認_正常系] - buf が "c" であること。
+
     // [確認_正常系] - prompt_->prompt_fmt_cap が 301 であること。(終端を含む書式バッファーの容量であることの確認)
     EXPECT_EQ(301u, prompt_->prompt_fmt_cap);
 }

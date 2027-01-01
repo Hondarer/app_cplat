@@ -75,6 +75,7 @@ MATCHER_P(TcpNodelayValue, expected, "")
     }
 
     std::memcpy(&actual, arg, sizeof(actual));
+
     if (actual != expected)
     {
         *result_listener << actual;
@@ -194,6 +195,7 @@ class SocketTestBase : public Test
         // [Pre-Assert確認_正常系] - fcntl() が kSocket、F_GETFL、0 を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - fcntl() から 0 を返す。
         EXPECT_CALL(mock_fcntl_, fcntl(_, _, _, (int)kSocket, F_GETFL, (intptr_t)0)).WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - fcntl() が kSocket、F_SETFL、O_NONBLOCK を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - fcntl() から 0 を返す。
         EXPECT_CALL(mock_fcntl_, fcntl(_, _, _, (int)kSocket, F_SETFL, (intptr_t)O_NONBLOCK)).WillOnce(Return(0));
@@ -204,6 +206,7 @@ class SocketTestBase : public Test
             .Times(3)
             .WillRepeatedly([this](const char *, const int, const char *)
                             { return reinterpret_cast<WSAEVENT>(next_event_id_++); });
+
         // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
         EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return(0));
@@ -219,6 +222,7 @@ class SocketTestBase : public Test
         // [Pre-Assert確認_正常系] - WSAEventSelect() が kSocket、nullptr、0 を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - WSAEventSelect() から 0 を返す。
         EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, (WSAEVENT) nullptr, 0)).WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - WSACloseEvent() が 3 回呼び出されること。
         // [Pre-Assert手順] - WSACloseEvent() から TRUE を返す。
         EXPECT_CALL(mock_winsock_, WSACloseEvent(_, _, _, _)).Times(3).WillRepeatedly(Return(TRUE));

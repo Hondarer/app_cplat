@@ -47,11 +47,12 @@ TEST_F(unistdAccessTest, returns_zero_for_existing_file)
     EXPECT_CALL(mock_unistd_, access(_, _, _, StrEq("work.bin"), CPLAT_ACCESS_FMT_F_OK)).WillOnce(Return(0));
 
     // Act
-    int actual_ret = cplat_access("work.bin", CPLAT_ACCESS_FMT_F_OK,
-                                  &detail); // [手順] - 存在するパスに F_OK を指定して cplat_access() を呼び出す。
+    // [手順] - 存在するパスに F_OK を指定して cplat_access() を呼び出す。
+    int actual_ret = cplat_access("work.bin", CPLAT_ACCESS_FMT_F_OK, &detail);
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_正常系] - cplat_access() の戻り値が 0 であること。
+
     // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。(detail に詳細エラーが記録されないことの確認)
     EXPECT_EQ(0, cplat_error_is_set(&detail));
 }
@@ -69,11 +70,12 @@ TEST_F(unistdAccessTest, returns_minus1_for_missing_file)
         .WillOnce(DoAll(Assign(&errno, ENOENT), Return(-1)));
 
     // Act
-    int actual_ret = cplat_access("missing.bin", CPLAT_ACCESS_FMT_F_OK,
-                                  &detail); // [手順] - 存在しないパスに F_OK を指定して cplat_access() を呼び出す。
+    // [手順] - 存在しないパスに F_OK を指定して cplat_access() を呼び出す。
+    int actual_ret = cplat_access("missing.bin", CPLAT_ACCESS_FMT_F_OK, &detail);
 
     // Assert
     EXPECT_EQ(-1, actual_ret); // [確認_異常系] - cplat_access() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(CPLAT_CAUSE_NOT_FOUND が要因であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_NOT_FOUND));
 }
@@ -88,11 +90,12 @@ TEST_F(unistdAccessTest, returns_minus1_for_null_path)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_access(nullptr, CPLAT_ACCESS_FMT_F_OK,
-                                  &detail); // [手順] - パスに nullptr を指定して cplat_access() を呼び出す。
+    // [手順] - パスに nullptr を指定して cplat_access() を呼び出す。
+    int actual_ret = cplat_access(nullptr, CPLAT_ACCESS_FMT_F_OK, &detail);
 
     // Assert
     EXPECT_EQ(-1, actual_ret); // [確認_異常系] - cplat_access() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
@@ -104,18 +107,19 @@ TEST_F(unistdAccessTest, returns_minus1_for_null_path)
 TEST_F(unistdAccessTest, returns_enametoolong_when_path_exceeds_long_path_limit)
 {
     // Arrange
-    std::string long_path(PLATFORM_LONG_PATH_WCHAR_COUNT + 1u,
-                          'a'); // [状態] - PLATFORM_LONG_PATH_WCHAR_COUNT を 1 文字超えるパスを用意する。
-    cplat_error detail;         // [状態] - 詳細エラーの格納先を用意する。
+    // [状態] - PLATFORM_LONG_PATH_WCHAR_COUNT を 1 文字超えるパスを用意する。
+    std::string long_path(PLATFORM_LONG_PATH_WCHAR_COUNT + 1u, 'a');
+    cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_access(long_path.c_str(), CPLAT_ACCESS_FMT_F_OK,
-                                  &detail); // [手順] - 拡張パスの上限を超えるパスで cplat_access() を呼び出す。
+    // [手順] - 拡張パスの上限を超えるパスで cplat_access() を呼び出す。
+    int actual_ret = cplat_access(long_path.c_str(), CPLAT_ACCESS_FMT_F_OK, &detail);
 
     // Assert
     EXPECT_EQ(-1, actual_ret); // [確認_異常系] - cplat_access() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(CPLAT_CAUSE_NAME_TOO_LONG が要因であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_NAME_TOO_LONG));
 }

@@ -170,11 +170,13 @@ TEST(accountLinuxTest, get_current_returns_user_real_id_from_getuid)
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;      // [状態] - unistd の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
-    cplat_internal_account_id_from_number(1001U, CPLAT_ACCOUNT_KIND_USER,
-                                          &expected); // [状態] - 数値 1001 の期待する識別子を作る。
+
+    // [状態] - 数値 1001 の期待する識別子を作る。
+    cplat_internal_account_id_from_number(1001U, CPLAT_ACCOUNT_KIND_USER, &expected);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getuid() が 1 回呼び出されること。
@@ -185,13 +187,13 @@ TEST(accountLinuxTest, get_current_returns_user_real_id_from_getuid)
     EXPECT_CALL(mock_unistd, getegid(_, _, _)).Times(0); // [Pre-Assert確認_正常系] - getegid() が呼び出されないこと。
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が数値 1001 の識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -204,11 +206,13 @@ TEST(accountLinuxTest, get_current_returns_user_effective_id_from_geteuid)
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;      // [状態] - unistd の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
-    cplat_internal_account_id_from_number(1002U, CPLAT_ACCOUNT_KIND_USER,
-                                          &expected); // [状態] - 数値 1002 の期待する識別子を作る。
+
+    // [状態] - 数値 1002 の期待する識別子を作る。
+    cplat_internal_account_id_from_number(1002U, CPLAT_ACCOUNT_KIND_USER, &expected);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - geteuid() が 1 回呼び出されること。
@@ -219,13 +223,13 @@ TEST(accountLinuxTest, get_current_returns_user_effective_id_from_geteuid)
     EXPECT_CALL(mock_unistd, getegid(_, _, _)).Times(0); // [Pre-Assert確認_正常系] - getegid() が呼び出されないこと。
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が数値 1002 の識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -238,11 +242,13 @@ TEST(accountLinuxTest, get_current_returns_group_real_id_from_getgid)
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;      // [状態] - unistd の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
-    cplat_internal_account_id_from_number(2001U, CPLAT_ACCOUNT_KIND_GROUP,
-                                          &expected); // [状態] - 数値 2001 の期待する識別子を作る。
+
+    // [状態] - 数値 2001 の期待する識別子を作る。
+    cplat_internal_account_id_from_number(2001U, CPLAT_ACCOUNT_KIND_GROUP, &expected);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getgid() が 1 回呼び出されること。
@@ -253,13 +259,13 @@ TEST(accountLinuxTest, get_current_returns_group_real_id_from_getgid)
     EXPECT_CALL(mock_unistd, getegid(_, _, _)).Times(0); // [Pre-Assert確認_正常系] - getegid() が呼び出されないこと。
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_GROUP, CPLAT_ACCOUNT_CURRENT_REAL, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_GROUP、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_GROUP、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_GROUP, CPLAT_ACCOUNT_CURRENT_REAL, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が数値 2001 の識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -272,11 +278,13 @@ TEST(accountLinuxTest, get_current_returns_group_effective_id_from_getegid)
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;      // [状態] - unistd の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
-    cplat_internal_account_id_from_number(2002U, CPLAT_ACCOUNT_KIND_GROUP,
-                                          &expected); // [状態] - 数値 2002 の期待する識別子を作る。
+
+    // [状態] - 数値 2002 の期待する識別子を作る。
+    cplat_internal_account_id_from_number(2002U, CPLAT_ACCOUNT_KIND_GROUP, &expected);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getegid() が 1 回呼び出されること。
@@ -287,13 +295,13 @@ TEST(accountLinuxTest, get_current_returns_group_effective_id_from_getegid)
     EXPECT_CALL(mock_unistd, getgid(_, _, _)).Times(0);  // [Pre-Assert確認_正常系] - getgid() が呼び出されないこと。
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_GROUP, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_GROUP、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_GROUP、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_GROUP, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が数値 2002 の識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -305,18 +313,19 @@ TEST(accountLinuxTest, get_current_returns_invalid_argument_when_kind_is_none)
 {
     // Arrange
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_NONE, CPLAT_ACCOUNT_CURRENT_REAL, &id,
-        &detail); // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_NONE, CPLAT_ACCOUNT_CURRENT_REAL, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -328,8 +337,9 @@ TEST(accountLinuxTest, get_current_returns_invalid_argument_when_which_is_undefi
 {
     // Arrange
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Act
     int actual_ret = cplat_account_get_current(
@@ -340,6 +350,7 @@ TEST(accountLinuxTest, get_current_returns_invalid_argument_when_which_is_undefi
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -351,8 +362,9 @@ TEST(accountLinuxTest, get_current_returns_invalid_argument_when_which_is_undefi
 {
     // Arrange
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Act
     int actual_ret = cplat_account_get_current(
@@ -363,6 +375,7 @@ TEST(accountLinuxTest, get_current_returns_invalid_argument_when_which_is_undefi
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -373,17 +386,17 @@ TEST(accountLinuxTest, get_current_returns_invalid_argument_when_which_is_undefi
 TEST(accountLinuxTest, get_current_returns_invalid_argument_when_id_out_is_null)
 {
     // Arrange
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, nullptr,
-        &detail); // [手順] - id_out に nullptr を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - id_out に nullptr を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, nullptr, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -397,11 +410,13 @@ TEST(accountLinuxTest, lookup_name_returns_user_id)
     NiceMock<Mock_pwd> mock_pwd;            // [状態] - pwd の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
-    cplat_internal_account_id_from_number(1234U, CPLAT_ACCOUNT_KIND_USER,
-                                          &expected); // [状態] - 数値 1234 の期待する識別子を作る。
+
+    // [状態] - 数値 1234 の期待する識別子を作る。
+    cplat_internal_account_id_from_number(1234U, CPLAT_ACCOUNT_KIND_USER, &expected);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getpwnam_r() が "alice" と 1024 [byte] の領域を指定して 1 回呼び出されること。
@@ -409,14 +424,15 @@ TEST(accountLinuxTest, lookup_name_returns_user_id)
     EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("alice"), _, _, Eq(1024U), _)).WillOnce(pwnam_found);
 
     // Act
-    int actual_ret =
-        cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id,
-                                  &detail); // [手順] - USER を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - USER を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - id が uid 1234 の USER の識別子であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id)));
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -430,11 +446,13 @@ TEST(accountLinuxTest, lookup_name_returns_group_id)
     NiceMock<Mock_grp> mock_grp;            // [状態] - grp の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
-    cplat_internal_account_id_from_number(4321U, CPLAT_ACCOUNT_KIND_GROUP,
-                                          &expected); // [状態] - 数値 4321 の期待する識別子を作る。
+
+    // [状態] - 数値 4321 の期待する識別子を作る。
+    cplat_internal_account_id_from_number(4321U, CPLAT_ACCOUNT_KIND_GROUP, &expected);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getgrnam_r() が "staff" と 1024 [byte] の領域を指定して 1 回呼び出されること。
@@ -442,14 +460,15 @@ TEST(accountLinuxTest, lookup_name_returns_group_id)
     EXPECT_CALL(mock_grp, getgrnam_r(_, _, _, StrEq("staff"), _, _, Eq(1024U), _)).WillOnce(grnam_found);
 
     // Act
-    int actual_ret =
-        cplat_account_lookup_name("staff", CPLAT_ACCOUNT_KIND_GROUP, &id,
-                                  &detail); // [手順] - GROUP を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - GROUP を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("staff", CPLAT_ACCOUNT_KIND_GROUP, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - id が gid 4321 の GROUP の識別子であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id)));
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -463,8 +482,9 @@ TEST(accountLinuxTest, lookup_name_returns_not_found_for_user_when_result_is_nul
     NiceMock<Mock_pwd> mock_pwd;            // [状態] - pwd の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - getpwnam_r() が 1 回呼び出されること。
@@ -472,13 +492,13 @@ TEST(accountLinuxTest, lookup_name_returns_not_found_for_user_when_result_is_nul
     EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("nobody_such"), _, _, _, _)).WillOnce(pwnam_not_found);
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "nobody_such", CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - 該当のない名前を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - 該当のない名前を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("nobody_such", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_TRUE(is_filled_id(id));              // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -492,8 +512,9 @@ TEST(accountLinuxTest, lookup_name_returns_not_found_for_group_when_result_is_nu
     NiceMock<Mock_grp> mock_grp;            // [状態] - grp の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - getgrnam_r() が 1 回呼び出されること。
@@ -501,13 +522,13 @@ TEST(accountLinuxTest, lookup_name_returns_not_found_for_group_when_result_is_nu
     EXPECT_CALL(mock_grp, getgrnam_r(_, _, _, StrEq("nogroup_such"), _, _, _, _)).WillOnce(grnam_not_found);
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "nogroup_such", CPLAT_ACCOUNT_KIND_GROUP, &id,
-        &detail); // [手順] - 該当のない名前を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - 該当のない名前を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("nogroup_such", CPLAT_ACCOUNT_KIND_GROUP, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_TRUE(is_filled_id(id));              // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -522,28 +543,33 @@ TEST(accountLinuxTest, lookup_name_retries_with_doubled_buffer_after_erange)
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     InSequence sequence;                    // [状態] - 呼び出しの順序を検証する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
-    cplat_internal_account_id_from_number(1234U, CPLAT_ACCOUNT_KIND_USER,
-                                          &expected); // [状態] - 数値 1234 の期待する識別子を作る。
+
+    // [状態] - 数値 1234 の期待する識別子を作る。
+    cplat_internal_account_id_from_number(1234U, CPLAT_ACCOUNT_KIND_USER, &expected);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 1 回目の getpwnam_r() が 1024 [byte] の領域を指定して呼び出されること。
     // [Pre-Assert手順] - 1 回目の getpwnam_r() から ERANGE を返す。
     EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("alice"), _, _, Eq(1024U), _)).WillOnce(Return(ERANGE));
+
     // [Pre-Assert確認_正常系] - 2 回目の getpwnam_r() が 2048 [byte] の領域を指定して呼び出されること。
     // [Pre-Assert手順] - 2 回目の getpwnam_r() から、uid 1234 の結果を設定して 0 を返す。
     EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("alice"), _, _, Eq(2048U), _)).WillOnce(pwnam_found);
 
     // Act
-    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id,
-                                               &detail); // [手順] - cplat_account_lookup_name() を呼び出す。
+    // [手順] - cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - id が uid 1234 の USER の識別子であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id)));
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -558,8 +584,9 @@ TEST(accountLinuxTest, lookup_name_returns_limit_exceeded_when_erange_continues)
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     g_buffer_sizes.clear();                 // [状態] - 記録した領域の大きさを空にする。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - getpwnam_r() が 7 回呼び出されること。
@@ -567,16 +594,18 @@ TEST(accountLinuxTest, lookup_name_returns_limit_exceeded_when_erange_continues)
     EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("alice"), _, _, _, _)).Times(7).WillRepeatedly(pwnam_erange_record);
 
     // Act
-    int actual_ret =
-        cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id,
-                                  &detail); // [手順] - ERANGE が続く状態で cplat_account_lookup_name() を呼び出す。
+    // [手順] - ERANGE が続く状態で cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
+
     // [確認_異常系] - 領域の大きさが 1024 から 65536 まで 2 倍ずつ増えること。
     EXPECT_THAT(g_buffer_sizes, ElementsAre(1024U, 2048U, 4096U, 8192U, 16384U, 32768U, 65536U));
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
+
     // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, detail.result);
     EXPECT_EQ(static_cast<unsigned long>(ERANGE), detail.code); // [確認_異常系] - 詳細の値が ERANGE であること。
@@ -590,8 +619,9 @@ TEST(accountLinuxTest, lookup_name_reports_errno_with_default_mapping_when_eio)
     NiceMock<Mock_pwd> mock_pwd;            // [状態] - pwd の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     const int expected_ret = cplat_internal_result_from_errno(EIO); // [状態] - EIO の既定の対応の結果コードを求める。
 
     // Pre-Assert
@@ -600,12 +630,12 @@ TEST(accountLinuxTest, lookup_name_reports_errno_with_default_mapping_when_eio)
     EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, StrEq("alice"), _, _, _, _)).WillOnce(Return(EIO));
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - getpwnam_r() が EIO で失敗する状態で cplat_account_lookup_name() を呼び出す。
+    // [手順] - getpwnam_r() が EIO で失敗する状態で cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が EIO の既定の対応の結果コードであること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
     EXPECT_EQ(expected_ret, detail.result);                  // [確認_異常系] - 詳細の結果コードが戻り値と等しいこと。
@@ -620,24 +650,26 @@ TEST(accountLinuxTest, lookup_name_returns_out_of_memory_when_calloc_fails)
     NiceMock<Mock_pwd> mock_pwd;            // [状態] - pwd の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_calloc() から nullptr を返す。
     EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr));
+
     // [Pre-Assert確認_異常系] - getpwnam_r() が呼び出されないこと。
     EXPECT_CALL(mock_pwd, getpwnam_r(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - cplat_calloc() が失敗する状態で cplat_account_lookup_name() を呼び出す。
+    // [手順] - cplat_calloc() が失敗する状態で cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_TRUE(is_filled_id(id));                  // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -649,18 +681,19 @@ TEST(accountLinuxTest, lookup_name_returns_invalid_argument_when_name_is_null)
 {
     // Arrange
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        nullptr, CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - name に nullptr を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - name に nullptr を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name(nullptr, CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -672,18 +705,19 @@ TEST(accountLinuxTest, lookup_name_returns_invalid_argument_when_name_is_empty)
 {
     // Arrange
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "", CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - name に空文字列を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - name に空文字列を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -695,18 +729,19 @@ TEST(accountLinuxTest, lookup_name_returns_invalid_argument_when_kind_is_none)
 {
     // Arrange
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_NONE, &id,
-        &detail); // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_NONE, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -717,17 +752,17 @@ TEST(accountLinuxTest, lookup_name_returns_invalid_argument_when_kind_is_none)
 TEST(accountLinuxTest, lookup_name_returns_invalid_argument_when_id_out_is_null)
 {
     // Arrange
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_USER, nullptr,
-        &detail); // [手順] - id_out に nullptr を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - id_out に nullptr を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, nullptr, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -741,8 +776,9 @@ TEST(accountLinuxTest, get_name_returns_user_name)
     NiceMock<Mock_pwd> mock_pwd;                // [状態] - pwd の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                 // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id id = make_number_id(1234U); // [状態] - uid 1234 の USER の識別子を用意する。
 
     // Pre-Assert
@@ -751,12 +787,13 @@ TEST(accountLinuxTest, get_name_returns_user_name)
     EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, Eq(static_cast<uid_t>(1234)), _, _, Eq(1024U), _)).WillOnce(pwuid_found);
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, sizeof(name), &detail, &id); // [手順] - USER の識別子を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - USER の識別子を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_STREQ("alice", name);     // [確認_正常系] - name が "alice" であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -770,8 +807,9 @@ TEST(accountLinuxTest, get_name_returns_group_name)
     NiceMock<Mock_grp> mock_grp;                // [状態] - grp の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                 // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id id = make_number_id(4321U); // [状態] - gid 4321 の識別子を用意する。
     id.kind = CPLAT_ACCOUNT_KIND_GROUP;          // [状態] - kind を GROUP にする。
 
@@ -781,12 +819,13 @@ TEST(accountLinuxTest, get_name_returns_group_name)
     EXPECT_CALL(mock_grp, getgrgid_r(_, _, _, Eq(static_cast<gid_t>(4321)), _, _, Eq(1024U), _)).WillOnce(grgid_found);
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, sizeof(name), &detail, &id); // [手順] - GROUP の識別子を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - GROUP の識別子を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_STREQ("staff", name);     // [確認_正常系] - name が "staff" であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -800,8 +839,9 @@ TEST(accountLinuxTest, get_name_returns_not_found_when_result_is_null)
     NiceMock<Mock_pwd> mock_pwd;                // [状態] - pwd の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                 // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id id = make_number_id(1234U); // [状態] - uid 1234 の USER の識別子を用意する。
 
     // Pre-Assert
@@ -810,12 +850,13 @@ TEST(accountLinuxTest, get_name_returns_not_found_when_result_is_null)
     EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(pwuid_not_found);
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, sizeof(name), &detail, &id); // [手順] - 該当のない識別子を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - 該当のない識別子を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ('\0', name[0]);                   // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -829,8 +870,9 @@ TEST(accountLinuxTest, get_name_returns_buffer_too_small_when_name_does_not_fit)
     NiceMock<Mock_pwd> mock_pwd;                // [状態] - pwd の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                 // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id id = make_number_id(1234U); // [状態] - uid 1234 の USER の識別子を用意する。
 
     // Pre-Assert
@@ -839,14 +881,14 @@ TEST(accountLinuxTest, get_name_returns_buffer_too_small_when_name_does_not_fit)
     EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(pwuid_found);
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, 5U, &detail,
-        &id); // [手順] - "alice" の終端を含む長さ (6 [byte]) より 1 小さい 5 を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - "alice" の終端を含む長さ (6 [byte]) より 1 小さい 5 を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, 5U, &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_EQ('\0', name[0]); // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -860,8 +902,9 @@ TEST(accountLinuxTest, get_name_succeeds_when_name_fits_exactly)
     NiceMock<Mock_pwd> mock_pwd;                // [状態] - pwd の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                 // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id id = make_number_id(1234U); // [状態] - uid 1234 の USER の識別子を用意する。
 
     // Pre-Assert
@@ -870,12 +913,13 @@ TEST(accountLinuxTest, get_name_succeeds_when_name_fits_exactly)
     EXPECT_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillOnce(pwuid_found);
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, 6U, &detail, &id); // [手順] - 終端を含む長さ (6 [byte]) を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - 終端を含む長さ (6 [byte]) を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, 6U, &detail, &id);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_STREQ("alice", name);     // [確認_正常系] - name が "alice" であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -886,18 +930,18 @@ TEST(accountLinuxTest, get_name_succeeds_when_name_fits_exactly)
 TEST(accountLinuxTest, get_name_returns_invalid_argument_when_name_out_is_null)
 {
     // Arrange
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};              // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id id = make_number_id(1U); // [状態] - 識別子を用意する。
 
     // Act
-    int actual_ret =
-        cplat_account_get_name(nullptr, CPLAT_ACCOUNT_NAME_SIZE, &detail,
-                               &id); // [手順] - name_out に nullptr を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - name_out に nullptr を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(nullptr, CPLAT_ACCOUNT_NAME_SIZE, &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -908,19 +952,20 @@ TEST(accountLinuxTest, get_name_returns_invalid_argument_when_name_out_is_null)
 TEST(accountLinuxTest, get_name_returns_invalid_argument_when_name_size_is_zero)
 {
     // Arrange
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
     cplat_account_id id = make_number_id(1U);   // [状態] - 識別子を用意する。
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, 0U, &detail, &id); // [手順] - name_size に 0 を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - name_size に 0 を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, 0U, &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('x', name[0]); // [確認_異常系] - name_size が 0 の場合は name が書き換えられないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -931,19 +976,19 @@ TEST(accountLinuxTest, get_name_returns_invalid_argument_when_name_size_is_zero)
 TEST(accountLinuxTest, get_name_returns_invalid_argument_when_id_is_null)
 {
     // Arrange
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
 
     // Act
-    int actual_ret =
-        cplat_account_get_name(name, sizeof(name), &detail,
-                               nullptr); // [手順] - id に nullptr を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - id に nullptr を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, nullptr);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('\0', name[0]); // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -954,21 +999,21 @@ TEST(accountLinuxTest, get_name_returns_invalid_argument_when_id_is_null)
 TEST(accountLinuxTest, get_name_returns_invalid_argument_when_kind_is_none)
 {
     // Arrange
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
     cplat_account_id id = make_number_id(1U);   // [状態] - 識別子を用意する。
     id.kind = CPLAT_ACCOUNT_KIND_NONE;          // [状態] - kind を CPLAT_ACCOUNT_KIND_NONE にする。
 
     // Act
-    int actual_ret =
-        cplat_account_get_name(name, sizeof(name), &detail,
-                               &id); // [手順] - kind が NONE の識別子を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - kind が NONE の識別子を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('\0', name[0]); // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -979,21 +1024,21 @@ TEST(accountLinuxTest, get_name_returns_invalid_argument_when_kind_is_none)
 TEST(accountLinuxTest, get_name_returns_invalid_argument_when_size_is_eight)
 {
     // Arrange
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
     cplat_account_id id = make_number_id(1U);   // [状態] - 識別子を用意する。
     id.size = 8U;                               // [状態] - size を 8 にする。
 
     // Act
-    int actual_ret =
-        cplat_account_get_name(name, sizeof(name), &detail,
-                               &id); // [手順] - size が 8 の識別子を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - size が 8 の識別子を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('\0', name[0]); // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。

@@ -399,10 +399,12 @@ extern "C" int cplat_internal_process_start_launch(const cplat_process_options *
     g_launch.calls++;
     g_launch.options = options;
     g_launch.launch_is_null = (launch == nullptr) ? 1 : 0;
+
     if (launch != nullptr)
     {
         g_launch.launch = *launch;
     }
+
     g_launch.process_out_on_entry = *process_out;
 
     if (stage_out != nullptr)
@@ -432,12 +434,15 @@ TEST(sessionLinuxTest, enumerate_returns_user_and_greeter_sessions)
     NiceMock<Mock_systemd> mock_systemd; // [状態] - systemd の mock を用意する。
     install_fake_systemd(mock_systemd);  // [状態] - sd-login の mock を、偽のセッションを返す動作にする。
     g_sessions.clear();
-    g_sessions.push_back(
-        make_session("2", "user", "active", 1000, 0)); // [状態] - user で active のセッション "2" を用意する。
-    g_sessions.push_back(make_session("c1", "user", "online", 1001,
-                                      1)); // [状態] - user で online かつリモートのセッション "c1" を用意する。
-    g_sessions.push_back(
-        make_session("c2", "greeter", "active", 120, 0)); // [状態] - greeter のセッション "c2" を用意する。
+
+    // [状態] - user で active のセッション "2" を用意する。
+    g_sessions.push_back(make_session("2", "user", "active", 1000, 0));
+
+    // [状態] - user で online かつリモートのセッション "c1" を用意する。
+    g_sessions.push_back(make_session("c1", "user", "online", 1001, 1));
+
+    // [状態] - greeter のセッション "c2" を用意する。
+    g_sessions.push_back(make_session("c2", "greeter", "active", 120, 0));
     cplat_session_info infos[8];
     fill_infos(infos, 8U);                                   // [状態] - 出力先を、識別できる値で埋めて用意する。
     size_t count = 99U;                                      // [状態] - 件数へ、書き換わったことが分かる値を入れる。
@@ -449,41 +454,51 @@ TEST(sessionLinuxTest, enumerate_returns_user_and_greeter_sessions)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - sd_get_sessions() が 1 回呼び出されること。
     EXPECT_CALL(mock_systemd, sd_get_sessions(_, _, _, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - sd_session_get_class() が 3 回呼び出されること。
     EXPECT_CALL(mock_systemd, sd_session_get_class(_, _, _, _, _)).Times(3);
+
     // [Pre-Assert確認_正常系] - greeter 以外のセッションのユーザーは問い合わせてよいこと。
     EXPECT_CALL(mock_systemd, sd_session_get_uid(_, _, _, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_正常系] - greeter のセッションのユーザーは問い合わせないこと。
     EXPECT_CALL(mock_systemd, sd_session_get_uid(_, _, _, StrEq("c2"), _)).Times(0);
 
     // Act
-    int actual_ret =
-        cplat_session_enumerate(infos, 8U, &count,
-                                &detail); // [手順] - capacity に 8 を指定して cplat_session_enumerate() を呼び出す。
+    // [手順] - capacity に 8 を指定して cplat_session_enumerate() を呼び出す。
+    int actual_ret = cplat_session_enumerate(infos, 8U, &count, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);             // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(3U, count);                        // [確認_正常系] - 件数が 3 であること。
     EXPECT_STREQ("2", infos[0].session_id.text); // [確認_正常系] - 1 件目の識別子が "2" であること。
+
     // [確認_正常系] - 1 件目の状態が CPLAT_SESSION_STATE_ACTIVE であること。
     EXPECT_EQ(CPLAT_SESSION_STATE_ACTIVE, infos[0].state);
     EXPECT_EQ(0U, infos[0].flags); // [確認_正常系] - 1 件目のフラグが 0 であること。
+
     // [確認_正常系] - 1 件目のユーザーが uid 1000 の識別子であること。
     EXPECT_EQ(0, std::memcmp(&expected_user_2, &infos[0].user, sizeof(infos[0].user)));
     EXPECT_STREQ("c1", infos[1].session_id.text); // [確認_正常系] - 2 件目の識別子が "c1" であること。
+
     // [確認_正常系] - 2 件目の状態が CPLAT_SESSION_STATE_DISCONNECTED であること。
     EXPECT_EQ(CPLAT_SESSION_STATE_DISCONNECTED, infos[1].state);
+
     // [確認_正常系] - 2 件目のフラグが CPLAT_SESSION_FLAG_REMOTE であること。
     EXPECT_EQ(CPLAT_SESSION_FLAG_REMOTE, infos[1].flags);
+
     // [確認_正常系] - 2 件目のユーザーが uid 1001 の識別子であること。
     EXPECT_EQ(0, std::memcmp(&expected_user_c1, &infos[1].user, sizeof(infos[1].user)));
     EXPECT_STREQ("c2", infos[2].session_id.text); // [確認_正常系] - 3 件目の識別子が "c2" であること。
+
     // [確認_正常系] - 3 件目の状態が CPLAT_SESSION_STATE_NO_USER であること。
     EXPECT_EQ(CPLAT_SESSION_STATE_NO_USER, infos[2].state);
     EXPECT_EQ(0U, infos[2].flags); // [確認_正常系] - 3 件目のフラグが 0 であること。
+
     // [確認_正常系] - 3 件目のユーザーが未設定 (kind が NONE) であること。
     EXPECT_EQ(0, std::memcmp(&none_user, &infos[2].user, sizeof(infos[2].user)));
     EXPECT_TRUE(is_filled_info(infos[3])); // [確認_正常系] - 4 件目以降が書き換えられていないこと。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -497,19 +512,21 @@ TEST(sessionLinuxTest, enumerate_maps_unknown_state_to_other)
     NiceMock<Mock_systemd> mock_systemd; // [状態] - systemd の mock を用意する。
     install_fake_systemd(mock_systemd);  // [状態] - sd-login の mock を、偽のセッションを返す動作にする。
     g_sessions.clear();
-    g_sessions.push_back(
-        make_session("4", "user", "closing", 1000, 0)); // [状態] - closing のセッション "4" を用意する。
+
+    // [状態] - closing のセッション "4" を用意する。
+    g_sessions.push_back(make_session("4", "user", "closing", 1000, 0));
     cplat_session_info infos[2];
     fill_infos(infos, 2U); // [状態] - 出力先を、識別できる値で埋めて用意する。
     size_t count = 99U;    // [状態] - 件数へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret = cplat_session_enumerate(
-        infos, 2U, &count, nullptr); // [手順] - detail_out に NULL を指定して cplat_session_enumerate() を呼び出す。
+    // [手順] - detail_out に NULL を指定して cplat_session_enumerate() を呼び出す。
+    int actual_ret = cplat_session_enumerate(infos, 2U, &count, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1U, count);            // [確認_正常系] - 件数が 1 であること。
+
     // [確認_正常系] - 状態が CPLAT_SESSION_STATE_OTHER であること。
     EXPECT_EQ(CPLAT_SESSION_STATE_OTHER, infos[0].state);
 }
@@ -522,8 +539,9 @@ TEST(sessionLinuxTest, enumerate_excludes_manager_class)
     install_fake_systemd(mock_systemd);  // [状態] - sd-login の mock を、偽のセッションを返す動作にする。
     g_sessions.clear();
     g_sessions.push_back(make_session("2", "user", "active", 1000, 0)); // [状態] - user のセッション "2" を用意する。
-    g_sessions.push_back(
-        make_session("c9", "manager", "active", 1000, 0)); // [状態] - manager のセッション "c9" を用意する。
+
+    // [状態] - manager のセッション "c9" を用意する。
+    g_sessions.push_back(make_session("c9", "manager", "active", 1000, 0));
     cplat_session_info infos[4];
     fill_infos(infos, 4U);                    // [状態] - 出力先を、識別できる値で埋めて用意する。
     size_t count = 99U;                       // [状態] - 件数へ、書き換わったことが分かる値を入れる。
@@ -532,13 +550,13 @@ TEST(sessionLinuxTest, enumerate_excludes_manager_class)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - manager 以外のセッションの状態は問い合わせてよいこと。
     EXPECT_CALL(mock_systemd, sd_session_get_state(_, _, _, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_正常系] - manager のセッションの状態は問い合わせないこと。
     EXPECT_CALL(mock_systemd, sd_session_get_state(_, _, _, StrEq("c9"), _)).Times(0);
 
     // Act
-    int actual_ret =
-        cplat_session_enumerate(infos, 4U, &count,
-                                &detail); // [手順] - capacity に 4 を指定して cplat_session_enumerate() を呼び出す。
+    // [手順] - capacity に 4 を指定して cplat_session_enumerate() を呼び出す。
+    int actual_ret = cplat_session_enumerate(infos, 4U, &count, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);             // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -556,8 +574,9 @@ TEST(sessionLinuxTest, enumerate_excludes_session_id_that_does_not_fit)
     install_fake_systemd(mock_systemd);  // [状態] - sd-login の mock を、偽のセッションを返す動作にする。
     std::string long_id(64U, 'a');       // [状態] - 'a' が 64 文字の ID を用意する。
     g_sessions.clear();
-    g_sessions.push_back(
-        make_session(long_id.c_str(), "user", "active", 1000, 0)); // [状態] - 64 文字の ID のセッションを用意する。
+
+    // [状態] - 64 文字の ID のセッションを用意する。
+    g_sessions.push_back(make_session(long_id.c_str(), "user", "active", 1000, 0));
     g_sessions.push_back(make_session("2", "user", "active", 1000, 0)); // [状態] - user のセッション "2" を用意する。
     cplat_session_info infos[4];
     fill_infos(infos, 4U); // [状態] - 出力先を、識別できる値で埋めて用意する。
@@ -566,12 +585,13 @@ TEST(sessionLinuxTest, enumerate_excludes_session_id_that_does_not_fit)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 長すぎない ID のセッションのクラスは問い合わせてよいこと。
     EXPECT_CALL(mock_systemd, sd_session_get_class(_, _, _, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_正常系] - 64 文字の ID のセッションのクラスは問い合わせないこと。
     EXPECT_CALL(mock_systemd, sd_session_get_class(_, _, _, StrEq(long_id.c_str()), _)).Times(0);
 
     // Act
-    int actual_ret = cplat_session_enumerate(
-        infos, 4U, &count, nullptr); // [手順] - capacity に 4 を指定して cplat_session_enumerate() を呼び出す。
+    // [手順] - capacity に 4 を指定して cplat_session_enumerate() を呼び出す。
+    int actual_ret = cplat_session_enumerate(infos, 4U, &count, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);             // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -588,15 +608,16 @@ TEST(sessionLinuxTest, enumerate_includes_session_id_with_63_characters)
     install_fake_systemd(mock_systemd);  // [状態] - sd-login の mock を、偽のセッションを返す動作にする。
     std::string max_id(63U, 'b');        // [状態] - 'b' が 63 文字の ID を用意する。
     g_sessions.clear();
-    g_sessions.push_back(
-        make_session(max_id.c_str(), "user", "active", 1000, 0)); // [状態] - 63 文字の ID のセッションを用意する。
+
+    // [状態] - 63 文字の ID のセッションを用意する。
+    g_sessions.push_back(make_session(max_id.c_str(), "user", "active", 1000, 0));
     cplat_session_info infos[2];
     fill_infos(infos, 2U); // [状態] - 出力先を、識別できる値で埋めて用意する。
     size_t count = 99U;    // [状態] - 件数へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret = cplat_session_enumerate(
-        infos, 2U, &count, nullptr); // [手順] - capacity に 2 を指定して cplat_session_enumerate() を呼び出す。
+    // [手順] - capacity に 2 を指定して cplat_session_enumerate() を呼び出す。
+    int actual_ret = cplat_session_enumerate(infos, 2U, &count, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                        // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -620,8 +641,8 @@ TEST(sessionLinuxTest, enumerate_returns_buffer_too_small_and_total_count)
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret = cplat_session_enumerate(
-        infos, 2U, &count, &detail); // [手順] - capacity に 2 を指定して cplat_session_enumerate() を呼び出す。
+    // [手順] - capacity に 2 を指定して cplat_session_enumerate() を呼び出す。
+    int actual_ret = cplat_session_enumerate(infos, 2U, &count, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -630,6 +651,7 @@ TEST(sessionLinuxTest, enumerate_returns_buffer_too_small_and_total_count)
     EXPECT_STREQ("2", infos[0].session_id.text); // [確認_異常系] - 1 件目の識別子が "2" であること。
     EXPECT_STREQ("3", infos[1].session_id.text); // [確認_異常系] - 2 件目の識別子が "3" であること。
     EXPECT_TRUE(is_filled_info(infos[2]));       // [確認_異常系] - 3 件目が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -648,9 +670,8 @@ TEST(sessionLinuxTest, enumerate_returns_total_count_when_capacity_is_zero_and_s
     size_t count = 99U; // [状態] - 件数へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret = cplat_session_enumerate(
-        nullptr, 0U, &count,
-        nullptr); // [手順] - sessions_out に NULL、capacity に 0 を指定して cplat_session_enumerate() を呼び出す。
+    // [手順] - sessions_out に NULL、capacity に 0 を指定して cplat_session_enumerate() を呼び出す。
+    int actual_ret = cplat_session_enumerate(nullptr, 0U, &count, nullptr);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -668,9 +689,8 @@ TEST(sessionLinuxTest, enumerate_returns_ok_and_zero_when_no_sessions_and_capaci
     size_t count = 99U;                  // [状態] - 件数へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret = cplat_session_enumerate(
-        nullptr, 0U, &count,
-        nullptr); // [手順] - sessions_out に NULL、capacity に 0 を指定して cplat_session_enumerate() を呼び出す。
+    // [手順] - sessions_out に NULL、capacity に 0 を指定して cplat_session_enumerate() を呼び出す。
+    int actual_ret = cplat_session_enumerate(nullptr, 0U, &count, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -694,16 +714,18 @@ TEST(sessionLinuxTest, enumerate_reports_error_when_get_sessions_fails)
     EXPECT_CALL(mock_systemd, sd_get_sessions(_, _, _, _)).WillOnce(fake_get_sessions_enoent);
 
     // Act
-    int actual_ret =
-        cplat_session_enumerate(infos, 2U, &count, &detail); // [手順] - cplat_session_enumerate() を呼び出す。
+    // [手順] - cplat_session_enumerate() を呼び出す。
+    int actual_ret = cplat_session_enumerate(infos, 2U, &count, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が errno ENOENT に対応する CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
     EXPECT_EQ(99U, count);                 // [確認_異常系] - 件数が書き換えられていないこと。
     EXPECT_TRUE(is_filled_info(infos[0])); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
+
     // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
     EXPECT_EQ(static_cast<unsigned long>(ENOENT), detail.code); // [確認_異常系] - 詳細の値が ENOENT であること。
@@ -724,15 +746,17 @@ TEST(sessionLinuxTest, enumerate_sets_user_none_when_get_uid_fails)
     cplat_account_id none_user = {}; // [状態] - 未設定のユーザーを、ゼロ初期化で用意する。
 
     // Act
-    int actual_ret =
-        cplat_session_enumerate(infos, 2U, &count, nullptr); // [手順] - cplat_session_enumerate() を呼び出す。
+    // [手順] - cplat_session_enumerate() を呼び出す。
+    int actual_ret = cplat_session_enumerate(infos, 2U, &count, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);             // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1U, count);                        // [確認_正常系] - 件数が 1 であること (セッションは含める)。
     EXPECT_STREQ("2", infos[0].session_id.text); // [確認_正常系] - 識別子が "2" であること。
+
     // [確認_正常系] - 状態が CPLAT_SESSION_STATE_ACTIVE であること。
     EXPECT_EQ(CPLAT_SESSION_STATE_ACTIVE, infos[0].state);
+
     // [確認_正常系] - ユーザーが未設定 (kind が NONE) であること。
     EXPECT_EQ(0, std::memcmp(&none_user, &infos[0].user, sizeof(infos[0].user)));
 }
@@ -751,13 +775,14 @@ TEST(sessionLinuxTest, enumerate_returns_invalid_argument_when_count_out_is_null
     EXPECT_CALL(mock_systemd, sd_get_sessions(_, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_session_enumerate(
-        infos, 2U, nullptr, &detail); // [手順] - count_out に NULL を指定して cplat_session_enumerate() を呼び出す。
+    // [手順] - count_out に NULL を指定して cplat_session_enumerate() を呼び出す。
+    int actual_ret = cplat_session_enumerate(infos, 2U, nullptr, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_info(infos[0])); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -776,9 +801,8 @@ TEST(sessionLinuxTest, enumerate_returns_invalid_argument_when_sessions_out_is_n
     EXPECT_CALL(mock_systemd, sd_get_sessions(_, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_session_enumerate(
-        nullptr, 1U, &count,
-        nullptr); // [手順] - sessions_out に NULL、capacity に 1 を指定して cplat_session_enumerate() を呼び出す。
+    // [手順] - sessions_out に NULL、capacity に 1 を指定して cplat_session_enumerate() を呼び出す。
+    int actual_ret = cplat_session_enumerate(nullptr, 1U, &count, nullptr);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -803,12 +827,13 @@ TEST(sessionLinuxTest, get_active_console_returns_active_session)
     EXPECT_CALL(mock_systemd, sd_seat_get_active(_, _, _, StrEq("seat0"), _, _)).Times(1);
 
     // Act
-    int actual_ret =
-        cplat_session_get_active_console(&id, &detail); // [手順] - cplat_session_get_active_console() を呼び出す。
+    // [手順] - cplat_session_get_active_console() を呼び出す。
+    int actual_ret = cplat_session_get_active_console(&id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が "c1" で、残りが 0 であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -827,14 +852,16 @@ TEST(sessionLinuxTest, get_active_console_returns_not_found_when_seat_get_active
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret =
-        cplat_session_get_active_console(&id, &detail); // [手順] - cplat_session_get_active_console() を呼び出す。
+    // [手順] - cplat_session_get_active_console() を呼び出す。
+    int actual_ret = cplat_session_get_active_console(&id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_TRUE(is_filled_id(id));              // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
+
     // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
     EXPECT_EQ(static_cast<unsigned long>(ENXIO), detail.code); // [確認_異常系] - 詳細の値が ENXIO であること。
@@ -852,8 +879,8 @@ TEST(sessionLinuxTest, get_active_console_returns_not_found_when_seat_get_active
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret =
-        cplat_session_get_active_console(&id, &detail); // [手順] - cplat_session_get_active_console() を呼び出す。
+    // [手順] - cplat_session_get_active_console() を呼び出す。
+    int actual_ret = cplat_session_get_active_console(&id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -872,8 +899,8 @@ TEST(sessionLinuxTest, get_active_console_returns_not_found_when_no_active_sessi
     cplat_session_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_session_get_active_console(
-        &id, nullptr); // [手順] - detail_out に NULL を指定して cplat_session_get_active_console() を呼び出す。
+    // [手順] - detail_out に NULL を指定して cplat_session_get_active_console() を呼び出す。
+    int actual_ret = cplat_session_get_active_console(&id, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -892,12 +919,13 @@ TEST(sessionLinuxTest, get_active_console_reports_errno_when_seat_get_active_fai
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret =
-        cplat_session_get_active_console(&id, &detail); // [手順] - cplat_session_get_active_console() を呼び出す。
+    // [手順] - cplat_session_get_active_console() を呼び出す。
+    int actual_ret = cplat_session_get_active_console(&id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が errno EACCES に対応する CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
     EXPECT_EQ(static_cast<unsigned long>(EACCES), detail.code); // [確認_異常系] - 詳細の値が EACCES であること。
@@ -915,12 +943,13 @@ TEST(sessionLinuxTest, get_active_console_returns_invalid_argument_when_output_i
     EXPECT_CALL(mock_systemd, sd_seat_get_active(_, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_session_get_active_console(
-        nullptr, &detail); // [手順] - session_id_out に NULL を指定して cplat_session_get_active_console() を呼び出す。
+    // [手順] - session_id_out に NULL を指定して cplat_session_get_active_console() を呼び出す。
+    int actual_ret = cplat_session_get_active_console(nullptr, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -943,13 +972,14 @@ TEST(sessionLinuxTest, token_open_user_returns_token_with_session_env)
     // [Pre-Assert確認_正常系] - セッション "2" の sd_session_get_class() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_session_get_class() は、"user" を返す。
     EXPECT_CALL(mock_systemd, sd_session_get_class(_, _, _, StrEq("2"), _)).WillOnce(fake_get_class);
+
     // [Pre-Assert確認_正常系] - セッション "2" の sd_session_get_display() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_session_get_display() は、":0" を返す。
     EXPECT_CALL(mock_systemd, sd_session_get_display(_, _, _, StrEq("2"), _)).WillOnce(fake_get_display);
 
     // Act
-    int actual_ret = cplat_session_token_open_user(&session_id, &token,
-                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
+    // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token, &detail);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret);     // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -960,11 +990,13 @@ TEST(sessionLinuxTest, token_open_user_returns_token_with_session_env)
     ASSERT_EQ(4U, env.size());                           // [確認_正常系] - セッションの環境変数が 4 個であること。
     EXPECT_EQ("XDG_SESSION_ID=2", env[0]);               // [確認_正常系] - 1 個目が XDG_SESSION_ID=2 であること。
     EXPECT_EQ("XDG_RUNTIME_DIR=/run/user/1000", env[1]); // [確認_正常系] - 2 個目が XDG_RUNTIME_DIR であること。
+
     // [確認_正常系] - 3 個目が DBUS_SESSION_BUS_ADDRESS であること。
     EXPECT_EQ("DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus", env[2]);
     EXPECT_EQ("DISPLAY=:0", env[3]);              // [確認_正常系] - 4 個目が DISPLAY=:0 であること。
     EXPECT_NE(0, token->session_bound);           // [確認_正常系] - session_bound が 0 以外であること。
     EXPECT_STREQ("2", token->bound_session.text); // [確認_正常系] - bound_session が "2" であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -989,13 +1021,14 @@ TEST(sessionLinuxTest, token_open_user_omits_display_when_get_display_fails)
     // [Pre-Assert確認_正常系] - セッション "c1" の sd_session_get_class() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_session_get_class() は、"user" を返す。
     EXPECT_CALL(mock_systemd, sd_session_get_class(_, _, _, StrEq("c1"), _)).WillOnce(fake_get_class);
+
     // [Pre-Assert確認_正常系] - セッション "c1" の sd_session_get_display() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_session_get_display() は、-ENOENT を返す。
     EXPECT_CALL(mock_systemd, sd_session_get_display(_, _, _, StrEq("c1"), _)).WillOnce(fake_get_display_enoent);
 
     // Act
-    int actual_ret = cplat_session_token_open_user(&session_id, &token,
-                                                   nullptr); // [手順] - cplat_session_token_open_user() を呼び出す。
+    // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token, nullptr);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1004,6 +1037,7 @@ TEST(sessionLinuxTest, token_open_user_omits_display_when_get_display_fails)
     ASSERT_EQ(3U, env.size());                           // [確認_正常系] - セッションの環境変数が 3 個であること。
     EXPECT_EQ("XDG_SESSION_ID=c1", env[0]);              // [確認_正常系] - 1 個目が XDG_SESSION_ID=c1 であること。
     EXPECT_EQ("XDG_RUNTIME_DIR=/run/user/1001", env[1]); // [確認_正常系] - 2 個目が XDG_RUNTIME_DIR であること。
+
     // [確認_正常系] - 3 個目が DBUS_SESSION_BUS_ADDRESS であること。
     EXPECT_EQ("DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus", env[2]);
     EXPECT_STREQ("c1", token->bound_session.text); // [確認_正常系] - bound_session が "c1" であること。
@@ -1024,19 +1058,22 @@ TEST(sessionLinuxTest, token_open_user_returns_not_found_when_get_uid_returns_en
     reset_token_factory();                      // [状態] - トークンを作る代役を初期化する。
     cplat_session_id session_id = make_id("2"); // [状態] - セッション "2" の識別子を用意する。
     cplat_account_token *token = reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x10U));
+
     // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret = cplat_session_token_open_user(&session_id, &token,
-                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
+    // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(nullptr, token);                  // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_token_factory_calls);        // [確認_異常系] - トークンを作る代役が呼び出されないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_ERRNO であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
+
     // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
     EXPECT_EQ(static_cast<unsigned long>(ENXIO), detail.code); // [確認_異常系] - 詳細の値が ENXIO であること。
@@ -1049,11 +1086,13 @@ TEST(sessionLinuxTest, token_open_user_returns_not_found_when_session_is_greeter
     NiceMock<Mock_systemd> mock_systemd; // [状態] - systemd の mock を用意する。
     install_fake_systemd(mock_systemd);  // [状態] - sd-login の mock を、偽のセッションを返す動作にする。
     g_sessions.clear();
-    g_sessions.push_back(
-        make_session("c3", "greeter", "active", 120, 0)); // [状態] - greeter のセッション "c3" を用意する。
-    reset_token_factory();                                // [状態] - トークンを作る代役を初期化する。
-    cplat_session_id session_id = make_id("c3");          // [状態] - セッション "c3" の識別子を用意する。
+
+    // [状態] - greeter のセッション "c3" を用意する。
+    g_sessions.push_back(make_session("c3", "greeter", "active", 120, 0));
+    reset_token_factory();                       // [状態] - トークンを作る代役を初期化する。
+    cplat_session_id session_id = make_id("c3"); // [状態] - セッション "c3" の識別子を用意する。
     cplat_account_token *token = reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x10U));
+
     // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
@@ -1062,13 +1101,14 @@ TEST(sessionLinuxTest, token_open_user_returns_not_found_when_session_is_greeter
     EXPECT_CALL(mock_systemd, sd_session_get_display(_, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_session_token_open_user(&session_id, &token,
-                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
+    // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(nullptr, token);                  // [確認_異常系] - 出力先が NULL になること。
     EXPECT_EQ(0, g_token_factory_calls);        // [確認_異常系] - トークンを作る代役が呼び出されないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1086,12 +1126,13 @@ TEST(sessionLinuxTest, token_open_user_propagates_failure_of_token_creation)
     g_token_factory_result = CPLAT_ERR_NOT_FOUND; // [状態] - 代役を CPLAT_ERR_NOT_FOUND で失敗させる。
     cplat_session_id session_id = make_id("2");   // [状態] - セッション "2" の識別子を用意する。
     cplat_account_token *token = reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x10U));
+
     // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
 
     // Act
-    int actual_ret = cplat_session_token_open_user(&session_id, &token,
-                                                   &detail); // [手順] - cplat_session_token_open_user() を呼び出す。
+    // [手順] - cplat_session_token_open_user() を呼び出す。
+    int actual_ret = cplat_session_token_open_user(&session_id, &token, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);         // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
@@ -1107,20 +1148,21 @@ TEST(sessionLinuxTest, token_open_user_returns_invalid_argument_when_arguments_a
     // Arrange
     cplat_session_id session_id = make_id("2"); // [状態] - セッション "2" の識別子を用意する。
     cplat_account_token *token = reinterpret_cast<cplat_account_token *>(static_cast<uintptr_t>(0x10U));
+
     // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
     cplat_account_token *const original = token; // [状態] - 出力先の元の値を控える。
 
     // Act
-    int null_session_ret = cplat_session_token_open_user(
-        nullptr, &token,
-        nullptr); // [手順] - session_id に NULL を指定して cplat_session_token_open_user() を呼び出す。
-    int null_token_ret = cplat_session_token_open_user(
-        &session_id, nullptr,
-        nullptr); // [手順] - token_out に NULL を指定して cplat_session_token_open_user() を呼び出す。
+    // [手順] - session_id に NULL を指定して cplat_session_token_open_user() を呼び出す。
+    int null_session_ret = cplat_session_token_open_user(nullptr, &token, nullptr);
+
+    // [手順] - token_out に NULL を指定して cplat_session_token_open_user() を呼び出す。
+    int null_token_ret = cplat_session_token_open_user(&session_id, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - session_id が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_session_ret);
+
     // [確認_異常系] - token_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_token_ret);
     EXPECT_EQ(original, token); // [確認_異常系] - 出力先が書き換えられていないこと。
@@ -1134,8 +1176,9 @@ TEST(sessionLinuxTest, process_start_passes_launch_and_returns_process_when_succ
     char env_entry_1[] = "XDG_SESSION_ID=2";
     char env_entry_2[] = "DISPLAY=:0";
     char *session_env[] = {env_entry_1, env_entry_2, nullptr}; // [状態] - トークンのセッションの環境変数を用意する。
-    cplat_account_token token =
-        make_bound_token("2", session_env); // [状態] - セッション "2" 向けのトークンを用意する。
+
+    // [状態] - セッション "2" 向けのトークンを用意する。
+    cplat_account_token token = make_bound_token("2", session_env);
     cplat_session_process_options options = make_valid_options(&token); // [状態] - 検証を通る起動オプションを用意する。
     options.process.working_directory = "/tmp"; // [状態] - options->process が渡ることを見分ける値を設定する。
     cplat_process *process = kDirtyProcess;     // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
@@ -1150,11 +1193,14 @@ TEST(sessionLinuxTest, process_start_passes_launch_and_returns_process_when_succ
     EXPECT_EQ(1, g_launch.calls);                  // [確認_正常系] - 代役が 1 回呼び出されること。
     EXPECT_EQ(0, g_launch.launch_is_null);         // [確認_正常系] - 代役へ launch が渡ること。
     EXPECT_EQ(&options.process, g_launch.options); // [確認_正常系] - 代役へ options->process が渡ること。
+
     // [確認_正常系] - launch.token がオプションのトークンであること。
     EXPECT_EQ(static_cast<const cplat_account_token *>(&token), g_launch.launch.token);
+
     // [確認_正常系] - launch.load_user_environment が 1 であること。
     EXPECT_EQ(1, g_launch.launch.load_user_environment);
     EXPECT_EQ(nullptr, g_launch.launch.desktop); // [確認_正常系] - launch.desktop が NULL であること。
+
     // [確認_正常系] - launch.session_env がトークンの配列であること。
     EXPECT_EQ(static_cast<char *const *>(session_env), g_launch.launch.session_env);
     EXPECT_EQ(nullptr, g_launch.process_out_on_entry); // [確認_正常系] - 代役の呼び出し時点で出力先が NULL であること。
@@ -1170,8 +1216,9 @@ TEST(sessionLinuxTest, process_start_disables_user_environment_when_flag_is_set)
     reset_launch_record(); // [状態] - 内部関数の代役の記録を初期化する。
     char env_entry[] = "XDG_SESSION_ID=2";
     char *session_env[] = {env_entry, nullptr}; // [状態] - トークンのセッションの環境変数を用意する。
-    cplat_account_token token =
-        make_bound_token("2", session_env); // [状態] - セッション "2" 向けのトークンを用意する。
+
+    // [状態] - セッション "2" 向けのトークンを用意する。
+    cplat_account_token token = make_bound_token("2", session_env);
     cplat_session_process_options options = make_valid_options(&token); // [状態] - 検証を通る起動オプションを用意する。
     options.flags = CPLAT_SESSION_PROCESS_FLAG_NO_USER_ENVIRONMENT;     // [状態] - NO_USER_ENVIRONMENT を指定する。
     cplat_process *process = nullptr;                                   // [状態] - 出力先を用意する。
@@ -1183,9 +1230,11 @@ TEST(sessionLinuxTest, process_start_disables_user_environment_when_flag_is_set)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(1, g_launch.calls);    // [確認_正常系] - 代役が 1 回呼び出されること。
+
     // [確認_正常系] - launch.load_user_environment が 0 であること。
     EXPECT_EQ(0, g_launch.launch.load_user_environment);
     EXPECT_EQ(nullptr, g_launch.launch.session_env); // [確認_正常系] - launch.session_env が NULL であること。
+
     // [確認_正常系] - launch.token がオプションのトークンであること。
     EXPECT_EQ(static_cast<const cplat_account_token *>(&token), g_launch.launch.token);
 }
@@ -1195,8 +1244,9 @@ TEST(sessionLinuxTest, process_start_passes_null_session_env_when_token_has_none
 {
     // Arrange
     reset_launch_record(); // [状態] - 内部関数の代役の記録を初期化する。
-    cplat_account_token token =
-        make_bound_token("2", nullptr); // [状態] - 環境変数を持たない、セッション "2" 向けのトークンを用意する。
+
+    // [状態] - 環境変数を持たない、セッション "2" 向けのトークンを用意する。
+    cplat_account_token token = make_bound_token("2", nullptr);
     cplat_session_process_options options = make_valid_options(&token); // [状態] - 検証を通る起動オプションを用意する。
     cplat_process *process = nullptr;                                   // [状態] - 出力先を用意する。
 
@@ -1220,6 +1270,7 @@ TEST(sessionLinuxTest, process_start_propagates_failure_of_launch)
     cplat_session_process_options options = make_valid_options(&token); // [状態] - 検証を通る起動オプションを用意する。
     cplat_process *process = kDirtyProcess;   // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
     // [状態] - 段階へ、書き換わったことが分かる値を入れる。
     cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
 
@@ -1230,6 +1281,7 @@ TEST(sessionLinuxTest, process_start_propagates_failure_of_launch)
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret); // [確認_異常系] - 戻り値が代役の結果コードであること。
     EXPECT_EQ(1, g_launch.calls);                   // [確認_異常系] - 代役が 1 回呼び出されること。
+
     // [確認_異常系] - 段階が代役の設定した値であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, stage);
     EXPECT_EQ(nullptr, process);                       // [確認_異常系] - 出力先が NULL であること。
@@ -1251,58 +1303,79 @@ TEST(sessionLinuxTest, process_start_returns_invalid_argument_when_arguments_are
     bad_flags.flags = 0x00000002U;
     cplat_session_process_options has_desktop = valid; // [状態] - desktop を指定した起動オプションを用意する。
     has_desktop.desktop = "winsta0\\default";
-    cplat_session_process_options has_identity_token =
-        valid; // [状態] - process.identity.token を非 NULL にした起動オプションを用意する。
+
+    // [状態] - process.identity.token を非 NULL にした起動オプションを用意する。
+    cplat_session_process_options has_identity_token = valid;
     has_identity_token.process.identity.token = &token;
-    cplat_session_process_options has_identity_flags =
-        valid; // [状態] - process.identity.flags を非ゼロにした起動オプションを用意する。
+
+    // [状態] - process.identity.flags を非ゼロにした起動オプションを用意する。
+    cplat_session_process_options has_identity_flags = valid;
     has_identity_flags.process.identity.flags = CPLAT_PROCESS_IDENTITY_FLAG_LOAD_USER_ENVIRONMENT;
-    cplat_session_process_options has_identity_pad =
-        valid; // [状態] - process.identity.pad を非ゼロにした起動オプションを用意する。
+
+    // [状態] - process.identity.pad を非ゼロにした起動オプションを用意する。
+    cplat_session_process_options has_identity_pad = valid;
     has_identity_pad.process.identity.pad = 1U;
     cplat_process *process = kDirtyProcess; // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
+
     // [状態] - 段階へ、書き換わったことが分かる値を入れる。
     cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
 
     // Act
     // [手順] - options に NULL を指定して cplat_session_process_start() を呼び出す。
     int null_options_ret = cplat_session_process_start(nullptr, &process, &stage, nullptr);
+
     // [手順] - process_out に NULL を指定して cplat_session_process_start() を呼び出す。
     int null_process_ret = cplat_session_process_start(&valid, nullptr, nullptr, nullptr);
+
     // [手順] - token が NULL の起動オプションで cplat_session_process_start() を呼び出す。
     int null_token_ret = cplat_session_process_start(&null_token, &process, nullptr, nullptr);
+
     // [手順] - pad が 0 でない起動オプションで cplat_session_process_start() を呼び出す。
     int bad_pad_ret = cplat_session_process_start(&bad_pad, &process, nullptr, nullptr);
+
     // [手順] - 未定義のビットがある起動オプションで cplat_session_process_start() を呼び出す。
     int bad_flags_ret = cplat_session_process_start(&bad_flags, &process, nullptr, nullptr);
+
     // [手順] - desktop が NULL でない起動オプションで cplat_session_process_start() を呼び出す。
     int has_desktop_ret = cplat_session_process_start(&has_desktop, &process, nullptr, nullptr);
+
     // [手順] - process.identity.token が非 NULL の起動オプションで呼び出す。
     int has_identity_token_ret = cplat_session_process_start(&has_identity_token, &process, nullptr, nullptr);
+
     // [手順] - process.identity.flags が非ゼロの起動オプションで呼び出す。
     int has_identity_flags_ret = cplat_session_process_start(&has_identity_flags, &process, nullptr, nullptr);
+
     // [手順] - process.identity.pad が非ゼロの起動オプションで呼び出す。
     int has_identity_pad_ret = cplat_session_process_start(&has_identity_pad, &process, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - options が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_options_ret);
+
     // [確認_異常系] - options が NULL の場合の段階が PREPARE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, stage);
+
     // [確認_異常系] - process_out が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_process_ret);
+
     // [確認_異常系] - token が NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_token_ret);
+
     // [確認_異常系] - pad が 0 でない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_pad_ret);
+
     // [確認_異常系] - flags に未定義のビットがある場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_flags_ret);
+
     // [確認_異常系] - Linux で desktop が NULL でない場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, has_desktop_ret);
+
     // [確認_異常系] - process.identity.token が非 NULL の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, has_identity_token_ret);
+
     // [確認_異常系] - process.identity.flags が非ゼロの場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, has_identity_flags_ret);
+
     // [確認_異常系] - process.identity.pad が非ゼロの場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, has_identity_pad_ret);
     EXPECT_EQ(kDirtyProcess, process); // [確認_異常系] - 出力先が書き換えられていないこと。
@@ -1314,16 +1387,21 @@ TEST(sessionLinuxTest, process_start_returns_permission_denied_when_token_is_not
 {
     // Arrange
     reset_launch_record(); // [状態] - 内部関数の代役の記録を初期化する。
-    cplat_account_token unbound_token =
-        {}; // [状態] - セッション向けの印を持たないトークン (cplat_account_token_* で得たもの) を用意する。
-    cplat_account_token other_token =
-        make_bound_token("3", nullptr); // [状態] - セッション "3" 向けのトークンを用意する。
-    cplat_session_process_options unbound =
-        make_valid_options(&unbound_token); // [状態] - 印のないトークンの起動オプションを用意する。
-    cplat_session_process_options other = make_valid_options(
-        &other_token); // [状態] - セッション "2" へ、セッション "3" 向けのトークンを指定した起動オプションを用意する。
+
+    // [状態] - セッション向けの印を持たないトークン (cplat_account_token_* で得たもの) を用意する。
+    cplat_account_token unbound_token = {};
+
+    // [状態] - セッション "3" 向けのトークンを用意する。
+    cplat_account_token other_token = make_bound_token("3", nullptr);
+
+    // [状態] - 印のないトークンの起動オプションを用意する。
+    cplat_session_process_options unbound = make_valid_options(&unbound_token);
+
+    // [状態] - セッション "2" へ、セッション "3" 向けのトークンを指定した起動オプションを用意する。
+    cplat_session_process_options other = make_valid_options(&other_token);
     cplat_process *process = kDirtyProcess;   // [状態] - 出力先へ、書き換わったことが分かる値を入れる。
     cplat_error detail = make_dirty_detail(); // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
     // [状態] - 段階へ、書き換わったことが分かる値を入れる。
     cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
 
@@ -1332,18 +1410,23 @@ TEST(sessionLinuxTest, process_start_returns_permission_denied_when_token_is_not
     int unbound_ret = cplat_session_process_start(&unbound, &process, &stage, &detail);
     cplat_error unbound_detail = detail;
     detail = make_dirty_detail();
+
     // [手順] - 別のセッション向けのトークンで cplat_session_process_start() を呼び出す。
     int other_ret = cplat_session_process_start(&other, &process, nullptr, &detail);
 
     // Assert
     // [確認_異常系] - 印のないトークンの場合の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, unbound_ret);
+
     // [確認_異常系] - 印のないトークンの場合の段階が PREPARE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, stage);
+
     // [確認_異常系] - 印のないトークンの場合の詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, unbound_detail.domain);
+
     // [確認_異常系] - 別のセッション向けのトークンの場合の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, other_ret);
+
     // [確認_異常系] - 別のセッション向けのトークンの場合の詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(nullptr, process);  // [確認_異常系] - 出力先が NULL であること。

@@ -44,18 +44,19 @@ TEST_F(consoleTest, dispose_on_shutdown_after_init)
 {
     // Arrange
     cplat_console_init(); // [状態] - 初期化済みのコンソール ヘルパーとする。
-    cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, CPLAT_SHUTDOWN_CODE_KIND_NONE,
-                                  0}; // [状態] - 通常終了イベントを用意する。
+
+    // [状態] - 通常終了イベントを用意する。
+    cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, CPLAT_SHUTDOWN_CODE_KIND_NONE, 0};
 
     // Pre-Assert
 
     // Act
-    cplat_internal_console_dispose_on_shutdown(
-        &event,
-        nullptr); // [手順] - 正常終了イベントを指定して cplat_internal_console_dispose_on_shutdown() を呼び出す。
+    // [手順] - 正常終了イベントを指定して cplat_internal_console_dispose_on_shutdown() を呼び出す。
+    cplat_internal_console_dispose_on_shutdown(&event, nullptr);
 
     // Assert
-    SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(初期化後の cplat_internal_console_dispose_on_shutdown() がクラッシュしないことの確認)
+    // [確認_正常系] - SUCCEED() に到達すること。(初期化後の cplat_internal_console_dispose_on_shutdown() がクラッシュしないことの確認)
+    SUCCEED();
 }
 
 // init なしで dispose_on_shutdown() を呼んでも安全なことの確認
@@ -63,18 +64,18 @@ TEST_F(consoleTest, dispose_on_shutdown_after_init)
 TEST_F(consoleTest, dispose_on_shutdown_without_init)
 {
     // Arrange
-    cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, CPLAT_SHUTDOWN_CODE_KIND_NONE,
-                                  0}; // [状態] - 通常終了イベントを用意する (init は呼ばない)。
+    // [状態] - 通常終了イベントを用意する (init は呼ばない)。
+    cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, CPLAT_SHUTDOWN_CODE_KIND_NONE, 0};
 
     // Pre-Assert
 
     // Act
-    cplat_internal_console_dispose_on_shutdown(
-        &event,
-        nullptr); // [手順] - init を呼んでいない状態で cplat_internal_console_dispose_on_shutdown() を呼び出す。
+    // [手順] - init を呼んでいない状態で cplat_internal_console_dispose_on_shutdown() を呼び出す。
+    cplat_internal_console_dispose_on_shutdown(&event, nullptr);
 
     // Assert
-    SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(初期化せずに呼び出した cplat_internal_console_dispose_on_shutdown() がクラッシュしないことの確認)
+    // [確認_正常系] - SUCCEED() に到達すること。(初期化せずに呼び出した cplat_internal_console_dispose_on_shutdown() がクラッシュしないことの確認)
+    SUCCEED();
 }
 
 // dispose_on_shutdown() を 2 回呼んでも安全なことの確認
@@ -83,20 +84,22 @@ TEST_F(consoleTest, double_dispose_on_shutdown)
 {
     // Arrange
     cplat_console_init(); // [状態] - 初期化済みのコンソール ヘルパーとする。
-    cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, CPLAT_SHUTDOWN_CODE_KIND_NONE,
-                                  0}; // [状態] - 通常終了イベントを用意する。
+
+    // [状態] - 通常終了イベントを用意する。
+    cplat_shutdown_event event = {CPLAT_SHUTDOWN_REASON_NORMAL_EXIT, CPLAT_SHUTDOWN_CODE_KIND_NONE, 0};
 
     // Pre-Assert
 
     // Act
-    cplat_internal_console_dispose_on_shutdown(
-        &event, nullptr); // [手順] - 1 回目として cplat_internal_console_dispose_on_shutdown() を呼び出す。
-    cplat_internal_console_dispose_on_shutdown(
-        &event,
-        nullptr); // [手順] - 続けて 2 回目として cplat_internal_console_dispose_on_shutdown() を呼び出す。
+    // [手順] - 1 回目として cplat_internal_console_dispose_on_shutdown() を呼び出す。
+    cplat_internal_console_dispose_on_shutdown(&event, nullptr);
+
+    // [手順] - 続けて 2 回目として cplat_internal_console_dispose_on_shutdown() を呼び出す。
+    cplat_internal_console_dispose_on_shutdown(&event, nullptr);
 
     // Assert
-    SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(2 回目の cplat_internal_console_dispose_on_shutdown() がクラッシュしないことの確認)
+    // [確認_正常系] - SUCCEED() に到達すること。(2 回目の cplat_internal_console_dispose_on_shutdown() がクラッシュしないことの確認)
+    SUCCEED();
 }
 
 // init 後に終了中イベントの dispose_on_shutdown() が安全に何もしないことの確認
@@ -112,12 +115,12 @@ TEST_F(consoleTest, dispose_on_shutdown_process_terminating)
     // Pre-Assert
 
     // Act
-    cplat_internal_console_dispose_on_shutdown(
-        &terminating_event,
-        nullptr); // [手順] - プロセス終了中イベントを指定して cplat_internal_console_dispose_on_shutdown() を呼び出す。
+    // [手順] - プロセス終了中イベントを指定して cplat_internal_console_dispose_on_shutdown() を呼び出す。
+    cplat_internal_console_dispose_on_shutdown(&terminating_event, nullptr);
 
     // Assert
-    SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(終了中イベントを渡した cplat_internal_console_dispose_on_shutdown() がクラッシュしないことの確認)
+    // [確認_正常系] - SUCCEED() に到達すること。(終了中イベントを渡した cplat_internal_console_dispose_on_shutdown() がクラッシュしないことの確認)
+    SUCCEED();
 
     // Cleanup
     // init 状態を通常終了イベントで解放する。
@@ -138,7 +141,8 @@ TEST_F(consoleTest, write_after_init)
     fprintf(stderr, "consoleTest: stderr\n"); // [手順] - stderr へ書き込む文字列を指定して fprintf() を呼び出す。
 
     // Assert
-    SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(初期化後の printf() と fprintf() がクラッシュしないことの確認)
+    // [確認_正常系] - SUCCEED() に到達すること。(初期化後の printf() と fprintf() がクラッシュしないことの確認)
+    SUCCEED();
 }
 
 /* ===== Linux NOP テスト ===== */
@@ -167,6 +171,7 @@ TEST_F(consoleTest, nop_stdout_fd_unchanged)
     // Assert
     // [確認_正常系] - 初期化後の stdout に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
     EXPECT_EQ(fd_before, fd_after_init);
+
     // [確認_正常系] - 解放後の stdout に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
     EXPECT_EQ(fd_before, fd_after_dispose);
 }
@@ -189,6 +194,7 @@ TEST_F(consoleTest, nop_stderr_fd_unchanged)
     // Assert
     // [確認_正常系] - 初期化後の stderr に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
     EXPECT_EQ(fd_before, fd_after_init);
+
     // [確認_正常系] - 解放後の stderr に対する fileno() の戻り値が初期化前の fileno() の戻り値と一致すること。
     EXPECT_EQ(fd_before, fd_after_dispose);
 }

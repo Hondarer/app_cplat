@@ -20,6 +20,7 @@ class stringCatalogFilterDescribeTest : public Test
     void SetUp() override
     {
         saved_language_ = cplat_string_catalog_get_language();
+
         // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(
                                 filter_test_trace_catalog(), filter_test_trace_key_names(),
@@ -53,11 +54,14 @@ class stringCatalogFilterDescribeTest : public Test
         {
             return CPLAT_ERR_UNKNOWN;
         }
+
         if (cplat_string_catalog_filter_slot_apply(slot_, image, kImageSize, nullptr, 0U, nullptr) != CPLAT_OK)
         {
             return CPLAT_ERR_UNKNOWN;
         }
+
         (void)cplat_string_catalog_set_language(language);
+
         return cplat_string_catalog_filter_slot_describe_line(slot_, 0U, description_, sizeof(description_));
     }
 
@@ -77,12 +81,12 @@ TEST_F(stringCatalogFilterDescribeTest, key_equal_is_described_with_brief_and_id
     // Pre-Assert
 
     // Act
-    actual_ret = describe(
-        "key == FILTER_TEST_TRACE_KEY_JOB_PROGRESS",
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - 文字列キーの一致を表す条件式を日本語で指定して describe() を呼び出す。
+    // [手順] - 文字列キーの一致を表す条件式を日本語で指定して describe() を呼び出す。
+    actual_ret = describe("key == FILTER_TEST_TRACE_KEY_JOB_PROGRESS", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - describe() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - description_ が "「ジョブの進捗」(FILTER_TEST_TRACE_ID_0003)" であること。(brief の句点を除き、ID を添えた表現であることの確認)
     EXPECT_STREQ("「ジョブの進捗」(FILTER_TEST_TRACE_ID_0003)", description_);
 }
@@ -98,12 +102,12 @@ TEST_F(stringCatalogFilterDescribeTest, single_entry_line_uses_argument_descript
     // Pre-Assert
 
     // Act
-    actual_ret = describe(
-        "arg.buffer == null",
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - BUFFER_ALLOCATED だけが持つ引数の条件式を指定して describe() を呼び出す。
+    // [手順] - BUFFER_ALLOCATED だけが持つ引数の条件式を指定して describe() を呼び出す。
+    actual_ret = describe("arg.buffer == null", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - describe() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - description_ が "引数 buffer (確保したバッファーのアドレス。確保に失敗した場合は NULL です) が NULL である" であること。
     EXPECT_STREQ("引数 buffer (確保したバッファーのアドレス。確保に失敗した場合は NULL です) が NULL である",
                  description_);
@@ -120,12 +124,12 @@ TEST_F(stringCatalogFilterDescribeTest, shared_argument_description_is_used_for_
     // Pre-Assert
 
     // Act
-    actual_ret = describe(
-        "arg[46] between 90 and 99",
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - 全項目が持つ app 定義のコンテキスト引数の条件式を指定して describe() を呼び出す。
+    // [手順] - 全項目が持つ app 定義のコンテキスト引数の条件式を指定して describe() を呼び出す。
+    actual_ret = describe("arg[46] between 90 and 99", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - describe() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - description_ が "引数 {46} sequence_number (出力ごとに 1 から順に増加し、上限に達すると 1 へ戻るラウンド トリップ ID) が 90 以上 99 以下" であること。(インデックス、共通の名前、共通の説明で表したことの確認)
     EXPECT_STREQ("引数 {46} sequence_number (出力ごとに 1 から順に増加し、上限に達すると 1 へ戻るラウンド トリップ ID) "
                  "が 90 以上 99 以下",
@@ -143,12 +147,13 @@ TEST_F(stringCatalogFilterDescribeTest, not_and_nested_or_are_parenthesized)
     // Pre-Assert
 
     // Act
-    actual_ret = describe(
-        "!(category <= 2) && (key == 99 || id ends_with \"0002\")",
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - 否定と、括弧で囲んだ論理和を含む条件式を指定して describe() を呼び出す。
+    // [手順] - 否定と、括弧で囲んだ論理和を含む条件式を指定して describe() を呼び出す。
+    actual_ret =
+        describe("!(category <= 2) && (key == 99 || id ends_with \"0002\")", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - describe() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - description_ が "(分類値が 2 以下) ではない かつ (文字列キー 99、または ID が "0002" で終わる)" であること。(否定の文型と、優先順位を保つ括弧で表したことの確認)
     EXPECT_STREQ("(分類値が 2 以下) ではない かつ (文字列キー 99、または ID が \"0002\" で終わる)", description_);
 }
@@ -177,12 +182,15 @@ TEST_F(stringCatalogFilterDescribeTest, neutral_language_uses_neutral_phrases)
     // Assert
     // [確認_正常系] - ニュートラル言語で説明した describe() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_neutral);
+
     // [確認_正常系] - actual_neutral が "the category is less than or equal to 2 or argument job_name (ジョブの名前) contains "exp" (case-insensitive)" であること。
     EXPECT_STREQ("the category is less than or equal to 2 or argument job_name (ジョブの名前) contains \"exp\" "
                  "(case-insensitive)",
                  actual_neutral);
+
     // [確認_正常系] - 英語で説明した describe() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_english);
+
     // [確認_正常系] - description_ が actual_neutral であること。(英語はニュートラル言語の文型を使うことの確認)
     EXPECT_STREQ(actual_neutral, description_);
 }
@@ -200,6 +208,7 @@ TEST_F(stringCatalogFilterDescribeTest, small_buffer_is_truncated)
     // [状態] - 条件式をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("category <= 2", image));
+
     // [状態] - 適用する。
     // [状態確認] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_apply(slot_, image, kImageSize, nullptr, 0U, nullptr));
@@ -208,14 +217,13 @@ TEST_F(stringCatalogFilterDescribeTest, small_buffer_is_truncated)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_filter_slot_describe_line(
-        slot_, 0U, actual_text,
-        sizeof(
-            actual_text)); // [手順] - 8 バイトの出力先を指定して cplat_string_catalog_filter_slot_describe_line() を呼び出す。
+    // [手順] - 8 バイトの出力先を指定して cplat_string_catalog_filter_slot_describe_line() を呼び出す。
+    actual_ret = cplat_string_catalog_filter_slot_describe_line(slot_, 0U, actual_text, sizeof(actual_text));
 
     // Assert
     // [確認_異常系] - cplat_string_catalog_filter_slot_describe_line() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+
     // [確認_異常系] - actual_text が "the cat" であること。(7 バイトで切り詰め、NUL 終端したことの確認)
     EXPECT_STREQ("the cat", actual_text);
 }
@@ -248,12 +256,12 @@ TEST_F(stringCatalogFilterDescribeTest, category_names_list_matching_names)
     // Pre-Assert
 
     // Act
-    actual_ret = describe(
-        "category <= 2",
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - 分類値の比較を表す条件式を日本語で指定して describe() を呼び出す。
+    // [手順] - 分類値の比較を表す条件式を日本語で指定して describe() を呼び出す。
+    actual_ret = describe("category <= 2", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - describe() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - description_ が "レベルが CRITICAL、ERROR、WARNING のいずれか" であること。(条件を満たすレベルの名前を列挙したことの確認)
     EXPECT_STREQ("レベルが CRITICAL、ERROR、WARNING のいずれか", description_);
 }
@@ -275,20 +283,23 @@ TEST_F(stringCatalogFilterDescribeTest, category_names_use_complement_when_short
     // Pre-Assert
 
     // Act
-    actual_ret_japanese = describe(
-        "category != 4", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - 日本語を指定して describe() を呼び出す。
+    // [手順] - 日本語を指定して describe() を呼び出す。
+    actual_ret_japanese = describe("category != 4", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
     std::memcpy(actual_japanese, description_, std::strlen(description_) + 1U);
-    actual_ret_neutral =
-        describe("category != 4",
-                 CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL); // [手順] - ニュートラル言語を指定して describe() を呼び出す。
+
+    // [手順] - ニュートラル言語を指定して describe() を呼び出す。
+    actual_ret_neutral = describe("category != 4", CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL);
 
     // Assert
     // [確認_正常系] - 日本語で説明した describe() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_japanese);
+
     // [確認_正常系] - actual_japanese が "レベルが VERBOSE 以外" であること。(補集合の VERBOSE を「以外」で表したことの確認)
     EXPECT_STREQ("レベルが VERBOSE 以外", actual_japanese);
+
     // [確認_正常系] - ニュートラル言語で説明した describe() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_neutral);
+
     // [確認_正常系] - description_ が "the level is other than VERBOSE" であること。(ニュートラル言語でも補集合で表したことの確認)
     EXPECT_STREQ("the level is other than VERBOSE", description_);
 }
@@ -312,29 +323,34 @@ TEST_F(stringCatalogFilterDescribeTest, category_names_describe_single_any_and_n
     // Pre-Assert
 
     // Act
-    actual_ret_single = describe(
-        "category == 3",
-        CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL); // [手順] - 1 つの名前だけが該当する条件式を指定して describe() を呼び出す。
+    // [手順] - 1 つの名前だけが該当する条件式を指定して describe() を呼び出す。
+    actual_ret_single = describe("category == 3", CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL);
     std::memcpy(actual_single, description_, std::strlen(description_) + 1U);
-    actual_ret_any = describe(
-        "category >= 0",
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - すべての名前が該当する条件式を指定して describe() を呼び出す。
+
+    // [手順] - すべての名前が該当する条件式を指定して describe() を呼び出す。
+    actual_ret_any = describe("category >= 0", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
     std::memcpy(actual_any, description_, std::strlen(description_) + 1U);
-    actual_ret_none = describe(
-        "category < 0 || key == FILTER_TEST_TRACE_KEY_JOB_FAILED",
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - どの名前も該当しない判定要素を含む条件式を指定して describe() を呼び出す。
+
+    // [手順] - どの名前も該当しない判定要素を含む条件式を指定して describe() を呼び出す。
+    actual_ret_none =
+        describe("category < 0 || key == FILTER_TEST_TRACE_KEY_JOB_FAILED", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
 
     // Assert
     // [確認_正常系] - 1 つの名前だけが該当する場合の describe() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_single);
+
     // [確認_正常系] - actual_single が "the level is INFO" であること。(1 つの名前で表したことの確認)
     EXPECT_STREQ("the level is INFO", actual_single);
+
     // [確認_正常系] - すべての名前が該当する場合の describe() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_any);
+
     // [確認_正常系] - actual_any が "レベルを問わない" であること。(すべての名前が該当することを表したことの確認)
     EXPECT_STREQ("レベルを問わない", actual_any);
+
     // [確認_正常系] - どの名前も該当しない場合の describe() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_none);
+
     // [確認_正常系] - "レベルがいずれにも該当しない" を探した std::strstr() の戻り値が nullptr 以外であること。
     EXPECT_NE(nullptr, std::strstr(description_, "レベルがいずれにも該当しない")) << description_;
 }
@@ -353,8 +369,8 @@ TEST_F(stringCatalogFilterDescribeTest, category_names_absent_use_numbers_and_re
     // Pre-Assert
 
     // Act_1
-    actual_ret_invalid = recreate_slot_with_category_names(
-        &invalid_names); // [手順] - nullptr の名前を含む設定を指定して recreate_slot_with_category_names() を呼び出す。
+    // [手順] - nullptr の名前を含む設定を指定して recreate_slot_with_category_names() を呼び出す。
+    actual_ret_invalid = recreate_slot_with_category_names(&invalid_names);
 
     // Assert_1
     // [確認_異常系] - 不正な名前の設定に対する recreate_slot_with_category_names() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -367,12 +383,12 @@ TEST_F(stringCatalogFilterDescribeTest, category_names_absent_use_numbers_and_re
     ASSERT_EQ(CPLAT_OK, recreate_slot_with_category_names(nullptr));
 
     // Act_2
-    actual_ret_describe = describe(
-        "category <= 2",
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - 分類値の比較を表す条件式を指定して describe() を呼び出す。
+    // [手順] - 分類値の比較を表す条件式を指定して describe() を呼び出す。
+    actual_ret_describe = describe("category <= 2", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
 
     // Assert_2
     EXPECT_EQ(CPLAT_OK, actual_ret_describe); // [確認_正常系] - describe() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - description_ が "分類値が 2 以下" であること。(名前の設定がなければ数値で表したことの確認)
     EXPECT_STREQ("分類値が 2 以下", description_);
 }

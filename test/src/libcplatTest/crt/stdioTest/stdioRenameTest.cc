@@ -39,6 +39,7 @@ bool write_text(const std::string &path, const std::string &text)
     }
 
     const size_t written = cplat_fwrite(text.data(), 1U, text.size(), stream, nullptr);
+
     return cplat_fclose(stream, nullptr) == 0 && written == text.size();
 }
 
@@ -51,6 +52,7 @@ std::string read_open_file(cplat_file *file)
     {
         return "(読み取り失敗)";
     }
+
     return std::string(buffer, read_count);
 }
 
@@ -59,6 +61,7 @@ std::string read_text(const std::string &path)
     cplat_file file;
 
     cplat_file_init(&file);
+
     if (cplat_file_open(&file, path.c_str(), CPLAT_FILE_OPEN_READ, nullptr) != CPLAT_OK)
     {
         return "(ファイルなし)";
@@ -66,6 +69,7 @@ std::string read_text(const std::string &path)
 
     const std::string text = read_open_file(&file);
     (void)cplat_file_close(&file, nullptr); // 読み取り専用で開いたため、戻り値は明示的に破棄する。
+
     return text;
 }
 
@@ -93,15 +97,18 @@ class stdioRenameTest : public testing::TestWithParam<int>
         {
             ch = (ch == '/') ? '_' : ch;
         }
+
         base_ = "stdioRenameTest_work_" + name;
         remove_work();
 
         // [状態] - カレント ディレクトリに、テストごとの作業用ディレクトリを、パラメーターの階層の数だけ深く作成する。
         dir_ = base_;
+
         for (int i = 0; i < depth(); i++)
         {
             dir_ += PLATFORM_PATH_SEP + std::string(kDirNameLen, 'd');
         }
+
         ASSERT_EQ(0, cplat_makedirs(dir_.c_str(), nullptr)); // [状態確認] - cplat_makedirs() の戻り値が 0 であること。
 
         old_path_ = dir_ + PLATFORM_PATH_SEP + "old";
@@ -127,20 +134,24 @@ class stdioRenameTest : public testing::TestWithParam<int>
     {
         // 前回の実行が残した分も含めて、テストが作り得るものをすべて消す。存在しない場合の失敗は無視してよい。
         std::string dir = base_;
+
         for (int i = 0; i < depth(); i++)
         {
             dir += PLATFORM_PATH_SEP + std::string(kDirNameLen, 'd');
         }
+
         for (const char *name : {"old/child", "new/child", "old", "new"})
         {
             const std::string path = dir + PLATFORM_PATH_SEP + name;
             (void)cplat_remove(path.c_str(), nullptr);
             (void)cplat_rmdir(path.c_str(), nullptr);
         }
+
         for (; dir.size() > base_.size(); dir.resize(dir.size() - kDirNameLen - 1U))
         {
             (void)cplat_rmdir(dir.c_str(), nullptr);
         }
+
         (void)cplat_rmdir(base_.c_str(), nullptr);
     }
 };
@@ -155,12 +166,15 @@ TEST_P(stdioRenameTest, replaces_target_opened_by_reader)
     cplat_file reader;
 
     cplat_file_init(&reader);
+
     // [状態] - 改名元に、内容が "after" のファイルを作成する。
     // [状態確認] - write_text() の戻り値が true であること。
     ASSERT_TRUE(write_text(old_path_, "after"));
+
     // [状態] - 置き換え先に、内容が "before" のファイルを作成する。
     // [状態確認] - write_text() の戻り値が true であること。
     ASSERT_TRUE(write_text(new_path_, "before"));
+
     // [状態] - 置き換え先を、削除の共有を許す cplat_file_open() で開いておく。
     // [状態確認] - cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_file_open(&reader, new_path_.c_str(), CPLAT_FILE_OPEN_READ, nullptr));
@@ -168,13 +182,14 @@ TEST_P(stdioRenameTest, replaces_target_opened_by_reader)
     // Pre-Assert
 
     // Act
-    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(),
-                                    &detail_); // [手順] - 開かれている置き換え先を指定して cplat_rename() を呼び出す。
+    // [手順] - 開かれている置き換え先を指定して cplat_rename() を呼び出す。
+    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(), &detail_);
     const std::string opened_text = read_open_file(&reader); // [手順] - 開いていた側から、内容を読む。
     const int closed = cplat_file_close(&reader, nullptr);   // [手順] - 開いていた側を閉じる。
 
     // Assert
     EXPECT_EQ(0, result); // [確認_正常系] - cplat_rename() の戻り値が 0 であること。
+
     // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。
     EXPECT_EQ(0, cplat_error_is_set(&detail_));
     EXPECT_EQ("after", read_text(new_path_)); // [確認_正常系] - read_text() の戻り値が "after" であること。
@@ -196,8 +211,8 @@ TEST_P(stdioRenameTest, renames_file_to_new_name)
     // Pre-Assert
 
     // Act
-    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(),
-                                    &detail_); // [手順] - 存在しない置き換え先を指定して cplat_rename() を呼び出す。
+    // [手順] - 存在しない置き換え先を指定して cplat_rename() を呼び出す。
+    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(), &detail_);
 
     // Assert
     EXPECT_EQ(0, result);                     // [確認_正常系] - cplat_rename() の戻り値が 0 であること。
@@ -214,6 +229,7 @@ TEST_P(stdioRenameTest, renames_directory)
     // [状態] - 改名元にディレクトリを作成する。
     // [状態確認] - cplat_mkdir() の戻り値が 0 であること。
     ASSERT_EQ(0, cplat_mkdir(old_path_.c_str(), nullptr));
+
     // [状態] - 改名元のディレクトリの中に、内容が "child" のファイルを作成する。
     // [状態確認] - write_text() の戻り値が true であること。
     ASSERT_TRUE(write_text(old_path_ + "/child", "child"));
@@ -221,12 +237,13 @@ TEST_P(stdioRenameTest, renames_directory)
     // Pre-Assert
 
     // Act
-    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(),
-                                    &detail_); // [手順] - ディレクトリを指定して cplat_rename() を呼び出す。
+    // [手順] - ディレクトリを指定して cplat_rename() を呼び出す。
+    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(), &detail_);
 
     // Assert
     EXPECT_EQ(0, result);            // [確認_正常系] - cplat_rename() の戻り値が 0 であること。
     EXPECT_FALSE(exists(old_path_)); // [確認_正常系] - 改名元に対する exists() の戻り値が false であること。
+
     // [確認_正常系] - 改名後のディレクトリの中のファイルに対する read_text() の戻り値が "child" であること。
     EXPECT_EQ("child", read_text(new_path_ + "/child"));
 }
@@ -244,11 +261,12 @@ TEST_P(stdioRenameTest, reports_missing_source)
     // Pre-Assert
 
     // Act
-    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(),
-                                    &detail_); // [手順] - 存在しない改名元を指定して cplat_rename() を呼び出す。
+    // [手順] - 存在しない改名元を指定して cplat_rename() を呼び出す。
+    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(), &detail_);
 
     // Assert
     EXPECT_EQ(-1, result); // [確認_異常系] - cplat_rename() の戻り値が -1 であること。
+
     // [確認_異常系] - CPLAT_CAUSE_NOT_FOUND に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&detail_, CPLAT_CAUSE_NOT_FOUND));
     EXPECT_EQ("before", read_text(new_path_)); // [確認_異常系] - read_text() の戻り値が "before" であること。
@@ -263,6 +281,7 @@ TEST_P(stdioRenameTest, rejects_directory_target_for_file)
     // [状態] - 改名元に、内容が "after" のファイルを作成する。
     // [状態確認] - write_text() の戻り値が true であること。
     ASSERT_TRUE(write_text(old_path_, "after"));
+
     // [状態] - 置き換え先に、空のディレクトリを作成する。
     // [状態確認] - cplat_mkdir() の戻り値が 0 であること。
     ASSERT_EQ(0, cplat_mkdir(new_path_.c_str(), nullptr));
@@ -270,11 +289,12 @@ TEST_P(stdioRenameTest, rejects_directory_target_for_file)
     // Pre-Assert
 
     // Act
-    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(),
-                                    &detail_); // [手順] - 既存のディレクトリを指定して cplat_rename() を呼び出す。
+    // [手順] - 既存のディレクトリを指定して cplat_rename() を呼び出す。
+    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(), &detail_);
 
     // Assert
     EXPECT_EQ(-1, result); // [確認_異常系] - cplat_rename() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is_set(&detail_));
     EXPECT_EQ("after", read_text(old_path_)); // [確認_異常系] - read_text() の戻り値が "after" であること。
@@ -290,9 +310,11 @@ TEST_P(stdioRenameTest, replaces_empty_directory_with_directory)
     // [状態] - 改名元にディレクトリを作成する。
     // [状態確認] - cplat_mkdir() の戻り値が 0 であること。
     ASSERT_EQ(0, cplat_mkdir(old_path_.c_str(), nullptr));
+
     // [状態] - 改名元のディレクトリの中に、内容が "child" のファイルを作成する。
     // [状態確認] - write_text() の戻り値が true であること。
     ASSERT_TRUE(write_text(old_path_ + "/child", "child"));
+
     // [状態] - 置き換え先に、空のディレクトリを作成する。
     // [状態確認] - cplat_mkdir() の戻り値が 0 であること。
     ASSERT_EQ(0, cplat_mkdir(new_path_.c_str(), nullptr));
@@ -300,13 +322,13 @@ TEST_P(stdioRenameTest, replaces_empty_directory_with_directory)
     // Pre-Assert
 
     // Act
-    const int result =
-        cplat_rename(old_path_.c_str(), new_path_.c_str(),
-                     &detail_); // [手順] - ディレクトリと空のディレクトリを指定して cplat_rename() を呼び出す。
+    // [手順] - ディレクトリと空のディレクトリを指定して cplat_rename() を呼び出す。
+    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(), &detail_);
 
     // Assert
     EXPECT_EQ(0, result);            // [確認_正常系] - cplat_rename() の戻り値が 0 であること。
     EXPECT_FALSE(exists(old_path_)); // [確認_正常系] - 改名元に対する exists() の戻り値が false であること。
+
     // [確認_正常系] - 改名後のディレクトリの中のファイルに対する read_text() の戻り値が "child" であること。
     EXPECT_EQ("child", read_text(new_path_ + "/child"));
 }
@@ -320,12 +342,15 @@ TEST_P(stdioRenameTest, rejects_nonempty_directory_target)
     // [状態] - 改名元にディレクトリを作成する。
     // [状態確認] - cplat_mkdir() の戻り値が 0 であること。
     ASSERT_EQ(0, cplat_mkdir(old_path_.c_str(), nullptr));
+
     // [状態] - 改名元のディレクトリの中に、内容が "child" のファイルを作成する。
     // [状態確認] - write_text() の戻り値が true であること。
     ASSERT_TRUE(write_text(old_path_ + "/child", "child"));
+
     // [状態] - 置き換え先にディレクトリを作成する。
     // [状態確認] - cplat_mkdir() の戻り値が 0 であること。
     ASSERT_EQ(0, cplat_mkdir(new_path_.c_str(), nullptr));
+
     // [状態] - 置き換え先のディレクトリの中に、内容が "before" のファイルを作成する。
     // [状態確認] - write_text() の戻り値が true であること。
     ASSERT_TRUE(write_text(new_path_ + "/child", "before"));
@@ -333,16 +358,18 @@ TEST_P(stdioRenameTest, rejects_nonempty_directory_target)
     // Pre-Assert
 
     // Act
-    const int result =
-        cplat_rename(old_path_.c_str(), new_path_.c_str(),
-                     &detail_); // [手順] - ディレクトリと空でないディレクトリを指定して cplat_rename() を呼び出す。
+    // [手順] - ディレクトリと空でないディレクトリを指定して cplat_rename() を呼び出す。
+    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(), &detail_);
 
     // Assert
     EXPECT_EQ(-1, result); // [確認_異常系] - cplat_rename() の戻り値が -1 であること。
+
     // [確認_異常系] - CPLAT_CAUSE_DIRECTORY_NOT_EMPTY に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&detail_, CPLAT_CAUSE_DIRECTORY_NOT_EMPTY));
+
     // [確認_異常系] - 改名元のディレクトリの中のファイルに対する read_text() の戻り値が "child" であること。
     EXPECT_EQ("child", read_text(old_path_ + "/child"));
+
     // [確認_異常系] - 置き換え先のディレクトリの中のファイルに対する read_text() の戻り値が "before" であること。
     EXPECT_EQ("before", read_text(new_path_ + "/child"));
 }
@@ -356,9 +383,11 @@ TEST_P(stdioRenameTest, rejects_file_target_for_directory)
     // [状態] - 改名元にディレクトリを作成する。
     // [状態確認] - cplat_mkdir() の戻り値が 0 であること。
     ASSERT_EQ(0, cplat_mkdir(old_path_.c_str(), nullptr));
+
     // [状態] - 改名元のディレクトリの中に、内容が "child" のファイルを作成する。
     // [状態確認] - write_text() の戻り値が true であること。
     ASSERT_TRUE(write_text(old_path_ + "/child", "child"));
+
     // [状態] - 置き換え先に、内容が "before" のファイルを作成する。
     // [状態確認] - write_text() の戻り値が true であること。
     ASSERT_TRUE(write_text(new_path_, "before"));
@@ -366,18 +395,20 @@ TEST_P(stdioRenameTest, rejects_file_target_for_directory)
     // Pre-Assert
 
     // Act
-    const int result =
-        cplat_rename(old_path_.c_str(), new_path_.c_str(),
-                     &detail_); // [手順] - ディレクトリと既存のファイルを指定して cplat_rename() を呼び出す。
+    // [手順] - ディレクトリと既存のファイルを指定して cplat_rename() を呼び出す。
+    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(), &detail_);
 
     // Assert
     EXPECT_EQ(-1, result); // [確認_異常系] - cplat_rename() の戻り値が -1 であること。
+
     // [確認_異常系] - CPLAT_CAUSE_NOT_A_DIRECTORY に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&detail_, CPLAT_CAUSE_NOT_A_DIRECTORY));
+
     // [確認_異常系] - 改名元のディレクトリの中のファイルに対する read_text() の戻り値が "child" であること。
     EXPECT_EQ("child", read_text(old_path_ + "/child"));
-    EXPECT_EQ("before",
-              read_text(new_path_)); // [確認_異常系] - 置き換え先に対する read_text() の戻り値が "before" であること。
+
+    // [確認_異常系] - 置き換え先に対する read_text() の戻り値が "before" であること。
+    EXPECT_EQ("before", read_text(new_path_));
 }
 // [サブ手順参照 名前=stdioRenameTest.TearDown 回数=PARAM]
 
@@ -391,9 +422,11 @@ TEST_P(stdioRenameTest, reports_target_opened_without_delete_share)
     // [状態] - 改名元に、内容が "after" のファイルを作成する。
     // [状態確認] - write_text() の戻り値が true であること。
     ASSERT_TRUE(write_text(old_path_, "after"));
+
     // [状態] - 置き換え先に、内容が "before" のファイルを作成する。
     // [状態確認] - write_text() の戻り値が true であること。
     ASSERT_TRUE(write_text(new_path_, "before"));
+
     // [状態] - 置き換え先を、削除の共有を許さない cplat_fopen() で開いておく。
     FILE *reader = cplat_fopen(new_path_.c_str(), "rb", nullptr);
     ASSERT_NE(nullptr, reader); // [状態確認] - cplat_fopen() の戻り値が nullptr 以外であること。
@@ -401,12 +434,13 @@ TEST_P(stdioRenameTest, reports_target_opened_without_delete_share)
     // Pre-Assert
 
     // Act
-    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(),
-                                    &detail_); // [手順] - 開かれている置き換え先を指定して cplat_rename() を呼び出す。
+    // [手順] - 開かれている置き換え先を指定して cplat_rename() を呼び出す。
+    const int result = cplat_rename(old_path_.c_str(), new_path_.c_str(), &detail_);
     const int closed = cplat_fclose(reader, nullptr); // [手順] - 置き換え先を閉じる。
 
     // Assert
     EXPECT_EQ(-1, result); // [確認_異常系] - cplat_rename() の戻り値が -1 であること。
+
     // [確認_異常系] - CPLAT_CAUSE_SHARING_VIOLATION に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&detail_, CPLAT_CAUSE_SHARING_VIOLATION));
     EXPECT_EQ(0, closed);                      // [確認_異常系] - cplat_fclose() の戻り値が 0 であること。
@@ -419,6 +453,7 @@ namespace
 {
 const HANDLE kFakeHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x1234));
 const DWORD kShareAll = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
+
 // L"new" (6 バイト) を渡すときの領域の大きさ
 const size_t kInfoSize = sizeof(FILE_RENAME_INFO) + 6U;
 const DWORD kPosixFlags = FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
@@ -439,19 +474,23 @@ class stdioRenameWindowsTest : public testing::TestWithParam<DWORD>
     NiceMock<Mock_cplat> mock_cplat_;
     NiceMock<Mock_windows> mock_windows_;
     cplat_error detail_ = {};
+
     // L"new" を続けて書き込める FILE_RENAME_INFO の領域
     FILE_RENAME_INFO info_[2] = {};
 
     // [サブ手順 名前=stdioRenameWindowsTest.expect_info_buffer]
     void expect_info_buffer()
     {
-        EXPECT_CALL(mock_cplat_, cplat_malloc(_))
-            .Times(testing::AnyNumber()); // [Pre-Assert確認_正常系] - cplat_malloc() が任意の回数呼び出されること。
-        EXPECT_CALL(mock_cplat_, cplat_free(_))
-            .Times(testing::AnyNumber()); // [Pre-Assert確認_正常系] - cplat_free() が任意の回数呼び出されること。
+        // [Pre-Assert確認_正常系] - cplat_malloc() が任意の回数呼び出されること。
+        EXPECT_CALL(mock_cplat_, cplat_malloc(_)).Times(testing::AnyNumber());
+
+        // [Pre-Assert確認_正常系] - cplat_free() が任意の回数呼び出されること。
+        EXPECT_CALL(mock_cplat_, cplat_free(_)).Times(testing::AnyNumber());
+
         // [Pre-Assert確認_正常系] - cplat_malloc() が kInfoSize を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_malloc() から info_ を返す。
         EXPECT_CALL(mock_cplat_, cplat_malloc(kInfoSize)).WillOnce(Return(info_));
+
         // [Pre-Assert確認_正常系] - cplat_free() が info_ を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_free() から戻る。
         EXPECT_CALL(mock_cplat_, cplat_free(info_)).WillOnce(Return());
@@ -467,6 +506,7 @@ class stdioRenameWindowsTest : public testing::TestWithParam<DWORD>
                     CreateFileW(_, _, _, testing::StrEq(L"old"), DELETE, kShareAll, nullptr, OPEN_EXISTING,
                                 FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr))
             .WillOnce(Return(kFakeHandle));
+
         // [Pre-Assert確認_正常系] - CloseHandle() が偽のハンドルを指定して 1 回呼び出されること。
         // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
         EXPECT_CALL(mock_windows_, CloseHandle(_, _, _, kFakeHandle)).WillOnce(Return(TRUE));
@@ -496,17 +536,19 @@ TEST_F(stdioRenameWindowsTest, requests_posix_replace)
     // Pre-Assert
     expect_info_buffer(); // [サブ手順参照 名前=stdioRenameWindowsTest.expect_info_buffer]
     expect_open();        // [サブ手順参照 名前=stdioRenameWindowsTest.expect_open]
+
     // [Pre-Assert確認_正常系] - SetFileInformationByHandle() が偽のハンドル、FileRenameInfoEx、kPosixFlags と L"new" を持つ FILE_RENAME_INFO、kInfoSize を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetFileInformationByHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows_, SetFileInformationByHandle(_, _, _, kFakeHandle, FileRenameInfoEx,
                                                           IsRenameInfo(kPosixFlags, L"new"), kInfoSize))
         .WillOnce(Return(TRUE));
-    EXPECT_CALL(mock_windows_, MoveFileExW(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - MoveFileExW() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - MoveFileExW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows_, MoveFileExW(_, _, _, _, _, _)).Times(0);
 
     // Act
-    const int result =
-        cplat_rename("old", "new", &detail_); // [手順] - "old" と "new" を指定して cplat_rename() を呼び出す。
+    // [手順] - "old" と "new" を指定して cplat_rename() を呼び出す。
+    const int result = cplat_rename("old", "new", &detail_);
 
     // Assert
     EXPECT_EQ(0, result); // [確認_正常系] - cplat_rename() の戻り値が 0 であること。
@@ -519,12 +561,15 @@ TEST_P(stdioRenameUnsupportedTest, falls_back_to_move_file)
 
     // Pre-Assert
     expect_open(); // [サブ手順参照 名前=stdioRenameWindowsTest.expect_open 回数=PARAM]
+
     // [Pre-Assert確認_正常系] - SetFileInformationByHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - SetFileInformationByHandle() から FALSE を返す。
     EXPECT_CALL(mock_windows_, SetFileInformationByHandle(_, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() からパラメーターのエラー コードを返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(GetParam()));
+
     // [Pre-Assert確認_正常系] - MoveFileExW() が L"old" と等しい文字列、L"new" と等しい文字列、MOVEFILE_REPLACE_EXISTING を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - MoveFileExW() から TRUE を返す。
     EXPECT_CALL(mock_windows_,
@@ -532,11 +577,12 @@ TEST_P(stdioRenameUnsupportedTest, falls_back_to_move_file)
         .WillOnce(Return(TRUE));
 
     // Act
-    const int result = cplat_rename(
-        "old", "new", &detail_); // [手順] - 対応していないことを表すエラーが返る状態で cplat_rename() を呼び出す。
+    // [手順] - 対応していないことを表すエラーが返る状態で cplat_rename() を呼び出す。
+    const int result = cplat_rename("old", "new", &detail_);
 
     // Assert
     EXPECT_EQ(0, result); // [確認_正常系] - cplat_rename() の戻り値が 0 であること。
+
     // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。
     EXPECT_EQ(0, cplat_error_is_set(&detail_));
 }
@@ -548,12 +594,15 @@ TEST_F(stdioRenameWindowsTest, reports_fallback_failure)
 
     // Pre-Assert
     expect_open(); // [サブ手順参照 名前=stdioRenameWindowsTest.expect_open]
+
     // [Pre-Assert確認_異常系] - SetFileInformationByHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - SetFileInformationByHandle() から FALSE を返す。
     EXPECT_CALL(mock_windows_, SetFileInformationByHandle(_, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - MoveFileExW() が 1 回呼び出されること。
     // [Pre-Assert手順] - MoveFileExW() から FALSE を返す。
     EXPECT_CALL(mock_windows_, MoveFileExW(_, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 2 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から 1 回目は ERROR_INVALID_PARAMETER、2 回目は ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _))
@@ -561,11 +610,12 @@ TEST_F(stdioRenameWindowsTest, reports_fallback_failure)
         .WillOnce(Return(ERROR_ACCESS_DENIED));
 
     // Act
-    const int result =
-        cplat_rename("old", "new", &detail_); // [手順] - 切り替えた後の改名も失敗する状態で cplat_rename() を呼び出す。
+    // [手順] - 切り替えた後の改名も失敗する状態で cplat_rename() を呼び出す。
+    const int result = cplat_rename("old", "new", &detail_);
 
     // Assert
     EXPECT_EQ(-1, result); // [確認_異常系] - cplat_rename() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_error_get_windows_error() の戻り値が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), cplat_error_get_windows_error(&detail_));
 }
@@ -577,21 +627,25 @@ TEST_P(stdioRenameOtherErrorTest, reports_failure_without_fallback)
 
     // Pre-Assert
     expect_open(); // [サブ手順参照 名前=stdioRenameWindowsTest.expect_open 回数=PARAM]
+
     // [Pre-Assert確認_異常系] - SetFileInformationByHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - SetFileInformationByHandle() から FALSE を返す。
     EXPECT_CALL(mock_windows_, SetFileInformationByHandle(_, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() からパラメーターのエラー コードを返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(GetParam()));
-    EXPECT_CALL(mock_windows_, MoveFileExW(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - MoveFileExW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - MoveFileExW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows_, MoveFileExW(_, _, _, _, _, _)).Times(0);
 
     // Act
-    const int result =
-        cplat_rename("old", "new", &detail_); // [手順] - 改名の処理が失敗する状態で cplat_rename() を呼び出す。
+    // [手順] - 改名の処理が失敗する状態で cplat_rename() を呼び出す。
+    const int result = cplat_rename("old", "new", &detail_);
 
     // Assert
     EXPECT_EQ(-1, result); // [確認_異常系] - cplat_rename() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_error_get_windows_error() の戻り値が GetParam() の戻り値と一致すること。
     EXPECT_EQ(static_cast<unsigned long>(GetParam()), cplat_error_get_windows_error(&detail_));
 }
@@ -603,25 +657,31 @@ TEST_F(stdioRenameWindowsTest, reports_open_failure)
 
     // Pre-Assert
     expect_info_buffer(); // [サブ手順参照 名前=stdioRenameWindowsTest.expect_info_buffer]
+
     // [Pre-Assert確認_異常系] - CreateFileW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateFileW() から INVALID_HANDLE_VALUE を返す。
     EXPECT_CALL(mock_windows_, CreateFileW(_, _, _, _, _, _, _, _, _, _)).WillOnce(Return(INVALID_HANDLE_VALUE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_SHARING_VIOLATION を返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(ERROR_SHARING_VIOLATION));
-    EXPECT_CALL(mock_windows_, SetFileInformationByHandle(_, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - SetFileInformationByHandle() が呼び出されないこと。
-    EXPECT_CALL(mock_windows_, MoveFileExW(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - MoveFileExW() が呼び出されないこと。
-    EXPECT_CALL(mock_windows_, CloseHandle(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CloseHandle() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - SetFileInformationByHandle() が呼び出されないこと。
+    EXPECT_CALL(mock_windows_, SetFileInformationByHandle(_, _, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - MoveFileExW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows_, MoveFileExW(_, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - CloseHandle() が呼び出されないこと。
+    EXPECT_CALL(mock_windows_, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
-    const int result =
-        cplat_rename("old", "new", &detail_); // [手順] - 改名元を開けない状態で cplat_rename() を呼び出す。
+    // [手順] - 改名元を開けない状態で cplat_rename() を呼び出す。
+    const int result = cplat_rename("old", "new", &detail_);
 
     // Assert
     EXPECT_EQ(-1, result); // [確認_異常系] - cplat_rename() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_error_get_windows_error() の戻り値が ERROR_SHARING_VIOLATION であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_SHARING_VIOLATION), cplat_error_get_windows_error(&detail_));
 }
@@ -632,22 +692,26 @@ TEST_F(stdioRenameWindowsTest, reports_allocation_failure)
     // Arrange
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_malloc(_))
-        .Times(testing::AnyNumber()); // [Pre-Assert確認_正常系] - cplat_malloc() が任意の回数呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_malloc() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_cplat_, cplat_malloc(_)).Times(testing::AnyNumber());
+
     // [Pre-Assert確認_異常系] - cplat_malloc() が kInfoSize を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
     EXPECT_CALL(mock_cplat_, cplat_malloc(kInfoSize)).WillOnce(Return(nullptr));
-    EXPECT_CALL(mock_windows_, CreateFileW(_, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateFileW() が呼び出されないこと。
-    EXPECT_CALL(mock_windows_, MoveFileExW(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - MoveFileExW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - CreateFileW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows_, CreateFileW(_, _, _, _, _, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - MoveFileExW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows_, MoveFileExW(_, _, _, _, _, _)).Times(0);
 
     // Act
-    const int result =
-        cplat_rename("old", "new", &detail_); // [手順] - 領域を確保できない状態で cplat_rename() を呼び出す。
+    // [手順] - 領域を確保できない状態で cplat_rename() を呼び出す。
+    const int result = cplat_rename("old", "new", &detail_);
 
     // Assert
     EXPECT_EQ(-1, result); // [確認_異常系] - cplat_rename() の戻り値が -1 であること。
+
     // [確認_異常系] - CPLAT_CAUSE_OUT_OF_MEMORY に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&detail_, CPLAT_CAUSE_OUT_OF_MEMORY));
 }
@@ -658,15 +722,16 @@ TEST_F(stdioRenameWindowsTest, rejects_empty_target)
     // Arrange
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows_, SetFileInformationByHandle(_, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - SetFileInformationByHandle() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - SetFileInformationByHandle() が呼び出されないこと。
+    EXPECT_CALL(mock_windows_, SetFileInformationByHandle(_, _, _, _, _, _, _)).Times(0);
 
     // Act
-    const int result =
-        cplat_rename("old", "", &detail_); // [手順] - newpath に空文字列を指定して cplat_rename() を呼び出す。
+    // [手順] - newpath に空文字列を指定して cplat_rename() を呼び出す。
+    const int result = cplat_rename("old", "", &detail_);
 
     // Assert
     EXPECT_EQ(-1, result); // [確認_異常系] - cplat_rename() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_error_get_windows_error() の戻り値が ERROR_PATH_NOT_FOUND であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_PATH_NOT_FOUND), cplat_error_get_windows_error(&detail_));
 }
@@ -683,11 +748,12 @@ TEST_P(stdioRenameTest, rejects_stream_name_target)
     // Pre-Assert
 
     // Act
-    const int result = cplat_rename(old_path_.c_str(), ":s",
-                                    &detail_); // [手順] - newpath に ":s" を指定して cplat_rename() を呼び出す。
+    // [手順] - newpath に ":s" を指定して cplat_rename() を呼び出す。
+    const int result = cplat_rename(old_path_.c_str(), ":s", &detail_);
 
     // Assert
     EXPECT_EQ(-1, result); // [確認_異常系] - cplat_rename() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_error_get_windows_error() の戻り値が ERROR_INVALID_NAME であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_INVALID_NAME), cplat_error_get_windows_error(&detail_));
     EXPECT_EQ("after", read_text(old_path_)); // [確認_異常系] - read_text() の戻り値が "after" であること。

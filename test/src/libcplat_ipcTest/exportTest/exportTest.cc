@@ -46,6 +46,7 @@ class exportTest : public Test
     void SetUp() override
     {
         workspace_root = findWorkspaceRoot();
+
         // [状態確認] - workspace_root.empty() の戻り値が false であること。
         ASSERT_FALSE(workspace_root.empty()) << "ワークスペースルートが見つかりません";
         dll_path = workspace_root + "/app/cplat/prod/lib/libcplat_ipc" TESTFW_SHARED_LIBRARY_EXTENSION;
@@ -58,21 +59,20 @@ class exportTest : public Test
 TEST_F(exportTest, symbol_names_match)
 {
     // Arrange
-    std::set<std::string> expected(
-        std::begin(kExpectedExportNames),
-        std::end(kExpectedExportNames)); // [状態] - mock_cplat_ipc_api_table.h から期待シンボル名一覧を構築する。
+    // [状態] - mock_cplat_ipc_api_table.h から期待シンボル名一覧を構築する。
+    std::set<std::string> expected(std::begin(kExpectedExportNames), std::end(kExpectedExportNames));
 #if defined(PLATFORM_WINDOWS)
     // _ident_manifest_libcplat_ipc_dll は gen_ident_manifest.py が自動生成するビルド識別データであり、
     // 関数ではないためシグネチャ検証の対象外としつつ、名前一致の期待値には含める。
-    expected.insert(testing::identManifestSymbolName(
-        "libcplat_ipc" TESTFW_SHARED_LIBRARY_EXTENSION)); // [状態] - IDENT manifest シンボル名を期待値へ追加する (Windows のみ実際にエクスポートされる)。
-#endif                                                    /* PLATFORM_WINDOWS */
+    // [状態] - IDENT manifest シンボル名を期待値へ追加する (Windows のみ実際にエクスポートされる)。
+    expected.insert(testing::identManifestSymbolName("libcplat_ipc" TESTFW_SHARED_LIBRARY_EXTENSION));
+#endif /* PLATFORM_WINDOWS */
 
     // Pre-Assert
 
     // Act
-    std::set<std::string> actual = testing::getActualExportNames(
-        dll_path); // [手順] - dumpbin/nm で libcplat_ipc の実際のエクスポート一覧を取得するために DLL のパスを指定して testing::getActualExportNames() を呼び出す。
+    // [手順] - dumpbin/nm で libcplat_ipc の実際のエクスポート一覧を取得するために DLL のパスを指定して testing::getActualExportNames() を呼び出す。
+    std::set<std::string> actual = testing::getActualExportNames(dll_path);
 
     // Assert
     // [サブ手順参照 名前=testing.expectExportNamesMatch]

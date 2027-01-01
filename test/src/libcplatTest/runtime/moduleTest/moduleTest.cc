@@ -56,6 +56,7 @@ TEST_F(moduleTest, get_path_returns_absolute_path_of_owning_module_linux)
                 info->dli_fname = "/opt/cplat/moduleTest";
                 return 1;
             });
+
     // [Pre-Assert確認_正常系] - cplat_path_get_full() が kModulePath と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_path_get_full() から、正規化済みパスを書き込んで CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_path_get_full(_, _, _, StrEq(kModulePath)))
@@ -73,9 +74,8 @@ TEST_F(moduleTest, get_path_returns_absolute_path_of_owning_module_linux)
             });
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - テスト バイナリ内の関数アドレスを指定して cplat_module_get_path() を呼び出す。
+    // [手順] - テスト バイナリ内の関数アドレスを指定して cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_module_get_path() の戻り値が CPLAT_OK であること。
@@ -95,9 +95,8 @@ TEST_F(moduleTest, get_path_returns_unknown_when_dladdr_fails)
     EXPECT_CALL(mock_dlfcn, dladdr(_, _, _, _, _)).WillOnce(Return(0));
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - dladdr() が失敗する状態で cplat_module_get_path() を呼び出す。
+    // [手順] - dladdr() が失敗する状態で cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -124,9 +123,8 @@ TEST_F(moduleTest, get_path_returns_unknown_when_dladdr_has_no_filename)
             });
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - ファイル名のない dladdr() の情報が返る状態で cplat_module_get_path() を呼び出す。
+    // [手順] - ファイル名のない dladdr() の情報が返る状態で cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -153,9 +151,8 @@ TEST_F(moduleTest, get_path_returns_unknown_when_dladdr_has_empty_filename)
             });
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - 空のファイル名を持つ dladdr() の情報が返る状態で cplat_module_get_path() を呼び出す。
+    // [手順] - 空のファイル名を持つ dladdr() の情報が返る状態で cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -181,6 +178,7 @@ TEST_F(moduleTest, get_path_returns_out_of_memory_when_normalization_reports_out
                 info->dli_fname = "/opt/cplat/moduleTest";
                 return 1;
             });
+
     // [Pre-Assert確認_異常系] - cplat_path_get_full() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_path_get_full() から、詳細に ENOMEM を設定して CPLAT_ERR_OUT_OF_MEMORY を返す。
     EXPECT_CALL(mock_cplat, cplat_path_get_full(_, _, _, _))
@@ -192,9 +190,8 @@ TEST_F(moduleTest, get_path_returns_out_of_memory_when_normalization_reports_out
             });
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - パス正規化がメモリ不足で失敗する状態で cplat_module_get_path() を呼び出す。
+    // [手順] - パス正規化がメモリ不足で失敗する状態で cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -210,16 +207,18 @@ TEST_F(moduleTest, get_path_returns_absolute_path_of_owning_module_windows)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - テスト バイナリ内の関数アドレスを指定して cplat_module_get_path() を呼び出す。
+    // [手順] - テスト バイナリ内の関数アドレスを指定して cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_module_get_path() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - path[1] が ':' であること。(絶対パスがドライブ レター形式であることの確認)
     EXPECT_EQ(':', path[1]);
+
     // [確認_正常系] - path[2] が '/' であること。(絶対パスが '/' 区切りへ正規化されていることの確認)
     EXPECT_EQ('/', path[2]);
+
     // [確認_正常系] - "moduleTest" を探した std::strstr() の戻り値が nullptr 以外であること。(path にモジュール名が含まれることの確認)
     EXPECT_NE(nullptr, std::strstr(path, "moduleTest"));
 }
@@ -231,11 +230,13 @@ TEST_F(moduleTest, get_path_returns_non_ascii_path_over_260_bytes_windows)
     NiceMock<Mock_windows> mock_windows;
     std::wstring wpath = L"C:\\";
     std::string expected = "C:/";
+
     for (int i = 0; i < 100; ++i)
     {
         wpath += L"\u3042";
         expected += "\xE3\x81\x82";
     }
+
     wpath += L"\\mod.dll";
     expected += "/mod.dll";
     char path[PLATFORM_PATH_UTF8_SIZE] = {}; // [状態] - 300 バイト超の非 ASCII パス用の出力バッファーを用意する。
@@ -253,9 +254,8 @@ TEST_F(moduleTest, get_path_returns_non_ascii_path_over_260_bytes_windows)
             });
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - 260 バイト超の非 ASCII パスが返る状態で cplat_module_get_path() を呼び出す。
+    // [手順] - 260 バイト超の非 ASCII パスが返る状態で cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);      // [確認_正常系] - cplat_module_get_path() の戻り値が CPLAT_OK であること。
@@ -284,9 +284,8 @@ TEST_F(moduleTest, get_path_returns_path_over_max_path_windows)
             });
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - MAX_PATH を超えるパスが返る状態で cplat_module_get_path() を呼び出す。
+    // [手順] - MAX_PATH を超えるパスが返る状態で cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);      // [確認_正常系] - cplat_module_get_path() の戻り値が CPLAT_OK であること。
@@ -314,9 +313,8 @@ TEST_F(moduleTest, get_path_returns_buffer_too_small_for_caller_buffer_windows)
             });
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - 呼び出し元のバッファーが不足する状態で cplat_module_get_path() を呼び出す。
+    // [手順] - 呼び出し元のバッファーが不足する状態で cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -337,9 +335,8 @@ TEST_F(moduleTest, get_path_returns_unknown_when_module_file_name_fails_windows)
     EXPECT_CALL(mock_windows, GetModuleFileNameW(_, _, _, _, _, _)).WillOnce(Return(0U));
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - GetModuleFileNameW() が失敗する状態で cplat_module_get_path() を呼び出す。
+    // [手順] - GetModuleFileNameW() が失敗する状態で cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -360,9 +357,8 @@ TEST_F(moduleTest, get_path_returns_out_of_memory_when_allocation_fails_windows)
     EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr));
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - cplat_malloc() が失敗する状態で cplat_module_get_path() を呼び出す。
+    // [手順] - cplat_malloc() が失敗する状態で cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -391,9 +387,8 @@ TEST_F(moduleTest, get_basename_handles_path_over_internal_buffer_windows)
             });
 
     // Act
-    int actual_ret = cplat_module_get_basename(
-        basename, sizeof(basename),
-        self_func_addr()); // [手順] - 初期バッファーを超える長いパスからベース名を取得するため cplat_module_get_basename() を呼び出す。
+    // [手順] - 初期バッファーを超える長いパスからベース名を取得するため cplat_module_get_basename() を呼び出す。
+    int actual_ret = cplat_module_get_basename(basename, sizeof(basename), self_func_addr());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_module_get_basename() の戻り値が CPLAT_OK であること。
@@ -409,9 +404,8 @@ TEST_F(moduleTest, get_path_rejects_null_out_path)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        nullptr, 16u,
-        self_func_addr()); // [手順] - path_out に nullptr を指定して cplat_module_get_path() を呼び出す。
+    // [手順] - path_out に nullptr を指定して cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(nullptr, 16u, self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -427,9 +421,8 @@ TEST_F(moduleTest, get_path_rejects_zero_size)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, 0u,
-        self_func_addr()); // [手順] - path_size に 0 を指定して cplat_module_get_path() を呼び出す。
+    // [手順] - path_size に 0 を指定して cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, 0u, self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -445,8 +438,8 @@ TEST_F(moduleTest, get_path_rejects_null_func_addr)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path), nullptr); // [手順] - func_addr に nullptr を指定して cplat_module_get_path() を呼び出す。
+    // [手順] - func_addr に nullptr を指定して cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), nullptr);
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -462,9 +455,8 @@ TEST_F(moduleTest, get_path_returns_buffer_too_small)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - 不足するバッファーを指定して cplat_module_get_path() を呼び出す。
+    // [手順] - 不足するバッファーを指定して cplat_module_get_path() を呼び出す。
+    int actual_ret = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -491,9 +483,8 @@ TEST_F(moduleTest, get_path_returns_unknown_when_normalization_fails)
             });
 
     // Act
-    const int result = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - パス正規化が失敗する状態で cplat_module_get_path() を呼び出す。
+    // [手順] - パス正規化が失敗する状態で cplat_module_get_path() を呼び出す。
+    const int result = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -519,9 +510,8 @@ TEST_F(moduleTest, get_path_returns_buffer_too_small_when_normalization_reports_
             });
 
     // Act
-    const int result = cplat_module_get_path(
-        path, sizeof(path),
-        self_func_addr()); // [手順] - 長過ぎるパスのエラーが返る状態で cplat_module_get_path() を呼び出す。
+    // [手順] - 長過ぎるパスのエラーが返る状態で cplat_module_get_path() を呼び出す。
+    const int result = cplat_module_get_path(path, sizeof(path), self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -539,12 +529,13 @@ TEST_F(moduleTest, get_path_clears_output_for_null_function_address)
     // Pre-Assert
 
     // Act
-    const int result = cplat_module_get_path(
-        path, sizeof(path), nullptr); // [手順] - func_addr に nullptr を指定して cplat_module_get_path() を呼び出す。
+    // [手順] - func_addr に nullptr を指定して cplat_module_get_path() を呼び出す。
+    const int result = cplat_module_get_path(path, sizeof(path), nullptr);
 
     // Assert
     // [確認_異常系] - cplat_module_get_path() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
+
     // [確認_異常系] - path[0] が '\0' であること。(不正引数時に出力先が空文字列であることの確認)
     EXPECT_EQ('\0', path[0]);
 }
@@ -562,9 +553,8 @@ TEST_F(moduleTest, get_basename_returns_module_name_without_extension)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_module_get_basename(
-        basename, sizeof(basename),
-        self_func_addr()); // [手順] - テスト バイナリ内の関数アドレスを指定して cplat_module_get_basename() を呼び出す。
+    // [手順] - テスト バイナリ内の関数アドレスを指定して cplat_module_get_basename() を呼び出す。
+    int actual_ret = cplat_module_get_basename(basename, sizeof(basename), self_func_addr());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_module_get_basename() の戻り値が CPLAT_OK であること。
@@ -579,9 +569,8 @@ TEST_F(moduleTest, get_basename_rejects_null_out_basename)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_module_get_basename(
-        nullptr, 16u,
-        self_func_addr()); // [手順] - basename_out に nullptr を指定して cplat_module_get_basename() を呼び出す。
+    // [手順] - basename_out に nullptr を指定して cplat_module_get_basename() を呼び出す。
+    int actual_ret = cplat_module_get_basename(nullptr, 16u, self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_basename() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -597,9 +586,8 @@ TEST_F(moduleTest, get_basename_rejects_zero_size)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_module_get_basename(
-        basename, 0u,
-        self_func_addr()); // [手順] - basename_size に 0 を指定して cplat_module_get_basename() を呼び出す。
+    // [手順] - basename_size に 0 を指定して cplat_module_get_basename() を呼び出す。
+    int actual_ret = cplat_module_get_basename(basename, 0u, self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_basename() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -617,13 +605,13 @@ TEST_F(moduleTest, get_basename_propagates_get_path_failure)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_module_get_basename(
-        basename, sizeof(basename),
-        nullptr); // [手順] - func_addr に nullptr を指定して cplat_module_get_basename() を呼び出す。
+    // [手順] - func_addr に nullptr を指定して cplat_module_get_basename() を呼び出す。
+    int actual_ret = cplat_module_get_basename(basename, sizeof(basename), nullptr);
 
     // Assert
     // [確認_異常系] - cplat_module_get_basename() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。(cplat_module_get_path() の結果がそのまま返ることの確認)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - basename が "" であること。(パス取得失敗時に出力先が空文字列へ初期化されることの確認)
     EXPECT_STREQ("", basename);
 }
@@ -637,13 +625,13 @@ TEST_F(moduleTest, get_basename_returns_buffer_too_small)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_module_get_basename(
-        basename, sizeof(basename),
-        self_func_addr()); // [手順] - 不足するバッファーを指定して cplat_module_get_basename() を呼び出す。
+    // [手順] - 不足するバッファーを指定して cplat_module_get_basename() を呼び出す。
+    int actual_ret = cplat_module_get_basename(basename, sizeof(basename), self_func_addr());
 
     // Assert
     // [確認_異常系] - cplat_module_get_basename() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+
     // [確認_異常系] - basename が "" であること。(容量不足時に出力先が空文字列へ初期化されることの確認)
     EXPECT_STREQ("", basename);
 }
@@ -663,8 +651,8 @@ TEST_F(moduleTest, extension_cut_finds_versioned_so)
     // Pre-Assert
 
     // Act
-    const char *cut = test_find_shared_lib_extension_cut(
-        name); // [手順] - 切り出し元の名前を指定して test_find_shared_lib_extension_cut() を呼び出す。
+    // [手順] - 切り出し元の名前を指定して test_find_shared_lib_extension_cut() を呼び出す。
+    const char *cut = test_find_shared_lib_extension_cut(name);
 
     // Assert
     // [確認_正常系] - test_find_shared_lib_extension_cut() の戻り値が name + 9 と一致すること。(".so.1.2.3" の先頭を指すことの確認)
@@ -680,8 +668,8 @@ TEST_F(moduleTest, extension_cut_finds_plain_so)
     // Pre-Assert
 
     // Act
-    const char *cut = test_find_shared_lib_extension_cut(
-        name); // [手順] - 切り出し元の名前を指定して test_find_shared_lib_extension_cut() を呼び出す。
+    // [手順] - 切り出し元の名前を指定して test_find_shared_lib_extension_cut() を呼び出す。
+    const char *cut = test_find_shared_lib_extension_cut(name);
 
     // Assert
     // [確認_正常系] - test_find_shared_lib_extension_cut() の戻り値が name + 9 と一致すること。(".so" の先頭を指すことの確認)
@@ -697,8 +685,8 @@ TEST_F(moduleTest, extension_cut_finds_dylib)
     // Pre-Assert
 
     // Act
-    const char *cut = test_find_shared_lib_extension_cut(
-        name); // [手順] - 切り出し元の名前を指定して test_find_shared_lib_extension_cut() を呼び出す。
+    // [手順] - 切り出し元の名前を指定して test_find_shared_lib_extension_cut() を呼び出す。
+    const char *cut = test_find_shared_lib_extension_cut(name);
 
     // Assert
     // [確認_正常系] - test_find_shared_lib_extension_cut() の戻り値が name + 9 と一致すること。(".dylib" の先頭を指すことの確認)
@@ -714,8 +702,8 @@ TEST_F(moduleTest, extension_cut_returns_null_for_other_extension)
     // Pre-Assert
 
     // Act
-    const char *cut = test_find_shared_lib_extension_cut(
-        name); // [手順] - 切り出し元の名前を指定して test_find_shared_lib_extension_cut() を呼び出す。
+    // [手順] - 切り出し元の名前を指定して test_find_shared_lib_extension_cut() を呼び出す。
+    const char *cut = test_find_shared_lib_extension_cut(name);
 
     // Assert
     // [確認_正常系] - test_find_shared_lib_extension_cut() の戻り値が nullptr であること。(汎用の拡張子除去へ委譲することの確認)
@@ -731,8 +719,8 @@ TEST_F(moduleTest, extension_cut_returns_null_for_short_name)
     // Pre-Assert
 
     // Act
-    const char *cut = test_find_shared_lib_extension_cut(
-        name); // [手順] - 切り出し元の名前を指定して test_find_shared_lib_extension_cut() を呼び出す。
+    // [手順] - 切り出し元の名前を指定して test_find_shared_lib_extension_cut() を呼び出す。
+    const char *cut = test_find_shared_lib_extension_cut(name);
 
     // Assert
     // [確認_正常系] - test_find_shared_lib_extension_cut() の戻り値が nullptr であること。(名前が拡張子より短いことの確認)
@@ -749,20 +737,23 @@ TEST_F(moduleTest, basename_core_handles_shared_and_regular_extensions)
     // Pre-Assert
 
     // Act
-    int shared_result = test_get_basename_from_path(
-        shared_basename, sizeof(shared_basename),
-        "/usr/lib/libsample.so.1"); // [手順] - バージョン付き共有ライブラリのパスを指定して test_get_basename_from_path() を呼び出す。
-    int regular_result = test_get_basename_from_path(
-        regular_basename, sizeof(regular_basename),
-        "/usr/bin/sample.txt"); // [手順] - 通常拡張子を持つパスを指定して test_get_basename_from_path() を呼び出す。
+    // [手順] - バージョン付き共有ライブラリのパスを指定して test_get_basename_from_path() を呼び出す。
+    int shared_result =
+        test_get_basename_from_path(shared_basename, sizeof(shared_basename), "/usr/lib/libsample.so.1");
+
+    // [手順] - 通常拡張子を持つパスを指定して test_get_basename_from_path() を呼び出す。
+    int regular_result = test_get_basename_from_path(regular_basename, sizeof(regular_basename), "/usr/bin/sample.txt");
 
     // Assert
     // [確認_正常系] - バージョン付き共有ライブラリ名に対する test_get_basename_from_path() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, shared_result);
+
     // [確認_正常系] - shared_basename が "libsample" であること。(バージョン付き .so が除去されることの確認)
     EXPECT_STREQ("libsample", shared_basename);
+
     // [確認_正常系] - 通常拡張子を持つ名前に対する test_get_basename_from_path() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, regular_result);
+
     // [確認_正常系] - regular_basename が "sample" であること。(通常拡張子が除去されることの確認)
     EXPECT_STREQ("sample", regular_basename);
 }
@@ -778,27 +769,31 @@ TEST_F(moduleTest, basename_core_rejects_empty_and_small_outputs)
     // Pre-Assert
 
     // Act
-    int empty_result =
-        test_get_basename_from_path(empty_basename, sizeof(empty_basename),
-                                    ""); // [手順] - 空のパスを指定して test_get_basename_from_path() を呼び出す。
-    int shared_result = test_get_basename_from_path(
-        shared_basename, sizeof(shared_basename),
-        "libsample.so"); // [手順] - 容量不足の出力先と共有ライブラリ名のパスを指定して test_get_basename_from_path() を呼び出す。
-    int regular_result = test_get_basename_from_path(
-        regular_basename, sizeof(regular_basename),
-        "sample.txt"); // [手順] - 容量不足の出力先と通常拡張子のパスを指定して test_get_basename_from_path() を呼び出す。
+    // [手順] - 空のパスを指定して test_get_basename_from_path() を呼び出す。
+    int empty_result = test_get_basename_from_path(empty_basename, sizeof(empty_basename), "");
+
+    // [手順] - 容量不足の出力先と共有ライブラリ名のパスを指定して test_get_basename_from_path() を呼び出す。
+    int shared_result = test_get_basename_from_path(shared_basename, sizeof(shared_basename), "libsample.so");
+
+    // [手順] - 容量不足の出力先と通常拡張子のパスを指定して test_get_basename_from_path() を呼び出す。
+    int regular_result = test_get_basename_from_path(regular_basename, sizeof(regular_basename), "sample.txt");
 
     // Assert
     // [確認_異常系] - 空のパスに対する test_get_basename_from_path() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, empty_result);
+
     // [確認_異常系] - empty_basename が "" であること。(空パス時の出力が空文字列であることの確認)
     EXPECT_STREQ("", empty_basename);
+
     // [確認_異常系] - 容量不足の共有ライブラリ名に対する test_get_basename_from_path() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, shared_result);
+
     // [確認_異常系] - shared_basename が "" であること。(共有ライブラリ名の容量不足時に出力が空文字列であることの確認)
     EXPECT_STREQ("", shared_basename);
+
     // [確認_異常系] - 容量不足の通常拡張子名に対する test_get_basename_from_path() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, regular_result);
+
     // [確認_異常系] - regular_basename が "" であること。(通常拡張子名の容量不足時に出力が空文字列であることの確認)
     EXPECT_STREQ("", regular_basename);
 }

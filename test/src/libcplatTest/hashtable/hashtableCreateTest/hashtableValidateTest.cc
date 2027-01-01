@@ -23,6 +23,7 @@ cplat_hashtable_config variable_value_config(size_t capacity, size_t value_stora
     config.key_size = 8;
     config.value_storage_size = value_storage_size;
     config.lifetime = 5;
+
     return config;
 }
 
@@ -38,8 +39,8 @@ class hashtableValidateTest : public Test
 TEST_F(hashtableValidateTest, attach_rejects_free_count_beyond_upper_bound)
 {
     // Arrange
-    cplat_hashtable_config config =
-        variable_value_config(4, 32); // [状態] - capacity 4、値ストレージ 32 バイトの設定を用意する。
+    // [状態] - capacity 4、値ストレージ 32 バイトの設定を用意する。
+    cplat_hashtable_config config = variable_value_config(4, 32);
     cplat_hashtable *ht = nullptr;
     cplat_hashtable *attached = nullptr;
     const void *mgmt = nullptr;
@@ -48,8 +49,9 @@ TEST_F(hashtableValidateTest, attach_rejects_free_count_beyond_upper_bound)
     size_t data_size = 0;
 
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht); // [状態] - テーブルを構築しておく。
-    test_hashtable_set_value_free_count(ht,
-                                        6); // [状態] - 空きブロックの個数を上限 capacity + 1 より大きい値へ書き換える。
+
+    // [状態] - 空きブロックの個数を上限 capacity + 1 より大きい値へ書き換える。
+    test_hashtable_set_value_free_count(ht, 6);
     (void)cplat_hashtable_buffer_size(ht, &mgmt_size, &data_size);
     (void)cplat_hashtable_buffer_ref(ht, &mgmt, &data);
     std::vector<unsigned char> mgmt_copy(static_cast<const unsigned char *>(mgmt),
@@ -67,6 +69,7 @@ TEST_F(hashtableValidateTest, attach_rejects_free_count_beyond_upper_bound)
     // Assert
     // [確認_異常系] - 空きブロックの個数が上限を超えている領域に対する cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
+
     // [確認_異常系] - attached が nullptr であること。(失敗後の ht_out が nullptr になったことの確認)
     EXPECT_EQ(nullptr, attached);
 

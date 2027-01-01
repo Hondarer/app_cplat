@@ -745,5 +745,6 @@ int hashtable_value_replace(cplat_hashtable *ht, size_t rec, const void *value,
     }
 
     memcpy(arena.storage + storage_offset, value, size);
+
     return CPLAT_OK;
 }

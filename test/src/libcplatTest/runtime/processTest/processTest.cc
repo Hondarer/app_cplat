@@ -102,34 +102,46 @@ TEST(processTest, MapsErrnoToCommonResults)
     // Pre-Assert
 
     // Act
-    int invalid_result = cplat_internal_result_from_errno(
-        EINVAL); // [手順] - EINVAL を指定して cplat_internal_result_from_errno() を呼び出す。
-    int permission_result = cplat_internal_result_from_errno(
-        EACCES); // [手順] - EACCES を指定して cplat_internal_result_from_errno() を呼び出す。
-    int timeout_result = cplat_internal_result_from_errno(
-        ETIMEDOUT); // [手順] - ETIMEDOUT を指定して cplat_internal_result_from_errno() を呼び出す。
-    int busy_result = cplat_internal_result_from_errno(
-        EBUSY); // [手順] - EBUSY を指定して cplat_internal_result_from_errno() を呼び出す。
-    int memory_result = cplat_internal_result_from_errno(
-        ENOMEM); // [手順] - ENOMEM を指定して cplat_internal_result_from_errno() を呼び出す。
-    int not_found_result = cplat_internal_result_from_errno(
-        ENOENT); // [手順] - ENOENT を指定して cplat_internal_result_from_errno() を呼び出す。
-    int other_result = cplat_internal_result_from_errno(
-        EDOM); // [手順] - EDOM を指定して cplat_internal_result_from_errno() を呼び出す。
+    // [手順] - EINVAL を指定して cplat_internal_result_from_errno() を呼び出す。
+    int invalid_result = cplat_internal_result_from_errno(EINVAL);
+
+    // [手順] - EACCES を指定して cplat_internal_result_from_errno() を呼び出す。
+    int permission_result = cplat_internal_result_from_errno(EACCES);
+
+    // [手順] - ETIMEDOUT を指定して cplat_internal_result_from_errno() を呼び出す。
+    int timeout_result = cplat_internal_result_from_errno(ETIMEDOUT);
+
+    // [手順] - EBUSY を指定して cplat_internal_result_from_errno() を呼び出す。
+    int busy_result = cplat_internal_result_from_errno(EBUSY);
+
+    // [手順] - ENOMEM を指定して cplat_internal_result_from_errno() を呼び出す。
+    int memory_result = cplat_internal_result_from_errno(ENOMEM);
+
+    // [手順] - ENOENT を指定して cplat_internal_result_from_errno() を呼び出す。
+    int not_found_result = cplat_internal_result_from_errno(ENOENT);
+
+    // [手順] - EDOM を指定して cplat_internal_result_from_errno() を呼び出す。
+    int other_result = cplat_internal_result_from_errno(EDOM);
 
     // Assert
     // [確認_正常系] - EINVAL に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, invalid_result);
+
     // [確認_正常系] - EACCES に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, permission_result);
+
     // [確認_正常系] - ETIMEDOUT に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, timeout_result);
+
     // [確認_正常系] - EBUSY に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_BUSY であること。
     EXPECT_EQ(CPLAT_ERR_BUSY, busy_result);
+
     // [確認_正常系] - ENOMEM に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, memory_result);
+
     // [確認_正常系] - ENOENT に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, not_found_result);
+
     // [確認_正常系] - EDOM に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, other_result);
 }
@@ -143,8 +155,8 @@ TEST(processTest, MapsWindowsInsufficientBuffer)
     // Pre-Assert
 
     // Act
-    int result = cplat_internal_result_from_windows_error(
-        ERROR_INSUFFICIENT_BUFFER); // [手順] - ERROR_INSUFFICIENT_BUFFER を指定して cplat_internal_result_from_windows_error() を呼び出す。
+    // [手順] - ERROR_INSUFFICIENT_BUFFER を指定して cplat_internal_result_from_windows_error() を呼び出す。
+    int result = cplat_internal_result_from_windows_error(ERROR_INSUFFICIENT_BUFFER);
 
     // Assert
     // [確認_正常系] - ERROR_INSUFFICIENT_BUFFER に対する cplat_internal_result_from_windows_error() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -173,6 +185,7 @@ TEST(processTest, RunSyncReturnsChildExitCode)
     // [Pre-Assert確認_正常系] - fork() が 1 回呼び出されること。
     // [Pre-Assert手順] - fork() から子プロセスの pid 4242 を返す。
     EXPECT_CALL(mock_unistd, fork(_, _, _)).WillOnce(Return(static_cast<pid_t>(4242)));
+
     // [Pre-Assert確認_正常系] - pidfd_open の syscall() が 4242 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - syscall() から ENOSYS を設定して -1 を返す。
     EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 4242, 0, _, _, _))
@@ -182,6 +195,7 @@ TEST(processTest, RunSyncReturnsChildExitCode)
                 errno = ENOSYS;
                 return -1L;
             });
+
     // [Pre-Assert確認_正常系] - waitpid() が 4242、WNOHANG を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から、終了ステータス 7 を設定して 4242 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 4242, _, WNOHANG))
@@ -211,13 +225,15 @@ TEST(processTest, EnvironmentOverridesAreAcceptedByRunSync)
     int status = 0;
 
     options.argv = argv;
-    options.env_overrides =
-        env_overrides; // [状態] - 環境変数 CPLAT_PROCESS_TEST_VALUE を "override-value" に上書きする。
+
+    // [状態] - 環境変数 CPLAT_PROCESS_TEST_VALUE を "override-value" に上書きする。
+    options.env_overrides = env_overrides;
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - fork() が 1 回呼び出されること。
     // [Pre-Assert手順] - fork() から子プロセスの pid 4243 を返す。
     EXPECT_CALL(mock_unistd, fork(_, _, _)).WillOnce(Return(static_cast<pid_t>(4243)));
+
     // [Pre-Assert確認_正常系] - pidfd_open の syscall() が 4243 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - syscall() から ENOSYS を設定して -1 を返す。
     EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 4243, 0, _, _, _))
@@ -227,6 +243,7 @@ TEST(processTest, EnvironmentOverridesAreAcceptedByRunSync)
                 errno = ENOSYS;
                 return -1L;
             });
+
     // [Pre-Assert確認_正常系] - waitpid() が 4243、WNOHANG を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から、終了ステータス 0 を設定して 4243 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 4243, _, WNOHANG))
@@ -260,9 +277,11 @@ TEST(processTest, WaitNoWaitReportsTimeoutForRunningProcess)
     // [Pre-Assert確認_正常系] - fork() が 1 回呼び出されること。
     // [Pre-Assert手順] - fork() から子プロセスの pid 4244 を返す。
     EXPECT_CALL(mock_unistd, fork(_, _, _)).WillOnce(Return(static_cast<pid_t>(4244)));
+
     // [Pre-Assert確認_正常系] - kill() が 4244、SIGKILL を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - kill() から 0 を返す。
     EXPECT_CALL(mock_unistd, kill(_, _, _, 4244, SIGKILL)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - pidfd_open の syscall() が 4244 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - syscall() から ENOSYS を設定して -1 を返す。
     EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 4244, 0, _, _, _))
@@ -272,6 +291,7 @@ TEST(processTest, WaitNoWaitReportsTimeoutForRunningProcess)
                 errno = ENOSYS;
                 return -1L;
             });
+
     // [Pre-Assert確認_正常系] - waitpid() が 4244、WNOHANG を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から 1 回目は未終了を示す 0、2 回目は終了ステータス 0 を設定して 4244 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 4244, _, WNOHANG))
@@ -284,13 +304,14 @@ TEST(processTest, WaitNoWaitReportsTimeoutForRunningProcess)
     ASSERT_EQ(CPLAT_OK, start_result); // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
     ASSERT_NE(nullptr, process);       // [確認_正常系] - process が nullptr 以外であること。
 
-    int wait_result = cplat_process_wait(
-        process,
-        cplat_test_timespan_zero()); // [手順] - cplat_test_timespan_zero() を指定して cplat_process_wait() を呼び出す。
-    int terminate_result = cplat_process_terminate(
-        process); // [手順] - 起動済みの子プロセスを指定して cplat_process_terminate() を呼び出す。
-    int final_wait =
-        cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() を呼び出す。
+    // [手順] - cplat_test_timespan_zero() を指定して cplat_process_wait() を呼び出す。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_zero());
+
+    // [手順] - 起動済みの子プロセスを指定して cplat_process_terminate() を呼び出す。
+    int terminate_result = cplat_process_terminate(process);
+
+    // [手順] - cplat_process_wait() を呼び出す。
+    int final_wait = cplat_process_wait(process, cplat_test_timespan_infinity());
 
     // [手順] - 終了の値の出力先を指定して cplat_process_get_exit_status() を呼び出す。
     int exit_result = cplat_process_get_exit_status(process, &exit_status);
@@ -325,18 +346,20 @@ TEST(processTest, WaitReturnsChildExitCode)
     // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, testing::Pointee(fake_process), FALSE, INFINITE))
         .WillOnce(Return(WAIT_OBJECT_0));
+
     // [Pre-Assert確認_正常系] - GetExitCodeProcess() が fake_process を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetExitCodeProcess() から、終了コード 7 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetExitCodeProcess(_, _, _, fake_process, _))
         .WillOnce(DoAll(SetArgPointee<4>(7), Return(TRUE)));
+
     // Cleanup の destroy 用
     // [Pre-Assert確認_正常系] - CloseHandle() が fake_process を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_process)).WillOnce(Return(TRUE));
 
     // Act
-    int wait_result =
-        cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() を呼び出す。
+    // [手順] - cplat_process_wait() を呼び出す。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_infinity());
 
     // [手順] - 終了の値の出力先を指定して cplat_process_get_exit_status() を呼び出す。
     int exit_result = cplat_process_get_exit_status(process, &exit_status);
@@ -371,11 +394,13 @@ TEST(processTest, WaitUsesOneTimerUntilDeadline)
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .Times(4)
         .WillRepeatedly(wait_timer_clock({0, 0, 4000000, 10000000}));
+
     // Cleanup の dispose 用
     // [Pre-Assert確認_正常系] - CloseHandle() が fake_process を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_process)).WillOnce(Return(TRUE));
     expect_one_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_one_timer]
+
     {
         testing::InSequence sequence;
 
@@ -383,11 +408,13 @@ TEST(processTest, WaitUsesOneTimerUntilDeadline)
         // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
         EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-100000), _, _, _, _))
             .WillOnce(Return(TRUE));
+
         // [Pre-Assert確認_正常系] - SetWaitableTimer() が相対時間 -60000 (残りの 6 ミリ秒) を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
         EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, DueTimeIs(-60000), _, _, _, _))
             .WillOnce(Return(TRUE));
     }
+
     // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 3 回呼び出されること。(期限の後に、待たない確認を 1 回行うことの確認)
     // [Pre-Assert手順] - WaitForMultipleObjects() から、待つハンドルを記録し、無期限の指定では末尾のタイマーの添字、それ以外は WAIT_TIMEOUT を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, _, _, FALSE, _))
@@ -401,13 +428,13 @@ TEST(processTest, WaitUsesOneTimerUntilDeadline)
             });
 
     // Act
-    int actual_ret = cplat_process_wait(
-        process,
-        cplat_test_timespan_from_milliseconds(10)); // [手順] - 期限 10 ms を指定して cplat_process_wait() を呼び出す。
+    // [手順] - 期限 10 ms を指定して cplat_process_wait() を呼び出す。
+    int actual_ret = cplat_process_wait(process, cplat_test_timespan_from_milliseconds(10));
 
     // Assert
     // [確認_異常系] - cplat_process_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
+
     // [確認_正常系] - actual_handles が、プロセスとタイマーを 2 回、プロセスだけを 1 回待った内容であること。
     EXPECT_EQ((std::vector<std::vector<HANDLE>>{
                   {fake_process, kFakeWaitTimer}, {fake_process, kFakeWaitTimer}, {fake_process}}),
@@ -434,30 +461,34 @@ TEST(processTest, WaitPrefersExitedProcessOverDeadline)
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 3 回呼び出されること。
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、時刻 0、0 を返した後は、期限を過ぎた 1 秒を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).Times(3).WillRepeatedly(wait_timer_clock({0, 0, 1000000000}));
+
     // Cleanup の dispose 用
     // [Pre-Assert確認_正常系] - CloseHandle() が fake_process を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_process)).WillOnce(Return(TRUE));
     expect_one_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_one_timer]
+
     // [Pre-Assert確認_正常系] - SetWaitableTimer() が kFakeWaitTimer を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetWaitableTimer() から TRUE を返す。
     EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, _, _, _, _, _)).WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 2U を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForMultipleObjects() から、時間が過ぎたことを示す末尾のタイマーの添字を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 2U, _, FALSE, INFINITE))
         .WillOnce(Return(WAIT_OBJECT_0 + 1U));
+
     // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1U、0U を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForMultipleObjects() から、期限の後の確認で終了していたことを示す WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, FALSE, 0U)).WillOnce(Return(WAIT_OBJECT_0));
+
     // [Pre-Assert確認_正常系] - GetExitCodeProcess() が fake_process を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetExitCodeProcess() から、終了コード 7 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetExitCodeProcess(_, _, _, fake_process, _))
         .WillOnce(DoAll(SetArgPointee<4>(7), Return(TRUE)));
 
     // Act
-    int wait_result = cplat_process_wait(
-        process,
-        cplat_test_timespan_from_milliseconds(10)); // [手順] - 期限 10 ms を指定して cplat_process_wait() を呼び出す。
+    // [手順] - 期限 10 ms を指定して cplat_process_wait() を呼び出す。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_from_milliseconds(10));
 
     // [手順] - 終了の値の出力先を指定して cplat_process_get_exit_status() を呼び出す。
     int exit_result = cplat_process_get_exit_status(process, &exit_status);
@@ -509,19 +540,20 @@ TEST(processTest, WaitReportsTimerFailuresAndCanWaitAgain)
     // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1U、INFINITE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, FALSE, INFINITE)).WillOnce(Return(WAIT_OBJECT_0));
+
     // [Pre-Assert確認_正常系] - GetExitCodeProcess() が fake_process を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetExitCodeProcess() から、終了コード 0 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetExitCodeProcess(_, _, _, fake_process, _))
         .WillOnce(DoAll(SetArgPointee<4>(0), Return(TRUE)));
+
     // Cleanup の dispose 用
     // [Pre-Assert確認_正常系] - CloseHandle() が fake_process を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_process)).WillOnce(Return(TRUE));
 
     // Act_2
-    int actual_ret_again = cplat_process_wait(
-        process,
-        cplat_test_timespan_infinity()); // [手順] - 同じプロセスを指定して、もう一度 cplat_process_wait() を呼び出す。
+    // [手順] - 同じプロセスを指定して、もう一度 cplat_process_wait() を呼び出す。
+    int actual_ret_again = cplat_process_wait(process, cplat_test_timespan_infinity());
 
     // Assert_2
     EXPECT_EQ(CPLAT_OK, actual_ret_again); // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_OK であること。
@@ -544,6 +576,7 @@ TEST(processTest, WaitNoWaitReportsTimeoutForAdoptedProcess)
 
     // Pre-Assert
     expect_no_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_no_timer]
+
     // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1U、fake_process だけの配列、FALSE、0U を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_TIMEOUT を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, testing::Pointee(fake_process), FALSE, 0U))
@@ -553,27 +586,31 @@ TEST(processTest, WaitNoWaitReportsTimeoutForAdoptedProcess)
     // [Pre-Assert手順] - TerminateProcess() から TRUE を返す。
     EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, fake_process, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - WaitForMultipleObjects() が 1U、fake_process だけの配列、FALSE、INFINITE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, testing::Pointee(fake_process), FALSE, INFINITE))
         .WillOnce(Return(WAIT_OBJECT_0));
+
     // [Pre-Assert確認_正常系] - GetExitCodeProcess() が fake_process を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetExitCodeProcess() から、CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetExitCodeProcess(_, _, _, fake_process, _))
         .WillOnce(DoAll(SetArgPointee<4>(CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE), Return(TRUE)));
+
     // Cleanup の destroy 用
     // [Pre-Assert確認_正常系] - CloseHandle() が fake_process を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_process)).WillOnce(Return(TRUE));
 
     // Act
-    int wait_result = cplat_process_wait(
-        process,
-        cplat_test_timespan_zero()); // [手順] - cplat_test_timespan_zero() を指定して cplat_process_wait() を呼び出す。
-    int terminate_result = cplat_process_terminate(
-        process); // [手順] - 起動済みの子プロセスを指定して cplat_process_terminate() を呼び出す。
-    int final_wait =
-        cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() を呼び出す。
+    // [手順] - cplat_test_timespan_zero() を指定して cplat_process_wait() を呼び出す。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_zero());
+
+    // [手順] - 起動済みの子プロセスを指定して cplat_process_terminate() を呼び出す。
+    int terminate_result = cplat_process_terminate(process);
+
+    // [手順] - cplat_process_wait() を呼び出す。
+    int final_wait = cplat_process_wait(process, cplat_test_timespan_infinity());
 
     // [手順] - 終了の値の出力先を指定して cplat_process_get_exit_status() を呼び出す。
     int exit_result = cplat_process_get_exit_status(process, &exit_status);
@@ -605,6 +642,7 @@ TEST(processTest, TerminateSucceedsForEndedOrEndingProcess)
         DWORD wait_result;
         int expected;
     };
+
     // [状態] - 終わる途中、終了コードが 259 の終了済み、実行中の権限の不足、アクセス拒否以外の失敗を用意する。
     const std::vector<terminate_case> cases = {
         {ERROR_ACCESS_DENIED, 7U, WAIT_TIMEOUT, CPLAT_OK},
@@ -619,6 +657,7 @@ TEST(processTest, TerminateSucceedsForEndedOrEndingProcess)
     {
         NiceMock<Mock_windows> mock_windows;
         cplat_process *process = cplat_internal_process_adopt_native(reinterpret_cast<intptr_t>(fake_process));
+
         // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
         ASSERT_NE(nullptr, process);
 
@@ -627,20 +666,24 @@ TEST(processTest, TerminateSucceedsForEndedOrEndingProcess)
         // [Pre-Assert手順] - TerminateProcess() から FALSE を返す。
         EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, fake_process, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
             .WillOnce(Return(FALSE));
+
         // [Pre-Assert確認_異常系 回数=4] - GetLastError() が 1 回呼び出されること。
         // [Pre-Assert手順] - GetLastError() から terminate_error を返す。
         EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(item.terminate_error));
+
         // [状態] - GetExitCodeProcess() から、exit_code を設定して TRUE を返すように既定動作を設定する。
         ON_CALL(mock_windows, GetExitCodeProcess(_, _, _, fake_process, _))
             .WillByDefault(DoAll(SetArgPointee<4>(item.exit_code), Return(TRUE)));
+
         // [状態] - WaitForSingleObject() から wait_result を返すように既定動作を設定する。
         ON_CALL(mock_windows, WaitForSingleObject(_, _, _, fake_process, 0U)).WillByDefault(Return(item.wait_result));
+
         // [状態] - CloseHandle() から TRUE を返すように既定動作を設定する。
         ON_CALL(mock_windows, CloseHandle(_, _, _, fake_process)).WillByDefault(Return(TRUE));
 
         // Act
-        actual.push_back(
-            cplat_process_terminate(process)); // [手順] - 各状態の子を指定して cplat_process_terminate() を呼び出す。
+        // [手順] - 各状態の子を指定して cplat_process_terminate() を呼び出す。
+        actual.push_back(cplat_process_terminate(process));
 
         // Cleanup
         cplat_process_dispose(process);
@@ -745,6 +788,7 @@ TEST(processTest, StartCreatesProcessWithCreateProcessW)
     // [Pre-Assert確認_正常系] - CreateFileU() が 3 回呼び出されること。
     // [Pre-Assert手順] - CreateFileU() からダミーの標準ハンドルを返す。
     EXPECT_CALL(mock_cplat, CreateFileU(_, _, _, _, _, _, _)).Times(3).WillRepeatedly(Return(stdio_handle));
+
     // [Pre-Assert確認_正常系] - InitializeProcThreadAttributeList() が 1U、0U を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - InitializeProcThreadAttributeList() から 1 回目は必要サイズ 64 を設定して FALSE、2 回目は TRUE を返す。
     EXPECT_CALL(mock_windows, InitializeProcThreadAttributeList(_, _, _, _, 1U, 0U, _))
@@ -755,10 +799,12 @@ TEST(processTest, StartCreatesProcessWithCreateProcessW)
                 return FALSE;
             })
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - UpdateProcThreadAttribute() が 0U、PROC_THREAD_ATTRIBUTE_HANDLE_LIST を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - UpdateProcThreadAttribute() から TRUE を返す。
     EXPECT_CALL(mock_windows, UpdateProcThreadAttribute(_, _, _, _, 0U, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, _, _, _, _))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - CreateProcessW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
@@ -773,8 +819,10 @@ TEST(processTest, StartCreatesProcessWithCreateProcessW)
                 info->dwThreadId = 1001U;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - DeleteProcThreadAttributeList() が 1 回呼び出されること。
     EXPECT_CALL(mock_windows, DeleteProcThreadAttributeList(_, _, _, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - CloseHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
@@ -814,6 +862,7 @@ TEST(processTest, StartReportsCreateProcessWFailure)
     // [Pre-Assert確認_異常系] - CreateFileU() が 3 回呼び出されること。
     // [Pre-Assert手順] - CreateFileU() からダミーの標準ハンドルを返す。
     EXPECT_CALL(mock_cplat, CreateFileU(_, _, _, _, _, _, _)).Times(3).WillRepeatedly(Return(stdio_handle));
+
     // [Pre-Assert確認_異常系] - InitializeProcThreadAttributeList() が 1U、0U を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - InitializeProcThreadAttributeList() から 1 回目は必要サイズ 64 を設定して FALSE、2 回目は TRUE を返す。
     EXPECT_CALL(mock_windows, InitializeProcThreadAttributeList(_, _, _, _, 1U, 0U, _))
@@ -824,18 +873,23 @@ TEST(processTest, StartReportsCreateProcessWFailure)
                 return FALSE;
             })
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - UpdateProcThreadAttribute() が 0U、PROC_THREAD_ATTRIBUTE_HANDLE_LIST を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - UpdateProcThreadAttribute() から TRUE を返す。
     EXPECT_CALL(mock_windows, UpdateProcThreadAttribute(_, _, _, _, 0U, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, _, _, _, _))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - CreateProcessW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessW() から FALSE を返す。
     EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_FILE_NOT_FOUND を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_FILE_NOT_FOUND));
+
     // [Pre-Assert確認_異常系] - DeleteProcThreadAttributeList() が 1 回呼び出されること。
     EXPECT_CALL(mock_windows, DeleteProcThreadAttributeList(_, _, _, _)).Times(1);
+
     // [Pre-Assert確認_異常系] - CloseHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
@@ -848,8 +902,10 @@ TEST(processTest, StartReportsCreateProcessWFailure)
     // [確認_異常系] - cplat_process_start() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, result);
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, stage); // [確認_異常系] - 段階が EXECUTE であること。
+
     // [確認_異常系] - 詳細のコードが ERROR_FILE_NOT_FOUND であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_FILE_NOT_FOUND), detail.code);
+
     // [確認_異常系] - process が nullptr であること。(CreateProcessW() 失敗時に process が nullptr のままであることの確認)
     EXPECT_EQ(nullptr, process);
 }
@@ -882,15 +938,19 @@ TEST(processTest, StartCreatesProcessWithInheritedStdio)
     // [Pre-Assert確認_正常系] - GetStdHandle() が STD_INPUT_HANDLE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() から親の標準入力ハンドルを返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE)).WillOnce(Return(stdin_source));
+
     // [Pre-Assert確認_正常系] - GetStdHandle() が STD_OUTPUT_HANDLE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() から親の標準出力ハンドルを返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillOnce(Return(stdout_source));
+
     // [Pre-Assert確認_正常系] - GetStdHandle() が STD_ERROR_HANDLE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() から親の標準エラー ハンドルを返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_ERROR_HANDLE)).WillOnce(Return(stderr_source));
+
     // [Pre-Assert確認_正常系] - GetCurrentProcess() が 3 回呼び出されること。
     // [Pre-Assert手順] - GetCurrentProcess() から現在プロセスのダミー ハンドルを返す。
     EXPECT_CALL(mock_windows, GetCurrentProcess(_, _, _)).Times(3).WillRepeatedly(Return(current_process));
+
     // [Pre-Assert確認_正常系] - DuplicateHandle() が current_process、stdin_source、current_process、0U、TRUE、DUPLICATE_SAME_ACCESS を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - DuplicateHandle() から、複製後の標準入力ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, current_process, stdin_source, current_process, _, 0U, TRUE,
@@ -902,6 +962,7 @@ TEST(processTest, StartCreatesProcessWithInheritedStdio)
                 *target = stdin_dup;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - DuplicateHandle() が current_process、stdout_source、current_process、0U、TRUE、DUPLICATE_SAME_ACCESS を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - DuplicateHandle() から、複製後の標準出力ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, current_process, stdout_source, current_process, _, 0U, TRUE,
@@ -913,6 +974,7 @@ TEST(processTest, StartCreatesProcessWithInheritedStdio)
                 *target = stdout_dup;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - DuplicateHandle() が current_process、stderr_source、current_process、0U、TRUE、DUPLICATE_SAME_ACCESS を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - DuplicateHandle() から、複製後の標準エラー ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, current_process, stderr_source, current_process, _, 0U, TRUE,
@@ -924,6 +986,7 @@ TEST(processTest, StartCreatesProcessWithInheritedStdio)
                 *target = stderr_dup;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - InitializeProcThreadAttributeList() が 1U、0U を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - InitializeProcThreadAttributeList() から 1 回目は必要サイズ 64 を設定して FALSE、2 回目は TRUE を返す。
     EXPECT_CALL(mock_windows, InitializeProcThreadAttributeList(_, _, _, _, 1U, 0U, _))
@@ -934,10 +997,12 @@ TEST(processTest, StartCreatesProcessWithInheritedStdio)
                 return FALSE;
             })
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - UpdateProcThreadAttribute() が 0U、PROC_THREAD_ATTRIBUTE_HANDLE_LIST を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - UpdateProcThreadAttribute() から TRUE を返す。
     EXPECT_CALL(mock_windows, UpdateProcThreadAttribute(_, _, _, _, 0U, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, _, _, _, _))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - CreateProcessW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
@@ -952,8 +1017,10 @@ TEST(processTest, StartCreatesProcessWithInheritedStdio)
                 info->dwThreadId = 1001U;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - DeleteProcThreadAttributeList() が 1 回呼び出されること。
     EXPECT_CALL(mock_windows, DeleteProcThreadAttributeList(_, _, _, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - CloseHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
@@ -993,14 +1060,17 @@ TEST(processTest, StartReportsDuplicateHandleFailure)
     // [Pre-Assert確認_異常系] - GetStdHandle() が STD_INPUT_HANDLE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() から親の標準入力ハンドルを返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE)).WillOnce(Return(stdin_source));
+
     // [Pre-Assert確認_異常系] - GetCurrentProcess() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetCurrentProcess() から現在プロセスのダミー ハンドルを返す。
     EXPECT_CALL(mock_windows, GetCurrentProcess(_, _, _)).WillOnce(Return(current_process));
+
     // [Pre-Assert確認_異常系] - DuplicateHandle() が current_process、stdin_source、current_process、0U、TRUE、DUPLICATE_SAME_ACCESS を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - DuplicateHandle() から FALSE を返す。
     EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, current_process, stdin_source, current_process, _, 0U, TRUE,
                                               DUPLICATE_SAME_ACCESS))
         .WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_INVALID_HANDLE を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_INVALID_HANDLE));
@@ -1013,8 +1083,10 @@ TEST(processTest, StartReportsDuplicateHandleFailure)
     // [確認_異常系] - cplat_process_start() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, result);
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_STDIO, stage); // [確認_異常系] - 段階が STDIO であること。
+
     // [確認_異常系] - 詳細のコードが ERROR_INVALID_HANDLE であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_INVALID_HANDLE), detail.code);
+
     // [確認_異常系] - process が nullptr であること。(DuplicateHandle() 失敗時に process が nullptr のままであることの確認)
     EXPECT_EQ(nullptr, process);
 }
@@ -1042,11 +1114,14 @@ TEST(processTest, StartFallsBackToNullDeviceWhenStdHandleInvalid)
     // [Pre-Assert確認_異常系] - GetStdHandle() が 3 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() から INVALID_HANDLE_VALUE を返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, _)).Times(3).WillRepeatedly(Return(INVALID_HANDLE_VALUE));
+
     // [Pre-Assert確認_異常系] - DuplicateHandle() が呼び出されないこと。
     EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_正常系] - CreateFileU() が 3 回呼び出されること。
     // [Pre-Assert手順] - CreateFileU() からダミーの null device ハンドルを返す。
     EXPECT_CALL(mock_cplat, CreateFileU(_, _, _, _, _, _, _)).Times(3).WillRepeatedly(Return(null_handle));
+
     // [Pre-Assert確認_正常系] - InitializeProcThreadAttributeList() が 1U、0U を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - InitializeProcThreadAttributeList() から 1 回目は必要サイズ 64 を設定して FALSE、2 回目は TRUE を返す。
     EXPECT_CALL(mock_windows, InitializeProcThreadAttributeList(_, _, _, _, 1U, 0U, _))
@@ -1057,10 +1132,12 @@ TEST(processTest, StartFallsBackToNullDeviceWhenStdHandleInvalid)
                 return FALSE;
             })
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - UpdateProcThreadAttribute() が 0U、PROC_THREAD_ATTRIBUTE_HANDLE_LIST を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - UpdateProcThreadAttribute() から TRUE を返す。
     EXPECT_CALL(mock_windows, UpdateProcThreadAttribute(_, _, _, _, 0U, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, _, _, _, _))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - CreateProcessW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
@@ -1075,8 +1152,10 @@ TEST(processTest, StartFallsBackToNullDeviceWhenStdHandleInvalid)
                 info->dwThreadId = 1001U;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - DeleteProcThreadAttributeList() が 1 回呼び出されること。
     EXPECT_CALL(mock_windows, DeleteProcThreadAttributeList(_, _, _, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - CloseHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
@@ -1120,6 +1199,7 @@ TEST(processTest, StartCreatesProcessWithNativeStdioHandle)
     // [Pre-Assert確認_正常系] - GetCurrentProcess() が 3 回呼び出されること。
     // [Pre-Assert手順] - GetCurrentProcess() から現在プロセスのダミー ハンドルを返す。
     EXPECT_CALL(mock_windows, GetCurrentProcess(_, _, _)).Times(3).WillRepeatedly(Return(current_process));
+
     // [Pre-Assert確認_正常系] - DuplicateHandle() が current_process、native_handle、current_process、0U、TRUE、DUPLICATE_SAME_ACCESS を指定して 3 回呼び出されること。
     // [Pre-Assert手順] - DuplicateHandle() から、複製後のハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, current_process, native_handle, current_process, _, 0U, TRUE,
@@ -1132,6 +1212,7 @@ TEST(processTest, StartCreatesProcessWithNativeStdioHandle)
                 *target = duplicated;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - InitializeProcThreadAttributeList() が 1U、0U を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - InitializeProcThreadAttributeList() から 1 回目は必要サイズ 64 を設定して FALSE、2 回目は TRUE を返す。
     EXPECT_CALL(mock_windows, InitializeProcThreadAttributeList(_, _, _, _, 1U, 0U, _))
@@ -1142,10 +1223,12 @@ TEST(processTest, StartCreatesProcessWithNativeStdioHandle)
                 return FALSE;
             })
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - UpdateProcThreadAttribute() が 0U、PROC_THREAD_ATTRIBUTE_HANDLE_LIST を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - UpdateProcThreadAttribute() から TRUE を返す。
     EXPECT_CALL(mock_windows, UpdateProcThreadAttribute(_, _, _, _, 0U, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, _, _, _, _))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - CreateProcessW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
@@ -1160,8 +1243,10 @@ TEST(processTest, StartCreatesProcessWithNativeStdioHandle)
                 info->dwThreadId = 1001U;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - DeleteProcThreadAttributeList() が 1 回呼び出されること。
     EXPECT_CALL(mock_windows, DeleteProcThreadAttributeList(_, _, _, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - CloseHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
@@ -1194,6 +1279,7 @@ TEST(processTest, RejectsInvalidArguments)
     // Assert
     // [確認_異常系] - cplat_process_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
+
     // [確認_異常系] - process が nullptr であること。(ハンドルが nullptr のままであることの確認)
     EXPECT_EQ(nullptr, process);
 }
@@ -1240,9 +1326,8 @@ TEST(processTest, GetsExecutablePath)
 #endif /* PLATFORM_ */
 
     // Act
-    int result = cplat_process_get_executable_path(
-        path,
-        sizeof(path)); // [手順] - 十分な容量のバッファーを指定して cplat_process_get_executable_path() を呼び出す。
+    // [手順] - 十分な容量のバッファーを指定して cplat_process_get_executable_path() を呼び出す。
+    int result = cplat_process_get_executable_path(path, sizeof(path));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_get_executable_path() の戻り値が CPLAT_OK であること。
@@ -1251,6 +1336,7 @@ TEST(processTest, GetsExecutablePath)
 #elif defined(PLATFORM_WINDOWS)
     // [確認_正常系] - path[0] が '\0' 以外であること。(取得した実行ファイルのパスが空文字列でないことの確認)
     EXPECT_NE('\0', path[0]);
+
     // [確認_正常系] - "processTest" を探した strstr() の戻り値が nullptr 以外であること。(パスに "processTest" が含まれることの確認)
     EXPECT_NE(nullptr, strstr(path, "processTest"));
 #endif /* PLATFORM_ */
@@ -1265,14 +1351,16 @@ TEST(processTest, ExecutablePathRejectsInvalidOutputArguments)
     // Pre-Assert
 
     // Act
-    int null_result = cplat_process_get_executable_path(
-        nullptr, sizeof(path)); // [手順] - 出力先に nullptr を指定して cplat_process_get_executable_path() を呼び出す。
-    int zero_size_result = cplat_process_get_executable_path(
-        path, 0); // [手順] - 出力先サイズに 0 を指定して cplat_process_get_executable_path() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_process_get_executable_path() を呼び出す。
+    int null_result = cplat_process_get_executable_path(nullptr, sizeof(path));
+
+    // [手順] - 出力先サイズに 0 を指定して cplat_process_get_executable_path() を呼び出す。
+    int zero_size_result = cplat_process_get_executable_path(path, 0);
 
     // Assert
     // [確認_異常系] - 出力先が nullptr の cplat_process_get_executable_path() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_result);
+
     // [確認_異常系] - 出力先サイズが 0 の cplat_process_get_executable_path() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, zero_size_result);
 }
@@ -1286,12 +1374,13 @@ TEST(processTest, ExecutablePathReportsSmallBuffer)
     // Pre-Assert
 
     // Act
-    int result = cplat_process_get_executable_path(
-        path, sizeof(path)); // [手順] - 1 バイトの出力先を指定して cplat_process_get_executable_path() を呼び出す。
+    // [手順] - 1 バイトの出力先を指定して cplat_process_get_executable_path() を呼び出す。
+    int result = cplat_process_get_executable_path(path, sizeof(path));
 
     // Assert
     // [確認_異常系] - cplat_process_get_executable_path() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, result);
+
     // [確認_異常系] - path[0] が '\0' であること。(バッファー不足時に出力先が空文字列であることの確認)
     EXPECT_EQ('\0', path[0]);
 }
@@ -1304,11 +1393,13 @@ TEST(processTest, ExecutablePathReturnsNonAsciiPathOver260Bytes)
     NiceMock<Mock_windows> mock_windows;
     std::wstring wpath = L"C:\\";
     std::string expected = "C:/";
+
     for (int i = 0; i < 100; ++i)
     {
         wpath += L"\u3042";
         expected += "\xE3\x81\x82";
     }
+
     wpath += L".exe";
     expected += ".exe";
     char path[PLATFORM_PATH_UTF8_SIZE] = {}; // [状態] - 300 バイト超の非 ASCII パスを収容するバッファーを用意する。
@@ -1326,10 +1417,8 @@ TEST(processTest, ExecutablePathReturnsNonAsciiPathOver260Bytes)
             });
 
     // Act
-    int actual_ret = cplat_process_get_executable_path(
-        path,
-        sizeof(
-            path)); // [手順] - PLATFORM_PATH_UTF8_SIZE の出力先を指定して cplat_process_get_executable_path() を呼び出す。
+    // [手順] - PLATFORM_PATH_UTF8_SIZE の出力先を指定して cplat_process_get_executable_path() を呼び出す。
+    int actual_ret = cplat_process_get_executable_path(path, sizeof(path));
 
     // Assert
     // [確認_正常系] - cplat_process_get_executable_path() の戻り値が CPLAT_OK であること。
@@ -1359,8 +1448,8 @@ TEST(processTest, ExecutablePathReturnsPathOverMaxPath)
             });
 
     // Act
-    int actual_ret = cplat_process_get_executable_path(
-        path, sizeof(path)); // [手順] - 1024 バイトの出力先を指定して cplat_process_get_executable_path() を呼び出す。
+    // [手順] - 1024 バイトの出力先を指定して cplat_process_get_executable_path() を呼び出す。
+    int actual_ret = cplat_process_get_executable_path(path, sizeof(path));
 
     // Assert
     // [確認_正常系] - cplat_process_get_executable_path() の戻り値が CPLAT_OK であること。
@@ -1389,8 +1478,8 @@ TEST(processTest, ExecutablePathReturnsBufferTooSmallForCallerBufferWindows)
             });
 
     // Act
-    int actual_ret = cplat_process_get_executable_path(
-        path, sizeof(path)); // [手順] - 容量不足の出力先を指定して cplat_process_get_executable_path() を呼び出す。
+    // [手順] - 容量不足の出力先を指定して cplat_process_get_executable_path() を呼び出す。
+    int actual_ret = cplat_process_get_executable_path(path, sizeof(path));
 
     // Assert
     // [確認_異常系] - cplat_process_get_executable_path() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -1411,9 +1500,8 @@ TEST(processTest, ExecutablePathReportsOutOfMemory)
     EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr));
 
     // Act
-    int actual_ret = cplat_process_get_executable_path(
-        path,
-        sizeof(path)); // [手順] - cplat_malloc() が失敗する状態で cplat_process_get_executable_path() を呼び出す。
+    // [手順] - cplat_malloc() が失敗する状態で cplat_process_get_executable_path() を呼び出す。
+    int actual_ret = cplat_process_get_executable_path(path, sizeof(path));
 
     // Assert
     // [確認_異常系] - cplat_process_get_executable_path() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -1476,6 +1564,7 @@ TEST(processTest, GetsTidReturnsSameValueInSameThread)
     // Assert
     // [確認_正常系] - 1 回目の cplat_process_get_tid() の戻り値が 0U 以外であること。(取得した TID が 0 でないことの確認)
     EXPECT_NE(0U, first_tid);
+
     // [確認_正常系] - 2 回目の cplat_process_get_tid() の戻り値が 1 回目の cplat_process_get_tid() の戻り値と一致すること。(同じスレッドからの 2 回の取得結果が一致することの確認)
     EXPECT_EQ(first_tid, second_tid);
 }
@@ -1489,15 +1578,17 @@ TEST(processTest, GetsTidDiffersBetweenThreads)
     // Pre-Assert
 
     // Act
-    std::thread worker(get_tid_in_thread,
-                       &worker_tid); // [手順] - 別のスレッドから cplat_process_get_tid() を呼び出す。
+    // [手順] - 別のスレッドから cplat_process_get_tid() を呼び出す。
+    std::thread worker(get_tid_in_thread, &worker_tid);
     worker.join();
-    uint32_t current_tid =
-        cplat_process_get_tid(); // [手順] - 呼び出し元のスレッドから cplat_process_get_tid() を呼び出す。
+
+    // [手順] - 呼び出し元のスレッドから cplat_process_get_tid() を呼び出す。
+    uint32_t current_tid = cplat_process_get_tid();
 
     // Assert
     // [確認_正常系] - worker_tid が 0U 以外であること。(別スレッドで取得した TID が 0 でないことの確認)
     EXPECT_NE(0U, worker_tid);
+
     // [確認_正常系] - worker_tid が current_tid 以外であること。(別スレッドの TID が呼び出し元のスレッドの TID と異なることの確認)
     EXPECT_NE(current_tid, worker_tid);
 }
@@ -1536,14 +1627,13 @@ TEST(processTest, ExecutablePathReportsReadlinkFailure)
         .WillOnce(Return(static_cast<ssize_t>(-1)));
 
     // Act
-    int result = cplat_process_get_executable_path(
-        path,
-        sizeof(
-            path)); // [手順] - readlink() が EACCES で失敗する状態で cplat_process_get_executable_path() を呼び出す。
+    // [手順] - readlink() が EACCES で失敗する状態で cplat_process_get_executable_path() を呼び出す。
+    int result = cplat_process_get_executable_path(path, sizeof(path));
 
     // Assert
     // [確認_異常系] - cplat_process_get_executable_path() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, result);
+
     // [確認_異常系] - path[0] が '\0' であること。(readlink() 失敗時に出力先が空文字列であることの確認)
     EXPECT_EQ('\0', path[0]);
 }
@@ -1569,6 +1659,7 @@ TEST(processTest, ExecutablePathReportsReadlinkLengthOverflow)
                 std::memcpy(buf, "/usr/bin", 8U);
                 return 8;
             });
+
     // [Pre-Assert確認_正常系] - fit_path に対して readlink() が "/proc/self/exe" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - readlink() から、"/a/tool" の 7 バイトを書き込んで 7 を返す。
     EXPECT_CALL(mock_unistd, readlink(_, _, _, StrEq("/proc/self/exe"), fit_path, sizeof(fit_path)))
@@ -1579,10 +1670,12 @@ TEST(processTest, ExecutablePathReportsReadlinkLengthOverflow)
                 std::memcpy(buf, "/a/tool", 7U);
                 return 7;
             });
+
     // [Pre-Assert確認_異常系] - zero_path に対して readlink() が "/proc/self/exe" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - readlink() から 0 を返す。
     EXPECT_CALL(mock_unistd, readlink(_, _, _, StrEq("/proc/self/exe"), zero_path, sizeof(zero_path)))
         .WillOnce(Return(static_cast<ssize_t>(0)));
+
     // [Pre-Assert確認_異常系] - one_byte に対して readlink() が "/proc/self/exe" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - readlink() から、1 バイトを書き込んで 1 を返す。
     EXPECT_CALL(mock_unistd, readlink(_, _, _, StrEq("/proc/self/exe"), one_byte, sizeof(one_byte)))
@@ -1595,35 +1688,40 @@ TEST(processTest, ExecutablePathReportsReadlinkLengthOverflow)
             });
 
     // Act
-    int rc_truncated = cplat_process_get_executable_path(
-        truncated_path,
-        sizeof(
-            truncated_path)); // [手順] - 容量 8 で切り詰めが起きる状態の cplat_process_get_executable_path() を呼び出す。
-    int rc_fit = cplat_process_get_executable_path(
-        fit_path,
-        sizeof(fit_path)); // [手順] - 容量 8 で 7 文字が収まる状態の cplat_process_get_executable_path() を呼び出す。
-    int rc_zero = cplat_process_get_executable_path(
-        zero_path,
-        sizeof(zero_path)); // [手順] - readlink() が 0 を返す状態の cplat_process_get_executable_path() を呼び出す。
-    int rc_one = cplat_process_get_executable_path(
-        one_byte,
-        sizeof(one_byte)); // [手順] - 容量 1 の出力先を指定して cplat_process_get_executable_path() を呼び出す。
+    // [手順] - 容量 8 で切り詰めが起きる状態の cplat_process_get_executable_path() を呼び出す。
+    int rc_truncated = cplat_process_get_executable_path(truncated_path, sizeof(truncated_path));
+
+    // [手順] - 容量 8 で 7 文字が収まる状態の cplat_process_get_executable_path() を呼び出す。
+    int rc_fit = cplat_process_get_executable_path(fit_path, sizeof(fit_path));
+
+    // [手順] - readlink() が 0 を返す状態の cplat_process_get_executable_path() を呼び出す。
+    int rc_zero = cplat_process_get_executable_path(zero_path, sizeof(zero_path));
+
+    // [手順] - 容量 1 の出力先を指定して cplat_process_get_executable_path() を呼び出す。
+    int rc_one = cplat_process_get_executable_path(one_byte, sizeof(one_byte));
 
     // Assert
     // [確認_異常系] - 容量 8 で 8 返却時の cplat_process_get_executable_path() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc_truncated);
+
     // [確認_異常系] - truncated_path[0] が '\0' であること。(切り詰め失敗時に先頭が NUL であることの確認)
     EXPECT_EQ('\0', truncated_path[0]);
+
     // [確認_正常系] - 容量 8 で 7 文字書込み時の cplat_process_get_executable_path() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, rc_fit);
+
     // [確認_正常系] - fit_path が "/a/tool" であること。(NUL 終端された 7 文字のパスが返ることの確認)
     EXPECT_STREQ("/a/tool", fit_path);
+
     // [確認_異常系] - readlink() が 0 を返す時の cplat_process_get_executable_path() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, rc_zero);
+
     // [確認_異常系] - zero_path[0] が '\0' であること。(0 返却失敗時に先頭が NUL であることの確認)
     EXPECT_EQ('\0', zero_path[0]);
+
     // [確認_異常系] - 容量 1 で 1 返却時の cplat_process_get_executable_path() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc_one);
+
     // [確認_異常系] - one_byte[0] が '\0' であること。(容量 1 の失敗時に先頭が NUL であることの確認)
     EXPECT_EQ('\0', one_byte[0]);
 }
@@ -1642,22 +1740,28 @@ TEST(processTest, RejectsInvalidArgumentVectors)
 
     // Act
     options.argv = nullptr;
+
     // [手順] - argv 自体が nullptr の options を指定して cplat_process_start() を呼び出す。
     int null_argv_result = cplat_process_start(&options, &process, nullptr, nullptr);
     options.argv = null_first_argv;
+
     // [手順] - argv[0] が nullptr の options を指定して cplat_process_start() を呼び出す。
     int null_first_result = cplat_process_start(&options, &process, nullptr, nullptr);
     options.argv = empty_argv;
+
     // [手順] - argv[0] が空文字列の options を指定して cplat_process_start() を呼び出す。
     int empty_first_result = cplat_process_start(&options, &process, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - argv が nullptr の cplat_process_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_argv_result);
+
     // [確認_異常系] - argv[0] が nullptr の cplat_process_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_first_result);
+
     // [確認_異常系] - argv[0] が空文字列の cplat_process_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_first_result);
+
     // [確認_異常系] - process が nullptr であること。(不正な argv で process が nullptr のままであることの確認)
     EXPECT_EQ(nullptr, process);
 }
@@ -1684,6 +1788,7 @@ TEST(processTest, RejectsInvalidEnvironmentOverride)
     // Assert
     // [確認_異常系] - cplat_process_start() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
+
     // [確認_異常系] - process が nullptr であること。(不正な環境変数上書きで process が nullptr のままであることの確認)
     EXPECT_EQ(nullptr, process);
 }
@@ -1713,6 +1818,7 @@ TEST(processTest, StartReportsProcessAllocationFailure)
     // [確認_異常系] - cplat_process_start() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, result);
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, stage); // [確認_異常系] - 段階が PREPARE であること。
+
     // [確認_異常系] - process が nullptr であること。(確保失敗時に process が nullptr のままであることの確認)
     EXPECT_EQ(nullptr, process);
 }
@@ -1759,16 +1865,20 @@ TEST(processTest, WaitMapsExitStatesAndRetriesEintr)
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
     NiceMock<Mock_sys_wait> mock_sys_wait;
-    cplat_process *normal_process =
-        cplat_internal_process_adopt_native(123); // [状態] - pid 123 の process を用意する。
-    cplat_process *signaled_process =
-        cplat_internal_process_adopt_native(124); // [状態] - pid 124 の process を用意する。
+
+    // [状態] - pid 123 の process を用意する。
+    cplat_process *normal_process = cplat_internal_process_adopt_native(123);
+
+    // [状態] - pid 124 の process を用意する。
+    cplat_process *signaled_process = cplat_internal_process_adopt_native(124);
     int normal_status = 7 << 8;
     int signaled_status = SIGTERM;
     cplat_process_exit_status normal_exit_status = cplat_test_process_exit_status_unset();
     cplat_process_exit_status signaled_exit_status = cplat_test_process_exit_status_unset();
+
     // [状態確認] - pid 123 の cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, normal_process);
+
     // [状態確認] - pid 124 の cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, signaled_process);
     errno = EINTR; // [状態] - 1 回目の waitpid() が EINTR を返す状態とする。
@@ -1783,6 +1893,7 @@ TEST(processTest, WaitMapsExitStatesAndRetriesEintr)
                 errno = ENOSYS;
                 return -1L;
             });
+
     // [Pre-Assert確認_正常系] - pidfd_open の syscall() が 124 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - syscall() から ENOSYS を設定して -1 を返す。
     EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 124, 0, _, _, _))
@@ -1792,6 +1903,7 @@ TEST(processTest, WaitMapsExitStatesAndRetriesEintr)
                 errno = ENOSYS;
                 return -1L;
             });
+
     // [Pre-Assert確認_正常系] - waitpid() が 123、WNOHANG を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から 1 回目は EINTR を設定して -1、2 回目は終了ステータス 7 を設定して 123 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 123, _, WNOHANG))
@@ -1803,21 +1915,21 @@ TEST(processTest, WaitMapsExitStatesAndRetriesEintr)
                 return static_cast<pid_t>(-1);
             })
         .WillOnce(DoAll(SetArgPointee<4>(normal_status), Return(static_cast<pid_t>(123))));
+
     // [Pre-Assert確認_正常系] - waitpid() が 124、WNOHANG を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から、SIGTERM 終了ステータスを設定して 124 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 124, _, WNOHANG))
         .WillOnce(DoAll(SetArgPointee<4>(signaled_status), Return(static_cast<pid_t>(124))));
 
     // Act
-    int normal_wait = cplat_process_wait(
-        normal_process,
-        cplat_test_timespan_infinity()); // [手順] - EINTR 後に正常終了する process を指定して cplat_process_wait() を呼び出す。
+    // [手順] - EINTR 後に正常終了する process を指定して cplat_process_wait() を呼び出す。
+    int normal_wait = cplat_process_wait(normal_process, cplat_test_timespan_infinity());
 
     // [手順] - 正常終了した process の終了コードを確認するため、process を指定して cplat_process_get_exit_status() を呼び出す。
     int normal_get = cplat_process_get_exit_status(normal_process, &normal_exit_status);
-    int signaled_wait = cplat_process_wait(
-        signaled_process,
-        cplat_test_timespan_infinity()); // [手順] - シグナル終了する process を指定して cplat_process_wait() を呼び出す。
+
+    // [手順] - シグナル終了する process を指定して cplat_process_wait() を呼び出す。
+    int signaled_wait = cplat_process_wait(signaled_process, cplat_test_timespan_infinity());
 
     // [手順] - シグナル終了した process を指定して cplat_process_get_exit_status() を呼び出す。
     int signaled_get = cplat_process_get_exit_status(signaled_process, &signaled_exit_status);
@@ -1831,6 +1943,7 @@ TEST(processTest, WaitMapsExitStatesAndRetriesEintr)
 
     // [確認_正常系] - normal_exit_status が終了コード 7 の通常の終了であること。
     EXPECT_THAT(normal_exit_status, ExitedWith(7));
+
     // [確認_正常系] - シグナル終了 process の cplat_process_wait() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, signaled_wait);
 
@@ -1852,6 +1965,7 @@ TEST(processTest, WaitReportsWaitpidFailure)
     NiceMock<Mock_unistd> mock_unistd;
     NiceMock<Mock_sys_wait> mock_sys_wait;
     cplat_process *process = cplat_internal_process_adopt_native(125); // [状態] - pid 125 の process を用意する。
+
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
 
@@ -1865,6 +1979,7 @@ TEST(processTest, WaitReportsWaitpidFailure)
                 errno = ENOSYS;
                 return -1L;
             });
+
     // [Pre-Assert確認_異常系] - waitpid() が 125、WNOHANG を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から EFAULT を設定して -1 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 125, _, WNOHANG))
@@ -1876,9 +1991,8 @@ TEST(processTest, WaitReportsWaitpidFailure)
             });
 
     // Act
-    int result = cplat_process_wait(
-        process,
-        cplat_test_timespan_infinity()); // [手順] - waitpid() が失敗する状態で cplat_process_wait() を呼び出す。
+    // [手順] - waitpid() が失敗する状態で cplat_process_wait() を呼び出す。
+    int result = cplat_process_wait(process, cplat_test_timespan_infinity());
 
     // Assert
     // [確認_異常系] - cplat_process_wait() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -1894,6 +2008,7 @@ TEST(processTest, TerminateReportsKillFailure)
     // Arrange
     NiceMock<Mock_unistd> mock_unistd;
     cplat_process *process = cplat_internal_process_adopt_native(126); // [状態] - pid 126 の process を用意する。
+
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
     errno = ESRCH; // [状態] - terminate 対象が存在せず kill() が失敗する状態とする。
@@ -1904,8 +2019,8 @@ TEST(processTest, TerminateReportsKillFailure)
     EXPECT_CALL(mock_unistd, kill(_, _, _, 126, SIGKILL)).WillOnce(Return(-1));
 
     // Act
-    int result =
-        cplat_process_terminate(process); // [手順] - kill() が失敗する状態で cplat_process_terminate() を呼び出す。
+    // [手順] - kill() が失敗する状態で cplat_process_terminate() を呼び出す。
+    int result = cplat_process_terminate(process);
 
     // Assert
     // [確認_異常系] - cplat_process_terminate() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -1921,21 +2036,21 @@ TEST(processTest, RejectsInvalidWaitAndExitArguments)
     // Arrange
     cplat_process *process = cplat_internal_process_adopt_native(127); // [状態] - pid 127 の process を用意する。
     cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
 
     // Pre-Assert
 
     // Act
-    int null_indefinite_wait = cplat_process_wait(
-        nullptr,
-        cplat_test_timespan_infinity()); // [手順] - process に nullptr を指定して cplat_process_wait() を呼び出す。
-    int null_wait = cplat_process_wait(
-        nullptr,
-        cplat_test_timespan_zero()); // [手順] - process に nullptr を指定して cplat_process_wait() を呼び出す。
-    int negative_wait =
-        cplat_process_wait(process, cplat_test_timespan_from_milliseconds(
-                                        -1)); // [手順] - 負の timeout を指定して cplat_process_wait() を呼び出す。
+    // [手順] - process に nullptr を指定して cplat_process_wait() を呼び出す。
+    int null_indefinite_wait = cplat_process_wait(nullptr, cplat_test_timespan_infinity());
+
+    // [手順] - process に nullptr を指定して cplat_process_wait() を呼び出す。
+    int null_wait = cplat_process_wait(nullptr, cplat_test_timespan_zero());
+
+    // [手順] - 負の timeout を指定して cplat_process_wait() を呼び出す。
+    int negative_wait = cplat_process_wait(process, cplat_test_timespan_from_milliseconds(-1));
 
     // [手順] - process に nullptr を指定して cplat_process_get_exit_status() を呼び出す。
     int null_exit_process = cplat_process_get_exit_status(nullptr, &exit_status);
@@ -1945,14 +2060,17 @@ TEST(processTest, RejectsInvalidWaitAndExitArguments)
 
     // [手順] - 待機前の process を指定して cplat_process_get_exit_status() を呼び出す。
     int running_exit = cplat_process_get_exit_status(process, &exit_status);
-    int null_terminate = cplat_process_terminate(
-        nullptr); // [手順] - process に nullptr を指定して cplat_process_terminate() を呼び出す。
+
+    // [手順] - process に nullptr を指定して cplat_process_terminate() を呼び出す。
+    int null_terminate = cplat_process_terminate(nullptr);
 
     // Assert
     // [確認_異常系] - nullptr process の cplat_process_wait() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_indefinite_wait);
+
     // [確認_異常系] - nullptr process の cplat_process_wait() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_wait);
+
     // [確認_異常系] - 負の timeout の cplat_process_wait() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, negative_wait);
 
@@ -1967,6 +2085,7 @@ TEST(processTest, RejectsInvalidWaitAndExitArguments)
 
     // [確認_異常系] - exit_status が、呼び出し前の値のままであること。
     EXPECT_THAT(exit_status, ProcessExitStatusEq(cplat_test_process_exit_status_unset()));
+
     // [確認_異常系] - nullptr process の cplat_process_terminate() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_terminate);
 
@@ -1995,56 +2114,76 @@ TEST(processTest, environment_helpers_handle_keys_and_capacity)
     // Pre-Assert
 
     // Act
-    size_t key_len = test_process_env_key_len(
-        "KEY=value"); // [手順] - 環境変数エントリ "KEY=value" を指定して test_process_env_key_len() を呼び出す。
-    size_t no_key_len = test_process_env_key_len(
-        "KEY"); // [手順] - 区切りを持たないエントリ "KEY" を指定して test_process_env_key_len() を呼び出す。
-    int matching_key = test_process_env_key_matches(
-        "KEY=value", "KEY", 3U); // [手順] - 一致するキーを指定して test_process_env_key_matches() を呼び出す。
-    int prefix_key = test_process_env_key_matches(
-        "KEY=value", "KE", 2U); // [手順] - 接頭辞だけのキーを指定して test_process_env_key_matches() を呼び出す。
-    int different_key = test_process_env_key_matches(
-        "KEY=value", "OTHER", 5U); // [手順] - 異なるキーを指定して test_process_env_key_matches() を呼び出す。
-    int replace_result = test_process_set_env_entry(
-        envp, 3U, replace_entry); // [手順] - 既存キーのエントリを指定して test_process_set_env_entry() を呼び出す。
-    int add_result = test_process_set_env_entry(
-        envp, 3U, add_entry); // [手順] - 新しいキーのエントリを指定して test_process_set_env_entry() を呼び出す。
-    int overflow_result = test_process_set_env_entry(
-        envp, 3U,
-        overflow_entry); // [手順] - 容量超過となるエントリを指定して test_process_set_env_entry() を呼び出す。
-    char **built_env = test_process_build_environment(
-        overrides); // [手順] - 上書きを指定して test_process_build_environment() を呼び出す。
-    char **invalid_env = test_process_build_environment(
-        invalid_overrides); // [手順] - 不正な上書きを指定して test_process_build_environment() を呼び出す。
-    const char *updated_value = test_process_find_env_value(
-        envp, "KEY"); // [手順] - 上書き後のキー "KEY" を指定して test_process_find_env_value() を呼び出す。
-    const char *missing_value = test_process_find_env_value(
-        envp, "MISSING"); // [手順] - 存在しないキー "MISSING" を指定して test_process_find_env_value() を呼び出す。
+    // [手順] - 環境変数エントリ "KEY=value" を指定して test_process_env_key_len() を呼び出す。
+    size_t key_len = test_process_env_key_len("KEY=value");
+
+    // [手順] - 区切りを持たないエントリ "KEY" を指定して test_process_env_key_len() を呼び出す。
+    size_t no_key_len = test_process_env_key_len("KEY");
+
+    // [手順] - 一致するキーを指定して test_process_env_key_matches() を呼び出す。
+    int matching_key = test_process_env_key_matches("KEY=value", "KEY", 3U);
+
+    // [手順] - 接頭辞だけのキーを指定して test_process_env_key_matches() を呼び出す。
+    int prefix_key = test_process_env_key_matches("KEY=value", "KE", 2U);
+
+    // [手順] - 異なるキーを指定して test_process_env_key_matches() を呼び出す。
+    int different_key = test_process_env_key_matches("KEY=value", "OTHER", 5U);
+
+    // [手順] - 既存キーのエントリを指定して test_process_set_env_entry() を呼び出す。
+    int replace_result = test_process_set_env_entry(envp, 3U, replace_entry);
+
+    // [手順] - 新しいキーのエントリを指定して test_process_set_env_entry() を呼び出す。
+    int add_result = test_process_set_env_entry(envp, 3U, add_entry);
+
+    // [手順] - 容量超過となるエントリを指定して test_process_set_env_entry() を呼び出す。
+    int overflow_result = test_process_set_env_entry(envp, 3U, overflow_entry);
+
+    // [手順] - 上書きを指定して test_process_build_environment() を呼び出す。
+    char **built_env = test_process_build_environment(overrides);
+
+    // [手順] - 不正な上書きを指定して test_process_build_environment() を呼び出す。
+    char **invalid_env = test_process_build_environment(invalid_overrides);
+
+    // [手順] - 上書き後のキー "KEY" を指定して test_process_find_env_value() を呼び出す。
+    const char *updated_value = test_process_find_env_value(envp, "KEY");
+
+    // [手順] - 存在しないキー "MISSING" を指定して test_process_find_env_value() を呼び出す。
+    const char *missing_value = test_process_find_env_value(envp, "MISSING");
 
     // Assert
     // [確認_正常系] - "KEY=value" に対する test_process_env_key_len() の戻り値が 3U であること。(KEY の長さが 3 であることの確認)
     EXPECT_EQ(3U, key_len);
+
     // [確認_異常系] - no_key_len が 0U であること。(区切りなしエントリの長さが 0 であることの確認)
     EXPECT_EQ(0U, no_key_len);
+
     // [確認_正常系] - 一致するキーに対する test_process_env_key_matches() の戻り値が 1 であること。(一致するキーと判定されることの確認)
     EXPECT_EQ(1, matching_key);
     EXPECT_EQ(0, prefix_key); // [確認_異常系] - prefix_key が 0 であること。(接頭辞だけのキーが不一致であることの確認)
     EXPECT_EQ(0, different_key); // [確認_異常系] - different_key が 0 であること。(異なるキーが不一致であることの確認)
+
     // [確認_正常系] - replace_result が 0 であること。(既存キーの上書きが成功することの確認)
     EXPECT_EQ(0, replace_result);
     EXPECT_EQ(0, add_result); // [確認_正常系] - add_result が 0 であること。(新しいキーの追加が成功することの確認)
+
     // [確認_異常系] - overflow_result が -1 であること。(容量超過の追加が失敗することの確認)
     EXPECT_EQ(-1, overflow_result);
+
     // [確認_正常系] - "KEY" を探した test_process_find_env_value() の戻り値が "new" であること。(上書き後の KEY が "new" であることの確認)
     EXPECT_STREQ("new", updated_value);
+
     // [確認_異常系] - "MISSING" を探した test_process_find_env_value() の戻り値が nullptr と一致すること。(未登録キーが nullptr であることの確認)
     EXPECT_EQ(static_cast<const char *>(nullptr), missing_value);
+
     // [確認_正常系] - 上書きを適用した test_process_build_environment() の戻り値が nullptr 以外であること。(環境配列が生成されることの確認)
     ASSERT_NE(static_cast<char **>(nullptr), built_env);
+
     // [確認_正常系] - "PATH" を探した test_process_find_env_value() の戻り値が "/custom/bin" であること。(PATH が上書きされることの確認)
     EXPECT_STREQ("/custom/bin", test_process_find_env_value(built_env, "PATH"));
+
     // [確認_正常系] - "CPLAT_PROCESS_TEST_HELPER" を探した test_process_find_env_value() の戻り値が "helper" であること。(追加した環境変数が検索できることの確認)
     EXPECT_STREQ("helper", test_process_find_env_value(built_env, "CPLAT_PROCESS_TEST_HELPER"));
+
     // [確認_異常系] - 不正な上書きを指定した test_process_build_environment() の戻り値が nullptr と一致すること。(不正な上書きで nullptr が返ることの確認)
     EXPECT_EQ(static_cast<char **>(nullptr), invalid_env);
 
@@ -2065,78 +2204,91 @@ TEST(processTest, child_stdio_helpers_handle_modes_and_errors)
     // [Pre-Assert確認_正常系] - open() が 3 回呼び出されること。
     // [Pre-Assert手順] - open() から 1 回目は 10、2 回目は 13、3 回目は -1 を返す。
     EXPECT_CALL(mock_fcntl, open(_, _, _, _, _, _)).WillOnce(Return(10)).WillOnce(Return(13)).WillOnce(Return(-1));
+
     // [Pre-Assert確認_正常系] - dup2() が 10、STDIN_FILENO を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - dup2() から、STDIN 向けに 0 を返す。
     EXPECT_CALL(mock_unistd, dup2(_, _, _, 10, STDIN_FILENO)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - close() が 10 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - close() から、fd 10 に対して 0 を返す。
     EXPECT_CALL(mock_unistd, close(_, _, _, 10)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - dup2() が 13、STDOUT_FILENO を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - dup2() から、null デバイス向けに -1 を返す。
     EXPECT_CALL(mock_unistd, dup2(_, _, _, 13, STDOUT_FILENO)).WillOnce(Return(-1));
+
     // [Pre-Assert確認_正常系] - close() が 13 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - close() から、fd 13 に対して 0 を返す。
     EXPECT_CALL(mock_unistd, close(_, _, _, 13)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - dup2() が 11、STDOUT_FILENO を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - dup2() から、ネイティブ ハンドル 11 に対して -1 を返す。
     EXPECT_CALL(mock_unistd, dup2(_, _, _, 11, STDOUT_FILENO)).WillOnce(Return(-1));
+
     // [Pre-Assert確認_正常系] - dup2() が 12、STDERR_FILENO を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - dup2() から、STDERR 向けに 0 を返す。
     EXPECT_CALL(mock_unistd, dup2(_, _, _, 12, STDERR_FILENO)).WillOnce(Return(0));
 
     // Act
-    int inherit_result = test_process_setup_child_stdio_one(
-        &spec, STDIN_FILENO,
-        O_RDONLY); // [手順] - 継承モードを指定して test_process_setup_child_stdio_one() を呼び出す。
+    // [手順] - 継承モードを指定して test_process_setup_child_stdio_one() を呼び出す。
+    int inherit_result = test_process_setup_child_stdio_one(&spec, STDIN_FILENO, O_RDONLY);
     spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
-    int null_result = test_process_setup_child_stdio_one(
-        &spec, STDIN_FILENO,
-        O_RDONLY); // [手順] - null デバイスへ接続するモードを指定して test_process_setup_child_stdio_one() を呼び出す。
-    int null_dup_failure_result = test_process_setup_child_stdio_one(
-        &spec, STDOUT_FILENO,
-        O_WRONLY); // [手順] - dup2() が失敗する状態で null デバイスへ接続するモードを指定して test_process_setup_child_stdio_one() を呼び出す。
-    int null_open_result = test_process_setup_child_stdio_one(
-        &spec, STDOUT_FILENO,
-        O_WRONLY); // [手順] - open() が失敗する状態で null デバイスへ接続するモードを指定して test_process_setup_child_stdio_one() を呼び出す。
+
+    // [手順] - null デバイスへ接続するモードを指定して test_process_setup_child_stdio_one() を呼び出す。
+    int null_result = test_process_setup_child_stdio_one(&spec, STDIN_FILENO, O_RDONLY);
+
+    // [手順] - dup2() が失敗する状態で null デバイスへ接続するモードを指定して test_process_setup_child_stdio_one() を呼び出す。
+    int null_dup_failure_result = test_process_setup_child_stdio_one(&spec, STDOUT_FILENO, O_WRONLY);
+
+    // [手順] - open() が失敗する状態で null デバイスへ接続するモードを指定して test_process_setup_child_stdio_one() を呼び出す。
+    int null_open_result = test_process_setup_child_stdio_one(&spec, STDOUT_FILENO, O_WRONLY);
     spec.mode = CPLAT_PROCESS_STDIO_NATIVE_HANDLE;
     spec.native_handle = -1;
-    int invalid_handle_result = test_process_setup_child_stdio_one(
-        &spec, STDOUT_FILENO,
-        O_WRONLY); // [手順] - 負のネイティブ ハンドルを指定して test_process_setup_child_stdio_one() を呼び出す。
+
+    // [手順] - 負のネイティブ ハンドルを指定して test_process_setup_child_stdio_one() を呼び出す。
+    int invalid_handle_result = test_process_setup_child_stdio_one(&spec, STDOUT_FILENO, O_WRONLY);
     spec.native_handle = 11;
-    int dup_failure_result = test_process_setup_child_stdio_one(
-        &spec, STDOUT_FILENO,
-        O_WRONLY); // [手順] - dup2() が失敗する状態でネイティブ ハンドルを指定して test_process_setup_child_stdio_one() を呼び出す。
+
+    // [手順] - dup2() が失敗する状態でネイティブ ハンドルを指定して test_process_setup_child_stdio_one() を呼び出す。
+    int dup_failure_result = test_process_setup_child_stdio_one(&spec, STDOUT_FILENO, O_WRONLY);
     spec.native_handle = 12;
-    int native_result = test_process_setup_child_stdio_one(
-        &spec, STDERR_FILENO,
-        O_WRONLY); // [手順] - ネイティブ ハンドルを指定して test_process_setup_child_stdio_one() を呼び出す。
+
+    // [手順] - ネイティブ ハンドルを指定して test_process_setup_child_stdio_one() を呼び出す。
+    int native_result = test_process_setup_child_stdio_one(&spec, STDERR_FILENO, O_WRONLY);
     int invalid_mode_value = 99;
     spec.mode = static_cast<cplat_process_stdio_mode>(invalid_mode_value);
-    int invalid_mode_result = test_process_setup_child_stdio_one(
-        &spec, STDERR_FILENO,
-        O_WRONLY); // [手順] - 不正な標準入出力モードを指定して test_process_setup_child_stdio_one() を呼び出す。
+
+    // [手順] - 不正な標準入出力モードを指定して test_process_setup_child_stdio_one() を呼び出す。
+    int invalid_mode_result = test_process_setup_child_stdio_one(&spec, STDERR_FILENO, O_WRONLY);
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_INHERIT;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_INHERIT;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_INHERIT;
-    int all_inherit_result = test_process_setup_child_stdio(
-        &options); // [手順] - 3 標準ストリームを継承する設定を指定して test_process_setup_child_stdio() を呼び出す。
+
+    // [手順] - 3 標準ストリームを継承する設定を指定して test_process_setup_child_stdio() を呼び出す。
+    int all_inherit_result = test_process_setup_child_stdio(&options);
 
     // Assert
     EXPECT_EQ(0, inherit_result); // [確認_正常系] - inherit_result が 0 であること。(継承モードが成功することの確認)
     EXPECT_EQ(0, null_result); // [確認_正常系] - null_result が 0 であること。(null デバイス接続が成功することの確認)
+
     // [確認_異常系] - null_dup_failure_result が -1 であること。(null デバイスの dup2() が失敗することの確認)
     EXPECT_EQ(-1, null_dup_failure_result);
+
     // [確認_異常系] - null_open_result が -1 であること。(null デバイスの open() が失敗することの確認)
     EXPECT_EQ(-1, null_open_result);
+
     // [確認_異常系] - invalid_handle_result が -1 であること。(負のハンドルが拒否されることの確認)
     EXPECT_EQ(-1, invalid_handle_result);
+
     // [確認_異常系] - dup_failure_result が -1 であること。(dup2() が失敗することの確認)
     EXPECT_EQ(-1, dup_failure_result);
+
     // [確認_正常系] - native_result が 0 であること。(ネイティブ ハンドル接続が成功することの確認)
     EXPECT_EQ(0, native_result);
+
     // [確認_異常系] - invalid_mode_result が -1 であること。(不正モードが拒否されることの確認)
     EXPECT_EQ(-1, invalid_mode_result);
+
     // [確認_正常系] - all_inherit_result が 0 であること。(全ストリーム継承が成功することの確認)
     EXPECT_EQ(0, all_inherit_result);
 }
@@ -2181,6 +2333,7 @@ TEST(processTest, exec_path_helper_handles_empty_segments_and_errno_rules)
     // Pre-Assert
     {
         testing::InSequence seq;
+
         // [Pre-Assert確認_異常系] - execve() が "/custom/tool" と等しい文字列を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - execve() から、errno に ENOEXEC を設定して -1 を返す。
         EXPECT_CALL(mock_unistd, execve(_, _, _, StrEq("/custom/tool"), _, _))
@@ -2202,6 +2355,7 @@ TEST(processTest, exec_path_helper_handles_empty_segments_and_errno_rules)
                     errno = ENOENT;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - 末尾の空区間の 2 件目として execve() が "./tool" と等しい文字列を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - execve() から、errno に ENOENT を設定して -1 を返す。
         EXPECT_CALL(mock_unistd, execve(_, _, _, StrEq("./tool"), _, _))
@@ -2223,6 +2377,7 @@ TEST(processTest, exec_path_helper_handles_empty_segments_and_errno_rules)
                     errno = ENOENT;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - 先頭の空区間の 2 件目として execve() が "/a/tool" と等しい文字列を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - execve() から、errno に ENOENT を設定して -1 を返す。
         EXPECT_CALL(mock_unistd, execve(_, _, _, StrEq("/a/tool"), _, _))
@@ -2244,6 +2399,7 @@ TEST(processTest, exec_path_helper_handles_empty_segments_and_errno_rules)
                     errno = ENOENT;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - 途中の空区間の 2 件目として execve() が "./tool" と等しい文字列を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - execve() から、errno に ENOENT を設定して -1 を返す。
         EXPECT_CALL(mock_unistd, execve(_, _, _, StrEq("./tool"), _, _))
@@ -2254,6 +2410,7 @@ TEST(processTest, exec_path_helper_handles_empty_segments_and_errno_rules)
                     errno = ENOENT;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - 途中の空区間の 3 件目として execve() が "/b/tool" と等しい文字列を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - execve() から、errno に ENOENT を設定して -1 を返す。
         EXPECT_CALL(mock_unistd, execve(_, _, _, StrEq("/b/tool"), _, _))
@@ -2276,6 +2433,7 @@ TEST(processTest, exec_path_helper_handles_empty_segments_and_errno_rules)
                     errno = ENOENT;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - 空の PATH の 2 件目として execve() が "/usr/bin/tool" と等しい文字列を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - execve() から、errno に ENOENT を設定して -1 を返す。
         EXPECT_CALL(mock_unistd, execve(_, _, _, StrEq("/usr/bin/tool"), _, _))
@@ -2299,6 +2457,7 @@ TEST(processTest, exec_path_helper_handles_empty_segments_and_errno_rules)
                     errno = ENOENT;
                     return -1;
                 });
+
         // [Pre-Assert確認_異常系] - PATH 未設定の 2 件目として execve() が "/usr/bin/tool" と等しい文字列を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - execve() から、errno に ENOENT を設定して -1 を返す。
         EXPECT_CALL(mock_unistd, execve(_, _, _, StrEq("/usr/bin/tool"), _, _))
@@ -2314,62 +2473,78 @@ TEST(processTest, exec_path_helper_handles_empty_segments_and_errno_rules)
 
     // Act
     errno = 0;
-    test_process_exec_with_path(
-        empty_argv, nullptr); // [手順] - 空文字列の argv[0] を指定して test_process_exec_with_path() を呼び出す。
+
+    // [手順] - 空文字列の argv[0] を指定して test_process_exec_with_path() を呼び出す。
+    test_process_exec_with_path(empty_argv, nullptr);
     empty_errno = errno;
 
     errno = 0;
-    test_process_exec_with_path(
-        long_name_argv,
-        nullptr); // [手順] - NAME_MAX 超の argv[0] を指定して test_process_exec_with_path() を呼び出す。
+
+    // [手順] - NAME_MAX 超の argv[0] を指定して test_process_exec_with_path() を呼び出す。
+    test_process_exec_with_path(long_name_argv, nullptr);
     long_name_errno = errno;
 
     errno = 0;
-    test_process_exec_with_path(
-        slash_argv, nullptr); // [手順] - '/' を含む argv[0] を指定して test_process_exec_with_path() を呼び出す。
+
+    // [手順] - '/' を含む argv[0] を指定して test_process_exec_with_path() を呼び出す。
+    test_process_exec_with_path(slash_argv, nullptr);
     slash_errno = errno;
 
-    test_process_exec_with_path(
-        tool_argv, env_trail); // [手順] - 末尾が空区間の PATH を指定して test_process_exec_with_path() を呼び出す。
-    test_process_exec_with_path(
-        tool_argv, env_lead); // [手順] - 先頭が空区間の PATH を指定して test_process_exec_with_path() を呼び出す。
-    test_process_exec_with_path(
-        tool_argv, env_mid); // [手順] - 途中が空区間の PATH を指定して test_process_exec_with_path() を呼び出す。
-    test_process_exec_with_path(
-        tool_argv, env_empty); // [手順] - 空文字列の PATH を指定して test_process_exec_with_path() を呼び出す。
-    test_process_exec_with_path(
-        tool_argv, env_unset); // [手順] - PATH 未設定の環境を指定して test_process_exec_with_path() を呼び出す。
+    // [手順] - 末尾が空区間の PATH を指定して test_process_exec_with_path() を呼び出す。
+    test_process_exec_with_path(tool_argv, env_trail);
+
+    // [手順] - 先頭が空区間の PATH を指定して test_process_exec_with_path() を呼び出す。
+    test_process_exec_with_path(tool_argv, env_lead);
+
+    // [手順] - 途中が空区間の PATH を指定して test_process_exec_with_path() を呼び出す。
+    test_process_exec_with_path(tool_argv, env_mid);
+
+    // [手順] - 空文字列の PATH を指定して test_process_exec_with_path() を呼び出す。
+    test_process_exec_with_path(tool_argv, env_empty);
+
+    // [手順] - PATH 未設定の環境を指定して test_process_exec_with_path() を呼び出す。
+    test_process_exec_with_path(tool_argv, env_unset);
 
     // Assert
     // [確認_異常系] - empty_errno が ENOENT であること。(空文字列の argv[0] で ENOENT になることの確認)
     EXPECT_EQ(ENOENT, empty_errno);
+
     // [確認_異常系] - long_name_errno が ENAMETOOLONG であること。(NAME_MAX 超の argv[0] で ENAMETOOLONG になることの確認)
     EXPECT_EQ(ENAMETOOLONG, long_name_errno);
+
     // [確認_正常系] - slash_paths.size() の戻り値が 1U であること。(直接指定で 1 回だけ試行されることの確認)
     EXPECT_EQ(1U, slash_paths.size());
+
     // [確認_異常系] - slash_errno が ENOEXEC であること。(直接指定時の errno が維持されることの確認)
     EXPECT_EQ(ENOEXEC, slash_errno);
+
     // [確認_正常系] - trail_paths.size() の戻り値が 2U であること。(末尾の空区間で 2 候補試行されることの確認)
     ASSERT_EQ(2U, trail_paths.size());
     EXPECT_EQ("/a/tool", trail_paths[0]); // [確認_正常系] - trail_paths[0] が "/a/tool" であること。
     EXPECT_EQ("./tool", trail_paths[1]);  // [確認_正常系] - trail_paths[1] が "./tool" であること。
+
     // [確認_正常系] - lead_paths.size() の戻り値が 2U であること。(先頭の空区間で 2 候補試行されることの確認)
     ASSERT_EQ(2U, lead_paths.size());
     EXPECT_EQ("./tool", lead_paths[0]);  // [確認_正常系] - lead_paths[0] が "./tool" であること。
     EXPECT_EQ("/a/tool", lead_paths[1]); // [確認_正常系] - lead_paths[1] が "/a/tool" であること。
+
     // [確認_正常系] - mid_paths.size() の戻り値が 3U であること。(途中の空区間で 3 候補試行されることの確認)
     ASSERT_EQ(3U, mid_paths.size());
     EXPECT_EQ("/a/tool", mid_paths[0]); // [確認_正常系] - mid_paths[0] が "/a/tool" であること。
     EXPECT_EQ("./tool", mid_paths[1]);  // [確認_正常系] - mid_paths[1] が "./tool" であること。
     EXPECT_EQ("/b/tool", mid_paths[2]); // [確認_正常系] - mid_paths[2] が "/b/tool" であること。
+
     // [確認_正常系] - empty_path_calls.size() の戻り値が 2U であること。(空の PATH で既定パス 2 候補が試行されることの確認)
     ASSERT_EQ(2U, empty_path_calls.size());
     EXPECT_EQ("/bin/tool", empty_path_calls[0]); // [確認_正常系] - empty_path_calls[0] が "/bin/tool" であること。
+
     // [確認_正常系] - empty_path_calls[1] が "/usr/bin/tool" であること。
     EXPECT_EQ("/usr/bin/tool", empty_path_calls[1]);
+
     // [確認_正常系] - unset_path_calls.size() の戻り値が 2U であること。(PATH 未設定で既定パス 2 候補が試行されることの確認)
     ASSERT_EQ(2U, unset_path_calls.size());
     EXPECT_EQ("/bin/tool", unset_path_calls[0]); // [確認_正常系] - unset_path_calls[0] が "/bin/tool" であること。
+
     // [確認_正常系] - unset_path_calls[1] が "/usr/bin/tool" であること。
     EXPECT_EQ("/usr/bin/tool", unset_path_calls[1]);
 }
@@ -2389,6 +2564,7 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
     // Pre-Assert
     {
         called_paths.clear();
+
         // [Pre-Assert確認_正常系] - execve() が 2 回呼び出されること。
         // [Pre-Assert手順] - execve() から、errno に 1 回目は EACCES、2 回目は ENOENT を設定して、毎回 -1 を返す。
         EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _))
@@ -2408,8 +2584,8 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
                 });
 
         // Act
-        test_process_exec_with_path(
-            tool_argv, env_ab); // [手順] - PATH に /a と /b を指定して test_process_exec_with_path() を呼び出す。
+        // [手順] - PATH に /a と /b を指定して test_process_exec_with_path() を呼び出す。
+        test_process_exec_with_path(tool_argv, env_ab);
 
         // Assert
         EXPECT_EQ(2U, called_paths.size()); // [確認_正常系] - called_paths.size() の戻り値が 2U であること。
@@ -2420,6 +2596,7 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
     // Pre-Assert_2
     {
         called_paths.clear();
+
         // [Pre-Assert確認_正常系] - execve() が 2 回呼び出されること。
         // [Pre-Assert手順] - execve() から、errno に 1 回目は ENOENT、2 回目は EACCES を設定して、毎回 -1 を返す。
         EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _))
@@ -2439,8 +2616,8 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
                 });
 
         // Act_2
-        test_process_exec_with_path(
-            tool_argv, env_ab); // [手順] - PATH に /a と /b を指定して test_process_exec_with_path() を呼び出す。
+        // [手順] - PATH に /a と /b を指定して test_process_exec_with_path() を呼び出す。
+        test_process_exec_with_path(tool_argv, env_ab);
 
         // Assert_2
         EXPECT_EQ(2U, called_paths.size()); // [確認_正常系] - called_paths.size() の戻り値が 2U であること。
@@ -2452,6 +2629,7 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
     for (int stop_errno : {ENOEXEC, ETXTBSY})
     {
         called_paths.clear();
+
         // [Pre-Assert確認_正常系 回数=2] - execve() が 1 回呼び出されること。
         // [Pre-Assert手順] - execve() から、errno に stop_errno を設定して -1 を返す。
         EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _))
@@ -2465,8 +2643,8 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
                 });
 
         // Act_3
-        test_process_exec_with_path(
-            tool_argv, env_ab); // [手順] - PATH に /a と /b を指定して test_process_exec_with_path() を呼び出す。
+        // [手順] - PATH に /a と /b を指定して test_process_exec_with_path() を呼び出す。
+        test_process_exec_with_path(tool_argv, env_ab);
 
         // Assert_3
         ASSERT_EQ(1U, called_paths.size());    // [確認_正常系 回数=2] - called_paths.size() の戻り値が 1U であること。
@@ -2480,6 +2658,7 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
         char path_five[] = "PATH=/a:/b:/c:/d:/e";
         char *env_five[] = {path_five, nullptr};
         called_paths.clear();
+
         // [Pre-Assert確認_正常系] - execve() が 5 回呼び出されること。
         // [Pre-Assert手順] - execve() から、errno に 1 回目は ENOTDIR、2 回目は ESTALE、3 回目は ENODEV、4 回目は ETIMEDOUT、5 回目は ENOENT を設定して、毎回 -1 を返す。
         EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _))
@@ -2520,9 +2699,8 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
                 });
 
         // Act_4
-        test_process_exec_with_path(
-            tool_argv,
-            env_five); // [手順] - PATH に /a から /e までの 5 区間を指定して test_process_exec_with_path() を呼び出す。
+        // [手順] - PATH に /a から /e までの 5 区間を指定して test_process_exec_with_path() を呼び出す。
+        test_process_exec_with_path(tool_argv, env_five);
 
         // Assert_4
         EXPECT_EQ(5U, called_paths.size()); // [確認_正常系] - called_paths.size() の戻り値が 5U であること。
@@ -2536,13 +2714,13 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
         std::string all_huge = "PATH=" + huge_dir + ":" + huge_dir;
         char *env_all_huge[] = {const_cast<char *>(all_huge.c_str()), nullptr};
         called_paths.clear();
-        EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _))
-            .Times(0); // [Pre-Assert確認_異常系] - execve() が呼び出されないこと。
+
+        // [Pre-Assert確認_異常系] - execve() が呼び出されないこと。
+        EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _)).Times(0);
 
         // Act_5
-        test_process_exec_with_path(
-            tool_argv,
-            env_all_huge); // [手順] - PATH に PLATFORM_PATH_SIZE を超える 2 区間を指定して test_process_exec_with_path() を呼び出す。
+        // [手順] - PATH に PLATFORM_PATH_SIZE を超える 2 区間を指定して test_process_exec_with_path() を呼び出す。
+        test_process_exec_with_path(tool_argv, env_all_huge);
 
         // Assert_5
         EXPECT_EQ(ENAMETOOLONG, errno); // [確認_異常系] - errno が ENAMETOOLONG であること。
@@ -2551,6 +2729,7 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
         std::string mixed = "PATH=" + huge_dir + ":/b";
         char *env_mixed[] = {const_cast<char *>(mixed.c_str()), nullptr};
         called_paths.clear();
+
         // [Pre-Assert確認_正常系] - "/b/tool" と等しい文字列を指定して execve() が 1 回呼び出されること。
         // [Pre-Assert手順] - execve() から、errno に ENOENT を設定して -1 を返す。
         EXPECT_CALL(mock_unistd, execve(_, _, _, StrEq("/b/tool"), _, _))
@@ -2563,9 +2742,8 @@ TEST(processTest, exec_path_helper_reports_eacces_and_immediate_errors)
                 });
 
         // Act_6
-        test_process_exec_with_path(
-            tool_argv,
-            env_mixed); // [手順] - PATH に PLATFORM_PATH_SIZE を超える区間と /b を指定して test_process_exec_with_path() を呼び出す。
+        // [手順] - PATH に PLATFORM_PATH_SIZE を超える区間と /b を指定して test_process_exec_with_path() を呼び出す。
+        test_process_exec_with_path(tool_argv, env_mixed);
 
         // Assert_6
         EXPECT_EQ(1U, called_paths.size()); // [確認_正常系] - called_paths.size() の戻り値が 1U であること。
@@ -2583,11 +2761,13 @@ TEST(processTest, real_process_start_reports_eacces_when_candidate_lacks_exec_pe
     }
 
     char tmp_dir[] = "/tmp/cplat_exec_perm_XXXXXX";
+
     // [状態] - 一時ディレクトリを作成する。
     // [状態確認] - mkdtemp() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, ::mkdtemp(tmp_dir));
     std::string dir_str(tmp_dir);
     std::string script_path = dir_str + "/noexec_tool";
+
     {
         int fd = ::open(script_path.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0644);
         ASSERT_GE(fd, 0); // [状態確認] - fd が 0 以上であること。
@@ -2595,6 +2775,7 @@ TEST(processTest, real_process_start_reports_eacces_when_candidate_lacks_exec_pe
     }
 
     int err_pipe[2] = {-1, -1};
+
     // [状態] - パイプを生成する。
     // [状態確認] - pipe() の戻り値が 0 であること。
     ASSERT_EQ(0, ::pipe(err_pipe));
@@ -2618,6 +2799,7 @@ TEST(processTest, real_process_start_reports_eacces_when_candidate_lacks_exec_pe
     cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
     cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
     cplat_error detail = {};
+
     // [手順] - 実行権限のないファイルを指定して cplat_process_run_sync() を呼び出す。
     int run_rc =
         cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_status, &stage, &detail);
@@ -2629,6 +2811,7 @@ TEST(processTest, real_process_start_reports_eacces_when_candidate_lacks_exec_pe
     {
         stderr_output.append(buf, static_cast<size_t>(n));
     }
+
     (void)::close(err_pipe[0]);
     (void)::unlink(script_path.c_str());
     (void)::rmdir(tmp_dir);
@@ -2654,6 +2837,7 @@ TEST(processTest, wait_reports_timeout_at_finite_deadline)
     cplat_monotonic_time first = {};
     cplat_monotonic_time second = {};
     int clock_count = 0;
+
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
     first.tv_sec = 1;
@@ -2669,6 +2853,7 @@ TEST(processTest, wait_reports_timeout_at_finite_deadline)
                 errno = ENOSYS;
                 return -1L;
             });
+
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が開始時と残り時間確認時に呼び出されること。
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、1 回目は 1 秒、2 回目は 2 秒を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
@@ -2679,14 +2864,14 @@ TEST(processTest, wait_reports_timeout_at_finite_deadline)
                 *arg = (clock_count++ == 0) ? first : second;
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_正常系] - waitpid() が 128、WNOHANG を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から未終了を示す 0 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 128, _, WNOHANG)).WillOnce(Return(static_cast<pid_t>(0)));
 
     // Act
-    int result = cplat_process_wait(
-        process, cplat_test_timespan_from_milliseconds(
-                     500)); // [手順] - 終了しないプロセスと有限の待機時間を指定して cplat_process_wait() を呼び出す。
+    // [手順] - 終了しないプロセスと有限の待機時間を指定して cplat_process_wait() を呼び出す。
+    int result = cplat_process_wait(process, cplat_test_timespan_from_milliseconds(500));
 
     // Assert
     // [確認_正常系] - cplat_process_wait() の戻り値が CPLAT_ERR_TIMEOUT であること。
@@ -2707,6 +2892,7 @@ TEST(processTest, wait_sleeps_before_finite_deadline_and_detects_exit)
     cplat_monotonic_time now = {};
     int status = 4 << 8;
     cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
     now.tv_sec = 1;
@@ -2721,6 +2907,7 @@ TEST(processTest, wait_sleeps_before_finite_deadline_and_detects_exit)
                 errno = ENOSYS;
                 return -1L;
             });
+
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が開始時と残り時間確認時に呼び出されること。
     // [Pre-Assert手順] - cplat_monotonic_time_now() から 1 秒を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
@@ -2731,19 +2918,20 @@ TEST(processTest, wait_sleeps_before_finite_deadline_and_detects_exit)
                 *arg = now;
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_正常系] - waitpid() が 131、WNOHANG を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から 1 回目は未終了を示す 0、2 回目は終了ステータス 4 を設定して 131 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 131, _, WNOHANG))
         .WillOnce(Return(static_cast<pid_t>(0)))
         .WillOnce(DoAll(SetArgPointee<4>(status), Return(static_cast<pid_t>(131))));
+
     // [Pre-Assert確認_正常系] - usleep() が 1000U を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - usleep() から 0 を返す。
     EXPECT_CALL(mock_unistd, usleep(_, _, _, 1000U)).WillOnce(Return(0));
 
     // Act
-    int wait_result = cplat_process_wait(
-        process, cplat_test_timespan_from_milliseconds(
-                     500)); // [手順] - 期限前のプロセスと有限の待機時間を指定して cplat_process_wait() を呼び出す。
+    // [手順] - 期限前のプロセスと有限の待機時間を指定して cplat_process_wait() を呼び出す。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_from_milliseconds(500));
 
     // [手順] - 終了の値の出力先を指定して cplat_process_get_exit_status() を呼び出す。
     int exit_result = cplat_process_get_exit_status(process, &exit_status);
@@ -2777,28 +2965,34 @@ TEST(processTest, environment_helpers_report_invalid_and_allocation_failures)
     // [Pre-Assert確認_異常系] - cplat_malloc() が 2 回呼び出されること。
     // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
     EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr)).WillOnce(Return(nullptr));
+
     // [Pre-Assert確認_異常系] - cplat_calloc() が 2 回呼び出されること。
     // [Pre-Assert手順] - cplat_calloc() から 1 回目は nullptr を返し、2 回目は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr)).WillOnce(DoDefault());
 
     // Act
-    set_result = test_process_set_env_entry(
-        envp, 2U,
-        valid_entry); // [手順] - 環境変数エントリの確保が失敗する状態で test_process_set_env_entry() を呼び出す。
+    // [手順] - 環境変数エントリの確保が失敗する状態で test_process_set_env_entry() を呼び出す。
+    set_result = test_process_set_env_entry(envp, 2U, valid_entry);
     test_process_free_envp(nullptr); // [手順] - 環境配列に nullptr を指定して test_process_free_envp() を呼び出す。
-    invalid_result = test_process_build_environment(
-        invalid_overrides); // [手順] - 不正な上書き形式を指定して test_process_build_environment() を呼び出す。
-    calloc_result = test_process_build_environment(
-        nullptr); // [手順] - 環境配列の確保が失敗する状態で test_process_build_environment() を呼び出す。
-    duplicate_result = test_process_build_environment(
-        nullptr); // [手順] - 環境エントリの複製が失敗する状態で test_process_build_environment() を呼び出す。
+
+    // [手順] - 不正な上書き形式を指定して test_process_build_environment() を呼び出す。
+    invalid_result = test_process_build_environment(invalid_overrides);
+
+    // [手順] - 環境配列の確保が失敗する状態で test_process_build_environment() を呼び出す。
+    calloc_result = test_process_build_environment(nullptr);
+
+    // [手順] - 環境エントリの複製が失敗する状態で test_process_build_environment() を呼び出す。
+    duplicate_result = test_process_build_environment(nullptr);
 
     // Assert
     EXPECT_EQ(-1, set_result); // [確認_異常系] - set_result が -1 であること。(エントリ確保が失敗することの確認)
+
     // [確認_異常系] - 不正な上書きを指定した test_process_build_environment() の戻り値が nullptr と一致すること。(不正な上書きで nullptr が返ることの確認)
     EXPECT_EQ(static_cast<char **>(nullptr), invalid_result);
+
     // [確認_異常系] - 環境配列の確保に失敗した test_process_build_environment() の戻り値が nullptr と一致すること。(環境配列の確保失敗で nullptr が返ることの確認)
     EXPECT_EQ(static_cast<char **>(nullptr), calloc_result);
+
     // [確認_異常系] - 環境エントリの複製に失敗した test_process_build_environment() の戻り値が nullptr と一致すること。(エントリ複製失敗で nullptr が返ることの確認)
     EXPECT_EQ(static_cast<char **>(nullptr), duplicate_result);
 }
@@ -2811,6 +3005,7 @@ TEST(processTest, completed_process_wait_and_terminate_are_idempotent)
     NiceMock<Mock_sys_wait> mock_sys_wait;
     cplat_process *process = cplat_internal_process_adopt_native(129); // [状態] - pid 129 の process を用意する。
     int status = 3 << 8;
+
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
 
@@ -2824,6 +3019,7 @@ TEST(processTest, completed_process_wait_and_terminate_are_idempotent)
                 errno = ENOSYS;
                 return -1L;
             });
+
     // [Pre-Assert確認_正常系] - waitpid() が 129、WNOHANG を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から、終了ステータス 3 を設定して 129 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 129, _, WNOHANG))
@@ -2832,19 +3028,25 @@ TEST(processTest, completed_process_wait_and_terminate_are_idempotent)
     // Act
     // [手順] - 実行中のプロセスを指定して cplat_process_wait() を呼び出す。
     int first_wait = cplat_process_wait(process, cplat_test_timespan_infinity());
+
     // [手順] - 終了済みのプロセスを指定して cplat_process_wait() を呼び出す。
     int second_wait = cplat_process_wait(process, cplat_test_timespan_infinity());
+
     // [手順] - 終了済みのプロセスを指定して cplat_process_wait() を呼び出す。
     int third_wait = cplat_process_wait(process, cplat_test_timespan_from_milliseconds(10000));
+
     // [手順] - 終了済みのプロセスを指定して cplat_process_terminate() を呼び出す。
     int terminate_result = cplat_process_terminate(process);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, first_wait); // [確認_正常系] - 1 回目の cplat_process_wait() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 終了済みプロセスに対する 2 回目の cplat_process_wait() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, second_wait);
+
     // [確認_正常系] - 終了済みプロセスに対する cplat_process_wait() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, third_wait);
+
     // [確認_正常系] - 終了済みプロセスの cplat_process_terminate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, terminate_result);
 
@@ -2864,8 +3066,8 @@ TEST(processTest, adopt_native_reports_allocation_failure)
     EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr));
 
     // Act
-    cplat_process *process = cplat_internal_process_adopt_native(
-        130); // [手順] - プロセス構造体の確保が失敗する状態で pid 130 を指定して cplat_internal_process_adopt_native() を呼び出す。
+    // [手順] - プロセス構造体の確保が失敗する状態で pid 130 を指定して cplat_internal_process_adopt_native() を呼び出す。
+    cplat_process *process = cplat_internal_process_adopt_native(130);
 
     // Assert
     // [確認_異常系] - cplat_internal_process_adopt_native() の戻り値が nullptr であること。(確保失敗時に nullptr が返ることの確認)
@@ -2901,15 +3103,19 @@ TEST(processTest, run_sync_rejects_invalid_output_and_start_failure)
     // Assert
     // [確認_異常系] - 終了の値の出力先が nullptr の cplat_process_run_sync() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_output);
+
     // [確認_異常系] - 負の timeout の cplat_process_run_sync() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, negative_timeout);
+
     // [確認_異常系] - 不正な options の cplat_process_run_sync() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, start_failure);
 
     // [確認_異常系] - 終了の値の出力先が nullptr の場合の段階が PREPARE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, output_stage);
+
     // [確認_異常系] - 不正な options の場合の段階が PREPARE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, start_stage);
+
     // [確認_異常系] - process が nullptr であること。(使用していない process が nullptr のままであることの確認)
     EXPECT_EQ(nullptr, process);
 }
@@ -2933,28 +3139,35 @@ TEST(processTest, environment_helpers_cover_empty_and_override_failure_paths)
     EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr));
 
     // Act
-    char *null_copy = test_process_string_duplicate(
-        nullptr); // [手順] - nullptr を指定して test_process_string_duplicate() を呼び出す。
-    int invalid_set = test_process_set_env_entry(
-        empty_envp, 1U,
-        invalid_entry); // [手順] - '=' がない環境変数を指定して test_process_set_env_entry() を呼び出す。
-    const char *null_find = test_process_find_env_value(
-        nullptr, "PATH"); // [手順] - 環境配列に nullptr を指定して test_process_find_env_value() を呼び出す。
-    const char *empty_find = test_process_find_env_value(
-        empty_envp, "PATH"); // [手順] - 空の環境配列を指定して test_process_find_env_value() を呼び出す。
+    // [手順] - nullptr を指定して test_process_string_duplicate() を呼び出す。
+    char *null_copy = test_process_string_duplicate(nullptr);
+
+    // [手順] - '=' がない環境変数を指定して test_process_set_env_entry() を呼び出す。
+    int invalid_set = test_process_set_env_entry(empty_envp, 1U, invalid_entry);
+
+    // [手順] - 環境配列に nullptr を指定して test_process_find_env_value() を呼び出す。
+    const char *null_find = test_process_find_env_value(nullptr, "PATH");
+
+    // [手順] - 空の環境配列を指定して test_process_find_env_value() を呼び出す。
+    const char *empty_find = test_process_find_env_value(empty_envp, "PATH");
     environ = empty_environment;
-    char **override_result = test_process_build_environment(
-        overrides); // [手順] - 文字列の確保が失敗する状態で test_process_build_environment() を呼び出す。
+
+    // [手順] - 文字列の確保が失敗する状態で test_process_build_environment() を呼び出す。
+    char **override_result = test_process_build_environment(overrides);
 
     // Assert
     // [確認_異常系] - nullptr に対する test_process_string_duplicate() の戻り値が nullptr であること。
     EXPECT_EQ(nullptr, null_copy);
+
     // [確認_異常系] - invalid_set が -1 であること。(不正形式の環境変数を拒否することの確認)
     EXPECT_EQ(-1, invalid_set);
+
     // [確認_正常系] - nullptr 環境配列で "PATH" を探した test_process_find_env_value() の戻り値が nullptr であること。
     EXPECT_EQ(nullptr, null_find);
+
     // [確認_正常系] - 空の環境配列で "PATH" を探した test_process_find_env_value() の戻り値が nullptr であること。
     EXPECT_EQ(nullptr, empty_find);
+
     // [確認_異常系] - 上書きの文字列確保に失敗した test_process_build_environment() の戻り値が nullptr であること。
     EXPECT_EQ(nullptr, override_result);
 
@@ -2972,16 +3185,18 @@ TEST(processTest, child_stdio_setup_reports_each_stream_failure)
     // Pre-Assert
 
     // Act
-    int stdin_result = test_process_setup_child_stdio(
-        &options); // [手順] - stdin に不正モードを設定した options を指定して test_process_setup_child_stdio() を呼び出す。
+    // [手順] - stdin に不正モードを設定した options を指定して test_process_setup_child_stdio() を呼び出す。
+    int stdin_result = test_process_setup_child_stdio(&options);
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_INHERIT;
     set_invalid_stdio_mode(&options.stdout_spec);
-    int stdout_result = test_process_setup_child_stdio(
-        &options); // [手順] - stdout に不正モードを設定した options を指定して test_process_setup_child_stdio() を呼び出す。
+
+    // [手順] - stdout に不正モードを設定した options を指定して test_process_setup_child_stdio() を呼び出す。
+    int stdout_result = test_process_setup_child_stdio(&options);
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_INHERIT;
     set_invalid_stdio_mode(&options.stderr_spec);
-    int stderr_result = test_process_setup_child_stdio(
-        &options); // [手順] - stderr に不正モードを設定した options を指定して test_process_setup_child_stdio() を呼び出す。
+
+    // [手順] - stderr に不正モードを設定した options を指定して test_process_setup_child_stdio() を呼び出す。
+    int stderr_result = test_process_setup_child_stdio(&options);
 
     // Assert
     EXPECT_EQ(-1, stdin_result);  // [確認_異常系] - stdin_result が -1 であること。(stdin の設定が失敗することの確認)
@@ -3001,6 +3216,7 @@ TEST(processTest, child_runner_classifies_each_preparation_failure)
     char *argv[] = {arg0, nullptr};
     char *envp[] = {path_entry, nullptr};
     options.argv = argv;
+
     // [状態] - 現在の作業ディレクトリを取得する。
     // [状態確認] - getcwd() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, getcwd(current_directory, sizeof(current_directory)));
@@ -3023,13 +3239,16 @@ TEST(processTest, child_runner_classifies_each_preparation_failure)
     int chdir_errno = errno;
     options.working_directory = nullptr;
     set_invalid_stdio_mode(&options.stdin_spec);
+
     // [手順] - 不正な stdin 設定を指定した options で test_process_run_child() を呼び出す。
     cplat_process_start_stage stdio_result = test_process_run_child(&options, envp);
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_INHERIT;
+
     // [手順] - 空の PATH で実在しないコマンドを指定した options で test_process_run_child() を呼び出す。
     cplat_process_start_stage exec_result = test_process_run_child(&options, envp);
     int exec_errno = errno;
     options.working_directory = current_directory;
+
     // [手順] - 存在する作業ディレクトリを指定した options で test_process_run_child() を呼び出す。
     cplat_process_start_stage chdir_success_result = test_process_run_child(&options, envp);
 
@@ -3037,11 +3256,14 @@ TEST(processTest, child_runner_classifies_each_preparation_failure)
     // [確認_異常系] - 存在しない作業ディレクトリに対する test_process_run_child() の戻り値が WORKING_DIRECTORY であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY, chdir_result);
     EXPECT_EQ(ENOENT, chdir_errno); // [確認_異常系] - chdir() の失敗の errno が残ること。
+
     // [確認_異常系] - 不正な stdin 設定に対する test_process_run_child() の戻り値が STDIO であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_STDIO, stdio_result);
+
     // [確認_異常系] - 空の PATH に対する test_process_run_child() の戻り値が EXECUTE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, exec_result);
     EXPECT_EQ(ENOENT, exec_errno); // [確認_異常系] - execve() の失敗の errno が残ること。
+
     // [確認_異常系] - 存在する作業ディレクトリに対する test_process_run_child() の戻り値が EXECUTE であること。(chdir() の成功の後に execve() まで進むことの確認)
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, chdir_success_result);
 }
@@ -3074,6 +3296,7 @@ TEST(processTest, wait_forever_retries_unexpected_nonblocking_result)
     NiceMock<Mock_unistd> mock_unistd;
     cplat_process *process = cplat_internal_process_adopt_native(132); // [状態] - pid 132 の process を用意する。
     int status = 0;
+
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
 
@@ -3087,18 +3310,20 @@ TEST(processTest, wait_forever_retries_unexpected_nonblocking_result)
                 errno = ENOSYS;
                 return -1L;
             });
+
     // [Pre-Assert確認_正常系] - waitpid() が 132、WNOHANG を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から 1 回目は未終了を示す 0、2 回目は終了ステータス 0 を設定して 132 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 132, _, WNOHANG))
         .WillOnce(Return(static_cast<pid_t>(0)))
         .WillOnce(DoAll(SetArgPointee<4>(status), Return(static_cast<pid_t>(132))));
+
     // [Pre-Assert確認_正常系] - usleep() が 1000U を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - usleep() から、再試行前に 0 を返す。
     EXPECT_CALL(mock_unistd, usleep(_, _, _, 1000U)).WillOnce(Return(0));
 
     // Act
-    int result =
-        cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() を呼び出す。
+    // [手順] - cplat_process_wait() を呼び出す。
+    int result = cplat_process_wait(process, cplat_test_timespan_infinity());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 再試行後の cplat_process_wait() の戻り値が CPLAT_OK であること。
@@ -3124,9 +3349,11 @@ TEST(processTest, run_sync_returns_wait_failure)
     // [Pre-Assert確認_正常系] - fork() が 1 回呼び出されること。
     // [Pre-Assert手順] - fork() から子プロセスの pid 133 を返す。
     EXPECT_CALL(mock_unistd, fork(_, _, _)).WillOnce(Return(static_cast<pid_t>(133)));
+
     // [Pre-Assert確認_正常系] - kill() が 133、SIGKILL を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - kill() から 0 を返す。
     EXPECT_CALL(mock_unistd, kill(_, _, _, 133, SIGKILL)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - pidfd_open の syscall() が 133 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - syscall() から ENOSYS を設定して -1 を返す。
     EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 133, 0, _, _, _))
@@ -3136,6 +3363,7 @@ TEST(processTest, run_sync_returns_wait_failure)
                 errno = ENOSYS;
                 return -1L;
             });
+
     // [Pre-Assert確認_正常系] - waitpid() が 133、WNOHANG を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から 1 回目は未終了の 0、2 回目は SIGKILL 終了を設定して 133 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 133, _, WNOHANG))
@@ -3163,12 +3391,14 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
     NiceMock<Mock_sys_wait> mock_sys_wait;
     NiceMock<Mock_cplat> mock_cplat;
     cplat_process *ok_process = cplat_internal_process_adopt_native(140); // [状態] - pid 140 の process を用意する。
-    cplat_process *timeout_process =
-        cplat_internal_process_adopt_native(141);                           // [状態] - pid 141 の process を用意する。
+
+    // [状態] - pid 141 の process を用意する。
+    cplat_process *timeout_process = cplat_internal_process_adopt_native(141);
     cplat_process *err_process = cplat_internal_process_adopt_native(142);  // [状態] - pid 142 の process を用意する。
     cplat_process *busy_process = cplat_internal_process_adopt_native(143); // [状態] - pid 143 の process を用意する。
-    cplat_process *expired_process =
-        cplat_internal_process_adopt_native(144); // [状態] - pid 144 の process を用意する。
+
+    // [状態] - pid 144 の process を用意する。
+    cplat_process *expired_process = cplat_internal_process_adopt_native(144);
     cplat_monotonic_time clock_start = {};
     cplat_monotonic_time clock_expired = {};
     int status = 9 << 8;
@@ -3184,9 +3414,11 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
     // Pre-Assert
     {
         testing::InSequence seq;
+
         // [Pre-Assert確認_正常系] - pidfd_open が pid 140 に対して 1 回呼び出され、fd 90 を返すこと。
         // [Pre-Assert手順] - syscall() から 90 を返す。
         EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 140, 0, _, _, _)).WillOnce(Return(90L));
+
         // [Pre-Assert確認_正常系] - 無期限待機時に poll() が timeout = -1 で呼び出され、1 を返すこと。
         // [Pre-Assert手順] - poll() から、渡された pollfd の fd が 90、events が POLLIN であることを確かめ、revents に POLLIN を設定して 1 を返す。
         EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, -1))
@@ -3198,10 +3430,12 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
                     fds[0].revents = POLLIN;
                     return 1;
                 });
+
         // [Pre-Assert確認_正常系] - 140、WNOHANG を指定して waitpid() が 1 回呼び出されること。
         // [Pre-Assert手順] - waitpid() から、出力引数に status を設定して 140 を返す。
         EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 140, _, WNOHANG))
             .WillOnce(DoAll(SetArgPointee<4>(status), Return(static_cast<pid_t>(140))));
+
         // [Pre-Assert確認_正常系] - 90 を指定して close() が 1 回呼び出されること。
         // [Pre-Assert手順] - close() から 0 を返す。
         EXPECT_CALL(mock_unistd, close(_, _, _, 90)).WillOnce(Return(0));
@@ -3210,20 +3444,25 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
         // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に clock_start を設定して CPLAT_OK を返す。
         EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
             .WillOnce(DoAll(SetArgPointee<0>(clock_start), Return(CPLAT_OK)));
+
         // [Pre-Assert確認_正常系] - SYS_pidfd_open、141、0 を指定して syscall() が 1 回呼び出されること。
         // [Pre-Assert手順] - syscall() から 91 を返す。
         EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 141, 0, _, _, _)).WillOnce(Return(91L));
+
         // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に clock_start を設定して CPLAT_OK を返す。
         EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
             .WillOnce(DoAll(SetArgPointee<0>(clock_start), Return(CPLAT_OK)));
+
         // [Pre-Assert確認_正常系] - 1、500 を指定して poll() が 1 回呼び出されること。
         // [Pre-Assert手順] - poll() から 0 を返す。
         EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 500)).WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に clock_expired を設定して CPLAT_OK を返す。
         EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
             .WillOnce(DoAll(SetArgPointee<0>(clock_expired), Return(CPLAT_OK)));
+
         // [Pre-Assert確認_正常系] - 91 を指定して close() が 1 回呼び出されること。
         // [Pre-Assert手順] - close() から 0 を返す。
         EXPECT_CALL(mock_unistd, close(_, _, _, 91)).WillOnce(Return(0));
@@ -3231,6 +3470,7 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
         // [Pre-Assert確認_正常系] - SYS_pidfd_open、142、0 を指定して syscall() が 1 回呼び出されること。
         // [Pre-Assert手順] - syscall() から 92 を返す。
         EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 142, 0, _, _, _)).WillOnce(Return(92L));
+
         // [Pre-Assert確認_異常系] - 1、-1 を指定して poll() が 1 回呼び出されること。
         // [Pre-Assert手順] - poll() から、errno に EIO を設定して -1 を返す。
         EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, -1))
@@ -3240,6 +3480,7 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
                     errno = EIO;
                     return -1;
                 });
+
         // [Pre-Assert確認_正常系] - 92 を指定して close() が 1 回呼び出されること。
         // [Pre-Assert手順] - close() から 0 を返す。
         EXPECT_CALL(mock_unistd, close(_, _, _, 92)).WillOnce(Return(0));
@@ -3247,12 +3488,15 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
         // [Pre-Assert確認_正常系] - SYS_pidfd_open、143、0 を指定して syscall() が 1 回呼び出されること。
         // [Pre-Assert手順] - syscall() から 93 を返す。
         EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 143, 0, _, _, _)).WillOnce(Return(93L));
+
         // [Pre-Assert確認_正常系] - 1、-1 を指定して poll() が 1 回呼び出されること。
         // [Pre-Assert手順] - poll() から 1 を返す。
         EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, -1)).WillOnce(Return(1));
+
         // [Pre-Assert確認_正常系] - 143、WNOHANG を指定して waitpid() が 1 回呼び出されること。
         // [Pre-Assert手順] - waitpid() から 0 を返す。
         EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 143, _, WNOHANG)).WillOnce(Return(static_cast<pid_t>(0)));
+
         // [Pre-Assert確認_正常系] - 93 を指定して close() が 1 回呼び出されること。
         // [Pre-Assert手順] - close() から 0 を返す。
         EXPECT_CALL(mock_unistd, close(_, _, _, 93)).WillOnce(Return(0));
@@ -3261,46 +3505,56 @@ TEST(processTest, pidfd_wait_uses_poll_and_handles_timeout_and_errors)
         // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に clock_start を設定して CPLAT_OK を返す。
         EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
             .WillOnce(DoAll(SetArgPointee<0>(clock_start), Return(CPLAT_OK)));
+
         // [Pre-Assert確認_正常系] - SYS_pidfd_open、144、0 を指定して syscall() が 1 回呼び出されること。
         // [Pre-Assert手順] - syscall() から 94 を返す。
         EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 144, 0, _, _, _)).WillOnce(Return(94L));
+
         // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に clock_expired を設定して CPLAT_OK を返す。
         EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
             .WillOnce(DoAll(SetArgPointee<0>(clock_expired), Return(CPLAT_OK)));
+
         // [Pre-Assert確認_正常系] - 1、0 を指定して poll() が 1 回呼び出されること。
         // [Pre-Assert手順] - poll() から 0 を返す。
         EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 0)).WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に clock_expired を設定して CPLAT_OK を返す。
         EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
             .WillOnce(DoAll(SetArgPointee<0>(clock_expired), Return(CPLAT_OK)));
+
         // [Pre-Assert確認_正常系] - 94 を指定して close() が 1 回呼び出されること。
         // [Pre-Assert手順] - close() から 0 を返す。
         EXPECT_CALL(mock_unistd, close(_, _, _, 94)).WillOnce(Return(0));
     }
 
     // Act
-    int ok_wait = cplat_process_wait(
-        ok_process, cplat_test_timespan_infinity()); // [手順] - pidfd_open() と poll() で終了する無期限待機を行う。
+    // [手順] - pidfd_open() と poll() で終了する無期限待機を行う。
+    int ok_wait = cplat_process_wait(ok_process, cplat_test_timespan_infinity());
     int ok_get = cplat_process_get_exit_status(ok_process, &exit_status); // [手順] - 終了の値を取得する。
-    int timeout_wait = cplat_process_wait(
-        timeout_process, cplat_test_timespan_from_milliseconds(500)); // [手順] - poll() が 0 を返す期限付き待機を行う。
-    int err_wait =
-        cplat_process_wait(err_process, cplat_test_timespan_infinity()); // [手順] - poll() が EIO を返す待機を行う。
-    int busy_wait = cplat_process_wait(
-        busy_process, cplat_test_timespan_infinity()); // [手順] - poll() > 0 でも waitpid() が 0 の場合を確認する。
-    int expired_wait = cplat_process_wait(
-        expired_process,
-        cplat_test_timespan_from_milliseconds(500)); // [手順] - poll() 前に期限切れとなる場合を確認する。
+
+    // [手順] - poll() が 0 を返す期限付き待機を行う。
+    int timeout_wait = cplat_process_wait(timeout_process, cplat_test_timespan_from_milliseconds(500));
+
+    // [手順] - poll() が EIO を返す待機を行う。
+    int err_wait = cplat_process_wait(err_process, cplat_test_timespan_infinity());
+
+    // [手順] - poll() > 0 でも waitpid() が 0 の場合を確認する。
+    int busy_wait = cplat_process_wait(busy_process, cplat_test_timespan_infinity());
+
+    // [手順] - poll() 前に期限切れとなる場合を確認する。
+    int expired_wait = cplat_process_wait(expired_process, cplat_test_timespan_from_milliseconds(500));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, ok_wait);            // [確認_正常系] - cplat_process_wait() が CPLAT_OK を返すこと。
     EXPECT_EQ(CPLAT_OK, ok_get);             // [確認_正常系] - cplat_process_get_exit_status() が CPLAT_OK を返すこと。
     EXPECT_THAT(exit_status, ExitedWith(9)); // [確認_正常系] - exit_status が終了コード 9 の通常の終了であること。
+
     // [確認_正常系] - poll() タイムアウト時に CPLAT_ERR_TIMEOUT が返ること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, timeout_wait);
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, err_wait); // [確認_異常系] - poll() の EIO 失敗時に CPLAT_ERR_UNKNOWN が返ること。
+
     // [確認_異常系] - waitpid() が CPLAT_ERR_BUSY のときに CPLAT_ERR_UNKNOWN が返ること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, busy_wait);
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, expired_wait); // [確認_正常系] - poll() 前の期限超過で CPLAT_ERR_TIMEOUT が返ること。
@@ -3327,6 +3581,7 @@ TEST(processTest, pidfd_wait_retries_eintr_with_remaining_timeout)
     int clock_calls = 0;
     int status = 5 << 8;
     cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
     t0.tv_sec = 10;
@@ -3337,6 +3592,7 @@ TEST(processTest, pidfd_wait_retries_eintr_with_remaining_timeout)
     // [Pre-Assert確認_正常系] - SYS_pidfd_open、145、0 を指定して syscall() が 1 回呼び出されること。
     // [Pre-Assert手順] - syscall() から 95 を返す。
     EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 145, 0, _, _, _)).WillOnce(Return(95L));
+
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 3 回呼び出されること。(開始時、1 回目の poll() 前、EINTR 後の poll() 前に時刻を取得することの確認)
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、1 回目と 2 回目は出力引数に t0、3 回目は出力引数に t1 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
@@ -3347,6 +3603,7 @@ TEST(processTest, pidfd_wait_retries_eintr_with_remaining_timeout)
                 *ts = (clock_calls++ < 2) ? t0 : t1;
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_正常系] - 1 回目の poll() が timeout = 500 で EINTR を返すこと。
     // [Pre-Assert手順] - poll() から、errno に EINTR を設定して -1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 500))
@@ -3356,20 +3613,23 @@ TEST(processTest, pidfd_wait_retries_eintr_with_remaining_timeout)
                 errno = EINTR;
                 return -1;
             });
+
     // [Pre-Assert確認_正常系] - 2 回目の poll() が残余時間 300 ms で呼び出されること。
     // [Pre-Assert手順] - poll() から 1 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, 300)).WillOnce(Return(1));
+
     // [Pre-Assert確認_正常系] - 145、WNOHANG を指定して waitpid() が 1 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から、出力引数に status を設定して 145 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 145, _, WNOHANG))
         .WillOnce(DoAll(SetArgPointee<4>(status), Return(static_cast<pid_t>(145))));
+
     // [Pre-Assert確認_正常系] - 95 を指定して close() が 1 回呼び出されること。
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(mock_unistd, close(_, _, _, 95)).WillOnce(Return(0));
 
     // Act
-    int wait_result = cplat_process_wait(
-        process, cplat_test_timespan_from_milliseconds(500)); // [手順] - poll() の EINTR 再開を経て終了を待機する。
+    // [手順] - poll() の EINTR 再開を経て終了を待機する。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_from_milliseconds(500));
     int get_result = cplat_process_get_exit_status(process, &exit_status);
 
     // Assert
@@ -3389,6 +3649,7 @@ TEST(processTest, wait_maps_echild_to_ok_and_exit_status_not_found)
     NiceMock<Mock_sys_wait> mock_sys_wait;
     cplat_process *process = cplat_internal_process_adopt_native(146); // [状態] - pid 146 の process を用意する。
     cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
+
     // [状態確認] - cplat_internal_process_adopt_native() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, process);
 
@@ -3402,6 +3663,7 @@ TEST(processTest, wait_maps_echild_to_ok_and_exit_status_not_found)
                 errno = ENOSYS;
                 return -1L;
             });
+
     // [Pre-Assert確認_正常系] - 146、WNOHANG を指定して waitpid() が 1 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から、errno に ECHILD を設定して -1 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 146, _, WNOHANG))
@@ -3413,8 +3675,8 @@ TEST(processTest, wait_maps_echild_to_ok_and_exit_status_not_found)
             });
 
     // Act
-    int wait_result = cplat_process_wait(
-        process, cplat_test_timespan_infinity()); // [手順] - ECHILD を返す状態で cplat_process_wait() を呼び出す。
+    // [手順] - ECHILD を返す状態で cplat_process_wait() を呼び出す。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_infinity());
 
     // [手順] - ECHILD 後の cplat_process_get_exit_status() を呼び出す。
     int get_result = cplat_process_get_exit_status(process, &exit_status);
@@ -3567,6 +3829,7 @@ TEST(processTest, wait_succeeds_with_sigchld_ignored_and_other_child_running)
     struct sigaction ign_action = {};
     ign_action.sa_handler = SIG_IGN;
     sigemptyset(&ign_action.sa_mask);
+
     // [状態] - SIGCHLD を SIG_IGN に設定する。
     // [状態確認] - sigaction() の戻り値が 0 であること。
     ASSERT_EQ(0, sigaction(SIGCHLD, &ign_action, &old_action));
@@ -3593,9 +3856,11 @@ TEST(processTest, wait_succeeds_with_sigchld_ignored_and_other_child_running)
     // [手順] - 長時間動作する別の子プロセスを起動する。
     // [状態確認] - cplat_process_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_process_start(&other_options, &other_child, nullptr, nullptr));
+
     // [手順] - すぐ終了する対象の子プロセスを起動する。
     // [状態確認] - cplat_process_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_process_start(&target_options, &target_child, nullptr, nullptr));
+
     // [手順] - 別の子プロセスが動作中に cplat_process_wait() で対象を待機する。
     int wait_result = cplat_process_wait(target_child, cplat_test_timespan_from_milliseconds(10000));
 
@@ -3604,6 +3869,7 @@ TEST(processTest, wait_succeeds_with_sigchld_ignored_and_other_child_running)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, wait_result); // [確認_正常系] - 別の子プロセス終了を待たずに対象の終了で CPLAT_OK が返ること。
+
     // [確認_正常系] - SIG_IGN による自動回収時は CPLAT_ERR_NOT_FOUND が返ること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, get_result);
 
@@ -3636,11 +3902,13 @@ TEST(processTest, terminate_kills_child_ignoring_sigterm)
     // [手順] - SIGTERM を無視する子プロセスを起動する。
     // [状態確認] - cplat_process_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_process_start(&options, &process, nullptr, nullptr));
+
     // [手順] - 自発終了しないことを確認するため 50 ms 待機する。
     int before_kill = cplat_process_wait(process, cplat_test_timespan_from_milliseconds(50));
     int term_result = cplat_process_terminate(process); // [手順] - cplat_process_terminate() を呼び出す。
-    int wait_result =
-        cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - cplat_process_wait() で終了を待機する。
+
+    // [手順] - cplat_process_wait() で終了を待機する。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_infinity());
     int get_result = cplat_process_get_exit_status(process, &exit_status); // [手順] - 終了の値を取得する。
 
     // Assert
@@ -3677,6 +3945,7 @@ TEST(processTest, run_sync_reports_detail_matching_result_after_wait_failure)
     EXPECT_CALL(mock_unistd, fork(_, _, _))
         .WillOnce(Return(static_cast<pid_t>(149)))
         .WillOnce(Return(static_cast<pid_t>(150)));
+
     // [Pre-Assert確認_異常系] - waitpid() が WNOHANG を指定して 3 回呼び出されること。(2 回の待機と、2 回目の強制終了の後の回収であることの確認)
     // [Pre-Assert手順] - waitpid() から、errno に EINVAL を設定して -1 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, _, _, WNOHANG))
@@ -3687,6 +3956,7 @@ TEST(processTest, run_sync_reports_detail_matching_result_after_wait_failure)
                 errno = EINVAL;
                 return -1;
             });
+
     // [Pre-Assert確認_異常系] - 149、SIGKILL を指定して kill() が 1 回呼び出されること。
     // [Pre-Assert手順] - kill() から、errno に EPERM を設定して -1 を返す。
     EXPECT_CALL(mock_unistd, kill(_, _, _, 149, SIGKILL))
@@ -3696,9 +3966,11 @@ TEST(processTest, run_sync_reports_detail_matching_result_after_wait_failure)
                 errno = EPERM;
                 return -1;
             });
+
     // [Pre-Assert確認_正常系] - 150、SIGKILL を指定して kill() が 1 回呼び出されること。
     // [Pre-Assert手順] - kill() から 0 を返す。
     EXPECT_CALL(mock_unistd, kill(_, _, _, 150, SIGKILL)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - SYS_pidfd_open、150、0 を指定して syscall() が 1 回呼び出されること。
     // [Pre-Assert手順] - syscall() から、errno に ENOSYS を設定して -1 を返す。
     EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 150, 0, _, _, _))
@@ -3713,16 +3985,20 @@ TEST(processTest, run_sync_reports_detail_matching_result_after_wait_failure)
     // [手順] - 待機と強制終了の両方が失敗する状態で、時間幅 0 を指定して cplat_process_run_sync() を呼び出す。
     int failed_rc =
         cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_status, &failed_stage, &failed_detail);
+
     // [手順] - 待機だけが失敗する状態で、時間幅 0 を指定して cplat_process_run_sync() を呼び出す。
     int killed_rc = cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_status, nullptr, &killed_detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, failed_rc); // [確認_異常系] - 1 回目の戻り値が CPLAT_ERR_UNKNOWN であること。
+
     // [確認_異常系] - 1 回目の段階が、起動した後の失敗を表す NONE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_NONE, failed_stage);
+
     // [確認_異常系] - 1 回目の詳細のコードが、強制終了の失敗の EPERM であること。
     EXPECT_EQ(static_cast<unsigned long>(EPERM), failed_detail.code);
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, killed_rc); // [確認_異常系] - 2 回目の戻り値が CPLAT_ERR_UNKNOWN であること。
+
     // [確認_異常系] - 2 回目の詳細のコードが、待機の失敗の EINVAL であること。
     EXPECT_EQ(static_cast<unsigned long>(EINVAL), killed_detail.code);
 }
@@ -3767,9 +4043,11 @@ TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_ti
     EXPECT_CALL(mock_unistd, fork(_, _, _))
         .WillOnce(Return(static_cast<pid_t>(147)))
         .WillOnce(Return(static_cast<pid_t>(148)));
+
     // [Pre-Assert確認_正常系] - 147、WNOHANG を指定して waitpid() が 1 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から 0 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 147, _, WNOHANG)).WillOnce(Return(static_cast<pid_t>(0)));
+
     // [Pre-Assert確認_正常系] - 147、SIGKILL を指定して kill() が 1 回呼び出されること。
     // [Pre-Assert手順] - kill() から、errno に EPERM を設定して -1 を返す。
     EXPECT_CALL(mock_unistd, kill(_, _, _, 147, SIGKILL))
@@ -3783,23 +4061,29 @@ TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_ti
     // [Pre-Assert確認_正常系] - 148、WNOHANG を指定して waitpid() が 1 回呼び出されること。
     // [Pre-Assert手順] - waitpid() から 0 を返す。
     EXPECT_CALL(mock_sys_wait, waitpid(_, _, _, 148, _, WNOHANG)).WillOnce(Return(static_cast<pid_t>(0)));
+
     // [Pre-Assert確認_正常系] - 148、SIGKILL を指定して kill() が 1 回呼び出されること。
     // [Pre-Assert手順] - kill() から 0 を返す。
     EXPECT_CALL(mock_unistd, kill(_, _, _, 148, SIGKILL)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - SYS_pidfd_open、148、0 を指定して syscall() が 1 回呼び出されること。
     // [Pre-Assert手順] - syscall() から 98 を返す。
     EXPECT_CALL(mock_unistd, syscall(_, _, _, SYS_pidfd_open, 148, 0, _, _, _)).WillOnce(Return(98L));
+
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 3 回呼び出されること。
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、出力引数に 1 回目と 2 回目は 1 秒 0 ナノ秒、3 回目は 5 秒 0 ナノ秒を設定して、毎回 CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{1, 0}), Return(CPLAT_OK)))
         .WillOnce(DoAll(SetArgPointee<0>(cplat_monotonic_time{5, 0}), Return(CPLAT_OK)));
+
     // [Pre-Assert確認_正常系] - 1、CPLAT_PROCESS_TERMINATE_WAIT_MS を指定して poll() が 1 回呼び出されること。
     // [Pre-Assert手順] - poll() から 0 を返す。
     EXPECT_CALL(mock_poll, poll(_, _, _, _, 1, CPLAT_PROCESS_TERMINATE_WAIT_MS)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - 98 以外を指定した close() が、任意の回数呼び出されること。
     EXPECT_CALL(mock_unistd, close(_, _, _, _)).Times(testing::AnyNumber());
+
     // [Pre-Assert確認_正常系] - 98 を指定して close() が 1 回呼び出されること。
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(mock_unistd, close(_, _, _, 98)).WillOnce(Return(0));
@@ -3807,12 +4091,14 @@ TEST(processTest, timed_run_sync_handles_terminate_failure_and_post_terminate_ti
     // Act
     // [手順] - タイムアウト後の cplat_process_terminate() が失敗する経路を実行する。
     int term_fail_rc = cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_status, nullptr, nullptr);
+
     // [手順] - 強制終了後の上限待機も時間切れになる経路を実行する。
     int post_timeout_rc = cplat_process_run_sync(&options, cplat_test_timespan_zero(), &exit_status, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_process_terminate() の失敗結果 CPLAT_ERR_UNKNOWN がそのまま返ること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, term_fail_rc);
+
     // [確認_正常系] - 強制終了後待機が期限切れでも CPLAT_ERR_TIMEOUT が返ること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, post_timeout_rc);
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
@@ -3838,6 +4124,7 @@ TEST(processTest, GetChildPidRejectsInvalidArguments)
     // Assert
     // [確認_異常系] - nullptr の process で CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_process);
+
     // [確認_異常系] - nullptr の出力先で CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_output);
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, no_pid); // [確認_異常系] - PID のないハンドルで CPLAT_ERR_NOT_FOUND を返すこと。
@@ -3863,12 +4150,14 @@ TEST(processTest, GetChildPidReturnsStartedChildPid)
     options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+
     // [状態確認] - 子プロセスを起動できること。
     ASSERT_EQ(CPLAT_OK, cplat_process_start(&options, &process, nullptr, nullptr));
 
     // Act
     uint32_t running_pid = 0U;
     int running_rc = cplat_process_get_child_pid(process, &running_pid); // [手順] - 起動直後に PID を取得する。
+
     // [状態確認] - 子プロセスの終了を待てること。
     ASSERT_EQ(CPLAT_OK, cplat_process_wait(process, cplat_test_timespan_infinity()));
     uint32_t exited_pid = 0U;
@@ -3917,6 +4206,7 @@ TEST(processTest, StartOpensNullDeviceAsInheritableHandle)
                     _, _, _))
         .Times(3)
         .WillRepeatedly(Return(stdio_handle));
+
     // [Pre-Assert確認_正常系] - InitializeProcThreadAttributeList() が 1U、0U を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - InitializeProcThreadAttributeList() から 1 回目は必要サイズ 64 を設定して FALSE、2 回目は TRUE を返す。
     EXPECT_CALL(mock_windows, InitializeProcThreadAttributeList(_, _, _, _, 1U, 0U, _))
@@ -3927,10 +4217,12 @@ TEST(processTest, StartOpensNullDeviceAsInheritableHandle)
                 return FALSE;
             })
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - UpdateProcThreadAttribute() が 0U、PROC_THREAD_ATTRIBUTE_HANDLE_LIST を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - UpdateProcThreadAttribute() から TRUE を返す。
     EXPECT_CALL(mock_windows, UpdateProcThreadAttribute(_, _, _, _, 0U, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, _, _, _, _))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - CreateProcessW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessW() から、プロセス ID 1000 のハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
@@ -3945,8 +4237,10 @@ TEST(processTest, StartOpensNullDeviceAsInheritableHandle)
                 info->dwThreadId = 1001U;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - DeleteProcThreadAttributeList() が 1 回呼び出されること。
     EXPECT_CALL(mock_windows, DeleteProcThreadAttributeList(_, _, _, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - CloseHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
@@ -4124,38 +4418,47 @@ TEST(processTest, StartRejectsInvalidIdentity)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_unistd, fork(_, _, _))
-        .Times(
-            0); // [Pre-Assert確認_異常系] - fork() が呼び出されないこと。(不正な指定が OS の起動関数の前に拒否されることの確認)
+    // [Pre-Assert確認_異常系] - fork() が呼び出されないこと。(不正な指定が OS の起動関数の前に拒否されることの確認)
+    EXPECT_CALL(mock_unistd, fork(_, _, _)).Times(0);
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessW() が呼び出されないこと。
-    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が呼び出されないこと。
-    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が呼び出されないこと。
-    EXPECT_CALL(mock_windows, CreateProcessWithLogonW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessWithLogonW() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - CreateProcessW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - CreateProcessWithLogonW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessWithLogonW(_, _, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 #endif /* PLATFORM_ */
 
     // Act
     int flag_result = start_with_identity(&undefined_flag, &process); // [手順] - 未定義のフラグを指定する。
-    int current_flag_result =
-        start_with_identity(&current_with_flag, &process); // [手順] - token が NULL でフラグを指定する。
-    int current_pad_result =
-        start_with_identity(&current_with_pad, &process); // [手順] - token が NULL で非ゼロの pad を指定する。
-    int token_pad_result =
-        start_with_identity(&token_with_pad, &process); // [手順] - token が非 NULL で非ゼロの pad を指定する。
+
+    // [手順] - token が NULL でフラグを指定する。
+    int current_flag_result = start_with_identity(&current_with_flag, &process);
+
+    // [手順] - token が NULL で非ゼロの pad を指定する。
+    int current_pad_result = start_with_identity(&current_with_pad, &process);
+
+    // [手順] - token が非 NULL で非ゼロの pad を指定する。
+    int token_pad_result = start_with_identity(&token_with_pad, &process);
 
     // Assert
     // [確認_異常系] - 未定義のフラグで CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, flag_result);
+
     // [確認_異常系] - token が NULL でフラグを指定した場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, current_flag_result);
+
     // [確認_異常系] - token が NULL で非ゼロの pad を指定した場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, current_pad_result);
+
     // [確認_異常系] - token が非 NULL で非ゼロの pad を指定した場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, token_pad_result);
+
     // [確認_異常系] - 検証に失敗した場合に process を書き換えないこと。
     EXPECT_EQ(reinterpret_cast<cplat_process *>(0x10), process);
 }
@@ -4191,12 +4494,15 @@ TEST(processTest, ZeroInitializedIdentityUsesCurrentUserPath)
     // [Pre-Assert確認_正常系] - fork() が 1 回呼び出されること。
     // [Pre-Assert手順] - fork() から子プロセスの pid 4300 を返す。
     EXPECT_CALL(mock_unistd, fork(_, _, _)).WillOnce(Return(static_cast<pid_t>(4300)));
-    EXPECT_CALL(mock_grp, setgroups(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - setgroups() が呼び出されないこと。(ID の切り替えがないことの確認)
-    EXPECT_CALL(mock_unistd, setresgid(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - setresgid() が呼び出されないこと。
-    EXPECT_CALL(mock_unistd, setresuid(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - setresuid() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - setgroups() が呼び出されないこと。(ID の切り替えがないことの確認)
+    EXPECT_CALL(mock_grp, setgroups(_, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - setresgid() が呼び出されないこと。
+    EXPECT_CALL(mock_unistd, setresgid(_, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - setresuid() が呼び出されないこと。
+    EXPECT_CALL(mock_unistd, setresuid(_, _, _, _, _, _)).Times(0);
 #elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_正常系] - CreateProcessW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
@@ -4205,8 +4511,9 @@ TEST(processTest, ZeroInitializedIdentityUsesCurrentUserPath)
                                                   LPSECURITY_ATTRIBUTES, LPSECURITY_ATTRIBUTES, BOOL, DWORD, LPVOID,
                                                   LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
                   { return fill_process_information(info, process_handle, thread_handle); });
-    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - CreateProcessAsUserW() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - CreateProcessAsUserW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 #endif /* PLATFORM_ */
 
     // Act
@@ -4242,12 +4549,15 @@ TEST(processTest, TokenStartLeavesParentIdentityUnchanged)
     // [Pre-Assert確認_正常系] - fork() が 1 回呼び出されること。
     // [Pre-Assert手順] - fork() から子プロセスの pid 4301 を返す。
     EXPECT_CALL(mock_unistd, fork(_, _, _)).WillOnce(Return(static_cast<pid_t>(4301)));
-    EXPECT_CALL(mock_grp, setgroups(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - 親プロセスが setgroups() を呼び出さないこと。
-    EXPECT_CALL(mock_unistd, setresgid(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - 親プロセスが setresgid() を呼び出さないこと。
-    EXPECT_CALL(mock_unistd, setresuid(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - 親プロセスが setresuid() を呼び出さないこと。
+
+    // [Pre-Assert確認_正常系] - 親プロセスが setgroups() を呼び出さないこと。
+    EXPECT_CALL(mock_grp, setgroups(_, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - 親プロセスが setresgid() を呼び出さないこと。
+    EXPECT_CALL(mock_unistd, setresgid(_, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - 親プロセスが setresuid() を呼び出さないこと。
+    EXPECT_CALL(mock_unistd, setresuid(_, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - TOKEN を指定して cplat_process_start() を呼び出す。
@@ -4285,12 +4595,15 @@ TEST(processTest, ChildWithTokenSwitchesIdentityInOrder)
     // [Pre-Assert確認_正常系] - setgroups() が要素数 2 と補助グループの配列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - setgroups() から 0 を返す。
     EXPECT_CALL(mock_grp, setgroups(_, _, _, 2U, token.groups)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - setresgid() が gid を 3 回指定して、setgroups() の次に 1 回呼び出されること。
     // [Pre-Assert手順] - setresgid() から 0 を返す。
     EXPECT_CALL(mock_unistd, setresgid(_, _, _, 5678U, 5678U, 5678U)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - setresuid() が uid を 3 回指定して、setresgid() の次に 1 回呼び出されること。
     // [Pre-Assert手順] - setresuid() から 0 を返す。
     EXPECT_CALL(mock_unistd, setresuid(_, _, _, 1234U, 1234U, 1234U)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - execve() が setresuid() の次に 1 回呼び出されること。
     // [Pre-Assert手順] - execve() から -1 を返す。
     EXPECT_CALL(mock_unistd, execve(_, _, _, StrEq(arg0), _, _)).WillOnce(Return(-1));
@@ -4332,14 +4645,19 @@ TEST(processTest, ChildWithTokenReportsSetgroupsFailure)
                 errno = EPERM;
                 return -1;
             });
+
     // [Pre-Assert確認_異常系] - setresgid() が呼び出されないこと。
     EXPECT_CALL(mock_unistd, setresgid(_, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - setresuid() が呼び出されないこと。
     EXPECT_CALL(mock_unistd, setresuid(_, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - dup2() が呼び出されないこと。(標準入出力の設定へ進まないことの確認)
     EXPECT_CALL(mock_unistd, dup2(_, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - execve() が呼び出されないこと。
     EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - 標準エラー出力へ何も書き込まれないこと。
     EXPECT_CALL(mock_unistd, write(_, _, _, _, _, _)).Times(0);
 
@@ -4374,6 +4692,7 @@ TEST(processTest, ChildWithTokenReportsSetresgidFailure)
     // [Pre-Assert確認_異常系] - setgroups() が 1 回呼び出されること。
     // [Pre-Assert手順] - setgroups() から 0 を返す。
     EXPECT_CALL(mock_grp, setgroups(_, _, _, _, _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - setresgid() が 1 回呼び出されること。
     // [Pre-Assert手順] - setresgid() から errno を EAGAIN に設定して -1 を返す。
     EXPECT_CALL(mock_unistd, setresgid(_, _, _, _, _, _))
@@ -4383,10 +4702,13 @@ TEST(processTest, ChildWithTokenReportsSetresgidFailure)
                 errno = EAGAIN;
                 return -1;
             });
+
     // [Pre-Assert確認_異常系] - setresuid() が呼び出されないこと。
     EXPECT_CALL(mock_unistd, setresuid(_, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - execve() が呼び出されないこと。
     EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - 標準エラー出力へ何も書き込まれないこと。
     EXPECT_CALL(mock_unistd, write(_, _, _, _, _, _)).Times(0);
 
@@ -4421,9 +4743,11 @@ TEST(processTest, ChildWithTokenReportsSetresuidFailure)
     // [Pre-Assert確認_異常系] - setgroups() が 1 回呼び出されること。
     // [Pre-Assert手順] - setgroups() から 0 を返す。
     EXPECT_CALL(mock_grp, setgroups(_, _, _, _, _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - setresgid() が 1 回呼び出されること。
     // [Pre-Assert手順] - setresgid() から 0 を返す。
     EXPECT_CALL(mock_unistd, setresgid(_, _, _, _, _, _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - setresuid() が 1 回呼び出されること。
     // [Pre-Assert手順] - setresuid() から errno を EACCES に設定して -1 を返す。
     EXPECT_CALL(mock_unistd, setresuid(_, _, _, _, _, _))
@@ -4433,8 +4757,10 @@ TEST(processTest, ChildWithTokenReportsSetresuidFailure)
                 errno = EACCES;
                 return -1;
             });
+
     // [Pre-Assert確認_異常系] - execve() が呼び出されないこと。
     EXPECT_CALL(mock_unistd, execve(_, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - 標準エラー出力へ何も書き込まれないこと。
     EXPECT_CALL(mock_unistd, write(_, _, _, _, _, _)).Times(0);
 
@@ -4468,20 +4794,25 @@ TEST(processTest, LaunchEnvironmentAppliesUserSessionAndOverridesInOrder)
     launch.session_env = session_env; // [状態] - セッションの環境に SHELL と CPLAT_SESSION_VAR を指定する。
 
     // Act
-    int result = test_process_build_launch_environment(
-        &launch, overrides, &envp); // [手順] - env_overrides で USER を上書きして、環境変数の配列を作る。
+    // [手順] - env_overrides で USER を上書きして、環境変数の配列を作る。
+    int result = test_process_build_launch_environment(&launch, overrides, &envp);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     ASSERT_NE(nullptr, envp);    // [状態確認] - 環境変数の配列が作られること。
+
     // [確認_正常系] - HOME がトークンのユーザーの値であること。
     EXPECT_EQ(std::string("/cplat-test/home"), find_env_text(envp, "HOME"));
+
     // [確認_正常系] - USER が env_overrides の値であること。(env_overrides が勝つことの確認)
     EXPECT_EQ(std::string("override-user"), find_env_text(envp, "USER"));
+
     // [確認_正常系] - LOGNAME がトークンのユーザーの値であること。
     EXPECT_EQ(std::string("cplat-test-user"), find_env_text(envp, "LOGNAME"));
+
     // [確認_正常系] - SHELL がセッションの環境の値であること。(セッションの環境がユーザーの環境に勝つことの確認)
     EXPECT_EQ(std::string("/cplat-test/session-shell"), find_env_text(envp, "SHELL"));
+
     // [確認_正常系] - セッションの環境の変数が入ること。
     EXPECT_EQ(std::string("session"), find_env_text(envp, "CPLAT_SESSION_VAR"));
 
@@ -4503,14 +4834,16 @@ TEST(processTest, LaunchEnvironmentWithoutFlagKeepsParentEnvironment)
     launch.token = &token; // [状態] - トークンを指定し、ユーザーの環境を用意する指定にしない。
 
     // Act
-    int result = test_process_build_launch_environment(&launch, nullptr,
-                                                       &envp); // [手順] - env_overrides なしで、環境変数の配列を作る。
+    // [手順] - env_overrides なしで、環境変数の配列を作る。
+    int result = test_process_build_launch_environment(&launch, nullptr, &envp);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     ASSERT_NE(nullptr, envp);    // [状態確認] - 環境変数の配列が作られること。
+
     // [確認_正常系] - LOGNAME が親の値のままであること。(ユーザーの環境を加えないことの確認)
     EXPECT_EQ(parent_text, find_env_text(envp, "LOGNAME"));
+
     // [確認_正常系] - HOME がトークンのユーザーの値でないこと。
     EXPECT_NE(std::string("/cplat-test/home"), find_env_text(envp, "HOME"));
 
@@ -4537,9 +4870,11 @@ TEST(processTest, TokenStartWithUserEnvironmentReportsIncompleteTokenAndAllocati
 
     // Pre-Assert
     EXPECT_CALL(mock_unistd, fork(_, _, _)).Times(0); // [Pre-Assert確認_異常系] - fork() が呼び出されないこと。
+
     // [Pre-Assert確認_異常系] - cplat_calloc() が 2 回呼び出されること。
     // [Pre-Assert手順] - cplat_calloc() から 1 回目は nullptr を返し、2 回目は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr)).WillOnce(DoDefault());
+
     // [Pre-Assert確認_異常系] - cplat_malloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_malloc() から 1 回目は nullptr を返し、2 回目以降は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
@@ -4547,19 +4882,24 @@ TEST(processTest, TokenStartWithUserEnvironmentReportsIncompleteTokenAndAllocati
     // Act
     char *saved_shell = token.shell;
     token.shell = nullptr;
+
     // [手順] - shell が nullptr のトークンを指定する。
     int incomplete_result = cplat_process_start(&options, &process, nullptr, nullptr);
     token.shell = saved_shell;
+
     // [手順] - 環境変数の配列の確保が失敗する状態で起動する。
     int array_result = cplat_process_start(&options, &process, nullptr, nullptr);
+
     // [手順] - 環境変数の項目の確保が失敗する状態で起動する。
     int entry_result = cplat_process_start(&options, &process, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - 項目が欠けたトークンで CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, incomplete_result);
+
     // [確認_異常系] - 配列の確保の失敗で CPLAT_ERR_OUT_OF_MEMORY を返すこと。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, array_result);
+
     // [確認_異常系] - 項目の確保の失敗で CPLAT_ERR_OUT_OF_MEMORY を返すこと。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, entry_result);
     EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr のままであること。
@@ -4594,20 +4934,26 @@ TEST(processTest, StartLaunchRejectsNullArgumentsAndReportsForkFailureDetail)
     // Act
     // [手順] - options に nullptr を指定する。
     int options_result = cplat_internal_process_start_launch(nullptr, &launch, &process, nullptr, nullptr);
+
     // [手順] - launch に nullptr を指定する。
     int launch_result = cplat_internal_process_start_launch(&options, nullptr, &process, nullptr, nullptr);
+
     // [手順] - process_out に nullptr を指定する。
     int output_result = cplat_internal_process_start_launch(&options, &launch, nullptr, nullptr, nullptr);
+
     // [手順] - fork() が失敗する状態で詳細を指定して呼び出す。
     int fork_result = cplat_internal_process_start_launch(&options, &launch, &process, &stage, &detail);
 
     // Assert
     // [確認_異常系] - options が nullptr の場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, options_result);
+
     // [確認_異常系] - launch が nullptr の場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, launch_result);
+
     // [確認_異常系] - process_out が nullptr の場合に CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, output_result);
+
     // [確認_異常系] - fork() の失敗で EAGAIN に対応する CPLAT_ERR_BUSY を返すこと。
     EXPECT_EQ(CPLAT_ERR_BUSY, fork_result);
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, stage);        // [確認_異常系] - 段階が PREPARE であること。
@@ -4642,6 +4988,7 @@ static std::string read_text_file(const std::string &path)
 
     char buffer[256];
     size_t n;
+
     while ((n = std::fread(buffer, 1U, sizeof(buffer), fp)) > 0U)
     {
         text.append(buffer, n);
@@ -4675,6 +5022,7 @@ static bool wait_process_gone(const pid_t pid)
     char path[64];
 
     std::snprintf(path, sizeof(path), "/proc/%d/stat", static_cast<int>(pid));
+
     for (int i = 0; i < 1000; i++)
     {
         std::string stat_text = read_text_file(path);
@@ -4705,6 +5053,7 @@ static void record_managed_output(cplat_process_output_stream stream, const char
     managed_output_record *record = static_cast<managed_output_record *>(context);
 
     record->calls++;
+
     if (stream == CPLAT_PROCESS_OUTPUT_STREAM_STDOUT)
     {
         record->out.append(data, size);
@@ -4732,8 +5081,9 @@ TEST(processTest, managed_run_sync_leaves_no_grandchild_after_timeout)
     cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.argv = argv;
-    options.termination_scope =
-        CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 孫の sleep を起動する子を、子孫の管理を有効にして実行する。
+
+    // [状態] - 孫の sleep を起動する子を、子孫の管理を有効にして実行する。
+    options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
 
     // Pre-Assert
 
@@ -4774,6 +5124,7 @@ TEST(processTest, managed_run_sync_requests_termination_and_lets_child_clean_up)
 
     options.argv = argv;
     options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+
     // [状態] - SIGTERM で後始末をする子を、猶予時間 30 秒で実行する。
     options.termination_grace_period = cplat_test_timespan_from_milliseconds(30000);
 
@@ -4789,8 +5140,10 @@ TEST(processTest, managed_run_sync_requests_termination_and_lets_child_clean_up)
     // Assert
     // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
+
     // [確認_正常系] - 子の後始末の目印が書かれていること。(終了の依頼が子へ届くことの確認)
     EXPECT_EQ("cleaned\n", read_text_file(mark_file));
+
     // [確認_正常系] - 経過時間が 20000 ms 未満であること。(子が終了した時点で猶予を待たずに進むことの確認)
     EXPECT_LT(elapsed_ms, 20000LL);
 
@@ -4817,8 +5170,9 @@ TEST(processTest, managed_run_sync_kills_child_ignoring_termination_request_afte
 
     options.argv = argv;
     options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
-    options.termination_grace_period =
-        cplat_test_timespan_from_milliseconds(500); // [状態] - SIGTERM を無視する子を、猶予時間 500 ms で実行する。
+
+    // [状態] - SIGTERM を無視する子を、猶予時間 500 ms で実行する。
+    options.termination_grace_period = cplat_test_timespan_from_milliseconds(500);
 
     // Pre-Assert
 
@@ -4834,9 +5188,11 @@ TEST(processTest, managed_run_sync_kills_child_ignoring_termination_request_afte
     // Assert
     // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
+
     // [確認_正常系] - 経過時間が 3450 ms 以上であること。(期限と猶予時間を待ってから強制終了することの確認)
     EXPECT_GE(elapsed_ms, 3450LL);
     EXPECT_GT(child, 0); // [確認_正常系] - 子の PID を取得できたこと。
+
     // [確認_正常系] - 子が残っていないこと。(猶予の後に強制終了されることの確認)
     EXPECT_TRUE(gone);
 
@@ -4870,6 +5226,7 @@ TEST(processTest, managed_terminate_kills_grandchild)
 
     options.argv = argv;
     options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+
     // [状態] - 子孫の管理を有効にして、孫を起動する子を起動する。
     // [状態確認] - cplat_process_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_process_start(&options, &process, nullptr, nullptr));
@@ -4880,8 +5237,9 @@ TEST(processTest, managed_terminate_kills_grandchild)
 
     // Act
     int terminate_result = cplat_process_terminate(process); // [手順] - cplat_process_terminate() を呼び出す。
-    int wait_result =
-        cplat_process_wait(process, cplat_test_timespan_infinity()); // [手順] - 直接の子の終了を待機する。
+
+    // [手順] - 直接の子の終了を待機する。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_infinity());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, terminate_result); // [確認_正常系] - cplat_process_terminate() の戻り値が CPLAT_OK であること。
@@ -4901,17 +5259,21 @@ TEST(processTest, shell_route_runs_script_without_shebang)
     std::string dir = make_managed_temp_dir();
     ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
     std::string script_path = dir + "/noshebang";
+
     {
         FILE *fp = std::fopen(script_path.c_str(), "w");
+
         // [状態] - #! 行のないスクリプトを書き出す。
         // [状態確認] - std::fopen() の戻り値が nullptr 以外であること。
         ASSERT_NE(nullptr, fp);
         std::fputs("exit $(($1 + 2))\n", fp);
         std::fclose(fp);
+
         // [状態] - スクリプトに実行権限を付ける。
         // [状態確認] - chmod() の戻り値が 0 であること。
         ASSERT_EQ(0, chmod(script_path.c_str(), 0755));
     }
+
     std::vector<char> path_arg(script_path.begin(), script_path.end());
     path_arg.push_back('\0');
     char arg1[] = "3";
@@ -4936,8 +5298,9 @@ TEST(processTest, shell_route_runs_script_without_shebang)
     never_options.argv = argv_path; // [状態] - シェルへの回送を無効のままにする。
     search_options.argv = argv_name;
     search_options.env_overrides = env_overrides;
-    search_options.shell_route =
-        CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE; // [状態] - PATH の探索で見つけたファイルを回送させる。
+
+    // [状態] - PATH の探索で見つけたファイルを回送させる。
+    search_options.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE;
 
     // Pre-Assert
 
@@ -4953,11 +5316,14 @@ TEST(processTest, shell_route_runs_script_without_shebang)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, route_result); // [確認_正常系] - 回送を有効にした実行の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 終了コードが 5 であること。(/bin/sh が引数 3 を受け取って実行したことの確認)
     EXPECT_THAT(route_status, ExitedWith(5));
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, never_result); // [確認_異常系] - 回送を無効にした実行が失敗すること。
+
     // [確認_異常系] - 回送を無効にした実行の段階が EXECUTE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, never_stage);
+
     // [確認_異常系] - 回送を無効にした実行の詳細のコードが ENOEXEC であること。
     EXPECT_EQ(static_cast<unsigned long>(ENOEXEC), never_detail.code);
     EXPECT_EQ(CPLAT_OK, search_result);        // [確認_正常系] - PATH の探索を伴う実行の戻り値が CPLAT_OK であること。
@@ -4979,8 +5345,9 @@ TEST(processTest, shell_route_does_not_route_missing_command)
     cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
 
     options.argv = argv;
-    options.shell_route =
-        CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE; // [状態] - 存在しないコマンドを回送の有効で指定する。
+
+    // [状態] - 存在しないコマンドを回送の有効で指定する。
+    options.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE;
 
     // Pre-Assert
 
@@ -5117,8 +5484,10 @@ TEST(processTest, output_callback_drain_is_bounded_when_descendant_holds_pipe)
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
     EXPECT_THAT(exit_status, ExitedWith(0)); // [確認_正常系] - 終了コードが 0 であること。
     EXPECT_EQ("first\n", record.out);        // [確認_正常系] - 子が書いた出力を受け取ること。
+
     // [確認_正常系] - 経過時間が 2900 ms 以上であること。(読み切りを上限まで待つことの確認)
     EXPECT_GE(elapsed_ms, 2900LL);
+
     // [確認_正常系] - 経過時間が 15000 ms 未満であること。(孫の終了を待たずに戻ることの確認)
     EXPECT_LT(elapsed_ms, 15000LL);
 }
@@ -5137,6 +5506,7 @@ TEST(processTest, managed_start_reports_setpgid_failure)
 
     options.argv = argv;
     options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 子孫の管理を有効にする。
+
     // [状態] - 子が呼び出す setpgid() から、errno を EPERM に設定して -1 を返す。
     ON_CALL(mock_unistd, setpgid(_, _, _, 0, 0))
         .WillByDefault(
@@ -5229,15 +5599,19 @@ TEST(processTest, real_start_failures_return_stage_and_errno_without_leaving_chi
     std::string dir = make_managed_temp_dir();
     ASSERT_FALSE(dir.empty()); // [状態確認] - 一時ディレクトリを作成できること。
     std::string script_path = dir + "/noshebang";
+
     {
         int fd = ::open(script_path.c_str(), O_CREAT | O_WRONLY | O_TRUNC, 0755);
         ASSERT_GE(fd, 0); // [状態確認] - fd が 0 以上であること。
+
         // [状態] - #! 行のないスクリプトを書き出す。
         // [状態確認] - write() の戻り値が書き込んだ長さであること。
         ASSERT_EQ(5, ::write(fd, "true\n", 5U));
         (void)::close(fd);
     }
+
     int err_pipe[2] = {-1, -1};
+
     // [状態] - 子の標準エラー出力を受け取るパイプを作る。
     // [状態確認] - pipe2() の戻り値が 0 であること。
     ASSERT_EQ(0, ::pipe2(err_pipe, O_CLOEXEC));
@@ -5254,6 +5628,7 @@ TEST(processTest, real_start_failures_return_stage_and_errno_without_leaving_chi
     missing_program.argv = missing_argv; // [状態] - 存在しないプログラムを指定する。
     cplat_process_options missing_directory = base;
     missing_directory.argv = true_argv;
+
     // [状態] - 存在しない作業ディレクトリを指定する。
     missing_directory.working_directory = "/nonexistent/cplat_missing_dir";
     cplat_process_options closed_descriptor = base;
@@ -5278,13 +5653,16 @@ TEST(processTest, real_start_failures_return_stage_and_errno_without_leaving_chi
         cplat_process *process = nullptr;
         cplat_process_start_stage stage = CPLAT_PROCESS_START_STAGE_NONE;
         cplat_error detail = {};
+
         // [手順] - 失敗する条件を順に指定して cplat_process_start() を呼び出す。
         int result = cplat_process_start(item.options, &process, &stage, &detail);
 
         EXPECT_EQ(item.result, result) << item.name; // [確認_異常系 回数=4] - 戻り値が条件ごとの結果コードであること。
         EXPECT_EQ(item.stage, stage) << item.name;   // [確認_異常系 回数=4] - 段階が条件ごとの値であること。
+
         // [確認_異常系 回数=4] - 詳細のドメインが errno であること。
         EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain) << item.name;
+
         // [確認_異常系 回数=4] - 詳細のコードが条件ごとの errno であること。
         EXPECT_EQ(static_cast<unsigned long>(item.errno_value), detail.code) << item.name;
         EXPECT_EQ(nullptr, process) << item.name; // [確認_異常系 回数=4] - process が nullptr のままであること。
@@ -5293,6 +5671,7 @@ TEST(processTest, real_start_failures_return_stage_and_errno_without_leaving_chi
 
     (void)::close(err_pipe[1]);
     char buffer[16];
+
     // [確認_異常系] - 標準エラー出力に何も書かれないこと。
     EXPECT_EQ(0, ::read(err_pipe[0], buffer, sizeof(buffer)));
 
@@ -5398,6 +5777,7 @@ TEST(processTest, managed_run_sync_rejects_closed_descriptor_with_output_callbac
             options.output_fn = record_managed_output;
             options.output_context = &record;
             (options.*item.callback_spec).mode = CPLAT_PROCESS_STDIO_CALLBACK;
+
             // [状態] - 使われていない番号のうち、小さい方から index 番目の番号を渡す。
             (options.*item.closed_spec).mode = CPLAT_PROCESS_STDIO_NATIVE_HANDLE;
             (options.*item.closed_spec).native_handle = closed_fd;
@@ -5408,8 +5788,10 @@ TEST(processTest, managed_run_sync_rejects_closed_descriptor_with_output_callbac
 
             // [確認_異常系 回数=4*4] - 戻り値が EBADF に対応する CPLAT_ERR_UNKNOWN であること。
             EXPECT_EQ(CPLAT_ERR_UNKNOWN, result) << item.name << " index=" << index;
+
             // [確認_異常系 回数=4*4] - 段階が STDIO であること。
             EXPECT_EQ(CPLAT_PROCESS_START_STAGE_STDIO, stage) << item.name << " index=" << index;
+
             // [確認_異常系 回数=4*4] - 詳細のコードが EBADF であること。
             EXPECT_EQ(static_cast<unsigned long>(EBADF), detail.code) << item.name << " index=" << index;
         }
@@ -5487,13 +5869,16 @@ TEST(processTest, start_kills_child_when_result_cannot_be_read)
                 return static_cast<ssize_t>(-1);
             })
         .WillOnce(Return(static_cast<ssize_t>(1)));
+
     // [Pre-Assert確認_異常系] - kill() が SIGKILL を指定して 2 回呼び出されること。
     EXPECT_CALL(mock_unistd, kill(_, _, _, _, SIGKILL)).Times(2);
 
     // Act
     std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
+
     // [手順] - read() が EIO で失敗する状態で cplat_process_start() を呼び出す。
     int error_result = cplat_process_start(&options, &process, &error_stage, &error_detail);
+
     // [手順] - read() が途中までの長さを返す状態で cplat_process_start() を呼び出す。
     int short_result = cplat_process_start(&options, &process, nullptr, &short_detail);
     long long elapsed_ms = static_cast<long long>(
@@ -5505,8 +5890,10 @@ TEST(processTest, start_kills_child_when_result_cannot_be_read)
     EXPECT_EQ(cplat_internal_result_from_errno(EIO), error_result);
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, error_stage);     // [確認_異常系] - 段階が PREPARE であること。
     EXPECT_EQ(static_cast<unsigned long>(EIO), error_detail.code); // [確認_異常系] - 詳細のコードが EIO であること。
+
     // [確認_異常系] - 途中までの読み取りの戻り値が EIO に対応する結果コードであること。
     EXPECT_EQ(cplat_internal_result_from_errno(EIO), short_result);
+
     // [確認_異常系] - 途中までの読み取りの詳細のコードが EIO であること。
     EXPECT_EQ(static_cast<unsigned long>(EIO), short_detail.code);
     EXPECT_TRUE(no_child);          // [確認_異常系] - 回収していない子がないこと。
@@ -5529,6 +5916,7 @@ TEST(processTest, start_failure_is_reported_with_sigchld_ignored)
 
     options.argv = argv;
     ignore_action.sa_handler = SIG_IGN;
+
     // [状態] - SIGCHLD を無視する設定にする。
     // [状態確認] - sigaction() の戻り値が 0 であること。
     ASSERT_EQ(0, sigaction(SIGCHLD, &ignore_action, &saved_action));
@@ -5603,8 +5991,10 @@ TEST(processTest, start_works_when_standard_descriptors_are_closed)
     shell_options.argv = shell_argv;
     shell_options.stdin_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
     shell_options.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+
     // [状態] - 番号 0〜2 が開いていることを確かめる子を用意する。
     shell_options.stderr_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+
     // [状態] - 存在しないプログラムと、結果を受け取るパイプの番号を上書きし得る標準入出力の設定を指定する。
     missing_options = shell_options;
     missing_options.argv = missing_argv;
@@ -5618,12 +6008,14 @@ TEST(processTest, start_works_when_standard_descriptors_are_closed)
         // [手順] - 番号 0〜2 を閉じてから、起動の成功と失敗を調べる。
         _exit(run_with_closed_standard_descriptors(&shell_options, &missing_options));
     }
+
     pid_t waited = waitpid(pid, &status, 0); // [手順] - 調べたプロセスの終了を待つ。
 
     // Assert
     ASSERT_GT(pid, 0);              // [状態確認] - fork() が成功すること。
     EXPECT_EQ(pid, waited);         // [確認_正常系] - 調べたプロセスを回収できること。
     EXPECT_TRUE(WIFEXITED(status)); // [確認_正常系] - 調べたプロセスが自分で終了すること。
+
     // [確認_正常系] - 終了コードが 0 であること。(起動の成功、失敗の段階、番号の後始末がすべて正しいことの確認)
     EXPECT_EQ(0, WEXITSTATUS(status));
 }
@@ -5668,6 +6060,7 @@ TEST(processTest, start_reports_identity_failure_from_child)
     init_identity_test_token(&token);
     options.argv = argv;
     options.identity.token = &token; // [状態] - トークンを指定する。
+
     // [状態] - 子が呼び出す setgroups() から、errno を EPERM に設定して -1 を返す。
     ON_CALL(mock_grp, setgroups(_, _, _, _, _))
         .WillByDefault(
@@ -5733,6 +6126,7 @@ TEST(processTest, child_sets_priority_before_switching_identity)
                 memcpy(&captured, reinterpret_cast<const void *>(attr), sizeof(captured));
                 return 0L;
             });
+
     // [Pre-Assert確認_正常系] - setgroups() が、優先度の設定の後に 1 回呼び出されること。
     // [Pre-Assert手順] - setgroups() から errno を EPERM に設定して -1 を返す。
     EXPECT_CALL(mock_grp, setgroups(_, _, _, _, _))
@@ -5775,6 +6169,7 @@ TEST(processTest, start_reports_priority_failure_from_child)
 
     options.argv = argv;
     options.priority = CPLAT_PROCESS_PRIORITY_REALTIME; // [状態] - 優先度に REALTIME を指定する。
+
     // [状態] - 子が呼び出す sched_setattr の syscall() から、errno を EPERM に設定して -1 を返す。
     ON_CALL(mock_unistd, syscall(_, _, _, SYS_sched_setattr, _, _, _, _, _))
         .WillByDefault(
@@ -5862,6 +6257,7 @@ TEST(processTest, managed_run_sync_is_unsupported_in_forked_child)
     options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 子孫の管理を有効にする。
     parent_options.argv = true_argv;
     parent_options.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
+
     // [状態] - 親で終了処理を準備するため、子孫の管理を伴う同期の実行を 1 回行う。
     // [状態確認] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_process_run_sync(&parent_options, cplat_test_timespan_from_milliseconds(10000),
@@ -5876,6 +6272,7 @@ TEST(processTest, managed_run_sync_is_unsupported_in_forked_child)
         // [手順] - 子で cplat_process_run_sync() と cplat_process_run_shell_sync() を呼び出す。
         _exit(run_sync_from_forked_child(&options, shell_command.c_str()));
     }
+
     pid_t waited = waitpid(pid, &status, 0); // [手順] - 子の終了を待つ。
 
     // Assert
@@ -5885,8 +6282,10 @@ TEST(processTest, managed_run_sync_is_unsupported_in_forked_child)
 
     // [確認_異常系] - 子の終了コードが 0 であること。(どちらの戻り値も CPLAT_ERR_UNSUPPORTED、段階が PREPARE、終了の値の種別が NONE であることの確認)
     EXPECT_EQ(0, WEXITSTATUS(status));
+
     // [確認_異常系] - 同期の実行のコマンドが動かないこと。
     EXPECT_NE(0, access(managed_marker.c_str(), F_OK));
+
     // [確認_異常系] - シェルの同期の実行のコマンドが動かないこと。
     EXPECT_NE(0, access(shell_marker.c_str(), F_OK));
 
@@ -5925,19 +6324,23 @@ TEST(processTest, managed_options_reject_invalid_values)
     cplat_process_options no_output_fn = base;
     no_output_fn.stderr_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK; // [状態] - output_fn なしで CALLBACK を指定する。
     cplat_process_options grace_without_descendants = base;
-    grace_without_descendants.termination_grace_period =
-        cplat_test_timespan_from_milliseconds(1); // [状態] - 子孫の管理なしで猶予時間を指定する。
+
+    // [状態] - 子孫の管理なしで猶予時間を指定する。
+    grace_without_descendants.termination_grace_period = cplat_test_timespan_from_milliseconds(1);
     cplat_process_options infinite_grace = base;
     infinite_grace.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS;
     infinite_grace.termination_grace_period = cplat_test_timespan_infinity(); // [状態] - 無期限の猶予時間を指定する。
     cplat_process_options invalid_scope = base;
-    memcpy(&invalid_scope.termination_scope, &invalid_value,
-           sizeof(invalid_scope.termination_scope)); // [状態] - 未定義の終了の範囲を指定する。
+
+    // [状態] - 未定義の終了の範囲を指定する。
+    memcpy(&invalid_scope.termination_scope, &invalid_value, sizeof(invalid_scope.termination_scope));
     cplat_process_options invalid_route = base;
-    memcpy(&invalid_route.shell_route, &invalid_value,
-           sizeof(invalid_route.shell_route)); // [状態] - 未定義のシェルへの回送を指定する。
+
+    // [状態] - 未定義のシェルへの回送を指定する。
+    memcpy(&invalid_route.shell_route, &invalid_value, sizeof(invalid_route.shell_route));
 
     cplat_process_options invalid_stdio = base;
+
     // [状態] - 未定義の標準出力の指定を用意する。
     memcpy(&invalid_stdio.stdout_spec.mode, &invalid_value, sizeof(invalid_stdio.stdout_spec.mode));
     cplat_process_options negative_priority = base;
@@ -5965,44 +6368,62 @@ TEST(processTest, managed_options_reject_invalid_values)
     int infinite_grace_result =
         cplat_process_run_sync(&infinite_grace, cplat_test_timespan_infinity(), &exit_status, nullptr,
                                nullptr); // [手順] - 無期限の猶予時間で同期の実行を呼び出す。
+
     // [手順] - 未定義の終了の範囲で cplat_process_start() を呼び出す。
     int scope_result = cplat_process_start(&invalid_scope, &process, nullptr, nullptr);
+
     // [手順] - 未定義の回送で cplat_process_start() を呼び出す。
     int route_result = cplat_process_start(&invalid_route, &process, nullptr, nullptr);
+
     // [手順] - 未定義の標準出力の指定で cplat_process_start() を呼び出す。
     int stdio_result = cplat_process_start(&invalid_stdio, &process, &stdio_stage, nullptr);
+
     // [手順] - 優先度 -1 で cplat_process_start() を呼び出す。
     int negative_priority_result = cplat_process_start(&negative_priority, &process, &priority_stage, nullptr);
+
     // [手順] - 優先度 41 で cplat_process_start() を呼び出す。
     int gap_priority_result = cplat_process_start(&gap_priority, &process, nullptr, nullptr);
+
     // [手順] - 優先度 200 で cplat_process_start() を呼び出す。
     int large_priority_result = cplat_process_start(&large_priority, &process, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - 非同期の起動の CALLBACK が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, start_callback_result);
+
     // [確認_異常系] - 標準入力の CALLBACK が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, stdin_result);
+
     // [確認_異常系] - output_fn なしの CALLBACK が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, no_output_fn_result);
+
     // [確認_異常系] - 子孫の管理なしの猶予時間が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, grace_result);
+
     // [確認_異常系] - 無期限の猶予時間が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, infinite_grace_result);
+
     // [確認_異常系] - 未定義の終了の範囲が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, scope_result);
+
     // [確認_異常系] - 未定義の回送が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, route_result);
+
     // [確認_異常系] - 未定義の標準出力の指定が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, stdio_result);
+
     // [確認_異常系] - 未定義の標準出力の指定の段階が PREPARE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, stdio_stage);
+
     // [確認_異常系] - 優先度 -1 が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, negative_priority_result);
+
     // [確認_異常系] - 優先度 -1 の段階が PREPARE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, priority_stage);
+
     // [確認_異常系] - 優先度 41 が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, gap_priority_result);
+
     // [確認_異常系] - 優先度 200 が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, large_priority_result);
     EXPECT_EQ(nullptr, process);                 // [確認_異常系] - process が nullptr のままであること。
@@ -6290,6 +6711,7 @@ TEST(processTest, StartQuotesArgumentsForWindowsCommandLine)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - command_line が引用の規則どおりの文字列であること。(\" の前の n 個のバックスラッシュが 2n+1 個、末尾の n 個が 2n 個になり、空の引数と空白を含む引数を囲み、ほかはそのままであることの確認)
     EXPECT_EQ(
         std::wstring(LR"(C:\Windows\System32\cmd.exe "a\\\"b" "a\\\\\"b" "x\\\" y" "C:\Program Files\\" "" "a b" abc)"),
@@ -6337,10 +6759,12 @@ TEST(processTest, TokenStartPassesTokenHandleToCreateProcessAsUser)
                 startup_size = startup->cb;
                 return fill_process_information(info, process_handle, thread_handle);
             });
-    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - CreateProcessW() が呼び出されないこと。
-    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - CreateProcessWithTokenW() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - CreateProcessW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - CreateProcessWithTokenW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - TOKEN を指定して cplat_process_start() を呼び出す。
@@ -6349,6 +6773,7 @@ TEST(processTest, TokenStartPassesTokenHandleToCreateProcessAsUser)
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
     EXPECT_NE(nullptr, process); // [確認_正常系] - process が nullptr 以外であること。
+
     // [確認_正常系] - STARTUPINFO の cb が STARTUPINFOEXW の大きさであること。
     EXPECT_EQ(sizeof(STARTUPINFOEXW), startup_size);
 
@@ -6383,11 +6808,13 @@ TEST(processTest, TokenStartReportsPermissionDeniedWithoutPrivilege)
     // [Pre-Assert手順] - CreateProcessAsUserW() から FALSE を返す。
     EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, token_handle, _, _, _, _, _, _, _, _, _, _))
         .WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_PRIVILEGE_NOT_HELD を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_PRIVILEGE_NOT_HELD));
-    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - CreateProcessAsUserW() が特権不足で失敗する状態で cplat_process_start() を呼び出す。
@@ -6425,11 +6852,13 @@ TEST(processTest, TokenStartReportsOtherErrors)
     // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessAsUserW() から FALSE を返す。
     EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_ACCESS_DENIED));
-    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - CreateProcessAsUserW() が ERROR_ACCESS_DENIED で失敗する状態で cplat_process_start() を呼び出す。
@@ -6532,6 +6961,7 @@ TEST(processTest, TokenStartWithUserEnvironmentLoadsAndUnloadsProfile)
     // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、S-1-5-21-1-2-3-102 の識別子を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(token_handle, CPLAT_ACCOUNT_KIND_USER, _, _))
         .WillOnce(DoAll(SetArgPointee<2>(token_user), Return(CPLAT_OK)));
+
     // [Pre-Assert確認_正常系] - LookupAccountSidW() が、起動対象のユーザーの SID を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountSidW() から、ユーザー名 profile-user を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _,
@@ -6546,6 +6976,7 @@ TEST(processTest, TokenStartWithUserEnvironmentLoadsAndUnloadsProfile)
                 *name_size = 12U;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - LoadUserProfileW() がトークンのハンドルを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - LoadUserProfileW() から、プロファイルのハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_userenv, LoadUserProfileW(_, _, _, token_handle, _))
@@ -6558,17 +6989,21 @@ TEST(processTest, TokenStartWithUserEnvironmentLoadsAndUnloadsProfile)
                 info->hProfile = profile_handle;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - DuplicateHandle() がトークンのハンドルを複製元に指定して 1 回呼び出されること。
     // [Pre-Assert手順] - DuplicateHandle() から、複製したハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, token_handle, _, _, _, _, _))
         .WillOnce(DoAll(SetArgPointee<6>(duplicated_handle), Return(TRUE)));
+
     // [Pre-Assert確認_正常系] - CreateEnvironmentBlock() がトークンのハンドルと継承 FALSE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CreateEnvironmentBlock() から、ユーザーの環境変数ブロックを設定して TRUE を返す。
     EXPECT_CALL(mock_userenv, CreateEnvironmentBlock(_, _, _, _, token_handle, FALSE))
         .WillOnce(DoAll(SetArgPointee<3>(static_cast<LPVOID>(user_block)), Return(TRUE)));
+
     // [Pre-Assert確認_正常系] - DestroyEnvironmentBlock() がユーザーの環境変数ブロックを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - DestroyEnvironmentBlock() から TRUE を返す。
     EXPECT_CALL(mock_userenv, DestroyEnvironmentBlock(_, _, _, static_cast<LPVOID>(user_block))).WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - CreateProcessAsUserW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessAsUserW() から、環境変数ブロックの項目を記録し、プロセス ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, token_handle, _, _, _, _, _, _, _, _, _, _))
@@ -6580,6 +7015,7 @@ TEST(processTest, TokenStartWithUserEnvironmentLoadsAndUnloadsProfile)
                 environment_entries = split_environment_block(block);
                 return fill_process_information(info, process_handle, thread_handle);
             });
+
     // [Pre-Assert確認_正常系] - UnloadUserProfile() が複製したトークンとプロファイルのハンドルを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - UnloadUserProfile() から、呼び出し回数を数えて TRUE を返す。
     EXPECT_CALL(mock_userenv, UnloadUserProfile(_, _, _, duplicated_handle, profile_handle))
@@ -6589,9 +7025,11 @@ TEST(processTest, TokenStartWithUserEnvironmentLoadsAndUnloadsProfile)
                 unload_count++;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - CloseHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - CloseHandle() が複製したトークンを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, duplicated_handle)).WillOnce(Return(TRUE));
@@ -6604,16 +7042,21 @@ TEST(processTest, TokenStartWithUserEnvironmentLoadsAndUnloadsProfile)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_start() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - PROFILEINFOW の dwSize が構造体の大きさであること。
     EXPECT_EQ(sizeof(PROFILEINFOW), profile_info_size);
+
     // [確認_正常系] - lpUserName が LookupAccountSidW() で得たユーザー名であること。
     EXPECT_EQ(std::wstring(L"profile-user"), profile_user_name);
+
     // [確認_正常系] - 環境にユーザーの環境変数 USERVAR が入ること。
     EXPECT_NE(environment_entries.end(),
               std::find(environment_entries.begin(), environment_entries.end(), std::wstring(L"USERVAR=user")));
+
     // [確認_正常系] - 環境で env_overrides の SHARED が勝つこと。
     EXPECT_NE(environment_entries.end(),
               std::find(environment_entries.begin(), environment_entries.end(), std::wstring(L"SHARED=override")));
+
     // [確認_正常系] - 環境にユーザーの環境の SHARED が残らないこと。
     EXPECT_EQ(environment_entries.end(),
               std::find(environment_entries.begin(), environment_entries.end(), std::wstring(L"SHARED=base")));
@@ -6650,8 +7093,9 @@ TEST(processTest, TokenStartReleasesProfileWhenCreateProcessFails)
     ON_CALL(mock_cplat, cplat_internal_account_id_from_token(_, _, _, _))
         .WillByDefault(DoAll(SetArgPointee<2>(make_user_id(102U)),
                              Return(CPLAT_OK))); // [状態] - トークンのユーザーの取得を成功させる。
-    ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _))
-        .WillByDefault(Return(TRUE)); // [状態] - ユーザー名の取得を成功させる。
+
+    // [状態] - ユーザー名の取得を成功させる。
+    ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).WillByDefault(Return(TRUE));
     ON_CALL(mock_userenv, LoadUserProfileW(_, _, _, _, _))
         .WillByDefault(
             [profile_handle](const char *, const int, const char *, HANDLE, LPPROFILEINFOW info)
@@ -6662,32 +7106,37 @@ TEST(processTest, TokenStartReleasesProfileWhenCreateProcessFails)
     ON_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, _, _, _))
         .WillByDefault(
             DoAll(SetArgPointee<6>(duplicated_handle), Return(TRUE))); // [状態] - トークンの複製を成功させる。
+
+    // [状態] - CreateEnvironmentBlock() から環境ブロックを設定して TRUE を返すように既定動作を設定する。
     ON_CALL(mock_userenv, CreateEnvironmentBlock(_, _, _, _, _, _))
-        .WillByDefault(DoAll(
-            SetArgPointee<3>(static_cast<LPVOID>(user_block)),
-            Return(
-                TRUE))); // [状態] - CreateEnvironmentBlock() から環境ブロックを設定して TRUE を返すように既定動作を設定する。
-    ON_CALL(mock_userenv, DestroyEnvironmentBlock(_, _, _, _))
-        .WillByDefault(Return(TRUE)); // [状態] - DestroyEnvironmentBlock() から TRUE を返すように既定動作を設定する。
+        .WillByDefault(DoAll(SetArgPointee<3>(static_cast<LPVOID>(user_block)), Return(TRUE)));
+
+    // [状態] - DestroyEnvironmentBlock() から TRUE を返すように既定動作を設定する。
+    ON_CALL(mock_userenv, DestroyEnvironmentBlock(_, _, _, _)).WillByDefault(Return(TRUE));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessAsUserW() から FALSE を返す。
     EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_ACCESS_DENIED));
+
     // [Pre-Assert確認_異常系] - UnloadUserProfile() が複製したトークンとプロファイルを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - UnloadUserProfile() から TRUE を返す。
     EXPECT_CALL(mock_userenv, UnloadUserProfile(_, _, _, duplicated_handle, profile_handle)).WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - CloseHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - CloseHandle() が複製したトークンを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, duplicated_handle)).WillOnce(Return(TRUE));
-    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - CreateProcessWithTokenW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessWithTokenW(_, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - CreateProcessAsUserW() が失敗する状態で、フラグありの TOKEN を起動する。
@@ -6729,8 +7178,9 @@ TEST(processTest, TokenStartReportsProfileLoadFailures)
     ON_CALL(mock_cplat, cplat_internal_account_id_from_token(_, _, _, _))
         .WillByDefault(DoAll(SetArgPointee<2>(make_user_id(102U)),
                              Return(CPLAT_OK))); // [状態] - トークンのユーザーの取得を成功させる。
-    ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _))
-        .WillByDefault(Return(TRUE)); // [状態] - ユーザー名の取得を成功させる。
+
+    // [状態] - ユーザー名の取得を成功させる。
+    ON_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).WillByDefault(Return(TRUE));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LoadUserProfileW() が 3 回呼び出されること。
@@ -6743,49 +7193,62 @@ TEST(processTest, TokenStartReportsProfileLoadFailures)
                 info->hProfile = profile_handle;
                 return TRUE;
             });
+
     // [Pre-Assert確認_異常系] - DuplicateHandle() が 2 回呼び出されること。
     // [Pre-Assert手順] - DuplicateHandle() から 1 回目は FALSE、2 回目は複製したハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, token_handle, _, _, _, _, _))
         .WillOnce(Return(FALSE))
         .WillOnce(DoAll(SetArgPointee<6>(duplicated_handle), Return(TRUE)));
+
     // [Pre-Assert確認_異常系] - CreateEnvironmentBlock() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateEnvironmentBlock() から FALSE を返す。
     EXPECT_CALL(mock_userenv, CreateEnvironmentBlock(_, _, _, _, token_handle, FALSE)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 3 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED、ERROR_FILE_NOT_FOUND、ERROR_INVALID_PARAMETER を順に返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _))
         .WillOnce(Return(ERROR_ACCESS_DENIED))
         .WillOnce(Return(ERROR_FILE_NOT_FOUND))
         .WillOnce(Return(ERROR_INVALID_PARAMETER));
+
     // [Pre-Assert確認_異常系] - 複製の失敗で、元のトークンを指定した UnloadUserProfile() が 1 回呼び出されること。
     // [Pre-Assert手順] - UnloadUserProfile() から TRUE を返す。
     EXPECT_CALL(mock_userenv, UnloadUserProfile(_, _, _, token_handle, profile_handle)).WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - 環境の作成の失敗で、複製したトークンを指定した UnloadUserProfile() が 1 回呼び出されること。
     // [Pre-Assert手順] - UnloadUserProfile() から TRUE を返す。
     EXPECT_CALL(mock_userenv, UnloadUserProfile(_, _, _, duplicated_handle, profile_handle)).WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - CloseHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
-    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - LoadUserProfileW() が失敗する状態で起動する。
     int load_result = cplat_process_start(&options, &process, &load_stage, nullptr);
+
     // [手順] - DuplicateHandle() が失敗する状態で起動する。
     int duplicate_result = cplat_process_start(&options, &process, nullptr, nullptr);
+
     // [手順] - CreateEnvironmentBlock() が失敗する状態で起動する。
     int environment_result = cplat_process_start(&options, &process, &environment_stage, nullptr);
 
     // Assert
     // [確認_異常系] - プロファイルの読み込みの失敗を、既定の対応の CPLAT_ERR_PERMISSION_DENIED で返すこと。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, load_result);
+
     // [確認_異常系] - 複製の失敗を、既定の対応の CPLAT_ERR_NOT_FOUND で返すこと。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, duplicate_result);
+
     // [確認_異常系] - 環境の作成の失敗を、既定の対応の CPLAT_ERR_INVALID_ARGUMENT で返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, environment_result);
+
     // [確認_異常系] - プロファイルの読み込みの失敗の段階が IDENTITY であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_IDENTITY, load_stage);
+
     // [確認_異常系] - 環境の作成の失敗の段階が IDENTITY であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_IDENTITY, environment_stage);
     EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr であること。
@@ -6820,12 +7283,15 @@ TEST(processTest, TokenStartFailsWhenTokenUserIsUnavailable)
     // [Pre-Assert手順] - cplat_internal_account_id_from_token() から CPLAT_ERR_PERMISSION_DENIED を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(token_handle, CPLAT_ACCOUNT_KIND_USER, _, _))
         .WillOnce(Return(CPLAT_ERR_PERMISSION_DENIED));
-    EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
-    EXPECT_CALL(mock_userenv, LoadUserProfileW(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - LoadUserProfileW() が呼び出されないこと。
-    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - LoadUserProfileW() が呼び出されないこと。
+    EXPECT_CALL(mock_userenv, LoadUserProfileW(_, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - CreateProcessAsUserW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessAsUserW(_, _, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - トークンのユーザーを取得できない状態で、フラグありの TOKEN を起動する。
@@ -6903,6 +7369,7 @@ TEST(processTest, CredentialStartSplitsNameAndErasesPassword)
 
                 return fill_process_information(info, process_handle, thread_handle);
             });
+
     // [Pre-Assert確認_正常系] - cplat_secure_zero() が 4 回呼び出されること。
     // [Pre-Assert手順] - cplat_secure_zero() から、引数を記録して製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_secure_zero(_, _))
@@ -6916,18 +7383,22 @@ TEST(processTest, CredentialStartSplitsNameAndErasesPassword)
 
     // Act
     options.name = "DOMAIN\\user1";
+
     // [手順] - ドメイン付きの名前 DOMAIN\user1 で起動する。
     results[0] = cplat_process_windows_start_with_logon(&options, &process, nullptr, &detail);
     cplat_process_dispose(process);
     options.name = "user2@example.com";
+
     // [手順] - UPN の名前 user2@example.com で起動する。
     results[1] = cplat_process_windows_start_with_logon(&options, &process, nullptr, nullptr);
     cplat_process_dispose(process);
     options.name = "user3";
+
     // [手順] - ドメインなしの名前 user3 で起動する。
     results[2] = cplat_process_windows_start_with_logon(&options, &process, nullptr, nullptr);
     cplat_process_dispose(process);
     options.password = "";
+
     // [手順] - 空文字列のパスワードで起動する。
     results[3] = cplat_process_windows_start_with_logon(&options, &process, nullptr, nullptr);
     cplat_process_dispose(process);
@@ -6942,38 +7413,52 @@ TEST(processTest, CredentialStartSplitsNameAndErasesPassword)
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 成功時に詳細がクリアされること。
     EXPECT_EQ(CPLAT_OK, detail.result);                // [確認_正常系] - 成功時の詳細の結果が CPLAT_OK であること。
     cplat_error last_detail{};
+
     // TLS の直前値を取り出す。
     cplat_error_get_last(&last_detail);
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, last_detail.domain); // [確認_正常系] - TLS の直前値もクリアされること。
     EXPECT_EQ(std::wstring(L"user1"), logon_calls[0].user); // [確認_正常系] - 1 件目のユーザー名が user1 であること。
+
     // [確認_正常系] - 1 件目のドメイン名が DOMAIN であること。
     EXPECT_EQ(std::wstring(L"DOMAIN"), logon_calls[0].domain);
+
     // [確認_正常系] - 2 件目のユーザー名が名前の全体 (UPN) であること。
     EXPECT_EQ(std::wstring(L"user2@example.com"), logon_calls[1].user);
     EXPECT_FALSE(logon_calls[1].has_domain);                // [確認_正常系] - 2 件目のドメイン名が nullptr であること。
     EXPECT_EQ(std::wstring(L"user3"), logon_calls[2].user); // [確認_正常系] - 3 件目のユーザー名が user3 であること。
+
     // [確認_正常系] - 3 件目のドメイン名が "." (ローカルのアカウント データベース) であること。
     EXPECT_EQ(std::wstring(L"."), logon_calls[2].domain);
     EXPECT_EQ(std::wstring(L"p@ss"), logon_calls[0].password); // [確認_正常系] - パスワードを UTF-16 で渡すこと。
     EXPECT_EQ(std::wstring(L""), logon_calls[3].password);     // [確認_正常系] - 空文字列のパスワードを OS に渡すこと。
+
     // [確認_正常系] - フラグなしの場合に LOGON_WITH_PROFILE を指定しないこと。
     EXPECT_EQ(0U, logon_calls[0].logon_flags);
+
     // [確認_正常系] - 作成フラグが CREATE_UNICODE_ENVIRONMENT だけであること。(継承ハンドルの一覧を使わないことの確認)
     EXPECT_EQ(static_cast<DWORD>(CREATE_UNICODE_ENVIRONMENT), logon_calls[0].creation_flags);
+
     // [確認_正常系] - env_overrides が nullptr の場合に、環境へ nullptr を渡すこと。
     EXPECT_EQ(nullptr, logon_calls[0].environment);
+
     // [確認_正常系] - STARTUPINFO の cb が STARTUPINFOW の大きさであること。
     EXPECT_EQ(sizeof(STARTUPINFOW), logon_calls[0].startup_size);
+
     // [確認_正常系] - STARTF_USESTDHANDLES を指定すること。
     EXPECT_NE(0U, logon_calls[0].startup_flags & STARTF_USESTDHANDLES);
+
     // [確認_正常系] - 1 件目で、渡したパスワードの領域を消去すること。
     EXPECT_EQ(logon_calls[0].password_pointer, zero_calls[0].first);
+
     // [確認_正常系] - 消去する大きさが、終端を含むパスワードの大きさであること。
     EXPECT_EQ((wcslen(L"p@ss") + 1U) * sizeof(wchar_t), zero_calls[0].second);
+
     // [確認_正常系] - 2 件目で、渡したパスワードの領域を消去すること。
     EXPECT_EQ(logon_calls[1].password_pointer, zero_calls[1].first);
+
     // [確認_正常系] - 3 件目で、渡したパスワードの領域を消去すること。
     EXPECT_EQ(logon_calls[2].password_pointer, zero_calls[2].first);
+
     // [確認_正常系] - 4 件目で、渡したパスワードの領域を消去すること。
     EXPECT_EQ(logon_calls[3].password_pointer, zero_calls[3].first);
 }
@@ -7025,8 +7510,10 @@ TEST(processTest, CredentialStartUsesProfileFlagAndEnvironmentOverrides)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - ログオン フラグが LOGON_WITH_PROFILE であること。
     EXPECT_EQ(static_cast<DWORD>(LOGON_WITH_PROFILE), logon_flags);
+
     // [確認_正常系] - 環境に env_overrides の変数が入ること。
     EXPECT_NE(environment_entries.end(), std::find(environment_entries.begin(), environment_entries.end(),
                                                    std::wstring(L"CPLAT_CREDENTIAL_TEST=value")));
@@ -7080,12 +7567,14 @@ TEST(processTest, CredentialStartReportsInvalidNameLimitAndLogonFailures)
                                                   DWORD, LPCWSTR, LPWSTR, DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW,
                                                   LPPROCESS_INFORMATION info)
                   { return fill_process_information(info, process_handle, thread_handle); });
+
     // [Pre-Assert確認_異常系] - GetLastError() が 3 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_LOGON_FAILURE、ERROR_LOGON_FAILURE、ERROR_FILE_NOT_FOUND を順に返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _))
         .WillOnce(Return(ERROR_LOGON_FAILURE))
         .WillOnce(Return(ERROR_LOGON_FAILURE))
         .WillOnce(Return(ERROR_FILE_NOT_FOUND));
+
     // [Pre-Assert確認_正常系] - UTF-16 のパスワードを確保した後の失敗と成功で cplat_secure_zero() が呼ばれること。
     // [Pre-Assert手順] - cplat_secure_zero() から、呼び出しの回数を数えて製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_secure_zero(_, _))
@@ -7119,87 +7608,120 @@ TEST(processTest, CredentialStartReportsInvalidNameLimitAndLogonFailures)
     options.process.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
     int callback_result = cplat_process_windows_start_with_logon(&options, &process, nullptr, &detail);
     options.process.stdout_spec.mode = CPLAT_PROCESS_STDIO_NULL_DEVICE;
+
     // [状態確認] - cplat_timespan_from_milliseconds() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(100, &options.process.termination_grace_period));
     int grace_result = cplat_process_windows_start_with_logon(&options, &process, nullptr, &detail);
     options.process.termination_grace_period = {};
     options.name = "\\user";
+
     // [手順] - ドメイン名が空の名前 \user で起動する。
     int empty_domain_result = cplat_process_windows_start_with_logon(&options, &process, nullptr, &detail);
     options.name = "DOMAIN\\";
+
     // [手順] - ユーザー名が空の名前 DOMAIN\ で起動する。
     int empty_user_result = cplat_process_windows_start_with_logon(&options, &process, nullptr, &detail);
     options.name = "user";
     options.process.argv = long_argv;
+
     // [手順] - 1025 文字で起動する。
     int long_result = cplat_process_windows_start_with_logon(&options, &process, nullptr, &detail);
     options.process.argv = argv;
+
     // [手順] - ERROR_LOGON_FAILURE で失敗する。
     int logon_failure_result = cplat_process_windows_start_with_logon(&options, &process, &logon_stage, &detail);
     cplat_error logon_detail = detail;
     cplat_error logon_last{};
     cplat_error_get_last(&logon_last);
+
     // [手順] - detail_out が NULL で ERROR_LOGON_FAILURE になる。
     int logon_failure_null_detail_result = cplat_process_windows_start_with_logon(&options, &process, nullptr, nullptr);
     cplat_error_get_last(&null_detail_last);
+
     // [手順] - ERROR_FILE_NOT_FOUND で失敗する。
     int other_failure_result = cplat_process_windows_start_with_logon(&options, &process, &other_stage, &detail);
     options.process.argv = limit_argv;
+
     // [手順] - 1024 文字のコマンド ラインで起動する。
     int limit_result = cplat_process_windows_start_with_logon(&options, &limit_process, &limit_stage, &detail);
 
     // Assert
     // [確認_異常系] - オプションに nullptr を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_options_result);
+
     // [確認_異常系] - プロセスの出力先に nullptr を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_process_result);
+
     // [確認_異常系] - 名前に nullptr を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_name_result);
+
     // [確認_異常系] - 名前に空文字列を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_name_result);
+
     // [確認_異常系] - パスワードに nullptr を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_password_result);
+
     // [確認_異常系] - flags に未定義のビットを指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_flags_result);
+
     // [確認_異常系] - pad に 0 以外を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_pad_result);
+
     // [確認_異常系] - identity.token を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, nonzero_identity_result);
+
     // [確認_異常系] - 標準出力にコールバックを指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, callback_result);
+
     // [確認_異常系] - 終了の猶予時間を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, grace_result);
+
     // [確認_異常系] - ドメイン名が空の名前を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_domain_result);
+
     // [確認_異常系] - ユーザー名が空の名前を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_user_result);
+
     // [確認_異常系] - 1025 文字のコマンド ラインを指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, long_result);
+
     // [確認_異常系] - ERROR_LOGON_FAILURE で失敗した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, logon_failure_result);
+
     // [確認_異常系] - logon_detail.domain が CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, logon_detail.domain);
+
     // [確認_異常系] - logon_detail.result が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, logon_detail.result);
+
     // [確認_異常系] - logon_detail.code が ERROR_LOGON_FAILURE であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_LOGON_FAILURE), logon_detail.code);
+
     // [確認_異常系] - logon_last.domain が logon_detail.domain と一致すること。(TLS の直前値にも同じ詳細が残ることの確認)
     EXPECT_EQ(logon_detail.domain, logon_last.domain);
+
     // [確認_異常系] - logon_last.result が logon_detail.result と一致すること。(TLS の直前値にも同じ詳細が残ることの確認)
     EXPECT_EQ(logon_detail.result, logon_last.result);
+
     // [確認_異常系] - logon_last.code が logon_detail.code と一致すること。(TLS の直前値にも同じ詳細が残ることの確認)
     EXPECT_EQ(logon_detail.code, logon_last.code);
+
     // [確認_異常系] - 詳細の出力先に nullptr を指定し、ERROR_LOGON_FAILURE で失敗した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, logon_failure_null_detail_result);
+
     // [確認_異常系] - null_detail_last.domain が CPLAT_ERROR_DOMAIN_WINDOWS であること。(詳細の出力先がなくても TLS の直前値に残ることの確認)
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, null_detail_last.domain);
+
     // [確認_異常系] - null_detail_last.code が ERROR_LOGON_FAILURE であること。(詳細の出力先がなくても TLS の直前値に残ることの確認)
     EXPECT_EQ(static_cast<unsigned long>(ERROR_LOGON_FAILURE), null_detail_last.code);
+
     // [確認_異常系] - ERROR_FILE_NOT_FOUND で失敗した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, other_failure_result);
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PREPARE, pad_stage); // [確認_異常系] - 引数の誤りの段階が PREPARE であること。
+
     // [確認_異常系] - ログオンの失敗の段階が IDENTITY であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_IDENTITY, logon_stage);
+
     // [確認_異常系] - プログラムがない場合の段階が EXECUTE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, other_stage);
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_NONE, limit_stage); // [確認_正常系] - 成功した場合の段階が NONE であること。
@@ -7207,8 +7729,9 @@ TEST(processTest, CredentialStartReportsInvalidNameLimitAndLogonFailures)
     EXPECT_EQ(CPLAT_OK, limit_result); // [確認_正常系] - 1024 文字で CPLAT_OK を返すこと。
     EXPECT_NE(nullptr, limit_process); // [確認_正常系] - 1024 文字の場合に process が nullptr 以外であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain); // [確認_正常系] - 成功時に詳細がクリアされること。
-    EXPECT_EQ(
-        5, zero_calls); // [確認_正常系] - 1025 文字・ログオン失敗 3 回・成功 1 回のすべてでパスワードが消去されること。
+
+    // [確認_正常系] - 1025 文字・ログオン失敗 3 回・成功 1 回のすべてでパスワードが消去されること。
+    EXPECT_EQ(5, zero_calls);
 
     // Cleanup
     cplat_process_dispose(limit_process);
@@ -7242,9 +7765,11 @@ TEST(processTest, StartReportsWorkingDirectoryFailure)
     EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
         .Times(2)
         .WillRepeatedly(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetFileAttributesExW() が 2 回呼び出されること。
     // [Pre-Assert手順] - GetFileAttributesExW() から 1 回目は FALSE、2 回目は TRUE を返す。
     EXPECT_CALL(mock_windows, GetFileAttributesExW(_, _, _, _, _, _)).WillOnce(Return(FALSE)).WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 3 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED、ERROR_PATH_NOT_FOUND、ERROR_DIRECTORY を順に返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _))
@@ -7255,19 +7780,24 @@ TEST(processTest, StartReportsWorkingDirectoryFailure)
     // Act
     // [手順] - 作業ディレクトリが存在しない状態で cplat_process_start() を呼び出す。
     int missing_result = cplat_process_start(&options, &process, &missing_stage, &missing_detail);
+
     // [手順] - 作業ディレクトリが存在し、CreateProcessW() が ERROR_DIRECTORY で失敗する状態で cplat_process_start() を呼び出す。
     int invalid_result = cplat_process_start(&options, &process, &invalid_stage, nullptr);
 
     // Assert
     // [確認_異常系] - 作業ディレクトリが存在しない場合の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, missing_result);
+
     // [確認_異常系] - 作業ディレクトリが存在しない場合の段階が WORKING_DIRECTORY であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY, missing_stage);
+
     // [確認_異常系] - 詳細のコードが CreateProcessW() の ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), missing_detail.code);
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, missing_detail.result); // [確認_異常系] - 詳細の結果コードが戻り値と同じであること。
+
     // [確認_異常系] - ERROR_DIRECTORY の場合の戻り値が、対応する結果コードであること。
     EXPECT_EQ(cplat_internal_result_from_windows_error(ERROR_DIRECTORY), invalid_result);
+
     // [確認_異常系] - ERROR_DIRECTORY の場合の段階が WORKING_DIRECTORY であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY, invalid_stage);
     EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr であること。
@@ -7317,9 +7847,11 @@ TEST_P(processMissingWorkingDirectoryTest, StartReportsMissingLocation)
     // [Pre-Assert確認_異常系 回数=PARAM] - CreateProcessW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessW() から FALSE を返す。
     EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系 回数=PARAM] - GetFileAttributesExW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetFileAttributesExW() から FALSE を返す。
     EXPECT_CALL(mock_windows, GetFileAttributesExW(_, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系 回数=PARAM] - GetLastError() が 2 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から 1 回目は ERROR_DIRECTORY、2 回目は選んだ組のエラーを返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _))
@@ -7332,10 +7864,13 @@ TEST_P(processMissingWorkingDirectoryTest, StartReportsMissingLocation)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, result); // [確認_異常系 回数=PARAM] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
+
     // [確認_異常系 回数=PARAM] - 段階が WORKING_DIRECTORY であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY, stage);
+
     // [確認_異常系 回数=PARAM] - 詳細のコードが CreateProcessW() の ERROR_DIRECTORY であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_DIRECTORY), detail.code);
+
     // [確認_異常系 回数=PARAM] - 詳細の結果コードが戻り値と同じであること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
     EXPECT_EQ(nullptr, process); // [確認_異常系 回数=PARAM] - process が nullptr であること。
@@ -7372,6 +7907,7 @@ TEST(processTest, StartResumesChildAfterPriorityIsConfirmed)
 
     // Pre-Assert
     testing::InSequence sequence;
+
     // [Pre-Assert確認_正常系] - CreateProcessW() が、優先度クラスと CREATE_SUSPENDED のフラグを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _,
@@ -7382,9 +7918,11 @@ TEST(processTest, StartResumesChildAfterPriorityIsConfirmed)
                                                   LPSECURITY_ATTRIBUTES, LPSECURITY_ATTRIBUTES, BOOL, DWORD, LPVOID,
                                                   LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
                   { return fill_process_information(info, process_handle, thread_handle); });
+
     // [Pre-Assert確認_正常系] - GetPriorityClass() が、子のプロセス ハンドルを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetPriorityClass() から BELOW_NORMAL_PRIORITY_CLASS を返す。
     EXPECT_CALL(mock_windows, GetPriorityClass(_, _, _, process_handle)).WillOnce(Return(BELOW_NORMAL_PRIORITY_CLASS));
+
     // [Pre-Assert確認_正常系] - ResumeThread() が、子のスレッド ハンドルを指定して、GetPriorityClass() の後に 1 回呼び出されること。
     // [Pre-Assert手順] - ResumeThread() から 1 を返す。
     EXPECT_CALL(mock_windows, ResumeThread(_, _, _, thread_handle)).WillOnce(Return(1U));
@@ -7441,15 +7979,18 @@ TEST(processTest, StartTerminatesChildWhenPriorityIsNotApplied)
                                                         LPSECURITY_ATTRIBUTES, LPSECURITY_ATTRIBUTES, BOOL, DWORD,
                                                         LPVOID, LPCWSTR, LPSTARTUPINFOW, LPPROCESS_INFORMATION info)
                         { return fill_process_information(info, process_handle, thread_handle); });
+
     // [Pre-Assert確認_異常系] - GetPriorityClass() が 3 回呼び出されること。
     // [Pre-Assert手順] - GetPriorityClass() から HIGH、NORMAL、HIGH の優先度クラスを順に返す。
     EXPECT_CALL(mock_windows, GetPriorityClass(_, _, _, process_handle))
         .WillOnce(Return(HIGH_PRIORITY_CLASS))
         .WillOnce(Return(NORMAL_PRIORITY_CLASS))
         .WillOnce(Return(HIGH_PRIORITY_CLASS));
+
     // [Pre-Assert確認_異常系] - ResumeThread() が、優先度が指定どおりの 3 回目の起動だけで 1 回呼び出されること。
     // [Pre-Assert手順] - ResumeThread() から失敗を表す 0xFFFFFFFF を返す。
     EXPECT_CALL(mock_windows, ResumeThread(_, _, _, thread_handle)).WillOnce(Return(0xFFFFFFFFU));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_INVALID_HANDLE を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_INVALID_HANDLE));
@@ -7459,6 +8000,7 @@ TEST(processTest, StartTerminatesChildWhenPriorityIsNotApplied)
     EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, process_handle, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
         .Times(3)
         .WillRepeatedly(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - WaitForSingleObject() が、子のプロセス ハンドルを指定して 3 回呼び出されること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, process_handle, _))
@@ -7468,28 +8010,38 @@ TEST(processTest, StartTerminatesChildWhenPriorityIsNotApplied)
     // Act
     // [手順] - OS がリアルタイムを「高」に下げる状態で cplat_process_start() を呼び出す。
     int real_time_result = cplat_process_start(&real_time_options, &process, &real_time_stage, &real_time_detail);
+
     // [手順] - OS が「高」を「通常」に下げる状態で cplat_process_start() を呼び出す。
     int high_result = cplat_process_start(&high_options, &process, &high_stage, &high_detail);
+
     // [手順] - ResumeThread() が失敗する状態で cplat_process_start() を呼び出す。
     int resume_result = cplat_process_start(&high_options, &process, &resume_stage, &resume_detail);
 
     // Assert
     // [確認_異常系] - リアルタイムにならない場合の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, real_time_result);
+
     // [確認_異常系] - リアルタイムにならない場合の段階が PRIORITY であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PRIORITY, real_time_stage);
+
     // [確認_異常系] - リアルタイムにならない場合の詳細のコードが ERROR_PRIVILEGE_NOT_HELD であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_PRIVILEGE_NOT_HELD), real_time_detail.code);
+
     // [確認_異常系] - 「高」にならない場合の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, high_result);
+
     // [確認_異常系] - 「高」にならない場合の段階が PRIORITY であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_PRIORITY, high_stage);
+
     // [確認_異常系] - 「高」にならない場合の詳細のコードが ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), high_detail.code);
+
     // [確認_異常系] - 動かせない場合の戻り値が、ERROR_INVALID_HANDLE に対応する結果コードであること。
     EXPECT_EQ(cplat_internal_result_from_windows_error(ERROR_INVALID_HANDLE), resume_result);
+
     // [確認_異常系] - 動かせない場合の段階が EXECUTE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, resume_stage);
+
     // [確認_異常系] - 動かせない場合の詳細のコードが ERROR_INVALID_HANDLE であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_INVALID_HANDLE), resume_detail.code);
     EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr であること。
@@ -7528,9 +8080,11 @@ TEST(processTest, CredentialStartTerminatesChildWhenPriorityIsLowered)
                                                   DWORD, LPCWSTR, LPWSTR, DWORD, LPVOID, LPCWSTR, LPSTARTUPINFOW,
                                                   LPPROCESS_INFORMATION info)
                   { return fill_process_information(info, process_handle, thread_handle); });
+
     // [Pre-Assert確認_異常系] - GetPriorityClass() が、子のプロセス ハンドルを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetPriorityClass() から HIGH_PRIORITY_CLASS を返す。
     EXPECT_CALL(mock_windows, GetPriorityClass(_, _, _, process_handle)).WillOnce(Return(HIGH_PRIORITY_CLASS));
+
     // [Pre-Assert確認_異常系] - ResumeThread() が呼び出されないこと。
     EXPECT_CALL(mock_windows, ResumeThread(_, _, _, _)).Times(0);
 
@@ -7538,6 +8092,7 @@ TEST(processTest, CredentialStartTerminatesChildWhenPriorityIsLowered)
     // [Pre-Assert手順] - TerminateProcess() から TRUE を返す。
     EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, process_handle, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - WaitForSingleObject() が、子のプロセス ハンドルを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, process_handle, _)).WillOnce(Return(WAIT_OBJECT_0));
@@ -7606,16 +8161,22 @@ TEST(processTest, CredentialStartHandlesBatchFileShellRoute)
     // Assert
     // [確認_異常系] - shell_route が CPLAT_PROCESS_SHELL_ROUTE_NEVER の cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, never_result);
+
     // [確認_異常系] - 引数に "a&b" を指定した cplat_process_windows_start_with_logon() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, bad_arg_result);
+
     // [確認_正常系] - shell_route が CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE の cplat_process_windows_start_with_logon() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, routed_result);
+
     // [確認_正常系] - L"cmd.exe" を探した captured_app.find() の戻り値が std::wstring::npos 以外であること。(cmd.exe を経由したことの確認)
     EXPECT_NE(std::wstring::npos, captured_app.find(L"cmd.exe"));
+
     // [確認_正常系] - L"/d /s /c" を探した captured_cmd.find() の戻り値が std::wstring::npos 以外であること。
     EXPECT_NE(std::wstring::npos, captured_cmd.find(L"/d /s /c"));
+
     // [確認_正常系] - process が nullptr 以外であること。
     EXPECT_NE(nullptr, process);
+
     // [確認_正常系] - detail.domain が CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
 
@@ -7642,6 +8203,7 @@ static std::string windows_getenv(const char *name)
     }
 
     free(value);
+
     return result;
 }
 
@@ -7680,18 +8242,20 @@ TEST(processTest, BatchFileWithoutShellRouteIsUnsupported)
     cmd_options.argv = cmd_argv; // [状態] - 拡張子 .cmd のバッチ ファイルを、ゼロ初期化の指定で用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - CreateProcessW() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - CreateProcessW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - cplat_process_start() を呼び出す。
     int start_result = cplat_process_start(&options, &process, nullptr, nullptr);
+
     // [手順] - cplat_process_run_sync() を呼び出す。
     int run_result =
         cplat_process_run_sync(&cmd_options, cplat_test_timespan_infinity(), &exit_status, nullptr, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, start_result); // [確認_正常系] - .BAT の起動が CPLAT_ERR_UNSUPPORTED であること。
+
     // [確認_正常系] - .cmd の同期の実行が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, run_result);
     EXPECT_EQ(nullptr, process); // [確認_正常系] - process が nullptr のままであること。
@@ -7721,8 +8285,8 @@ TEST(processTest, BatchFileRejectsSpecialCharacters)
     char path_with_amp[] = "C:\\work&co\\run.bat";
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - CreateProcessW() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - CreateProcessW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     for (size_t i = 0U; i < count; i++)
@@ -7734,9 +8298,11 @@ TEST(processTest, BatchFileRejectsSpecialCharacters)
 
         options.argv = argv;
         options.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE;
+
         // [手順] - 拒否する文字を含む引数で起動する。
         results.push_back(cplat_process_start(&options, &process, nullptr, nullptr));
     }
+
     {
         char *argv[] = {path_with_amp, nullptr};
         cplat_process_options options = {};
@@ -7744,12 +8310,14 @@ TEST(processTest, BatchFileRejectsSpecialCharacters)
 
         options.argv = argv;
         options.shell_route = CPLAT_PROCESS_SHELL_ROUTE_NON_EXECUTABLE_FILE;
+
         // [手順] - & を含むパスで起動する。
         results.push_back(cplat_process_start(&options, &process, nullptr, nullptr));
     }
 
     // Assert
     ASSERT_EQ(count + 1U, results.size()); // [確認_異常系] - すべての入力を試したこと。
+
     for (size_t i = 0U; i < results.size(); i++)
     {
         // [確認_異常系 回数=13+1] - 各入力の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -7762,14 +8330,17 @@ TEST(processTest, BatchFileRunsThroughSystemCmdWithAllowedCharacters)
 {
     // Arrange
     std::string batch_path = windows_temp_path("cplat_managed_args.bat");
+
     {
         FILE *fp = nullptr;
+
         // [状態] - 第 1 引数を角括弧で囲んで出力し、終了コード 9 で終わるバッチ ファイルを書く。
         // [状態確認] - fopen_s() の戻り値が 0 であること。
         ASSERT_EQ(0, fopen_s(&fp, batch_path.c_str(), "wb"));
         std::fputs("@echo off\r\necho [%~1]\r\nexit /b 9\r\n", fp);
         std::fclose(fp);
     }
+
     std::vector<char> arg0(batch_path.begin(), batch_path.end());
     arg0.push_back('\0');
     char arg1[] = "a b;c=d,e[f]{g}'h+~`";
@@ -7793,6 +8364,7 @@ TEST(processTest, BatchFileRunsThroughSystemCmdWithAllowedCharacters)
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_OK であること。
     EXPECT_THAT(exit_status, ExitedWith(9)); // [確認_正常系] - 終了コードが 9 であること。
+
     // [確認_正常系] - 引数が 1 つのまま変わらずに届くこと。
     EXPECT_NE(std::string::npos, output.find("[a b;c=d,e[f]{g}'h+~`]"));
 
@@ -7805,6 +8377,7 @@ TEST(processTest, RunShellSyncIgnoresComspec)
 {
     // Arrange
     std::string saved_value = windows_getenv("COMSPEC");
+
     // [状態] - COMSPEC を存在しないプログラムにする。
     // [状態確認] - _putenv_s() の戻り値が 0 であること。
     ASSERT_EQ(0, _putenv_s("COMSPEC", "C:\\cplat_nonexistent\\bogus.exe"));
@@ -7885,18 +8458,21 @@ TEST(processTest, ManagedStartCreatesJobAndUsesJobListAttribute)
     // [Pre-Assert確認_正常系] - CreateJobObjectW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateJobObjectW() からジョブのハンドルを返す。
     EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, nullptr, nullptr)).WillOnce(Return(job_handle));
-    EXPECT_CALL(mock_windows, InitializeProcThreadAttributeList(_, _, _, _, 2U, 0U, _))
-        .Times(
-            2); // [Pre-Assert確認_正常系] - InitializeProcThreadAttributeList() が属性の数 2 を指定して 2 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - InitializeProcThreadAttributeList() が属性の数 2 を指定して 2 回呼び出されること。
+    EXPECT_CALL(mock_windows, InitializeProcThreadAttributeList(_, _, _, _, 2U, 0U, _)).Times(2);
+
     // [Pre-Assert確認_正常系] - UpdateProcThreadAttribute() が PROC_THREAD_ATTRIBUTE_HANDLE_LIST を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - UpdateProcThreadAttribute() から TRUE を返す。
     EXPECT_CALL(mock_windows, UpdateProcThreadAttribute(_, _, _, _, 0U, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, _, _, _, _))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - UpdateProcThreadAttribute() が PROC_THREAD_ATTRIBUTE_JOB_LIST を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - UpdateProcThreadAttribute() から TRUE を返す。
     EXPECT_CALL(mock_windows,
                 UpdateProcThreadAttribute(_, _, _, _, 0U, PROC_THREAD_ATTRIBUTE_JOB_LIST, _, sizeof(HANDLE), _, _))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - CreateProcessW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateProcessW() から、プロセス ハンドルとスレッド ハンドルを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
@@ -7908,9 +8484,11 @@ TEST(processTest, ManagedStartCreatesJobAndUsesJobListAttribute)
                 create_flags = flags;
                 return fill_process_information(info, reinterpret_cast<HANDLE>(0x952), reinterpret_cast<HANDLE>(0x953));
             });
+
     // [Pre-Assert確認_正常系] - CloseHandle() が任意の回数呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).WillRepeatedly(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - 破棄で、ジョブのハンドルを指定して CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, job_handle)).WillOnce(Return(TRUE));
@@ -7994,10 +8572,12 @@ TEST(processTest, ManagedStartReportsJobCreationFailure)
     // [Pre-Assert確認_異常系] - CreateJobObjectW() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateJobObjectW() から NULL を返す。
     EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, _, _)).WillOnce(Return(nullptr));
+
     // [状態] - GetLastError() から ERROR_ACCESS_DENIED を返すように既定動作を設定する。
     ON_CALL(mock_windows, GetLastError(_, _, _)).WillByDefault(Return(ERROR_ACCESS_DENIED));
-    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - CreateProcessW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - cplat_process_start() を呼び出す。
@@ -8029,10 +8609,12 @@ TEST(processTest, OutputCallbackReportsCreatePipeFailure)
     // [Pre-Assert確認_異常系] - CreatePipe() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreatePipe() から FALSE を返す。
     EXPECT_CALL(mock_windows, CreatePipe(_, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [状態] - GetLastError() から ERROR_NOT_ENOUGH_MEMORY を返すように既定動作を設定する。
     ON_CALL(mock_windows, GetLastError(_, _, _)).WillByDefault(Return(ERROR_NOT_ENOUGH_MEMORY));
-    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateProcessW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - CreateProcessW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessW(_, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_status, nullptr,
@@ -8061,10 +8643,11 @@ TEST(processTest, CredentialWithDescendantsIsUnsupported)
     options.process.termination_scope = CPLAT_PROCESS_TERMINATION_SCOPE_DESCENDANTS; // [状態] - 子孫の管理を指定する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, CreateProcessWithLogonW(_, _, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - CreateProcessWithLogonW() が呼び出されないこと。
-    EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - CreateJobObjectW() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - CreateProcessWithLogonW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateProcessWithLogonW(_, _, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - CreateJobObjectW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateJobObjectW(_, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - cplat_process_windows_start_with_logon() を呼び出す。
@@ -8648,6 +9231,7 @@ TEST(processTest, ManagedRunSyncLeavesNoGrandchildAfterTimeout)
     cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({helper_self_path(), helper_role_arg("child-break"), "0", pid_file, "-", "-"}, &child);
+
     // [状態] - 孫を起動する子を、子孫の管理を有効にし、猶予時間 0 で用意する。
     cplat_process_options options = helper_managed_options(&child, 0);
 
@@ -8663,8 +9247,10 @@ TEST(processTest, ManagedRunSyncLeavesNoGrandchildAfterTimeout)
     // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_正常系] - exit_status が「値なし」であること。
+
     // [確認_正常系] - grandchild が 0 以外であること。(孫プロセスの PID を取得できたことの確認)
     EXPECT_NE(0U, grandchild);
+
     // [確認_正常系] - gone が true であること。(孫プロセスがジョブごと強制終了されて残らないことの確認)
     EXPECT_TRUE(gone);
 
@@ -8684,6 +9270,7 @@ TEST(processTest, ManagedRunSyncReportsTimerCreationFailure)
     cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({helper_self_path(), helper_role_arg("child-break"), "0", pid_file, "-", "-"}, &child);
+
     // [状態] - 孫を起動する子を、子孫の管理を有効にし、猶予時間 0 で用意する。
     cplat_process_options options = helper_managed_options(&child, 0);
 
@@ -8716,8 +9303,10 @@ TEST(processTest, ManagedRunSyncReportsTimerCreationFailure)
     // [確認_異常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, result);
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
+
     // [確認_正常系] - grandchild が 0 以外であること。(孫プロセスの PID を取得できたことの確認)
     EXPECT_NE(0U, grandchild);
+
     // [確認_正常系] - gone が true であること。(孫プロセスがジョブごと強制終了されて残らないことの確認)
     EXPECT_TRUE(gone);
 
@@ -8736,6 +9325,7 @@ TEST(processTest, ManagedRunSyncKillsChildIgnoringTerminationRequestAfterGrace)
     cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     helper_build_argv({helper_self_path(), helper_role_arg("child-ignore"), "60000", "5", pid_file}, &child);
+
     // [状態] - コンソール制御イベントを無視し、自分の PID を書く子を、猶予時間 1000 ms で用意する。
     cplat_process_options options = helper_managed_options(&child, 1000);
 
@@ -8752,9 +9342,11 @@ TEST(processTest, ManagedRunSyncKillsChildIgnoringTerminationRequestAfterGrace)
     // Assert
     // [確認_正常系] - cplat_process_run_sync() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, result);
+
     // [確認_正常系] - elapsed_ms が 5950 以上であること。(期限と猶予時間を待ってから強制終了することの確認)
     EXPECT_GE(elapsed_ms, 5950ULL);
     EXPECT_NE(0U, child_pid); // [確認_正常系] - child_pid が 0 以外であること。(子の PID を取得できたことの確認)
+
     // [確認_正常系] - gone が true であること。(子が猶予の後に強制終了されて残らないことの確認)
     EXPECT_TRUE(gone);
 
@@ -8774,6 +9366,7 @@ TEST(processTest, ManagedTerminateKillsGrandchild)
 
     helper_build_argv({helper_self_path(), helper_role_arg("child-break"), "0", pid_file, "-", "-"}, &child);
     cplat_process_options options = helper_managed_options(&child, 0);
+
     // [状態] - 子孫の管理を有効にして、孫を起動する子を起動する。
     int start_result = cplat_process_start(&options, &process, nullptr, nullptr);
     ASSERT_EQ(CPLAT_OK, start_result); // [状態確認] - cplat_process_start() の戻り値が CPLAT_OK であること。
@@ -8784,8 +9377,9 @@ TEST(processTest, ManagedTerminateKillsGrandchild)
 
     // Act
     int terminate_result = cplat_process_terminate(process); // [手順] - cplat_process_terminate() を呼び出す。
-    int wait_result = cplat_process_wait(
-        process, cplat_test_timespan_from_milliseconds(10000)); // [手順] - 直接の子の終了を、期限 10000 ms で待機する。
+
+    // [手順] - 直接の子の終了を、期限 10000 ms で待機する。
+    int wait_result = cplat_process_wait(process, cplat_test_timespan_from_milliseconds(10000));
     bool gone = windows_wait_process_gone(grandchild);
 
     // Assert
@@ -8821,8 +9415,10 @@ TEST(processTest, RunShellSyncRunsPipeline)
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_process_run_shell_sync() の戻り値が CPLAT_OK であること。
     EXPECT_THAT(exit_status, ExitedWith(6)); // [確認_正常系] - exit_status が終了コード 6 の通常の終了であること。
+
     // [確認_正常系] - "def" を探した output.find() の戻り値が std::string::npos 以外であること。
     EXPECT_NE(std::string::npos, output.find("def"));
+
     // [確認_正常系] - "abc" を探した output.find() の戻り値が std::string::npos であること。(パイプの右側が左側の出力を絞り込んだことの確認)
     EXPECT_EQ(std::string::npos, output.find("abc"));
 }
@@ -8836,6 +9432,7 @@ TEST(processTest, RunShellSyncTimeoutLeavesNoPipelineProcess)
     std::string left_file = dir + "\\left.pid";
     std::string right_file = dir + "\\right.pid";
     std::string self = "\"" + helper_self_path() + "\" " + helper_role_arg("pid-sleep");
+
     // [状態] - パイプの両側で、自分の PID を書いて 30 秒待つコマンド文字列を用意する。
     std::string command = self + " \"" + left_file + "\" | " + self + " \"" + right_file + "\"";
     cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
@@ -8890,6 +9487,7 @@ TEST(processTest, OutputCallbackReceivesStdoutAndStderrWithoutStalling)
     EXPECT_THAT(exit_status, ExitedWith(0)); // [確認_正常系] - exit_status が終了コード 0 の通常の終了であること。
     EXPECT_EQ(200000U, record.out.size());   // [確認_正常系] - record.out.size() の戻り値が 200000 であること。
     EXPECT_EQ(100008U, record.err.size());   // [確認_正常系] - record.err.size() の戻り値が 100008 であること。
+
     // [確認_正常系] - record.err.substr() の戻り値が "err-text" であること。
     EXPECT_EQ("err-text", record.err.substr(0U, 8U));
 }
@@ -8923,10 +9521,13 @@ TEST(processTest, ManagedRunSyncRequestsTerminationAndLetsChildCleanUp)
     // Assert
     EXPECT_TRUE(helper.launched);                     // [確認_正常系] - helper.launched が true であること。
     EXPECT_EQ(0U, helper.exit_code) << helper.output; // [確認_正常系] - helper.exit_code が 0 であること。
+
     // [確認_正常系] - expected を探した helper.output.find() の戻り値が std::string::npos 以外であること。(cplat_process_run_sync() が CPLAT_ERR_TIMEOUT を返し、終了コードが EXIT_FAILURE のままであることの確認)
     EXPECT_NE(std::string::npos, pos) << helper.output;
+
     // [確認_正常系] - marker が "cleaned\n" であること。(終了の依頼が子へ届き、子が後始末をしたことの確認)
     EXPECT_EQ("cleaned\n", marker);
+
     // [確認_正常系] - elapsed_ms が 30000 より小さいこと。(子が終了した時点で猶予を待たずに進むことの確認)
     EXPECT_LT(elapsed_ms, 30000ULL);
 
@@ -9365,16 +9966,19 @@ static int role_parent_canceled(const std::vector<std::string> &args)
 
     /* 終了の保留は別のスレッドで始まるため、始まるまでは子が起動する。CPLAT_ERR_CANCELED が返るまで繰り返す。 */
     const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+
     do
     {
         canceled = cplat_process_run_sync(&managed, cplat_test_timespan_from_milliseconds(10000), &managed_status,
                                           &canceled_stage, nullptr);
     } while (canceled != CPLAT_ERR_CANCELED && std::chrono::steady_clock::now() < limit);
+
     int plain_result =
         cplat_process_run_sync(&plain, cplat_test_timespan_from_milliseconds(10000), &plain_status, nullptr, nullptr);
     std::fprintf(stderr, "canceled=%d stage=%d code=%d plain rc=%d code=%d\n", canceled,
                  static_cast<int>(canceled_stage), managed_status.exit_code, plain_result, plain_status.exit_code);
     std::fflush(stderr);
+
     /* 書けない場合も、子は上限まで待った後に終了するため、戻り値は明示的に破棄する。 */
     (void)helper_write_text_file(release, "release\n");
     waiter.join();
@@ -9451,6 +10055,7 @@ static std::vector<std::string> read_self_command_line()
 
     std::string raw;
     char buffer[4096];
+
     for (;;)
     {
         const ssize_t n = read(fd, buffer, sizeof(buffer));
@@ -9458,12 +10063,15 @@ static std::vector<std::string> read_self_command_line()
         {
             continue;
         }
+
         if (n <= 0)
         {
             break;
         }
+
         raw.append(buffer, static_cast<size_t>(n));
     }
+
     (void)close(fd);
 
     size_t start = 0U;
@@ -9475,6 +10083,7 @@ static std::vector<std::string> read_self_command_line()
             result.push_back(raw.substr(start));
             break;
         }
+
         result.push_back(raw.substr(start, nul - start));
         start = nul + 1U;
     }
@@ -9523,10 +10132,12 @@ static void helper_remove_temp_dir(const std::string &dir)
     windows_remove_temp_dir(dir);
 #else
     const char *names[] = {"ready", "grandchild.pid", "log", "release"};
+
     for (const char *name : names)
     {
         (void)std::remove(helper_path_join(dir, name).c_str());
     }
+
     (void)rmdir(dir.c_str());
 #endif
 }
@@ -9585,6 +10196,7 @@ static std::vector<helper_scenario_result> run_helper_scenario(const char *role,
 
     const int started = cplat_process_start(&options, &process, nullptr, nullptr);
     (void)close(log_fd);
+
     if (started != CPLAT_OK)
     {
         results.push_back(item);
@@ -9684,8 +10296,10 @@ TEST(processTest, ManagedRunSyncRelaysShutdownRequestAndParentContinues)
         EXPECT_TRUE(helper.launched);                    // [確認_正常系] - helper.launched が true であること。
         EXPECT_TRUE(helper.exited) << helper.output;     // [確認_正常系] - 親が通常終了したこと。
         EXPECT_EQ(0, helper.exit_code) << helper.output; // [確認_正常系] - helper.exit_code が 0 であること。
+
         // [確認_正常系] - "request-callback" が出力に含まれること。
         EXPECT_NE(std::string::npos, helper.output.find("request-callback")) << helper.output;
+
         // [確認_正常系] - "returned rc=0 code=3" が出力に含まれること。
         EXPECT_NE(std::string::npos, helper.output.find("returned rc=0 code=3")) << helper.output;
     }
@@ -9727,8 +10341,10 @@ TEST(processTest, PlainRunSyncDoesNotRelayShutdownRequest)
         EXPECT_TRUE(helper.launched);                    // [確認_正常系] - helper.launched が true であること。
         EXPECT_TRUE(helper.exited) << helper.output;     // [確認_正常系] - 親が通常終了したこと。
         EXPECT_EQ(0, helper.exit_code) << helper.output; // [確認_正常系] - helper.exit_code が 0 であること。
+
         // [確認_正常系] - "request-callback" が出力に含まれること。
         EXPECT_NE(std::string::npos, helper.output.find("request-callback")) << helper.output;
+
         // [確認_正常系] - "returned rc=0 code=4" が出力に含まれること。
         EXPECT_NE(std::string::npos, helper.output.find("returned rc=0 code=4")) << helper.output;
     }
@@ -9781,15 +10397,19 @@ TEST(processTest, ManagedRunSyncDefersParentTerminationUntilChildrenEnd)
 #else
         // [確認_正常系] - helper.signaled が true であること。(親がシグナルで終了したことの確認)
         EXPECT_TRUE(helper.signaled) << helper.output;
+
         // [確認_正常系] - helper.signal_number が SIGTERM であること。
         EXPECT_EQ(SIGTERM, helper.signal_number) << helper.output;
 #endif
         // [確認_正常系] - 終了コールバックが 1 回だけ実行されたこと。
         EXPECT_EQ(1U, helper_count_text(helper.output, expected_callback)) << helper.output;
+
         // [確認_正常系] - 同期の実行が呼び出し元へ戻らないこと。
         EXPECT_EQ(std::string::npos, helper.output.find("returned")) << helper.output;
+
         // [確認_正常系] - 孫プロセスの PID を取得できたこと。
         EXPECT_NE(0U, helper.grandchild_pid);
+
         // [確認_正常系] - 孫プロセスが残らないこと。
         EXPECT_TRUE(helper.grandchild_gone);
     }
@@ -9838,6 +10458,7 @@ TEST(processTest, ManagedRunSyncReturnsCanceledWhileParentTerminationIsPending)
 #else
         // [確認_正常系] - helper.signaled が true であること。(親がシグナルで終了したことの確認)
         EXPECT_TRUE(helper.signaled) << helper.output;
+
         // [確認_正常系] - helper.signal_number が SIGTERM であること。
         EXPECT_EQ(SIGTERM, helper.signal_number) << helper.output;
 #endif
@@ -9881,32 +10502,43 @@ TEST(processTest, RealStartFailuresReportStageAndDetail)
     // [手順] - 存在しないプログラムを指定して cplat_process_start() を呼び出す。
     int program_result = cplat_process_start(&program_options, &process, &program_stage, &program_detail);
     cplat_error_get_last(&program_last); // [手順] - スレッド ローカルの直前値を取得する。
+
     // [手順] - 存在しない作業ディレクトリを指定して cplat_process_run_sync() を呼び出す。
     int directory_result = cplat_process_run_sync(&directory_options, cplat_test_timespan_from_milliseconds(10000),
                                                   &exit_status, &directory_stage, &directory_detail);
+
     // [手順] - 段階と詳細の格納先に nullptr を指定して cplat_process_start() を呼び出す。
     int null_output_result = cplat_process_start(&program_options, &process, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - プログラムがない場合の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, program_result);
+
     // [確認_異常系] - プログラムがない場合の段階が EXECUTE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_EXECUTE, program_stage);
+
     // [確認_異常系] - プログラムがない場合の詳細に、OS のエラーが記録されること。
     EXPECT_NE(CPLAT_ERROR_DOMAIN_NONE, program_detail.domain);
+
     // [確認_異常系] - プログラムがない場合の詳細の結果コードが戻り値と同じであること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, program_detail.result);
+
     // [確認_異常系] - スレッド ローカルの直前値のドメインが詳細と同じであること。
     EXPECT_EQ(program_detail.domain, program_last.domain);
+
     // [確認_異常系] - スレッド ローカルの直前値のコードが詳細と同じであること。
     EXPECT_EQ(program_detail.code, program_last.code);
+
     // [確認_異常系] - 作業ディレクトリがない場合の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, directory_result);
+
     // [確認_異常系] - 作業ディレクトリがない場合の段階が WORKING_DIRECTORY であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_WORKING_DIRECTORY, directory_stage);
+
     // [確認_異常系] - 作業ディレクトリがない場合の詳細に、OS のエラーが記録されること。
     EXPECT_NE(CPLAT_ERROR_DOMAIN_NONE, directory_detail.domain);
     EXPECT_THAT(exit_status, HasNoExitStatus()); // [確認_異常系] - exit_status が「値なし」であること。
+
     // [確認_異常系] - 格納先が nullptr の場合も、戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, null_output_result);
     EXPECT_EQ(nullptr, process); // [確認_異常系] - process が nullptr のままであること。
@@ -9943,6 +10575,7 @@ TEST(processTest, RealStartReportsNoStageAfterProgramStarted)
     // [手順] - 終了コード 3 で終了する子を指定して cplat_process_run_sync() を呼び出す。
     int exit_result = cplat_process_run_sync(&exit_options, cplat_test_timespan_from_milliseconds(30000), &exit_status,
                                              &exit_stage, &exit_detail);
+
     // [手順] - 待機する子と 300 ミリ秒の期限を指定して cplat_process_run_sync() を呼び出す。
     int timeout_result = cplat_process_run_sync(&sleep_options, cplat_test_timespan_from_milliseconds(300),
                                                 &timeout_status, &timeout_stage, nullptr);
@@ -9950,10 +10583,12 @@ TEST(processTest, RealStartReportsNoStageAfterProgramStarted)
     // Assert
     EXPECT_EQ(CPLAT_OK, exit_result);        // [確認_正常系] - 子が終了した場合の戻り値が CPLAT_OK であること。
     EXPECT_THAT(exit_status, ExitedWith(3)); // [確認_正常系] - 子の終了コードが 3 であること。
+
     // [確認_正常系] - 子が 0 以外で終了した場合も、段階が NONE であること。
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_NONE, exit_stage);
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, exit_detail.domain); // [確認_正常系] - 詳細がクリアされること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, timeout_result); // [確認_異常系] - 期限切れの戻り値が CPLAT_ERR_TIMEOUT であること。
+
     // [確認_異常系] - 期限切れの段階が NONE であること。(子を起動した後の失敗であることの確認)
     EXPECT_EQ(CPLAT_PROCESS_START_STAGE_NONE, timeout_stage);
 
@@ -9976,8 +10611,10 @@ TEST(processTest, RealTerminateSucceedsForEndedProcess)
 
     helper_build_argv({helper_self_path(), helper_role_arg("exit"), "3"}, &child);
     options.argv = child.pointers.data(); // [状態] - 終了コード 3 で終了する子を用意する。
+
     // [状態確認] - 子を起動できること。
     ASSERT_EQ(CPLAT_OK, cplat_process_start(&options, &process, nullptr, nullptr));
+
     // [状態確認] - 子の PID を取得できること。
     ASSERT_EQ(CPLAT_OK, cplat_process_get_child_pid(process, &pid));
     ASSERT_TRUE(helper_wait_until_ended(pid)); // [状態確認] - cplat に回収させずに、子の終了を待てること。
@@ -10149,8 +10786,10 @@ TEST(processTest, RealStartAppliesPriorityToChild)
     below_normal_options.priority = CPLAT_PROCESS_PRIORITY_BELOW_NORMAL; // [状態] - 優先度に BELOW_NORMAL を指定する。
     idle_options.argv = child.pointers.data();
     idle_options.priority = CPLAT_PROCESS_PRIORITY_IDLE; // [状態] - 優先度に IDLE を指定する。
+
     // [状態確認] - 自プロセスの優先度を取得できること。
     ASSERT_EQ(CPLAT_OK, cplat_process_get_priority(&parent_before, nullptr));
+
     if (parent_before < CPLAT_PROCESS_PRIORITY_BELOW_NORMAL)
     {
         GTEST_SKIP() << "テストのプロセスの優先度が BELOW_NORMAL より低く、子の優先度を上げられないため省略します。";
@@ -10163,14 +10802,17 @@ TEST(processTest, RealStartAppliesPriorityToChild)
     // [手順] - 優先度 BELOW_NORMAL で、自プロセスの優先度を返す子を実行する。
     int below_normal_result = cplat_process_run_sync(&below_normal_options, cplat_test_timespan_infinity(),
                                                      &below_normal_status, nullptr, nullptr);
+
     // [手順] - 優先度 IDLE で、自プロセスの優先度を返す子を実行する。
     int idle_result =
         cplat_process_run_sync(&idle_options, cplat_test_timespan_infinity(), &idle_status, nullptr, nullptr);
+
     // [手順] - 起動の後の自プロセスの優先度を取得する。
     int parent_result = cplat_process_get_priority(&parent_after, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, below_normal_result); // [確認_正常系] - BELOW_NORMAL の実行の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 子の優先度が BELOW_NORMAL であること。
     EXPECT_THAT(below_normal_status, ExitedWith(CPLAT_PROCESS_PRIORITY_BELOW_NORMAL));
     EXPECT_EQ(CPLAT_OK, idle_result); // [確認_正常系] - IDLE の実行の戻り値が CPLAT_OK であること。

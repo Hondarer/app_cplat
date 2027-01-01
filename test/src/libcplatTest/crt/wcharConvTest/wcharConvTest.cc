@@ -52,6 +52,7 @@ TEST_F(wcharConvTest, converts_japanese_supplementary_and_empty_text_with_nul_in
 
     // Act
     wide_count = 0U;
+
     // [手順] - 空の UTF-8 を 1 要素のバッファーへ変換する。
     int empty_wide_result = cplat_utf8_to_wstr(wide, 1U, &wide_count, "");
 
@@ -62,6 +63,7 @@ TEST_F(wcharConvTest, converts_japanese_supplementary_and_empty_text_with_nul_in
 
     // Act
     utf8_count = 0U;
+
     // [手順] - 空の UTF-16 を 1 byte のバッファーへ変換する。
     int empty_utf8_result = cplat_wstr_to_utf8(utf8, 1U, &utf8_count, L"");
 
@@ -138,14 +140,19 @@ TEST_F(wcharConvTest, distinguishes_null_arguments_and_clears_valid_output)
     // [手順] - UTF-8 入力に nullptr を指定して cplat_utf8_to_wstr() を呼び出す。
     int wide_null_result = cplat_utf8_to_wstr(wide, 4U, &count, nullptr);
     count = 42U;
+
     // [手順] - UTF-16 入力に nullptr を指定して cplat_wstr_to_utf8() を呼び出す。
     int utf8_null_result = cplat_wstr_to_utf8(utf8, sizeof(utf8), &count, nullptr);
+
     // [手順] - cplat_utf8_to_wstr_alloc() の出力先に nullptr を指定する。
     int wide_out_null_result = cplat_utf8_to_wstr_alloc(nullptr, "text");
+
     // [手順] - cplat_utf8_to_wstr_alloc() の入力に nullptr を指定する。
     int wide_source_null_result = cplat_utf8_to_wstr_alloc(&wide_out, nullptr);
+
     // [手順] - cplat_wstr_to_utf8_alloc() の出力先に nullptr を指定する。
     int utf8_out_null_result = cplat_wstr_to_utf8_alloc(nullptr, L"text");
+
     // [手順] - cplat_wstr_to_utf8_alloc() の入力に nullptr を指定する。
     int utf8_source_null_result = cplat_wstr_to_utf8_alloc(&utf8_out, nullptr);
 
@@ -154,16 +161,21 @@ TEST_F(wcharConvTest, distinguishes_null_arguments_and_clears_valid_output)
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, wide_null_result);
     EXPECT_EQ(L'\0', wide[0]); // [確認_異常系] - 有効な出力バッファーの先頭を NUL にすること。
     EXPECT_EQ(0U, count);      // [確認_異常系] - cplat_wstr_to_utf8() の失敗時に count_out が 0 であること。
+
     // [確認_異常系] - cplat_wstr_to_utf8() が CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, utf8_null_result);
     EXPECT_EQ('\0', utf8[0]); // [確認_異常系] - 有効な出力バッファーの先頭を NUL にすること。
+
     // [確認_異常系] - NULL 出力先が CPLAT_ERR_INVALID_ARGUMENT になること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, wide_out_null_result);
+
     // [確認_異常系] - NULL UTF-8 入力が CPLAT_ERR_INVALID_ARGUMENT になること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, wide_source_null_result);
     EXPECT_EQ(nullptr, wide_out); // [確認_異常系] - cplat_utf8_to_wstr_alloc() の失敗出力が nullptr であること。
+
     // [確認_異常系] - NULL 出力先が CPLAT_ERR_INVALID_ARGUMENT になること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, utf8_out_null_result);
+
     // [確認_異常系] - NULL UTF-16 入力が CPLAT_ERR_INVALID_ARGUMENT になること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, utf8_source_null_result);
     EXPECT_EQ(nullptr, utf8_out); // [確認_異常系] - cplat_wstr_to_utf8_alloc() の失敗出力が nullptr であること。
@@ -179,6 +191,7 @@ TEST_F(wcharConvTest, distinguishes_exact_capacity_from_one_element_too_small)
     // Act
     // [手順] - 必要な容量より UTF-16 の要素が 1 つ少ない出力先で変換する。
     int wide_result = cplat_utf8_to_wstr(wide, 3U, &count, "\xE3\x81\x82\xF0\x9F\x98\x80");
+
     // [手順] - 必要な容量より UTF-8 の byte が 1 つ少ない出力先で変換する。
     int utf8_result = cplat_wstr_to_utf8(utf8, sizeof(utf8), &count, L"\u3042\U0001F600");
 
@@ -186,6 +199,7 @@ TEST_F(wcharConvTest, distinguishes_exact_capacity_from_one_element_too_small)
     // [確認_異常系] - cplat_utf8_to_wstr() が CPLAT_ERR_BUFFER_TOO_SMALL を返すこと。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, wide_result);
     EXPECT_EQ(L'\0', wide[0]); // [確認_異常系] - 容量不足時に UTF-16 出力の先頭が NUL であること。
+
     // [確認_異常系] - cplat_wstr_to_utf8() が CPLAT_ERR_BUFFER_TOO_SMALL を返すこと。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, utf8_result);
     EXPECT_EQ('\0', utf8[0]); // [確認_異常系] - 容量不足時に UTF-8 出力の先頭が NUL であること。
@@ -223,6 +237,7 @@ TEST_F(wcharConvTest, allocation_failures_return_out_of_memory_and_null_outputs)
     // Act
     // [手順] - 有効な UTF-8 の割り当て変換を実行し、確保を失敗させる。
     int wide_result = cplat_utf8_to_wstr_alloc(&wide_out, "valid");
+
     // [手順] - 有効な UTF-16 の割り当て変換を実行し、確保を失敗させる。
     int utf8_result = cplat_wstr_to_utf8_alloc(&utf8_out, L"valid");
 
@@ -230,6 +245,7 @@ TEST_F(wcharConvTest, allocation_failures_return_out_of_memory_and_null_outputs)
     // [確認_異常系] - cplat_utf8_to_wstr_alloc() が CPLAT_ERR_OUT_OF_MEMORY を返すこと。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, wide_result);
     EXPECT_EQ(nullptr, wide_out); // [確認_異常系] - UTF-16 の失敗出力が nullptr であること。
+
     // [確認_異常系] - cplat_wstr_to_utf8_alloc() が CPLAT_ERR_OUT_OF_MEMORY を返すこと。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, utf8_result);
     EXPECT_EQ(nullptr, utf8_out); // [確認_異常系] - UTF-8 の失敗出力が nullptr であること。
@@ -242,14 +258,16 @@ TEST_F(wcharConvTest, conversion_apis_receive_strict_flags)
     char *utf8 = nullptr;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows_, MultiByteToWideChar(_, _, _, CP_UTF8, MB_ERR_INVALID_CHARS, _, -1, _, _))
-        .Times(2); // [Pre-Assert確認_正常系] - MultiByteToWideChar() が厳密変換フラグで 2 回呼び出されること。
-    EXPECT_CALL(mock_windows_, WideCharToMultiByte(_, _, _, CP_UTF8, WC_ERR_INVALID_CHARS, _, -1, _, _, _, _))
-        .Times(2); // [Pre-Assert確認_正常系] - WideCharToMultiByte() が厳密変換フラグで 2 回呼び出されること。
+    // [Pre-Assert確認_正常系] - MultiByteToWideChar() が厳密変換フラグで 2 回呼び出されること。
+    EXPECT_CALL(mock_windows_, MultiByteToWideChar(_, _, _, CP_UTF8, MB_ERR_INVALID_CHARS, _, -1, _, _)).Times(2);
+
+    // [Pre-Assert確認_正常系] - WideCharToMultiByte() が厳密変換フラグで 2 回呼び出されること。
+    EXPECT_CALL(mock_windows_, WideCharToMultiByte(_, _, _, CP_UTF8, WC_ERR_INVALID_CHARS, _, -1, _, _, _, _)).Times(2);
 
     // Act
     // [手順] - 有効な UTF-8 を厳密変換フラグで割り当て版により UTF-16 へ変換する。
     int wide_result = cplat_utf8_to_wstr_alloc(&wide, "valid");
+
     // [手順] - 有効な UTF-16 を厳密変換フラグで割り当て版により UTF-8 へ変換する。
     int utf8_result = cplat_wstr_to_utf8_alloc(&utf8, L"valid");
 

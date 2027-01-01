@@ -46,8 +46,9 @@ TEST_F(hashtableAttachTest, rejects_misaligned_buffer)
     (void)cplat_hashtable_required_size(&config, &mgmt_needed, &data_needed);
     std::vector<unsigned char> buf_mgmt(mgmt_needed + 1, 0);
     std::vector<unsigned char> buf_data(data_needed, 0);
-    (void)cplat_hashtable_create(&config, buf_mgmt.data(), mgmt_needed, buf_data.data(), buf_data.size(),
-                                 &ht); // [状態] - 先頭が整列した妥当な管理領域を構築する。
+
+    // [状態] - 先頭が整列した妥当な管理領域を構築する。
+    (void)cplat_hashtable_create(&config, buf_mgmt.data(), mgmt_needed, buf_data.data(), buf_data.size(), &ht);
 
     // Pre-Assert
 
@@ -59,6 +60,7 @@ TEST_F(hashtableAttachTest, rejects_misaligned_buffer)
     // Assert
     // [確認_異常系] - 未整列の管理領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - attached が nullptr であること。(失敗後の ht_out が nullptr になったことの確認)
     EXPECT_EQ(nullptr, attached);
 
@@ -79,8 +81,9 @@ TEST_F(hashtableAttachTest, rejects_null_ht_out)
     (void)cplat_hashtable_required_size(&config, &mgmt_needed, &data_needed);
     std::vector<unsigned char> buf_mgmt(mgmt_needed, 0);
     std::vector<unsigned char> buf_data(data_needed, 0);
-    (void)cplat_hashtable_create(&config, buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(),
-                                 &ht); // [状態] - 妥当な領域を構築する。
+
+    // [状態] - 妥当な領域を構築する。
+    (void)cplat_hashtable_create(&config, buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(), &ht);
 
     // Pre-Assert
 
@@ -110,8 +113,7 @@ TEST_F(hashtableAttachTest, accepts_binary_key_type)
     std::vector<unsigned char> value(8, 9);
     const void *found = nullptr;
 
-    fill_config(&config, 2, 8, 8, 5,
-                CPLAT_HASHTABLE_KEY_BINARY); // [状態] - バイナリ キー種別の設定を用意する。
+    fill_config(&config, 2, 8, 8, 5, CPLAT_HASHTABLE_KEY_BINARY); // [状態] - バイナリ キー種別の設定を用意する。
     (void)cplat_hashtable_required_size(&config, &mgmt_needed, &data_needed);
     std::vector<unsigned char> buf_mgmt(mgmt_needed, 0);
     std::vector<unsigned char> buf_data(data_needed, 0);
@@ -119,17 +121,19 @@ TEST_F(hashtableAttachTest, accepts_binary_key_type)
     // Pre-Assert
 
     // Act
-    (void)cplat_hashtable_create(&config, buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(),
-                                 &ht); // [手順] - バイナリ キーの設定を指定して cplat_hashtable_create() を呼び出す。
+    // [手順] - バイナリ キーの設定を指定して cplat_hashtable_create() を呼び出す。
+    (void)cplat_hashtable_create(&config, buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(), &ht);
     (void)cplat_hashtable_add(ht, key, value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     int actual_ret_attach = cplat_hashtable_attach(
         buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(),
         &attached); // [手順] - バイナリ キーのテーブルの領域を指定して cplat_hashtable_attach() を呼び出す。
-    int actual_ret_find = cplat_hashtable_find_value_ref(
-        attached, key, &found); // [手順] - 再接続先のハンドルを指定して cplat_hashtable_find_value_ref() を呼び出す。
+
+    // [手順] - 再接続先のハンドルを指定して cplat_hashtable_find_value_ref() を呼び出す。
+    int actual_ret_find = cplat_hashtable_find_value_ref(attached, key, &found);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_attach); // [確認_正常系] - cplat_hashtable_attach() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 再接続後の cplat_hashtable_find_value_ref() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_find);
 
@@ -157,27 +161,30 @@ TEST_F(hashtableAttachTest, rejects_corrupted_config_fields)
     // Pre-Assert
 
     // Act
-    (void)cplat_hashtable_create(&config, buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(),
-                                 &ht); // [手順] - 外部バッファーを指定して cplat_hashtable_create() を呼び出す。
+    // [手順] - 外部バッファーを指定して cplat_hashtable_create() を呼び出す。
+    (void)cplat_hashtable_create(&config, buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(), &ht);
 
     bad_config = config;
+
     {
         int invalid_key_type = 2;
         std::memcpy(&bad_config.key_type, &invalid_key_type, sizeof(bad_config.key_type));
     }
-    test_hashtable_set_config(
-        ht, &bad_config); // [手順] - key_type を不正な値にした設定を指定して test_hashtable_set_config() を呼び出す。
+
+    // [手順] - key_type を不正な値にした設定を指定して test_hashtable_set_config() を呼び出す。
+    test_hashtable_set_config(ht, &bad_config);
     int actual_ret_key_type =
         cplat_hashtable_attach(buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(), &attached);
 
     bad_config = config;
+
     {
         int invalid_scope = 2;
         std::memcpy(&bad_config.timestamp_scope, &invalid_scope, sizeof(bad_config.timestamp_scope));
     }
-    test_hashtable_set_config(
-        ht,
-        &bad_config); // [手順] - timestamp_scope を不正な値にした設定を指定して test_hashtable_set_config() を呼び出す。
+
+    // [手順] - timestamp_scope を不正な値にした設定を指定して test_hashtable_set_config() を呼び出す。
+    test_hashtable_set_config(ht, &bad_config);
     int actual_ret_scope =
         cplat_hashtable_attach(buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(), &attached);
 
@@ -206,19 +213,21 @@ TEST_F(hashtableAttachTest, rejects_corrupted_config_fields)
         cplat_hashtable_attach(buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(), &attached);
 
     test_hashtable_set_config(ht, &config);
-    test_hashtable_set_next_empty(
-        ht, 99); // [手順] - capacity 超の next_empty を指定して test_hashtable_set_next_empty() を呼び出す。
+
+    // [手順] - capacity 超の next_empty を指定して test_hashtable_set_next_empty() を呼び出す。
+    test_hashtable_set_next_empty(ht, 99);
     int actual_ret_next_empty =
         cplat_hashtable_attach(buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(), &attached);
 
     test_hashtable_set_next_empty(ht, 1);
-    test_hashtable_set_counts(
-        ht, 3, 0); // [手順] - capacity 超の in_use_count を指定して test_hashtable_set_counts() を呼び出す。
+
+    // [手順] - capacity 超の in_use_count を指定して test_hashtable_set_counts() を呼び出す。
+    test_hashtable_set_counts(ht, 3, 0);
     int actual_ret_in_use_count =
         cplat_hashtable_attach(buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(), &attached);
 
-    test_hashtable_set_counts(
-        ht, 0, 3); // [手順] - capacity 超の deleted_count を指定して test_hashtable_set_counts() を呼び出す。
+    // [手順] - capacity 超の deleted_count を指定して test_hashtable_set_counts() を呼び出す。
+    test_hashtable_set_counts(ht, 0, 3);
     int actual_ret_deleted_count =
         cplat_hashtable_attach(buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(), &attached);
 
@@ -241,26 +250,37 @@ TEST_F(hashtableAttachTest, rejects_corrupted_config_fields)
     // Assert
     // [確認_異常系] - 不正な保存 key_type に対する cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret_key_type);
+
     // [確認_異常系] - 不正な保存 timestamp_scope に対する cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret_scope);
+
     // [確認_異常系] - 保存 key_size が 0 のときの cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret_key_size);
+
     // [確認_異常系] - 保存 value_size が 0 のときの cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret_value_size);
+
     // [確認_異常系] - 保存 lifetime が 1 のときの cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret_lifetime);
+
     // [確認_異常系] - 保存 capacity が 0 のときの cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret_capacity);
+
     // [確認_異常系] - capacity を超える保存 next_empty に対する cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret_next_empty);
+
     // [確認_異常系] - capacity を超える保存 in_use_count に対する cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret_in_use_count);
+
     // [確認_異常系] - capacity を超える保存 deleted_count に対する cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret_deleted_count);
+
     // [確認_異常系] - レイアウト計算が破綻する保存設定に対する cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret_layout);
+
     // [確認_異常系] - 管理領域が不足するときの cplat_hashtable_attach() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_mgmt_too_small);
+
     // [確認_異常系] - データ領域が不足するときの cplat_hashtable_attach() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_data_too_small);
 

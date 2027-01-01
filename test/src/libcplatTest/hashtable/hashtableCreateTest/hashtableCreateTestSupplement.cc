@@ -26,9 +26,9 @@ TEST(hashtableCreateTestSupplement, data_overflow_and_growable_config_validation
     config.value_type = CPLAT_HASHTABLE_FIELD_BINARY;
     config.value_size = (std::numeric_limits<size_t>::max() / 4U) + 1U;
     config.lifetime = 5;
-    int ret_data_ovf = cplat_hashtable_required_size(
-        &config, &mgmt_size,
-        &data_size); // [手順] - データ領域の乗算オーバーフローを起こす設定で required_size() を呼ぶ。
+
+    // [手順] - データ領域の乗算オーバーフローを起こす設定で required_size() を呼ぶ。
+    int ret_data_ovf = cplat_hashtable_required_size(&config, &mgmt_size, &data_size);
 
     // 自動拡張の作成 (正常系と固定長/可変長ストレージ上限の異常系)
     config = {};
@@ -41,25 +41,29 @@ TEST(hashtableCreateTestSupplement, data_overflow_and_growable_config_validation
 
     growth = {};
     growth.max_capacity = 2; // capacity 未満
-    int ret_bad_cap = cplat_hashtable_create_growable(
-        &config, &growth, &ht); // [手順] - max_capacity < capacity で create_growable() を呼ぶ。
+
+    // [手順] - max_capacity < capacity で create_growable() を呼ぶ。
+    int ret_bad_cap = cplat_hashtable_create_growable(&config, &growth, &ht);
 
     growth = {};
     growth.max_key_storage_size = 16; // key_storage_size 未満
-    int ret_bad_kstore = cplat_hashtable_create_growable(
-        &config, &growth, &ht); // [手順] - max_key_storage_size < key_storage_size で create_growable() を呼ぶ。
+
+    // [手順] - max_key_storage_size < key_storage_size で create_growable() を呼ぶ。
+    int ret_bad_kstore = cplat_hashtable_create_growable(&config, &growth, &ht);
 
     growth = {};
     growth.max_value_storage_size = 16; // value_storage_size 未満
-    int ret_bad_vstore = cplat_hashtable_create_growable(
-        &config, &growth, &ht); // [手順] - max_value_storage_size < value_storage_size で create_growable() を呼ぶ。
+
+    // [手順] - max_value_storage_size < value_storage_size で create_growable() を呼ぶ。
+    int ret_bad_vstore = cplat_hashtable_create_growable(&config, &growth, &ht);
 
     growth = {};
     growth.max_capacity = 16;
     growth.max_key_storage_size = 64;
     growth.max_value_storage_size = 64;
-    int ret_ok =
-        cplat_hashtable_create_growable(&config, &growth, &ht); // [手順] - 有効な設定で create_growable() を呼ぶ。
+
+    // [手順] - 有効な設定で create_growable() を呼ぶ。
+    int ret_ok = cplat_hashtable_create_growable(&config, &growth, &ht);
 
     cplat_hashtable_config fixed_cfg = {};
     fixed_cfg.capacity = 4;
@@ -71,31 +75,34 @@ TEST(hashtableCreateTestSupplement, data_overflow_and_growable_config_validation
     cplat_hashtable *ht_fixed = nullptr;
     growth = {};
     growth.max_key_storage_size = 32;
-    int ret_fix_k = cplat_hashtable_create_growable(
-        &fixed_cfg, &growth,
-        &ht_fixed); // [手順] - 固定長キーに max_key_storage_size を指定して create_growable() を呼ぶ。
+
+    // [手順] - 固定長キーに max_key_storage_size を指定して create_growable() を呼ぶ。
+    int ret_fix_k = cplat_hashtable_create_growable(&fixed_cfg, &growth, &ht_fixed);
     growth = {};
     growth.max_value_storage_size = 32;
-    int ret_fix_v = cplat_hashtable_create_growable(
-        &fixed_cfg, &growth,
-        &ht_fixed); // [手順] - 固定長値に max_value_storage_size を指定して create_growable() を呼ぶ。
+
+    // [手順] - 固定長値に max_value_storage_size を指定して create_growable() を呼ぶ。
+    int ret_fix_v = cplat_hashtable_create_growable(&fixed_cfg, &growth, &ht_fixed);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              ret_data_ovf); // [確認_異常系] - データ領域オーバーフローで INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              ret_bad_cap); // [確認_異常系] - max_capacity < capacity で INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        ret_bad_kstore); // [確認_異常系] - max_key_storage_size < key_storage_size で INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        ret_bad_vstore); // [確認_異常系] - max_value_storage_size < value_storage_size で INVALID_ARGUMENT を返すこと。
+    // [確認_異常系] - データ領域オーバーフローで INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret_data_ovf);
+
+    // [確認_異常系] - max_capacity < capacity で INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret_bad_cap);
+
+    // [確認_異常系] - max_key_storage_size < key_storage_size で INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret_bad_kstore);
+
+    // [確認_異常系] - max_value_storage_size < value_storage_size で INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret_bad_vstore);
     EXPECT_EQ(CPLAT_OK, ret_ok); // [確認_正常系] - 有効な自動拡張設定で CPLAT_OK を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              ret_fix_k); // [確認_異常系] - 固定長キーへの max_key_storage_size 指定で INVALID_ARGUMENT を返すこと。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              ret_fix_v); // [確認_異常系] - 固定長値への max_value_storage_size 指定で INVALID_ARGUMENT を返すこと。
+
+    // [確認_異常系] - 固定長キーへの max_key_storage_size 指定で INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret_fix_k);
+
+    // [確認_異常系] - 固定長値への max_value_storage_size 指定で INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, ret_fix_v);
 
     // Cleanup
     cplat_hashtable_dispose(ht);

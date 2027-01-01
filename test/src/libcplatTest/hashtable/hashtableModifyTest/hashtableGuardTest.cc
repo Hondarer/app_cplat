@@ -32,6 +32,7 @@ size_t hash_string_mod(const char *key, size_t capacity)
     {
         hash = ((hash << 5) + hash) + static_cast<uint64_t>(c);
     }
+
     return static_cast<size_t>(hash) % capacity;
 }
 
@@ -48,6 +49,7 @@ const char *find_colliding_key(const char *base, size_t capacity)
             return candidates[i];
         }
     }
+
     return nullptr;
 }
 
@@ -73,21 +75,22 @@ TEST_F(hashtableGuardTest, add_rejects_null_arguments)
     // Pre-Assert
 
     // Act
-    int actual_ret_null_ht = cplat_hashtable_add(
-        nullptr, "a", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - ht に nullptr を指定して cplat_hashtable_add() を呼び出す。
-    int actual_ret_null_key = cplat_hashtable_add(
-        ht, nullptr, value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - key に nullptr を指定して cplat_hashtable_add() を呼び出す。
-    int actual_ret_null_value = cplat_hashtable_add(
-        ht, "a", nullptr,
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - value に nullptr を指定して cplat_hashtable_add() を呼び出す。
+    // [手順] - ht に nullptr を指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_null_ht = cplat_hashtable_add(nullptr, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+
+    // [手順] - key に nullptr を指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_null_key = cplat_hashtable_add(ht, nullptr, value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+
+    // [手順] - value に nullptr を指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_null_value = cplat_hashtable_add(ht, "a", nullptr, CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
 
     // Assert
     // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_add() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+
     // [確認_異常系] - key に nullptr を渡した cplat_hashtable_add() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);
+
     // [確認_異常系] - value に nullptr を渡した cplat_hashtable_add() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_value);
 
@@ -115,39 +118,51 @@ TEST_F(hashtableGuardTest, update_rejects_invalid_arguments_and_walks_chain)
 
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
-    int actual_ret_null_ht = cplat_hashtable_update(
-        nullptr, "a", value.data()); // [手順] - ht に nullptr を指定して cplat_hashtable_update() を呼び出す。
-    int actual_ret_null_key = cplat_hashtable_update(
-        ht, nullptr, value.data()); // [手順] - key に nullptr を指定して cplat_hashtable_update() を呼び出す。
-    int actual_ret_null_value = cplat_hashtable_update(
-        ht, "a", nullptr); // [手順] - value に nullptr を指定して cplat_hashtable_update() を呼び出す。
-    int actual_ret_too_long = cplat_hashtable_update(
-        ht, too_long, value.data()); // [手順] - 長すぎるキーを指定して cplat_hashtable_update() を呼び出す。
-    (void)cplat_hashtable_add(
-        ht, "a", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - "a" を指定して cplat_hashtable_add() を呼び出す。
-    (void)cplat_hashtable_add(
-        ht, peer, value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 同一バケットの別キーを指定して cplat_hashtable_add() を呼び出す。
-    int actual_ret_walk = cplat_hashtable_update(
-        ht, "a", value.data()); // [手順] - チェーン先頭ではないキーを指定して cplat_hashtable_update() を呼び出す。
-    int actual_ret_delete =
-        cplat_hashtable_delete(ht, "a"); // [手順] - "a" を指定して cplat_hashtable_delete() を呼び出す。
-    int actual_ret_deleted = cplat_hashtable_update(
-        ht, "a", value.data()); // [手順] - 削除済みキーを指定して cplat_hashtable_update() を呼び出す。
+
+    // [手順] - ht に nullptr を指定して cplat_hashtable_update() を呼び出す。
+    int actual_ret_null_ht = cplat_hashtable_update(nullptr, "a", value.data());
+
+    // [手順] - key に nullptr を指定して cplat_hashtable_update() を呼び出す。
+    int actual_ret_null_key = cplat_hashtable_update(ht, nullptr, value.data());
+
+    // [手順] - value に nullptr を指定して cplat_hashtable_update() を呼び出す。
+    int actual_ret_null_value = cplat_hashtable_update(ht, "a", nullptr);
+
+    // [手順] - 長すぎるキーを指定して cplat_hashtable_update() を呼び出す。
+    int actual_ret_too_long = cplat_hashtable_update(ht, too_long, value.data());
+
+    // [手順] - "a" を指定して cplat_hashtable_add() を呼び出す。
+    (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+
+    // [手順] - 同一バケットの別キーを指定して cplat_hashtable_add() を呼び出す。
+    (void)cplat_hashtable_add(ht, peer, value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+
+    // [手順] - チェーン先頭ではないキーを指定して cplat_hashtable_update() を呼び出す。
+    int actual_ret_walk = cplat_hashtable_update(ht, "a", value.data());
+
+    // [手順] - "a" を指定して cplat_hashtable_delete() を呼び出す。
+    int actual_ret_delete = cplat_hashtable_delete(ht, "a");
+
+    // [手順] - 削除済みキーを指定して cplat_hashtable_update() を呼び出す。
+    int actual_ret_deleted = cplat_hashtable_update(ht, "a", value.data());
 
     // Assert
     // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_update() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+
     // [確認_異常系] - key に nullptr を渡した cplat_hashtable_update() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);
+
     // [確認_異常系] - value に nullptr を渡した cplat_hashtable_update() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_value);
+
     // [確認_異常系] - 長すぎるキーを渡した cplat_hashtable_update() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_too_long);
+
     // [確認_正常系] - チェーン先頭ではないキーに対する cplat_hashtable_update() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_walk);
     EXPECT_EQ(CPLAT_OK, actual_ret_delete); // [確認_正常系] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
+
     // [確認_異常系] - 削除済みキーに対する cplat_hashtable_update() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_deleted);
 
@@ -169,26 +184,34 @@ TEST_F(hashtableGuardTest, update_rec_rejects_invalid_arguments)
     // Pre-Assert
 
     // Act
-    int actual_ret_null_ht = cplat_hashtable_update_rec(
-        nullptr, 1, value.data()); // [手順] - ht に nullptr を指定して cplat_hashtable_update_rec() を呼び出す。
-    int actual_ret_null_value = cplat_hashtable_update_rec(
-        ht, 1, nullptr); // [手順] - value に nullptr を指定して cplat_hashtable_update_rec() を呼び出す。
-    int actual_ret_rec0 = cplat_hashtable_update_rec(
-        ht, 0, value.data()); // [手順] - レコード番号 0 を指定して cplat_hashtable_update_rec() を呼び出す。
-    int actual_ret_rec_hi = cplat_hashtable_update_rec(
-        ht, 3, value.data()); // [手順] - capacity 超のレコード番号を指定して cplat_hashtable_update_rec() を呼び出す。
-    int actual_ret_empty = cplat_hashtable_update_rec(
-        ht, 1, value.data()); // [手順] - 空きレコードを指定して cplat_hashtable_update_rec() を呼び出す。
+    // [手順] - ht に nullptr を指定して cplat_hashtable_update_rec() を呼び出す。
+    int actual_ret_null_ht = cplat_hashtable_update_rec(nullptr, 1, value.data());
+
+    // [手順] - value に nullptr を指定して cplat_hashtable_update_rec() を呼び出す。
+    int actual_ret_null_value = cplat_hashtable_update_rec(ht, 1, nullptr);
+
+    // [手順] - レコード番号 0 を指定して cplat_hashtable_update_rec() を呼び出す。
+    int actual_ret_rec0 = cplat_hashtable_update_rec(ht, 0, value.data());
+
+    // [手順] - capacity 超のレコード番号を指定して cplat_hashtable_update_rec() を呼び出す。
+    int actual_ret_rec_hi = cplat_hashtable_update_rec(ht, 3, value.data());
+
+    // [手順] - 空きレコードを指定して cplat_hashtable_update_rec() を呼び出す。
+    int actual_ret_empty = cplat_hashtable_update_rec(ht, 1, value.data());
 
     // Assert
     // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+
     // [確認_異常系] - value に nullptr を渡した cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_value);
+
     // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec0);
+
     // [確認_異常系] - capacity 超のレコード番号を渡した cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec_hi);
+
     // [確認_異常系] - 空きレコードに対する cplat_hashtable_update_rec() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_empty);
 
@@ -212,27 +235,35 @@ TEST_F(hashtableGuardTest, delete_rejects_invalid_arguments_and_already_deleted)
     // Pre-Assert
 
     // Act
-    int actual_ret_null_ht =
-        cplat_hashtable_delete(nullptr, "a"); // [手順] - ht に nullptr を指定して cplat_hashtable_delete() を呼び出す。
-    int actual_ret_null_key =
-        cplat_hashtable_delete(ht, nullptr); // [手順] - key に nullptr を指定して cplat_hashtable_delete() を呼び出す。
-    int actual_ret_too_long =
-        cplat_hashtable_delete(ht, too_long); // [手順] - 長すぎるキーを指定して cplat_hashtable_delete() を呼び出す。
+    // [手順] - ht に nullptr を指定して cplat_hashtable_delete() を呼び出す。
+    int actual_ret_null_ht = cplat_hashtable_delete(nullptr, "a");
+
+    // [手順] - key に nullptr を指定して cplat_hashtable_delete() を呼び出す。
+    int actual_ret_null_key = cplat_hashtable_delete(ht, nullptr);
+
+    // [手順] - 長すぎるキーを指定して cplat_hashtable_delete() を呼び出す。
+    int actual_ret_too_long = cplat_hashtable_delete(ht, too_long);
     (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
-    int actual_ret_first =
-        cplat_hashtable_delete(ht, "a"); // [手順] - "a" を指定して cplat_hashtable_delete() を呼び出す。
-    int actual_ret_second =
-        cplat_hashtable_delete(ht, "a"); // [手順] - 削除済みの "a" を指定して cplat_hashtable_delete() を呼び出す。
+
+    // [手順] - "a" を指定して cplat_hashtable_delete() を呼び出す。
+    int actual_ret_first = cplat_hashtable_delete(ht, "a");
+
+    // [手順] - 削除済みの "a" を指定して cplat_hashtable_delete() を呼び出す。
+    int actual_ret_second = cplat_hashtable_delete(ht, "a");
 
     // Assert
     // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_delete() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+
     // [確認_異常系] - key に nullptr を渡した cplat_hashtable_delete() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);
+
     // [確認_異常系] - 長すぎるキーを渡した cplat_hashtable_delete() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_too_long);
+
     // [確認_正常系] - 1 回目の cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_first);
+
     // [確認_異常系] - 削除済みキーへの 2 回目の cplat_hashtable_delete() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_second);
 
@@ -253,22 +284,28 @@ TEST_F(hashtableGuardTest, delete_rec_rejects_invalid_arguments)
     // Pre-Assert
 
     // Act
-    int actual_ret_null_ht = cplat_hashtable_delete_rec(
-        nullptr, 1); // [手順] - ht に nullptr を指定して cplat_hashtable_delete_rec() を呼び出す。
-    int actual_ret_rec0 = cplat_hashtable_delete_rec(
-        ht, 0); // [手順] - レコード番号 0 を指定して cplat_hashtable_delete_rec() を呼び出す。
-    int actual_ret_rec_hi = cplat_hashtable_delete_rec(
-        ht, 3); // [手順] - capacity 超のレコード番号を指定して cplat_hashtable_delete_rec() を呼び出す。
-    int actual_ret_empty =
-        cplat_hashtable_delete_rec(ht, 1); // [手順] - 空きレコードを指定して cplat_hashtable_delete_rec() を呼び出す。
+    // [手順] - ht に nullptr を指定して cplat_hashtable_delete_rec() を呼び出す。
+    int actual_ret_null_ht = cplat_hashtable_delete_rec(nullptr, 1);
+
+    // [手順] - レコード番号 0 を指定して cplat_hashtable_delete_rec() を呼び出す。
+    int actual_ret_rec0 = cplat_hashtable_delete_rec(ht, 0);
+
+    // [手順] - capacity 超のレコード番号を指定して cplat_hashtable_delete_rec() を呼び出す。
+    int actual_ret_rec_hi = cplat_hashtable_delete_rec(ht, 3);
+
+    // [手順] - 空きレコードを指定して cplat_hashtable_delete_rec() を呼び出す。
+    int actual_ret_empty = cplat_hashtable_delete_rec(ht, 1);
 
     // Assert
     // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_delete_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+
     // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_delete_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec0);
+
     // [確認_異常系] - capacity 超のレコード番号を渡した cplat_hashtable_delete_rec() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_rec_hi);
+
     // [確認_異常系] - 空きレコードに対する cplat_hashtable_delete_rec() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_empty);
 
@@ -284,18 +321,22 @@ TEST_F(hashtableGuardTest, lifecycle_wrappers_reject_null_handle)
     // Pre-Assert
 
     // Act
-    int actual_ret_push = cplat_hashtable_push_deleted(
-        nullptr); // [手順] - nullptr を指定して cplat_hashtable_push_deleted() を呼び出す。
-    int actual_ret_purge = cplat_hashtable_purge_deleted(
-        nullptr); // [手順] - nullptr を指定して cplat_hashtable_purge_deleted() を呼び出す。
-    int actual_ret_clear =
-        cplat_hashtable_clear(nullptr); // [手順] - nullptr を指定して cplat_hashtable_clear() を呼び出す。
+    // [手順] - nullptr を指定して cplat_hashtable_push_deleted() を呼び出す。
+    int actual_ret_push = cplat_hashtable_push_deleted(nullptr);
+
+    // [手順] - nullptr を指定して cplat_hashtable_purge_deleted() を呼び出す。
+    int actual_ret_purge = cplat_hashtable_purge_deleted(nullptr);
+
+    // [手順] - nullptr を指定して cplat_hashtable_clear() を呼び出す。
+    int actual_ret_clear = cplat_hashtable_clear(nullptr);
 
     // Assert
     // [確認_異常系] - nullptr を渡した cplat_hashtable_push_deleted() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_push);
+
     // [確認_異常系] - nullptr を渡した cplat_hashtable_purge_deleted() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_purge);
+
     // [確認_異常系] - nullptr を渡した cplat_hashtable_clear() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_clear);
 }

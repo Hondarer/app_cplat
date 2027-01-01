@@ -69,11 +69,12 @@ TEST_F(stringCatalogArgumentTest, no_argument)
     // Pre-Assert
 
     // Act
-    actual_ret =
-        collect_arguments(&entry, values); // [手順] - 引数個数が 0 の定義を指定して collect_arguments() を呼び出す。
+    // [手順] - 引数個数が 0 の定義を指定して collect_arguments() を呼び出す。
+    actual_ret = collect_arguments(&entry, values);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - collect_arguments() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - values[0].kind が CPLAT_STRING_CATALOG_ARGUMENT_KIND_UNUSED であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_ARGUMENT_KIND_UNUSED, values[0].kind);
 }
@@ -92,16 +93,18 @@ TEST_F(stringCatalogArgumentTest, unused_argument_kind_is_skipped)
     // Pre-Assert
 
     // Act
-    actual_ret = collect_arguments(
-        &entry, values, INT32_C(1),
-        INT32_C(2)); // [手順] - 未使用を挟んだ定義と、値 2 個だけを指定して collect_arguments() を呼び出す。
+    // [手順] - 未使用を挟んだ定義と、値 2 個だけを指定して collect_arguments() を呼び出す。
+    actual_ret = collect_arguments(&entry, values, INT32_C(1), INT32_C(2));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - collect_arguments() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - values[0].value.int32_value が INT32_C(1) であること。
     EXPECT_EQ(INT32_C(1), values[0].value.int32_value);
+
     // [確認_正常系] - values[1].kind が CPLAT_STRING_CATALOG_ARGUMENT_KIND_UNUSED であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_ARGUMENT_KIND_UNUSED, values[1].kind);
+
     // [確認_正常系] - values[2].value.int32_value が INT32_C(2) であること。(未使用の引数を読み飛ばしたことの確認)
     EXPECT_EQ(INT32_C(2), values[2].value.int32_value);
 }
@@ -132,21 +135,29 @@ TEST_F(stringCatalogArgumentTest, all_argument_kinds)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - collect_arguments() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - values[0].value.string_value が "text" であること。
     EXPECT_STREQ("text", values[0].value.string_value);
+
     // [確認_正常系] - values[1].value.int32_value が INT32_C(-1) であること。
     EXPECT_EQ(INT32_C(-1), values[1].value.int32_value);
+
     // [確認_正常系] - values[2].value.uint32_value が UINT32_C(2) であること。
     EXPECT_EQ(UINT32_C(2), values[2].value.uint32_value);
+
     // [確認_正常系] - values[3].value.uint32_value が UINT32_C(3) であること。
     EXPECT_EQ(UINT32_C(3), values[3].value.uint32_value);
+
     // [確認_正常系] - values[4].value.int64_value が INT64_C(-4) であること。
     EXPECT_EQ(INT64_C(-4), values[4].value.int64_value);
+
     // [確認_正常系] - values[5].value.uint64_value が UINT64_C(5) であること。
     EXPECT_EQ(UINT64_C(5), values[5].value.uint64_value);
+
     // [確認_正常系] - values[6].value.uint64_value が UINT64_C(6) であること。
     EXPECT_EQ(UINT64_C(6), values[6].value.uint64_value);
     EXPECT_EQ((size_t)7U, values[7].value.size_value); // [確認_正常系] - values[7].value.size_value が 7U であること。
+
     // [確認_正常系] - values[7].kind が CPLAT_STRING_CATALOG_ARGUMENT_KIND_SIZE であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_ARGUMENT_KIND_SIZE, values[7].kind);
 
@@ -160,16 +171,18 @@ TEST_F(stringCatalogArgumentTest, all_argument_kinds)
     add_kind(CPLAT_STRING_CATALOG_ARGUMENT_KIND_ERROR_CODE);
 
     // Act
-    actual_ret =
-        collect_arguments(&entry, values, (const void *)sample_object, 12.5,
-                          2); // [手順] - 残る 3 種類の引数種別を持つ定義を指定して collect_arguments() を呼び出す。
+    // [手順] - 残る 3 種類の引数種別を持つ定義を指定して collect_arguments() を呼び出す。
+    actual_ret = collect_arguments(&entry, values, (const void *)sample_object, 12.5, 2);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - collect_arguments() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - values[0].value.pointer_value が (const void *)sample_object と一致すること。
     EXPECT_EQ((const void *)sample_object, values[0].value.pointer_value);
+
     // [確認_正常系] - values[1].value.double_value が 12.5 であること。
     EXPECT_DOUBLE_EQ(12.5, values[1].value.double_value);
+
     // [確認_正常系] - values[2].value.error_code_value が 2 であること。
     EXPECT_EQ(2, values[2].value.error_code_value);
 
@@ -188,25 +201,31 @@ TEST_F(stringCatalogArgumentTest, all_argument_kinds)
     add_kind(CPLAT_STRING_CATALOG_ARGUMENT_KIND_SSIZE);
 
     // Act
-    actual_ret =
-        collect_arguments(&entry, values, 'A', -12, 200, -1200, 48000, 0x8A, 0xBEEF,
-                          INT64_C(-1)); // [手順] - 昇格して渡る種別と SSIZE を指定して collect_arguments() を呼び出す。
+    // [手順] - 昇格して渡る種別と SSIZE を指定して collect_arguments() を呼び出す。
+    actual_ret = collect_arguments(&entry, values, 'A', -12, 200, -1200, 48000, 0x8A, 0xBEEF, INT64_C(-1));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);            // [確認_正常系] - collect_arguments() の戻り値が CPLAT_OK であること。
     EXPECT_EQ('A', values[0].value.char_value); // [確認_正常系] - values[0].value.char_value が 'A' であること。
+
     // [確認_正常系] - values[1].value.int8_value が INT8_C(-12) であること。
     EXPECT_EQ(INT8_C(-12), values[1].value.int8_value);
+
     // [確認_正常系] - values[2].value.uint8_value が UINT8_C(200) であること。
     EXPECT_EQ(UINT8_C(200), values[2].value.uint8_value);
+
     // [確認_正常系] - values[3].value.int16_value が INT16_C(-1200) であること。
     EXPECT_EQ(INT16_C(-1200), values[3].value.int16_value);
+
     // [確認_正常系] - values[4].value.uint16_value が UINT16_C(48000) であること。
     EXPECT_EQ(UINT16_C(48000), values[4].value.uint16_value);
+
     // [確認_正常系] - values[5].value.uint8_value が UINT8_C(0x8A) であること。
     EXPECT_EQ(UINT8_C(0x8A), values[5].value.uint8_value);
+
     // [確認_正常系] - values[6].value.uint16_value が UINT16_C(0xBEEF) であること。
     EXPECT_EQ(UINT16_C(0xBEEF), values[6].value.uint16_value);
+
     // [確認_正常系] - values[7].value.int64_value が INT64_C(-1) であること。
     EXPECT_EQ(INT64_C(-1), values[7].value.int64_value);
 }
@@ -224,13 +243,13 @@ TEST_F(stringCatalogArgumentTest, unknown_argument_kind)
     // Pre-Assert
 
     // Act
-    actual_ret = collect_arguments(
-        &entry, values, INT32_C(1),
-        INT32_C(2)); // [手順] - 列挙に無い引数種別を含む定義を指定して collect_arguments() を呼び出す。
+    // [手順] - 列挙に無い引数種別を含む定義を指定して collect_arguments() を呼び出す。
+    actual_ret = collect_arguments(&entry, values, INT32_C(1), INT32_C(2));
 
     // Assert
     // [確認_異常系] - collect_arguments() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
     EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret);
+
     // [確認_異常系] - values[0].value.int32_value が INT32_C(1) であること。
     EXPECT_EQ(INT32_C(1), values[0].value.int32_value);
 }

@@ -24,6 +24,7 @@ TEST_F(monotonicTimeTest, layout_matches_linux_timespec_and_type_is_distinct)
 {
     // Arrange
     static_assert(!std::is_same<cplat_monotonic_time, struct timespec>::value, "time types must differ");
+
     // Pre-Assert
 
     // Act
@@ -36,10 +37,13 @@ TEST_F(monotonicTimeTest, layout_matches_linux_timespec_and_type_is_distinct)
 #if defined(PLATFORM_LINUX)
     // [確認_正常系] - Linux timespecとサイズが一致する。
     EXPECT_EQ(sizeof(struct timespec), sizeof(cplat_monotonic_time));
+
     // [確認_正常系] - Linux timespecとアラインメントが一致する。
     EXPECT_EQ(alignof(struct timespec), alignof(cplat_monotonic_time));
+
     // [確認_正常系] - 秒部位置が一致する。
     EXPECT_EQ(offsetof(struct timespec, tv_sec), offsetof(cplat_monotonic_time, tv_sec));
+
     // [確認_正常系] - ナノ秒部位置が一致する。
     EXPECT_EQ(offsetof(struct timespec, tv_nsec), offsetof(cplat_monotonic_time, tv_nsec));
 #endif
@@ -113,8 +117,9 @@ TEST_F(monotonicTimeTest, compare_succeeds_when_difference_is_out_of_range)
 
     // Act
     int actual_compare = cplat_monotonic_time_compare(&left, &right, &order); // [手順] - 秒とナノ秒で順序比較する。
-    int actual_difference =
-        cplat_monotonic_time_difference(&left, &right, &difference); // [手順] - 同じ値の差分を求める。
+
+    // [手順] - 同じ値の差分を求める。
+    int actual_difference = cplat_monotonic_time_difference(&left, &right, &difference);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_compare);                  // [確認_正常系] - 範囲超過差分と独立して比較に成功する。
@@ -153,9 +158,9 @@ TEST_F(monotonicTimeTest, now_returns_normalized_value)
     EXPECT_CALL(mock_windows, QueryUnbiasedInterruptTimePrecise(_, _, _, _))
         .WillOnce([](const char *, const int, const char *, PULONGLONG interrupt_time)
                   { *interrupt_time = UINT64_C(421234567); });
-    EXPECT_CALL(mock_windows, GetProcAddress(_, _, _, _, _))
-        .Times(
-            0); // [Pre-Assert確認_正常系] - GetProcAddress() が呼び出されないこと。(関数を実行時に探さないことの確認)
+
+    // [Pre-Assert確認_正常系] - GetProcAddress() が呼び出されないこと。(関数を実行時に探さないことの確認)
+    EXPECT_CALL(mock_windows, GetProcAddress(_, _, _, _, _)).Times(0);
 #endif
 
     // Act
@@ -185,11 +190,11 @@ TEST_F(monotonicTimeTest, now_rejects_null_output)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_time, clock_gettime(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - clock_gettime() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - clock_gettime() が呼び出されないこと。
+    EXPECT_CALL(mock_time, clock_gettime(_, _, _, _, _)).Times(0);
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_windows, QueryUnbiasedInterruptTimePrecise(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - QueryUnbiasedInterruptTimePrecise() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - QueryUnbiasedInterruptTimePrecise() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, QueryUnbiasedInterruptTimePrecise(_, _, _, _)).Times(0);
 #endif
 
     // Act
@@ -247,6 +252,7 @@ TEST_F(monotonicTimeTest, now_reads_os_clock_without_going_back)
     EXPECT_GE(first.tv_sec, 0);             // [確認_正常系] - OS 起動後の秒値は非負である。
     EXPECT_GE(first.tv_nsec, 0);            // [確認_正常系] - ナノ秒部が 0 以上である。
     EXPECT_LT(first.tv_nsec, 1000000000);   // [確認_正常系] - ナノ秒部が 1 秒未満である。
+
     // [確認_正常系] - 2 つの値を比較できる。
     EXPECT_EQ(CPLAT_OK, cplat_monotonic_time_compare(&first, &second, &order));
     EXPECT_LE(order, 0); // [確認_正常系] - 1 回目の値が 2 回目の値以前である。

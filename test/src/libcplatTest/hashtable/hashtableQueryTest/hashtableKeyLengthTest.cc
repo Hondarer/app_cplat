@@ -51,31 +51,35 @@ TEST_F(hashtableKeyLengthTest, get_key_returns_effective_length)
     uint64_t record = 0;
 
     fill_binary_config(&config, CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE);
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht); // [状態] - バイナリ キーのテーブルを構築しておく。
+
+    // [状態] - バイナリ キーのテーブルを構築しておく。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
     (void)cplat_hashtable_add_with_key_size(ht, k_short_key, sizeof(k_short_key), &value,
                                             CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 短いキーを追加しておく。
-    (void)cplat_hashtable_find_recno_with_key_size(ht, k_short_key, sizeof(k_short_key),
-                                                   &record); // [状態] - レコード番号を得ておく。
+
+    // [状態] - レコード番号を得ておく。
+    (void)cplat_hashtable_find_recno_with_key_size(ht, k_short_key, sizeof(k_short_key), &record);
 
     // Act
-    int actual_ret_ref = cplat_hashtable_get_key_ref(
-        ht, record, &key_ref,
-        &key_size); // [手順] - レコード番号を指定して cplat_hashtable_get_key_ref() を呼び出す。
-    int actual_ret_copy = cplat_hashtable_get_key_copy(
-        ht, record, copied.data(), copied.size(),
-        &required); // [手順] - キーの複製先を指定して cplat_hashtable_get_key_copy() を呼び出す。
+    // [手順] - レコード番号を指定して cplat_hashtable_get_key_ref() を呼び出す。
+    int actual_ret_ref = cplat_hashtable_get_key_ref(ht, record, &key_ref, &key_size);
+
+    // [手順] - キーの複製先を指定して cplat_hashtable_get_key_copy() を呼び出す。
+    int actual_ret_copy = cplat_hashtable_get_key_copy(ht, record, copied.data(), copied.size(), &required);
 
     // Assert
     // [確認_正常系] - cplat_hashtable_get_key_ref() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_ref);
     EXPECT_EQ(sizeof(k_short_key), key_size); // [確認_正常系] - key_size が 2 であること。
     ASSERT_NE(nullptr, key_ref);              // [確認_正常系] - key_ref が nullptr 以外であること。
+
     // [確認_正常系] - 参照先の key_size バイトが k_full_key と一致すること。(有効長の外が 0 埋めされたことの確認)
     EXPECT_EQ(0, std::memcmp(k_full_key, key_ref, sizeof(k_full_key)));
+
     // [確認_正常系] - cplat_hashtable_get_key_copy() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_copy);
     EXPECT_EQ(sizeof(k_short_key), required); // [確認_正常系] - required が有効長の 2 であること。
+
     // [確認_正常系] - copied が {0x01, 0x02, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF} と一致すること。(有効長だけを複製したことの確認)
     EXPECT_EQ(std::vector<unsigned char>({0x01, 0x02, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}), copied);
 

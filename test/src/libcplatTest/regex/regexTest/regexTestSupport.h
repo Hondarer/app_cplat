@@ -70,10 +70,12 @@ class RegexTestUtf8Mock
         {
             return false;
         }
+
         if (!is_low_surrogate(units[index]))
         {
             return false;
         }
+
         return is_high_surrogate(units[index - 1U]);
     }
 
@@ -132,6 +134,7 @@ class RegexTestUtf8Mock
                 {
                     return false;
                 }
+
                 code_point = (code_point << 6) | (trail & 0x3FU);
             }
 
@@ -139,18 +142,22 @@ class RegexTestUtf8Mock
             {
                 return false;
             }
+
             if ((sequence_len == 3U) && (code_point < 0x800UL))
             {
                 return false;
             }
+
             if ((sequence_len == 4U) && (code_point < 0x10000UL))
             {
                 return false;
             }
+
             if ((code_point >= 0xD800UL) && (code_point <= 0xDFFFUL))
             {
                 return false;
             }
+
             if (code_point > 0x10FFFFUL)
             {
                 return false;
@@ -174,6 +181,7 @@ class RegexTestUtf8Mock
         }
 
         offsets_out.push_back(text_len);
+
         return true;
     }
 
@@ -192,6 +200,7 @@ class RegexTestUtf8Mock
                 {
                     return false;
                 }
+
                 if (!is_low_surrogate(units[index + 1U]))
                 {
                     return false;
@@ -245,11 +254,14 @@ class RegexTestUtf8Mock
         {
             return 0U;
         }
+
         if (index >= offsets.size())
         {
             return offsets.back();
         }
+
         static_cast<void>(units);
+
         return offsets[index];
     }
 
@@ -260,14 +272,17 @@ class RegexTestUtf8Mock
         {
             return 0U;
         }
+
         if (index >= offsets.size())
         {
             return offsets.back();
         }
+
         if (is_inside_pair(units, index))
         {
             return offsets[index + 1U];
         }
+
         return offsets[index];
     }
 
@@ -281,12 +296,14 @@ class RegexTestUtf8Mock
         {
             return false;
         }
+
         if (*found != offset)
         {
             return false;
         }
 
         index_out = static_cast<std::size_t>(found - offsets.begin());
+
         return true;
     }
 

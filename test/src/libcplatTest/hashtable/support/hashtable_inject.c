@@ -58,6 +58,7 @@ void test_hashtable_set_next_empty(cplat_hashtable *ht, uint64_t value)
 void test_hashtable_set_config(cplat_hashtable *ht, const cplat_hashtable_config *config)
 {
     ht->hdr->config = *config;
+
     /* アクセサーが参照するレイアウトの控えを、書き換えた設定へ合わせる。 */
     hashtable_refresh_layout(ht);
 }

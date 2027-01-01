@@ -38,6 +38,7 @@ static cplat_utc_time make_fixed_timestamp(void)
     cplat_utc_time timestamp;
     timestamp.tv_sec = 1714100645LL;
     timestamp.tv_nsec = 678000000;
+
     return timestamp;
 }
 
@@ -60,6 +61,7 @@ class tracerTest : public Test
     void SetUp() override
     {
         set_trace_sync_mock_defaults(mock_cplat);
+
         // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
         ON_CALL(mock_cplat, cplat_utc_time_now(_))
@@ -69,6 +71,7 @@ class tracerTest : public Test
                     set_fixed_realtime(ts);
                     return CPLAT_OK;
                 }); // [状態] - cplat_utc_time_now() から、固定の現在時刻を設定して戻るように既定動作を設定する。
+
         // [状態] - cplat_local_time_format_rfc3339() から、"2026-04-26T03:04:05.678+09:00" を格納して 0 を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
             .WillByDefault(
@@ -77,12 +80,16 @@ class tracerTest : public Test
                     snprintf(buf, buf_size, "%s", "2026-04-26T03:04:05.678+09:00");
                     return 0;
                 });
+
         // [状態] - cplat_trace_file_sink_create() から file_handle_ を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).WillByDefault(Return(file_handle_));
+
         // [状態] - cplat_trace_file_sink_write() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_trace_file_sink_write(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_trace_file_sink_dispose() から戻るように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_trace_file_sink_dispose(_)).WillByDefault(Return());
+
         // 既定パス解決を決定的にするため、実行ファイル パスを固定する
         // [状態] - cplat_process_get_executable_path() から、"/opt/bin/myapp" を格納して 0 を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
@@ -96,23 +103,31 @@ class tracerTest : public Test
 #if defined(PLATFORM_LINUX)
         // [状態] - cplat_syslog_sink_create() から os_handle_ を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_syslog_sink_create(_, _)).WillByDefault(Return(os_handle_));
+
         // [状態] - cplat_syslog_sink_write() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_syslog_sink_write(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_syslog_sink_rename() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_syslog_sink_rename(_, _)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_syslog_sink_dispose() から戻るように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_syslog_sink_dispose(_)).WillByDefault(Return());
 #elif defined(PLATFORM_WINDOWS)
         // [状態] - cplat_etw_provider_create() から os_handle_ を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_etw_provider_create(_)).WillByDefault(Return(os_handle_));
+
         // [状態] - cplat_etw_provider_write() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_etw_provider_write(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_etw_provider_dispose() から戻るように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_etw_provider_dispose(_)).WillByDefault(Return());
+
         // [状態] - cplat_eventlog_sink_create() から eventlog_handle_ を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_eventlog_sink_create(_)).WillByDefault(Return(eventlog_handle_));
+
         // [状態] - cplat_eventlog_sink_write() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_eventlog_sink_write(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_eventlog_sink_dispose() から戻るように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_eventlog_sink_dispose(_)).WillByDefault(Return());
 #endif
@@ -123,8 +138,10 @@ class tracerTest : public Test
     cplat_tracer *create_logger()
     {
         cplat_tracer *handle = cplat_tracer_create(CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED);
+
         // [状態確認] - cplat_tracer_create() の戻り値が (cplat_tracer *)nullptr 以外であること。
         EXPECT_NE(nullptr, handle);
+
         return handle;
     }
     // [サブ手順終了]
@@ -148,6 +165,7 @@ TEST_F(tracerTest, init_and_dispose)
     // Assert
     // [確認_正常系] - create 後の cplat_internal_trace_registry_count() の戻り値が 1 であること。(registry へ 1 件登録されたことの確認)
     EXPECT_EQ((size_t)1, registry_count_after_create);
+
     // [確認_正常系] - dispose 後の cplat_internal_trace_registry_count() の戻り値が 0 であること。(registry が空になったことの確認)
     EXPECT_EQ((size_t)0, registry_count_after_dispose);
 }
@@ -161,33 +179,43 @@ TEST_F(tracerTest, caller_managed_mode_does_not_use_handle_rwlock)
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_create() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_create(_)).Times(0);
+
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_lock_shared() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _)).Times(0);
+
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_lock_shared() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_shared(_, _)).Times(0);
+
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_lock_exclusive() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_lock_exclusive(_, _)).Times(0);
+
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_unlock_shared() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_unlock_shared(_)).Times(0);
+
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_unlock_exclusive() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_unlock_exclusive(_)).Times(0);
+
     // [Pre-Assert確認_正常系] - cplat_local_rwlock_dispose() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_dispose(_)).Times(0);
 
     // Act
-    cplat_tracer *handle = cplat_tracer_create(
-        CPLAT_TRACER_CONCURRENCY_CALLER_MANAGED); // [手順] - caller-managed モードを指定して cplat_tracer_create() を呼び出す。
+    // [手順] - caller-managed モードを指定して cplat_tracer_create() を呼び出す。
+    cplat_tracer *handle = cplat_tracer_create(CPLAT_TRACER_CONCURRENCY_CALLER_MANAGED);
     ASSERT_NE(nullptr, handle); // [確認_正常系] - cplat_tracer_create() の戻り値が nullptr 以外であること。
-    int start_result = cplat_tracer_start(
-        handle); // [手順] - caller-managed モードの tracer を指定して cplat_tracer_start() を呼び出す。
-    int stop_result = cplat_tracer_stop(
-        handle); // [手順] - caller-managed モードの tracer を指定して cplat_tracer_stop() を呼び出す。
-    cplat_tracer_dispose(
-        &handle); // [手順] - caller-managed モードの tracer を指定して cplat_tracer_dispose() を呼び出す。
+
+    // [手順] - caller-managed モードの tracer を指定して cplat_tracer_start() を呼び出す。
+    int start_result = cplat_tracer_start(handle);
+
+    // [手順] - caller-managed モードの tracer を指定して cplat_tracer_stop() を呼び出す。
+    int stop_result = cplat_tracer_stop(handle);
+
+    // [手順] - caller-managed モードの tracer を指定して cplat_tracer_dispose() を呼び出す。
+    cplat_tracer_dispose(&handle);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, start_result); // [確認_正常系] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, stop_result);  // [確認_正常系] - cplat_tracer_stop() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - handle が nullptr であること。(cplat_tracer_dispose() がハンドルを nullptr にしたことの確認)
     EXPECT_EQ(nullptr, handle);
 }
@@ -203,12 +231,13 @@ TEST_F(tracerTest, create_rejects_invalid_concurrency_mode_before_side_effects)
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_shutdown_register() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_shutdown_register(_, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - cplat_local_rwlock_create() が呼び出されないこと。
     EXPECT_CALL(mock_cplat, cplat_local_rwlock_create(_)).Times(0);
 
     // Act
-    cplat_tracer *handle = cplat_tracer_create(
-        invalid_mode); // [手順] - 未定義の並行処理管理モードを指定して cplat_tracer_create() を呼び出す。
+    // [手順] - 未定義の並行処理管理モードを指定して cplat_tracer_create() を呼び出す。
+    cplat_tracer *handle = cplat_tracer_create(invalid_mode);
 
     // Assert
     // [確認_異常系] - 未定義の並行処理管理モードに対する cplat_tracer_create() の戻り値が nullptr であること。
@@ -226,24 +255,30 @@ TEST_F(tracerTest, get_state_reports_stopped_started_stopped)
     // Pre-Assert
 
     // Act
-    cplat_tracer_state created_state = cplat_tracer_get_state(
-        handle); // [手順] - create 直後の tracer を指定して cplat_tracer_get_state() を呼び出す。
-    int actual_ret_tracer_start =
-        cplat_tracer_start(handle);               // [手順] - tracer を指定して cplat_tracer_start() を呼び出す。
+    // [手順] - create 直後の tracer を指定して cplat_tracer_get_state() を呼び出す。
+    cplat_tracer_state created_state = cplat_tracer_get_state(handle);
+
+    // [手順] - tracer を指定して cplat_tracer_start() を呼び出す。
+    int actual_ret_tracer_start = cplat_tracer_start(handle);
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_start); // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
-    cplat_tracer_state started_state =
-        cplat_tracer_get_state(handle); // [手順] - start 後の tracer を指定して cplat_tracer_get_state() を呼び出す。
-    int actual_ret_tracer_stop =
-        cplat_tracer_stop(handle);               // [手順] - tracer を指定して cplat_tracer_stop() を呼び出す。
+
+    // [手順] - start 後の tracer を指定して cplat_tracer_get_state() を呼び出す。
+    cplat_tracer_state started_state = cplat_tracer_get_state(handle);
+
+    // [手順] - tracer を指定して cplat_tracer_stop() を呼び出す。
+    int actual_ret_tracer_stop = cplat_tracer_stop(handle);
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_stop); // [状態確認] - cplat_tracer_stop() の戻り値が CPLAT_OK であること。
-    cplat_tracer_state stopped_state =
-        cplat_tracer_get_state(handle); // [手順] - stop 後の tracer を指定して cplat_tracer_get_state() を呼び出す。
+
+    // [手順] - stop 後の tracer を指定して cplat_tracer_get_state() を呼び出す。
+    cplat_tracer_state stopped_state = cplat_tracer_get_state(handle);
 
     // Assert
     // [確認_正常系] - create 直後の cplat_tracer_get_state() の戻り値が CPLAT_TRACER_STATE_STOPPED であること。
     EXPECT_EQ(CPLAT_TRACER_STATE_STOPPED, created_state);
+
     // [確認_正常系] - start 後の cplat_tracer_get_state() の戻り値が CPLAT_TRACER_STATE_STARTED であること。
     EXPECT_EQ(CPLAT_TRACER_STATE_STARTED, started_state);
+
     // [確認_正常系] - stop 後の cplat_tracer_get_state() の戻り値が CPLAT_TRACER_STATE_STOPPED であること。
     EXPECT_EQ(CPLAT_TRACER_STATE_STOPPED, stopped_state);
 
@@ -260,8 +295,8 @@ TEST_F(tracerTest, get_state_returns_disposed_for_null)
     // Pre-Assert
 
     // Act
-    cplat_tracer_state state =
-        cplat_tracer_get_state(nullptr); // [手順] - nullptr ハンドルを指定して cplat_tracer_get_state() を呼び出す。
+    // [手順] - nullptr ハンドルを指定して cplat_tracer_get_state() を呼び出す。
+    cplat_tracer_state state = cplat_tracer_get_state(nullptr);
 
     // Assert
     // [確認_異常系] - nullptr ハンドルに対する cplat_tracer_get_state() の戻り値が CPLAT_TRACER_STATE_DISPOSED であること。
@@ -289,6 +324,7 @@ TEST_F(tracerTest, registry_tracks_and_expands)
     // Assert
     // [確認_正常系] - cplat_internal_trace_registry_count() の戻り値が create_count と一致すること。(生成した 12 個が registry に登録されたことの確認)
     EXPECT_EQ(create_count, cplat_internal_trace_registry_count());
+
     // [確認_正常系] - cplat_internal_trace_registry_capacity() の戻り値が create_count 以上であること。(初期容量を超えて registry 容量が拡張されたことの確認)
     EXPECT_GE(cplat_internal_trace_registry_capacity(), create_count);
 
@@ -310,12 +346,15 @@ TEST_F(tracerTest, macro_write_prefixes_source_location)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -337,9 +376,8 @@ TEST_F(tracerTest, macro_write_prefixes_source_location)
 #endif
 
     // Act
-    int result = cplat_tracer_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "macro message"); // [手順] - 公開マクロ経由で、INFO レベルと "macro message" を指定して cplat_tracer_write() を呼び出す。
+    // [手順] - 公開マクロ経由で、INFO レベルと "macro message" を指定して cplat_tracer_write() を呼び出す。
+    int result = cplat_tracer_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "macro message");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_write() の戻り値が CPLAT_OK であること。
@@ -356,12 +394,15 @@ TEST_F(tracerTest, macro_write_passes_explicit_timestamp)
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
     cplat_utc_time timestamp = make_fixed_timestamp();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -392,9 +433,8 @@ TEST_F(tracerTest, macro_write_passes_explicit_timestamp)
 #endif
 
     // Act
-    int result = cplat_tracer_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, &timestamp,
-        "explicit macro timestamp"); // [手順] - 公開マクロ経由で、明示タイムスタンプと "explicit macro timestamp" を指定して cplat_tracer_write() を呼び出す。
+    // [手順] - 公開マクロ経由で、明示タイムスタンプと "explicit macro timestamp" を指定して cplat_tracer_write() を呼び出す。
+    int result = cplat_tracer_write(handle, CPLAT_TRACE_LEVEL_INFO, &timestamp, "explicit macro timestamp");
 
     // Assert
     // [確認_正常系] - 明示タイムスタンプ付きの cplat_tracer_write() の戻り値が CPLAT_OK であること。
@@ -411,12 +451,15 @@ TEST_F(tracerTest, macro_write_with_null_message_emits_source_location_only)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -437,9 +480,8 @@ TEST_F(tracerTest, macro_write_with_null_message_emits_source_location_only)
 #endif
 
     // Act
-    int result = cplat_tracer_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        nullptr); // [手順] - 公開マクロ経由で、message に nullptr を指定して cplat_tracer_write() を呼び出す。
+    // [手順] - 公開マクロ経由で、message に nullptr を指定して cplat_tracer_write() を呼び出す。
+    int result = cplat_tracer_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, nullptr);
 
     // Assert
     // [確認_正常系] - nullptr メッセージの cplat_tracer_write() の戻り値が CPLAT_OK であること。
@@ -457,12 +499,15 @@ TEST_F(tracerTest, public_macros_prefix_source_location_with_basename)
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
     unsigned char data[] = {0x48, 0x69};
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -478,16 +523,19 @@ TEST_F(tracerTest, public_macros_prefix_source_location_with_basename)
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(),
                                                     MatchesRegex("\\[tracerTest\\.cc:[0-9]+\\] direct write")))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、正規表現 "\\[tracerTest\\.cc:[0-9]+\\] value=7" に一致する文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_syslog_sink_write() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(),
                                                     MatchesRegex("\\[tracerTest\\.cc:[0-9]+\\] value=7")))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、正規表現 "\\[tracerTest\\.cc:[0-9]+\\] hex label: 48 69" に一致する文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_syslog_sink_write() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(),
                                                     MatchesRegex("\\[tracerTest\\.cc:[0-9]+\\] hex label: 48 69")))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、正規表現 "\\[tracerTest\\.cc:[0-9]+\\] hex 7: 48 69" に一致する文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_syslog_sink_write() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(),
@@ -499,16 +547,19 @@ TEST_F(tracerTest, public_macros_prefix_source_location_with_basename)
     EXPECT_CALL(mock_cplat, cplat_etw_provider_write(os_handle_, 4, NotNull(),
                                                      MatchesRegex("\\[tracerTest\\.cc:\\d+\\] direct write")))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が os_handle_、4、nullptr 以外、正規表現 "\\[tracerTest\\.cc:\\d+\\] value=7" に一致する文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_etw_provider_write() から 0 を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_etw_provider_write(os_handle_, 4, NotNull(), MatchesRegex("\\[tracerTest\\.cc:\\d+\\] value=7")))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が os_handle_、4、nullptr 以外、正規表現 "\\[tracerTest\\.cc:\\d+\\] hex label: 48 69" に一致する文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_etw_provider_write() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_etw_provider_write(os_handle_, 4, NotNull(),
                                                      MatchesRegex("\\[tracerTest\\.cc:\\d+\\] hex label: 48 69")))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が os_handle_、4、nullptr 以外、正規表現 "\\[tracerTest\\.cc:\\d+\\] hex 7: 48 69" に一致する文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_etw_provider_write() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_etw_provider_write(os_handle_, 4, NotNull(),
@@ -539,12 +590,15 @@ TEST_F(tracerTest, write_routes_info_to_os_backend)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -571,9 +625,8 @@ TEST_F(tracerTest, write_routes_info_to_os_backend)
 #endif
 
     // Act
-    int result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "test message"); // [手順] - INFO レベルと "test message" を指定して cplat_tracer_write_at() を呼び出す。
+    // [手順] - INFO レベルと "test message" を指定して cplat_tracer_write_at() を呼び出す。
+    int result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "test message");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
@@ -590,12 +643,15 @@ TEST_F(tracerTest, etw_and_os_levels_are_independent)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - ETW レベルを VERBOSE で有効にする。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_VERBOSE));
+
     // [状態] - OS トレース (EventLog) を NONE で無効にする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -604,13 +660,13 @@ TEST_F(tracerTest, etw_and_os_levels_are_independent)
     // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が os_handle_、4、nullptr 以外、"only etw" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_etw_provider_write() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_etw_provider_write(os_handle_, 4, NotNull(), StrEq("only etw"))).WillOnce(Return(0));
-    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(_, _, _, _, _, _)).Times(0);
 
     // Act
-    int result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "only etw"); // [手順] - INFO レベルと "only etw" を指定して cplat_tracer_write_at() を呼び出す。
+    // [手順] - INFO レベルと "only etw" を指定して cplat_tracer_write_at() を呼び出す。
+    int result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "only etw");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
@@ -631,16 +687,18 @@ TEST_F(tracerTest, etw_level_is_none_and_noop_on_linux)
 
     // Act
     cplat_trace_level actual_ret_before = cplat_tracer_get_etw_level(handle);
-    int actual_ret_tracer_set_etw_level = cplat_tracer_set_etw_level(
-        handle,
-        CPLAT_TRACE_LEVEL_WARNING); // [手順] - WARNING レベルを指定して cplat_tracer_set_etw_level() を呼び出す。
+
+    // [手順] - WARNING レベルを指定して cplat_tracer_set_etw_level() を呼び出す。
+    int actual_ret_tracer_set_etw_level = cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_WARNING);
     cplat_trace_level actual_ret_after = cplat_tracer_get_etw_level(handle);
 
     // Assert
     // [確認_正常系] - 設定前の cplat_tracer_get_etw_level() の戻り値が CPLAT_TRACE_LEVEL_NONE であること。
     EXPECT_EQ(CPLAT_TRACE_LEVEL_NONE, actual_ret_before);
+
     // [確認_正常系] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_tracer_set_etw_level);
+
     // [確認_正常系] - 設定後の cplat_tracer_get_etw_level() の戻り値が CPLAT_TRACE_LEVEL_NONE であること。
     EXPECT_EQ(CPLAT_TRACE_LEVEL_NONE, actual_ret_after);
 
@@ -657,9 +715,11 @@ TEST_F(tracerTest, write_routes_info_to_eventlog_backend)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -688,15 +748,19 @@ TEST_F(tracerTest, write_routes_eventlog_identity_fields)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - インスタンス名を worker_3 とする。
     // [状態確認] - cplat_tracer_set_name() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_name(handle, "worker", 3));
+
     // [状態] - ファイル名を trace-file_7 とする。
     // [状態確認] - cplat_tracer_set_file_name() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_file_name(handle, "trace-file", 7));
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -725,9 +789,11 @@ TEST_F(tracerTest, write_routes_force_levels_to_eventlog_as_normal_levels)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -735,31 +801,37 @@ TEST_F(tracerTest, write_routes_force_levels_to_eventlog_as_normal_levels)
     // Pre-Assert
     {
         testing::InSequence sequence;
+
         // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が CPLAT_TRACE_LEVEL_CRITICAL で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_CRITICAL, 0,
                                                           StrEq("myapp"), 0, StrEq("force critical")))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が CPLAT_TRACE_LEVEL_ERROR で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_ERROR, 0, StrEq("myapp"),
                                                           0, StrEq("force error")))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が CPLAT_TRACE_LEVEL_WARNING で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_WARNING, 0,
                                                           StrEq("myapp"), 0, StrEq("force warning")))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が CPLAT_TRACE_LEVEL_INFO で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_INFO, 0, StrEq("myapp"),
                                                           0, StrEq("force info")))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が CPLAT_TRACE_LEVEL_INFO で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_INFO, 0, StrEq("myapp"),
                                                           0, StrEq("force verbose")))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が CPLAT_TRACE_LEVEL_INFO で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_eventlog_sink_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_INFO, 0, StrEq("myapp"),
@@ -798,12 +870,15 @@ TEST_F(tracerTest, write_routes_explicit_timestamp_to_os_backend)
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
     cplat_utc_time timestamp = make_fixed_timestamp();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -830,9 +905,8 @@ TEST_F(tracerTest, write_routes_explicit_timestamp_to_os_backend)
 #endif
 
     // Act
-    int result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, &timestamp,
-        "explicit timestamp"); // [手順] - 明示タイムスタンプと INFO レベルと "explicit timestamp" を指定して cplat_tracer_write_at() を呼び出す。
+    // [手順] - 明示タイムスタンプと INFO レベルと "explicit timestamp" を指定して cplat_tracer_write_at() を呼び出す。
+    int result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, &timestamp, "explicit timestamp");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
@@ -852,16 +926,16 @@ TEST_F(tracerTest, write_is_null_safe)
     // Pre-Assert
 
     // Act
-    int null_handle_result =
-        cplat_tracer_write_at(nullptr, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                              "ignored"); // [手順] - handle に nullptr を指定して cplat_tracer_write_at() を呼び出す。
-    int null_message_result =
-        cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                              nullptr); // [手順] - message に nullptr を指定して cplat_tracer_write_at() を呼び出す。
+    // [手順] - handle に nullptr を指定して cplat_tracer_write_at() を呼び出す。
+    int null_handle_result = cplat_tracer_write_at(nullptr, CPLAT_TRACE_LEVEL_INFO, nullptr, "ignored");
+
+    // [手順] - message に nullptr を指定して cplat_tracer_write_at() を呼び出す。
+    int null_message_result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - nullptr ハンドルに対する cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, null_handle_result);
+
     // [確認_異常系] - nullptr メッセージに対する cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, null_message_result);
 
@@ -876,12 +950,15 @@ TEST_F(tracerTest, write_truncates_utf8_boundary)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -927,9 +1004,8 @@ TEST_F(tracerTest, write_truncates_utf8_boundary)
 #endif
 
     // Act
-    int result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        msg); // [手順] - UTF-8 境界を跨ぐ長いメッセージを指定して cplat_tracer_write_at() を呼び出す。
+    // [手順] - UTF-8 境界を跨ぐ長いメッセージを指定して cplat_tracer_write_at() を呼び出す。
+    int result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, msg);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
@@ -945,12 +1021,15 @@ TEST_F(tracerTest, writef_formats_message)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -969,8 +1048,8 @@ TEST_F(tracerTest, writef_formats_message)
 #endif
 
     // Act
-    int result = cplat_tracer_writef_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "user=%s count=%d", "alice",
-                                        42); // [手順] - writef を呼び出す。
+    // [手順] - writef を呼び出す。
+    int result = cplat_tracer_writef_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "user=%s count=%d", "alice", 42);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_writef_at() の戻り値が CPLAT_OK であること。
@@ -986,12 +1065,15 @@ TEST_F(tracerTest, write_hex_formats_payload)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -1011,9 +1093,8 @@ TEST_F(tracerTest, write_hex_formats_payload)
 #endif
 
     // Act
-    int result =
-        cplat_tracer_write_hex_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, data, sizeof(data),
-                                  "Data"); // [手順] - ラベル "Data" を指定して cplat_tracer_write_hex_at() を呼び出す。
+    // [手順] - ラベル "Data" を指定して cplat_tracer_write_hex_at() を呼び出す。
+    int result = cplat_tracer_write_hex_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, data, sizeof(data), "Data");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_write_hex_at() の戻り値が CPLAT_OK であること。
@@ -1029,12 +1110,15 @@ TEST_F(tracerTest, write_hex_appends_ellipsis_when_only_ellipsis_fits)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -1057,9 +1141,8 @@ TEST_F(tracerTest, write_hex_appends_ellipsis_when_only_ellipsis_fits)
 #endif
 
     // Act
-    int result = cplat_tracer_write_hex_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr, data, sizeof(data),
-        label.c_str()); // [手順] - 省略記号だけが収まるラベル長を指定して cplat_tracer_write_hex_at() を呼び出す。
+    // [手順] - 省略記号だけが収まるラベル長を指定して cplat_tracer_write_hex_at() を呼び出す。
+    int result = cplat_tracer_write_hex_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, data, sizeof(data), label.c_str());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_write_hex_at() の戻り値が CPLAT_OK であること。
@@ -1075,12 +1158,15 @@ TEST_F(tracerTest, write_hex_appends_only_ellipsis_up_to_five_remaining_bytes)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -1098,6 +1184,7 @@ TEST_F(tracerTest, write_hex_appends_only_ellipsis_up_to_five_remaining_bytes)
     EXPECT_CALL(mock_cplat,
                 cplat_syslog_sink_write(os_handle_, LOG_INFO, NotNull(), StrEq(expected_remaining_4.c_str())))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、expected_remaining_5.c_str() の戻り値と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_syslog_sink_write() から 0 を返す。
     EXPECT_CALL(mock_cplat,
@@ -1108,6 +1195,7 @@ TEST_F(tracerTest, write_hex_appends_only_ellipsis_up_to_five_remaining_bytes)
     // [Pre-Assert手順] - cplat_etw_provider_write() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_etw_provider_write(os_handle_, 4, NotNull(), StrEq(expected_remaining_4.c_str())))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が os_handle_、4、nullptr 以外、expected_remaining_5.c_str() の戻り値と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_etw_provider_write() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_etw_provider_write(os_handle_, 4, NotNull(), StrEq(expected_remaining_5.c_str())))
@@ -1127,6 +1215,7 @@ TEST_F(tracerTest, write_hex_appends_only_ellipsis_up_to_five_remaining_bytes)
     // Assert
     // [確認_正常系] - 残り長 4 に対する cplat_tracer_write_hex_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, result_remaining_4);
+
     // [確認_正常系] - 残り長 5 に対する cplat_tracer_write_hex_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, result_remaining_5);
 
@@ -1141,12 +1230,15 @@ TEST_F(tracerTest, write_hex_fits_one_byte_and_ellipsis_in_six_remaining_bytes)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -1155,6 +1247,7 @@ TEST_F(tracerTest, write_hex_fits_one_byte_and_ellipsis_in_six_remaining_bytes)
     std::string expected = label + ": 48 ...";
 
     const size_t kMessageMaxLen = CPLAT_TRACER_MESSAGE_SIZE - 1U;
+
     // [状態確認] - expected.size() の戻り値が CPLAT_TRACER_MESSAGE_SIZE - 1 と一致すること。
     ASSERT_EQ(kMessageMaxLen, expected.size());
 
@@ -1173,9 +1266,8 @@ TEST_F(tracerTest, write_hex_fits_one_byte_and_ellipsis_in_six_remaining_bytes)
 #endif
 
     // Act
-    int result = cplat_tracer_write_hex_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr, data, sizeof(data),
-        label.c_str()); // [手順] - 残り長 6 になるラベル長を指定して cplat_tracer_write_hex_at() を呼び出す。
+    // [手順] - 残り長 6 になるラベル長を指定して cplat_tracer_write_hex_at() を呼び出す。
+    int result = cplat_tracer_write_hex_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, data, sizeof(data), label.c_str());
 
     // Assert
     // [確認_正常系] - 残り長 6 に対する cplat_tracer_write_hex_at() の戻り値が CPLAT_OK であること。
@@ -1192,6 +1284,7 @@ TEST_F(tracerTest, identity_config_fails_when_started)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -1199,14 +1292,15 @@ TEST_F(tracerTest, identity_config_fails_when_started)
     // Pre-Assert
 
     // Act
-    int name_result = cplat_tracer_set_name(
-        handle, "running", 0); // [手順] - started 中の状態で、"running" を指定して cplat_tracer_set_name() を呼び出す。
-    int file_name_result = cplat_tracer_set_file_name(
-        handle, "running",
-        0); // [手順] - started 中の状態で、"running" を指定して cplat_tracer_set_file_name() を呼び出す。
+    // [手順] - started 中の状態で、"running" を指定して cplat_tracer_set_name() を呼び出す。
+    int name_result = cplat_tracer_set_name(handle, "running", 0);
+
+    // [手順] - started 中の状態で、"running" を指定して cplat_tracer_set_file_name() を呼び出す。
+    int file_name_result = cplat_tracer_set_file_name(handle, "running", 0);
 
     // Assert
     EXPECT_EQ(-1, name_result); // [確認_異常系] - started 中の cplat_tracer_set_name() の戻り値が -1 であること。
+
     // [確認_異常系] - started 中の cplat_tracer_set_file_name() の戻り値が -1 であること。
     EXPECT_EQ(-1, file_name_result);
 
@@ -1221,12 +1315,15 @@ TEST_F(tracerTest, level_change_allowed_when_started)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - stderr レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_stderr_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_stderr_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -1234,23 +1331,25 @@ TEST_F(tracerTest, level_change_allowed_when_started)
     // Pre-Assert
 
     // Act
-    int os_result = cplat_tracer_set_os_level(
-        handle,
-        CPLAT_TRACE_LEVEL_VERBOSE); // [手順] - started 中の状態で、VERBOSE レベルを指定して cplat_tracer_set_os_level() を呼び出す。
-    int etw_result = cplat_tracer_set_etw_level(
-        handle,
-        CPLAT_TRACE_LEVEL_WARNING); // [手順] - started 中の状態で、WARNING レベルを指定して cplat_tracer_set_etw_level() を呼び出す。
-    int stderr_result = cplat_tracer_set_stderr_level(
-        handle,
-        CPLAT_TRACE_LEVEL_ERROR); // [手順] - started 中の状態で、ERROR レベルを指定して cplat_tracer_set_stderr_level() を呼び出す。
+    // [手順] - started 中の状態で、VERBOSE レベルを指定して cplat_tracer_set_os_level() を呼び出す。
+    int os_result = cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_VERBOSE);
+
+    // [手順] - started 中の状態で、WARNING レベルを指定して cplat_tracer_set_etw_level() を呼び出す。
+    int etw_result = cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_WARNING);
+
+    // [手順] - started 中の状態で、ERROR レベルを指定して cplat_tracer_set_stderr_level() を呼び出す。
+    int stderr_result = cplat_tracer_set_stderr_level(handle, CPLAT_TRACE_LEVEL_ERROR);
 
     // Assert
     EXPECT_EQ(0, os_result);  // [確認_正常系] - started 中の cplat_tracer_set_os_level() の戻り値が 0 であること。
     EXPECT_EQ(0, etw_result); // [確認_正常系] - started 中の cplat_tracer_set_etw_level() の戻り値が 0 であること。
+
     // [確認_正常系] - started 中の cplat_tracer_set_stderr_level() の戻り値が 0 であること。
     EXPECT_EQ(0, stderr_result);
+
     // [確認_正常系] - 変更後の cplat_tracer_get_os_level() の戻り値が CPLAT_TRACE_LEVEL_VERBOSE であること。
     EXPECT_EQ(CPLAT_TRACE_LEVEL_VERBOSE, cplat_tracer_get_os_level(handle));
+
     // [確認_正常系] - 変更後の cplat_tracer_get_stderr_level() の戻り値が CPLAT_TRACE_LEVEL_ERROR であること。
     EXPECT_EQ(CPLAT_TRACE_LEVEL_ERROR, cplat_tracer_get_stderr_level(handle));
 
@@ -1265,9 +1364,11 @@ TEST_F(tracerTest, os_level_raise_takes_effect_while_started)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -1275,20 +1376,19 @@ TEST_F(tracerTest, os_level_raise_takes_effect_while_started)
     // Pre-Assert
     // 旧閾値 INFO では VERBOSE は OS backend へ送られない。
 #if defined(PLATFORM_LINUX)
+    // [Pre-Assert確認_正常系] - os_handle_、LOG_DEBUG、nullptr 以外、"verbose before" を含む文字列を指定した cplat_syslog_sink_write() の呼び出しがないこと。
     EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(os_handle_, LOG_DEBUG, NotNull(), HasSubstr("verbose before")))
-        .Times(
-            0); // [Pre-Assert確認_正常系] - os_handle_、LOG_DEBUG、nullptr 以外、"verbose before" を含む文字列を指定した cplat_syslog_sink_write() の呼び出しがないこと。
+        .Times(0);
 #elif defined(PLATFORM_WINDOWS)
+    // [Pre-Assert確認_正常系] - eventlog_handle_、CPLAT_TRACE_LEVEL_VERBOSE、"verbose before" を含む文字列を指定した cplat_eventlog_sink_write() の呼び出しがないこと。
     EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(eventlog_handle_, CPLAT_TRACE_LEVEL_VERBOSE, _, _, _,
                                                       HasSubstr("verbose before")))
-        .Times(
-            0); // [Pre-Assert確認_正常系] - eventlog_handle_、CPLAT_TRACE_LEVEL_VERBOSE、"verbose before" を含む文字列を指定した cplat_eventlog_sink_write() の呼び出しがないこと。
+        .Times(0);
 #endif
 
     // Act
-    cplat_tracer_write(
-        handle, CPLAT_TRACE_LEVEL_VERBOSE, nullptr,
-        "verbose before"); // [手順] - しきい値の引き上げ前に、VERBOSE レベルと "verbose before" を指定して cplat_tracer_write() を呼び出す。
+    // [手順] - しきい値の引き上げ前に、VERBOSE レベルと "verbose before" を指定して cplat_tracer_write() を呼び出す。
+    cplat_tracer_write(handle, CPLAT_TRACE_LEVEL_VERBOSE, nullptr, "verbose before");
     ::testing::Mock::VerifyAndClearExpectations(&mock_cplat);
 
     // Pre-Assert_2
@@ -1307,14 +1407,14 @@ TEST_F(tracerTest, os_level_raise_takes_effect_while_started)
 #endif
 
     // Act_2
-    int actual_ret_tracer_set_os_level = cplat_tracer_set_os_level(
-        handle,
-        CPLAT_TRACE_LEVEL_VERBOSE); // [手順] - started のまま VERBOSE レベルを指定して cplat_tracer_set_os_level() を呼び出す。
+    // [手順] - started のまま VERBOSE レベルを指定して cplat_tracer_set_os_level() を呼び出す。
+    int actual_ret_tracer_set_os_level = cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_VERBOSE);
+
     // [確認_正常系] - started のまましきい値を VERBOSE へ引き上げた cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_set_os_level);
-    cplat_tracer_write(
-        handle, CPLAT_TRACE_LEVEL_VERBOSE, nullptr,
-        "verbose after"); // [手順] - しきい値の引き上げ後に、VERBOSE レベルと "verbose after" を指定して cplat_tracer_write() を呼び出す。
+
+    // [手順] - しきい値の引き上げ後に、VERBOSE レベルと "verbose after" を指定して cplat_tracer_write() を呼び出す。
+    cplat_tracer_write(handle, CPLAT_TRACE_LEVEL_VERBOSE, nullptr, "verbose after");
 
     // Assert
 
@@ -1329,28 +1429,33 @@ TEST_F(tracerTest, set_file_level_threshold_only_no_reopen_while_started)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
+
     // [状態] - ファイル レベルを INFO、パスを "trace.log" とする。
     // [状態確認] - cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_file_level(handle, "trace.log", CPLAT_TRACE_LEVEL_INFO, 0, 0, 0));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
 
     // Pre-Assert
     // パスとパラメーターが同一でしきい値のみ変える場合は再オープンしない。
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_dispose(_))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_trace_file_sink_dispose() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - cplat_trace_file_sink_dispose() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_dispose(_)).Times(0);
 
     // Act
     int result = cplat_tracer_set_file_level(handle, "trace.log", CPLAT_TRACE_LEVEL_VERBOSE, 0, 0, 0);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 変更後の cplat_tracer_get_file_level() の戻り値が CPLAT_TRACE_LEVEL_VERBOSE であること。
     EXPECT_EQ(CPLAT_TRACE_LEVEL_VERBOSE, cplat_tracer_get_file_level(handle));
     ::testing::Mock::VerifyAndClearExpectations(&mock_cplat);
@@ -1365,8 +1470,10 @@ TEST_F(tracerTest, set_file_level_reopen_on_path_change_while_started)
 {
     // Arrange
     cplat_trace_file_sink *file_handle2 = reinterpret_cast<cplat_trace_file_sink *>(static_cast<uintptr_t>(0x2300));
+
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
@@ -1376,10 +1483,12 @@ TEST_F(tracerTest, set_file_level_reopen_on_path_change_while_started)
     // [Pre-Assert手順] - cplat_trace_file_sink_create() から file_handle_ を返す。
     // [Pre-Assert手順] - cplat_trace_file_sink_create() から、start 時に開く初期パスの file sink として file_handle_ を返す。
     EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(StrEq("trace.log"), 0, 0, 0)).WillOnce(Return(file_handle_));
+
     // Arrange_2
     // [状態] - ファイル レベルを INFO、パスを "trace.log" とする。
     // [状態確認] - cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_file_level(handle, "trace.log", CPLAT_TRACE_LEVEL_INFO, 0, 0, 0));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -1390,9 +1499,9 @@ TEST_F(tracerTest, set_file_level_reopen_on_path_change_while_started)
     // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が "other.log" と等しい文字列、0、0、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_trace_file_sink_create() から file_handle2 を返す。
     EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(StrEq("other.log"), 0, 0, 0)).WillOnce(Return(file_handle2));
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_dispose(file_handle_))
-        .Times(
-            1); // [Pre-Assert確認_正常系] - cplat_trace_file_sink_dispose() が file_handle_ を指定して 1 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_trace_file_sink_dispose() が file_handle_ を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_dispose(file_handle_)).Times(1);
 
     // Act
     int result = cplat_tracer_set_file_level(handle, "other.log", CPLAT_TRACE_LEVEL_INFO, 0, 0, 0);
@@ -1412,6 +1521,7 @@ TEST_F(tracerTest, set_file_level_disable_while_started)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
@@ -1421,10 +1531,12 @@ TEST_F(tracerTest, set_file_level_disable_while_started)
     // [Pre-Assert手順] - cplat_trace_file_sink_create() から file_handle_ を返す。
     // [Pre-Assert手順] - cplat_trace_file_sink_create() から、start 時に開く file sink として file_handle_ を返す。
     EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(StrEq("trace.log"), 0, 0, 0)).WillOnce(Return(file_handle_));
+
     // Arrange_2
     // [状態] - ファイル レベルを INFO、パスを "trace.log" とする。
     // [状態確認] - cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_file_level(handle, "trace.log", CPLAT_TRACE_LEVEL_INFO, 0, 0, 0));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -1432,17 +1544,18 @@ TEST_F(tracerTest, set_file_level_disable_while_started)
 
     // Pre-Assert_2
     // 無効化では既存ハンドルを破棄し、再オープンしない。
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_dispose(file_handle_))
-        .Times(
-            1); // [Pre-Assert確認_正常系] - cplat_trace_file_sink_dispose() が file_handle_ を指定して 1 回呼び出されること。
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_trace_file_sink_dispose() が file_handle_ を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_dispose(file_handle_)).Times(1);
+
+    // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).Times(0);
 
     // Act
     int result = cplat_tracer_set_file_level(handle, nullptr, CPLAT_TRACE_LEVEL_NONE, 0, 0, 0);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - cplat_tracer_get_file_level() の戻り値が CPLAT_TRACE_LEVEL_NONE であること。
     EXPECT_EQ(CPLAT_TRACE_LEVEL_NONE, cplat_tracer_get_file_level(handle));
     ::testing::Mock::VerifyAndClearExpectations(&mock_cplat);
@@ -1463,6 +1576,7 @@ TEST_F(tracerTest, file_level_routes_to_file_backend)
     // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が "trace.log" と等しい文字列、0、0、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_trace_file_sink_create() から file_handle_ を返す。
     EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(StrEq("trace.log"), 0, 0, 0)).WillOnce(Return(file_handle_));
+
     // [Pre-Assert確認_正常系] - cplat_trace_file_sink_write() が file_handle_、CPLAT_TRACE_LEVEL_INFO、nullptr 以外、"file info" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_trace_file_sink_write() から 0 を返す。
     EXPECT_CALL(mock_cplat,
@@ -1471,18 +1585,20 @@ TEST_F(tracerTest, file_level_routes_to_file_backend)
 
     // Act
     int actual_ret_os_level = cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE);
+
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_os_level);
     int actual_ret_tracer_set_file_level = cplat_tracer_set_file_level(
         handle, "trace.log", CPLAT_TRACE_LEVEL_INFO, 0, 0,
         0); // [手順] - パス "trace.log" と INFO レベルを指定して cplat_tracer_set_file_level() を呼び出す。
+
     // [確認_正常系] - file trace を有効化した cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_set_file_level);
     int actual_ret_start = cplat_tracer_start(handle);
     ASSERT_EQ(CPLAT_OK, actual_ret_start); // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
-    int result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "file info"); // [手順] - INFO レベルと "file info" を指定して cplat_tracer_write_at() を呼び出す。
+
+    // [手順] - INFO レベルと "file info" を指定して cplat_tracer_write_at() を呼び出す。
+    int result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "file info");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
@@ -1509,8 +1625,9 @@ TEST_F(tracerTest, set_file_level_passes_flags_to_file_sink)
     int result = cplat_tracer_set_file_level(
         handle, "trace.log", CPLAT_TRACE_LEVEL_INFO, 0, 0,
         CPLAT_TRACE_FILE_SINK_SHARED); // [手順] - 共有フラグを指定して cplat_tracer_set_file_level() を呼び出す。
-    int actual_ret_tracer_start =
-        cplat_tracer_start(handle); // [手順] - file sink を生成する状態で cplat_tracer_start() を呼び出す。
+
+    // [手順] - file sink を生成する状態で cplat_tracer_start() を呼び出す。
+    int actual_ret_tracer_start = cplat_tracer_start(handle);
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_start); // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
 
     // Assert
@@ -1527,13 +1644,14 @@ TEST_F(tracerTest, set_file_level_defers_sink_creation_until_start)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).Times(0);
 
     // Act
     int actual_ret_tracer_set_file_level = cplat_tracer_set_file_level(
@@ -1548,9 +1666,10 @@ TEST_F(tracerTest, set_file_level_defers_sink_creation_until_start)
     // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が "trace.log" と等しい文字列、0、0、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_trace_file_sink_create() から file_handle_ を返す。
     EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(StrEq("trace.log"), 0, 0, 0)).WillOnce(Return(file_handle_));
+
     // Act_2
-    int actual_ret_tracer_start =
-        cplat_tracer_start(handle); // [手順] - file sink を生成する状態で cplat_tracer_start() を呼び出す。
+    // [手順] - file sink を生成する状態で cplat_tracer_start() を呼び出す。
+    int actual_ret_tracer_start = cplat_tracer_start(handle);
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_start); // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
 
     // Assert_2
@@ -1578,19 +1697,23 @@ TEST_F(tracerTest, explicit_timestamp_is_shared_by_file_and_stderr)
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
+
     // [状態] - ファイル レベルを INFO、パスを "trace.log" とする。
     // [状態確認] - cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_file_level(handle, "trace.log", CPLAT_TRACE_LEVEL_INFO, 0, 0, 0));
+
     // [状態] - stderr レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_stderr_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_stderr_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
 
     // Pre-Assert_2
-    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_utc_time_now() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_utc_time_now() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_)).Times(0);
+
     // [Pre-Assert確認_正常系] - cplat_trace_file_sink_write() が file_handle_、CPLAT_TRACE_LEVEL_INFO、nullptr 以外、"explicit ts" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_trace_file_sink_write() から、渡された時刻を確認して 0 を返す。
     EXPECT_CALL(mock_cplat,
@@ -1608,13 +1731,14 @@ TEST_F(tracerTest, explicit_timestamp_is_shared_by_file_and_stderr)
 
     // Act
     testing::internal::CaptureStderr();
-    int result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, &timestamp,
-        "explicit ts"); // [手順] - 明示タイムスタンプと "explicit ts" を指定して cplat_tracer_write_at() を呼び出す。
+
+    // [手順] - 明示タイムスタンプと "explicit ts" を指定して cplat_tracer_write_at() を呼び出す。
+    int result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, &timestamp, "explicit ts");
     std::string captured = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - "2026-04-26T03:04:05.678+09:00 I explicit ts" を探した captured.find() の戻り値が std::string::npos 以外であること。
     EXPECT_NE(std::string::npos, captured.find("2026-04-26T03:04:05.678+09:00 I explicit ts"));
 
@@ -1629,26 +1753,29 @@ TEST_F(tracerTest, file_level_none_disables_file_backend)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
     int actual_ret_tracer_set_file_level = cplat_tracer_set_file_level(
         handle, nullptr, CPLAT_TRACE_LEVEL_NONE, 0, 0, 0); // [状態] - level NONE でファイル トレースを無効化する。
+
     // [状態確認] - level NONE で無効化した cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_set_file_level);
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_write(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_trace_file_sink_write() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - cplat_trace_file_sink_write() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_write(_, _, _, _)).Times(0);
 
     // Act
     int actual_ret_start = cplat_tracer_start(handle);
     ASSERT_EQ(CPLAT_OK, actual_ret_start); // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
-    int result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_CRITICAL, nullptr,
-        "no file output"); // [手順] - ファイル トレースが無効な状態で、CRITICAL レベルと "no file output" を指定して cplat_tracer_write_at() を呼び出す。
+
+    // [手順] - ファイル トレースが無効な状態で、CRITICAL レベルと "no file output" を指定して cplat_tracer_write_at() を呼び出す。
+    int result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_CRITICAL, nullptr, "no file output");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
@@ -1673,8 +1800,8 @@ TEST_F(tracerTest, set_name_with_identifier_updates_backend_name)
 #endif
 
     // Act
-    int result = cplat_tracer_set_name(handle, "worker",
-                                       2); // [手順] - identifier に 2 を指定して cplat_tracer_set_name() を呼び出す。
+    // [手順] - identifier に 2 を指定して cplat_tracer_set_name() を呼び出す。
+    int result = cplat_tracer_set_name(handle, "worker", 2);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_set_name() の戻り値が CPLAT_OK であること。
@@ -1682,20 +1809,25 @@ TEST_F(tracerTest, set_name_with_identifier_updates_backend_name)
 #if defined(PLATFORM_WINDOWS)
     // Act_2
     int actual_ret_os_level = cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO);
+
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_os_level);
     int actual_ret_etw_level = cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO);
+
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_etw_level);
     int actual_ret_start = cplat_tracer_start(handle);
     ASSERT_EQ(CPLAT_OK, actual_ret_start); // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
+
     // Pre-Assert_2
     // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が os_handle_、4、"worker_2" と等しい文字列、"running as worker_2" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_etw_provider_write() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_etw_provider_write(os_handle_, 4, StrEq("worker_2"), StrEq("running as worker_2")))
         .WillOnce(Return(0));
+
     // Act_3
     int actual_ret_write = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "running as worker_2");
+
     // Assert_2
     EXPECT_EQ(CPLAT_OK, actual_ret_write); // [確認_正常系] - cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
 #endif
@@ -1711,26 +1843,27 @@ TEST_F(tracerTest, os_level_none_suppresses_output)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(_, _, _, _)).Times(0);
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(_, _, _, _, _, _)).Times(0);
 #endif
 
     // Act
-    int result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_CRITICAL, nullptr,
-        "suppressed"); // [手順] - OS レベルが NONE の状態で、CRITICAL レベルと "suppressed" を指定して cplat_tracer_write_at() を呼び出す。
+    // [手順] - OS レベルが NONE の状態で、CRITICAL レベルと "suppressed" を指定して cplat_tracer_write_at() を呼び出す。
+    int result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_CRITICAL, nullptr, "suppressed");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
@@ -1746,12 +1879,15 @@ TEST_F(tracerTest, stderr_level_debug_outputs_markers)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
+
     // [状態] - stderr レベルを DEBUG とする。
     // [状態確認] - cplat_tracer_set_stderr_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_stderr_level(handle, CPLAT_TRACE_LEVEL_DEBUG));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -1760,21 +1896,25 @@ TEST_F(tracerTest, stderr_level_debug_outputs_markers)
 
     // Act
     testing::internal::CaptureStderr();
-    int actual_ret_tracer_write = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_VERBOSE, nullptr,
-        "verbose to stderr"); // [手順] - VERBOSE レベルと "verbose to stderr" を指定して cplat_tracer_write_at() を呼び出す。
-    int actual_ret_tracer_write_2 = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_DEBUG, nullptr,
-        "debug to stderr"); // [手順] - DEBUG レベルと "debug to stderr" を指定して cplat_tracer_write_at() を呼び出す。
+
+    // [手順] - VERBOSE レベルと "verbose to stderr" を指定して cplat_tracer_write_at() を呼び出す。
+    int actual_ret_tracer_write =
+        cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_VERBOSE, nullptr, "verbose to stderr");
+
+    // [手順] - DEBUG レベルと "debug to stderr" を指定して cplat_tracer_write_at() を呼び出す。
+    int actual_ret_tracer_write_2 = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_DEBUG, nullptr, "debug to stderr");
     std::string captured = testing::internal::GetCapturedStderr();
 
     // Assert
     // [確認_正常系] - VERBOSE を出力した cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_tracer_write);
+
     // [確認_正常系] - DEBUG を出力した cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_tracer_write_2);
+
     // [確認_正常系] - "2026-04-26T03:04:05.678+09:00 V verbose to stderr" を探した captured.find() の戻り値が std::string::npos 以外であること。
     EXPECT_NE(std::string::npos, captured.find("2026-04-26T03:04:05.678+09:00 V verbose to stderr"));
+
     // [確認_正常系] - "2026-04-26T03:04:05.678+09:00 D debug to stderr" を探した captured.find() の戻り値が std::string::npos 以外であること。
     EXPECT_NE(std::string::npos, captured.find("2026-04-26T03:04:05.678+09:00 D debug to stderr"));
 
@@ -1794,22 +1934,27 @@ TEST_F(tracerTest, invalid_explicit_timestamp_falls_back_and_returns_minus_one)
     // [状態] - OS レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ETW レベルを INFO とする (Linux では no-op)。
     // [状態確認] - cplat_tracer_set_etw_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - ファイル レベルを INFO、パスを "trace.log" とする。
     // [状態確認] - cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_file_level(handle, "trace.log", CPLAT_TRACE_LEVEL_INFO, 0, 0, 0));
+
     // [状態] - stderr レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_stderr_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_stderr_level(handle, CPLAT_TRACE_LEVEL_INFO));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
-        .Times(1); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_)).Times(1);
+
     // OS backend へ代替時刻で渡ること。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_異常系] - cplat_syslog_sink_write() が os_handle_、LOG_INFO、nullptr 以外、"invalid ts" と等しい文字列を指定して 1 回呼び出されること。
@@ -1845,14 +1990,15 @@ TEST_F(tracerTest, invalid_explicit_timestamp_falls_back_and_returns_minus_one)
 
     // Act
     testing::internal::CaptureStderr();
-    int result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, &invalid_timestamp,
-        "invalid ts"); // [手順] - 不正なタイムスタンプと "invalid ts" を指定して cplat_tracer_write_at() を呼び出す。
+
+    // [手順] - 不正なタイムスタンプと "invalid ts" を指定して cplat_tracer_write_at() を呼び出す。
+    int result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, &invalid_timestamp, "invalid ts");
     std::string captured = testing::internal::GetCapturedStderr();
 
     // Assert
     // [確認_異常系] - 不正な明示タイムスタンプに対する cplat_tracer_write_at() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, result);
+
     // [確認_異常系] - "2026-04-26T03:04:05.678+09:00 I invalid ts" を探した captured.find() の戻り値が std::string::npos 以外であること。
     EXPECT_NE(std::string::npos, captured.find("2026-04-26T03:04:05.678+09:00 I invalid ts"));
 
@@ -1873,16 +2019,19 @@ TEST_F(tracerTest, write_hex_invalid_explicit_timestamp_falls_back_and_returns_m
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
+
     // [状態] - ファイル レベルを INFO、パスを "trace.log" とする。
     // [状態確認] - cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_file_level(handle, "trace.log", CPLAT_TRACE_LEVEL_INFO, 0, 0, 0));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
-        .Times(1); // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_utc_time_now() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_)).Times(1);
+
     // [Pre-Assert確認_異常系] - cplat_trace_file_sink_write() が file_handle_、CPLAT_TRACE_LEVEL_INFO、nullptr 以外、"Data: 48 69" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_trace_file_sink_write() から、代替時刻を確認して 0 を返す。
     EXPECT_CALL(mock_cplat,
@@ -1922,15 +2071,14 @@ TEST_F(tracerTest, write_fails_when_stopped)
     // Pre-Assert
 
     // Act
-    int write_result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "stopped message"); // [手順] - stopped 状態で、"stopped message" を指定して cplat_tracer_write_at() を呼び出す。
-    int writef_result = cplat_tracer_writef_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "stopped %s",
-        "msg"); // [手順] - stopped 状態で、"stopped %s" を指定して cplat_tracer_writef_at() を呼び出す。
-    int hex_result = cplat_tracer_write_hex_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr, data, sizeof(data),
-        "hex"); // [手順] - stopped 状態で、"hex" を指定して cplat_tracer_write_hex_at() を呼び出す。
+    // [手順] - stopped 状態で、"stopped message" を指定して cplat_tracer_write_at() を呼び出す。
+    int write_result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "stopped message");
+
+    // [手順] - stopped 状態で、"stopped %s" を指定して cplat_tracer_writef_at() を呼び出す。
+    int writef_result = cplat_tracer_writef_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "stopped %s", "msg");
+
+    // [手順] - stopped 状態で、"hex" を指定して cplat_tracer_write_hex_at() を呼び出す。
+    int hex_result = cplat_tracer_write_hex_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, data, sizeof(data), "hex");
     int hexf_result = cplat_tracer_write_hexf_at(
         handle, CPLAT_TRACE_LEVEL_INFO, nullptr, data, sizeof(data), "hex %d",
         1); // [手順] - stopped 状態で、"hex %d" を指定して cplat_tracer_write_hexf_at() を呼び出す。
@@ -1939,6 +2087,7 @@ TEST_F(tracerTest, write_fails_when_stopped)
     EXPECT_EQ(-1, write_result);  // [確認_異常系] - stopped 状態の cplat_tracer_write_at() の戻り値が -1 であること。
     EXPECT_EQ(-1, writef_result); // [確認_異常系] - stopped 状態の cplat_tracer_writef_at() の戻り値が -1 であること。
     EXPECT_EQ(-1, hex_result); // [確認_異常系] - stopped 状態の cplat_tracer_write_hex_at() の戻り値が -1 であること。
+
     // [確認_異常系] - stopped 状態の cplat_tracer_write_hexf_at() の戻り値が -1 であること。
     EXPECT_EQ(-1, hexf_result);
 
@@ -1982,46 +2131,53 @@ TEST_F(tracerTest, start_without_level_settings_creates_no_output)
     cplat_tracer *handle = create_logger();
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_write(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_trace_file_sink_write() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - cplat_trace_file_sink_write() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_write(_, _, _, _)).Times(0);
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_syslog_sink_write() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_syslog_sink_write(_, _, _, _)).Times(0);
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_etw_provider_write(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_eventlog_sink_write() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_eventlog_sink_write(_, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - cplat_etw_provider_write() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_etw_provider_write(_, _, _, _)).Times(0);
 #endif /* PLATFORM_ */
 
     // Act
-    cplat_trace_level os_level = cplat_tracer_get_os_level(
-        handle); // [手順] - create 直後の tracer を指定して cplat_tracer_get_os_level() を呼び出す。
-    cplat_trace_level file_level = cplat_tracer_get_file_level(
-        handle); // [手順] - create 直後の tracer を指定して cplat_tracer_get_file_level() を呼び出す。
-    cplat_trace_level stderr_level = cplat_tracer_get_stderr_level(
-        handle); // [手順] - create 直後の tracer を指定して cplat_tracer_get_stderr_level() を呼び出す。
+    // [手順] - create 直後の tracer を指定して cplat_tracer_get_os_level() を呼び出す。
+    cplat_trace_level os_level = cplat_tracer_get_os_level(handle);
+
+    // [手順] - create 直後の tracer を指定して cplat_tracer_get_file_level() を呼び出す。
+    cplat_trace_level file_level = cplat_tracer_get_file_level(handle);
+
+    // [手順] - create 直後の tracer を指定して cplat_tracer_get_stderr_level() を呼び出す。
+    cplat_trace_level stderr_level = cplat_tracer_get_stderr_level(handle);
 #if defined(PLATFORM_WINDOWS)
-    cplat_trace_level etw_level = cplat_tracer_get_etw_level(
-        handle); // [手順] - create 直後の tracer を指定して cplat_tracer_get_etw_level() を呼び出す。
-#endif           /* PLATFORM_WINDOWS */
-    int actual_ret_tracer_start =
-        cplat_tracer_start(handle); // [手順] - レベルを未設定のまま cplat_tracer_start() を呼び出す。
+    // [手順] - create 直後の tracer を指定して cplat_tracer_get_etw_level() を呼び出す。
+    cplat_trace_level etw_level = cplat_tracer_get_etw_level(handle);
+#endif /* PLATFORM_WINDOWS */
+    // [手順] - レベルを未設定のまま cplat_tracer_start() を呼び出す。
+    int actual_ret_tracer_start = cplat_tracer_start(handle);
+
     // [確認_正常系] - 未設定のまま呼び出した cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_start);
     testing::internal::CaptureStderr();
-    int result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_CRITICAL, nullptr,
-        "no output"); // [手順] - CRITICAL レベルと "no output" を指定して cplat_tracer_write_at() を呼び出す。
+
+    // [手順] - CRITICAL レベルと "no output" を指定して cplat_tracer_write_at() を呼び出す。
+    int result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_CRITICAL, nullptr, "no output");
     std::string captured = testing::internal::GetCapturedStderr();
 
     // Assert
     // [確認_正常系] - create 直後の cplat_tracer_get_os_level() の戻り値が CPLAT_TRACE_LEVEL_NONE であること。
     EXPECT_EQ(CPLAT_TRACE_LEVEL_NONE, os_level);
+
     // [確認_正常系] - create 直後の cplat_tracer_get_file_level() の戻り値が CPLAT_TRACE_LEVEL_NONE であること。
     EXPECT_EQ(CPLAT_TRACE_LEVEL_NONE, file_level);
+
     // [確認_正常系] - create 直後の cplat_tracer_get_stderr_level() の戻り値が CPLAT_TRACE_LEVEL_NONE であること。
     EXPECT_EQ(CPLAT_TRACE_LEVEL_NONE, stderr_level);
 #if defined(PLATFORM_WINDOWS)
@@ -2030,6 +2186,7 @@ TEST_F(tracerTest, start_without_level_settings_creates_no_output)
 #endif /* PLATFORM_WINDOWS */
     // [確認_正常系] - 出力先がない状態の cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, result);
+
     // [確認_正常系] - "no output" を探した captured.find() の戻り値が std::string::npos であること。
     EXPECT_EQ(std::string::npos, captured.find("no output"));
 
@@ -2044,6 +2201,7 @@ TEST_F(tracerTest, start_creates_default_file_sink)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - パスを指定せずファイル レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_file_level(handle, nullptr, CPLAT_TRACE_LEVEL_INFO, 0, 0, 0));
@@ -2053,6 +2211,7 @@ TEST_F(tracerTest, start_creates_default_file_sink)
     // [Pre-Assert手順] - cplat_trace_file_sink_create() から file_handle_ を返す。
     EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(StrEq("/opt/bin/log/myapp.log"), 0, 0, 0))
         .WillOnce(Return(file_handle_));
+
     // [Pre-Assert確認_正常系] - cplat_trace_file_sink_write() が file_handle_、CPLAT_TRACE_LEVEL_INFO、nullptr 以外、"default file" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_trace_file_sink_write() から 0 を返す。
     EXPECT_CALL(mock_cplat,
@@ -2060,13 +2219,14 @@ TEST_F(tracerTest, start_creates_default_file_sink)
         .WillOnce(Return(0));
 
     // Act
-    int actual_ret_tracer_start =
-        cplat_tracer_start(handle); // [手順] - パスを未指定のまま cplat_tracer_start() を呼び出す。
+    // [手順] - パスを未指定のまま cplat_tracer_start() を呼び出す。
+    int actual_ret_tracer_start = cplat_tracer_start(handle);
+
     // [確認_正常系] - パス未指定のまま呼び出した cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_start);
-    int result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "default file"); // [手順] - INFO レベルと "default file" を指定して cplat_tracer_write_at() を呼び出す。
+
+    // [手順] - INFO レベルと "default file" を指定して cplat_tracer_write_at() を呼び出す。
+    int result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "default file");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
@@ -2082,9 +2242,11 @@ TEST_F(tracerTest, set_name_does_not_affect_default_file_path)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
+
     // [状態] - インスタンス名を worker_3 に変更した状態とする。
     // [状態確認] - cplat_tracer_set_name() の戻り値が 0 であること。
     ASSERT_EQ(0, cplat_tracer_set_name(handle, "worker", 3));
@@ -2100,8 +2262,8 @@ TEST_F(tracerTest, set_name_does_not_affect_default_file_path)
         .WillOnce(Return(file_handle_));
 
     // Act
-    int actual_ret_tracer_start =
-        cplat_tracer_start(handle); // [手順] - 既定パスを解決させる状態で cplat_tracer_start() を呼び出す。
+    // [手順] - 既定パスを解決させる状態で cplat_tracer_start() を呼び出す。
+    int actual_ret_tracer_start = cplat_tracer_start(handle);
 
     // Assert
     // [確認_正常系] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
@@ -2118,9 +2280,11 @@ TEST_F(tracerTest, set_file_name_reflects_to_default_file_path)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
+
     // [状態] - ファイル名を custom_2 に変更した状態とする。
     // [状態確認] - cplat_tracer_set_file_name() の戻り値が 0 であること。
     ASSERT_EQ(0, cplat_tracer_set_file_name(handle, "custom", 2));
@@ -2136,8 +2300,8 @@ TEST_F(tracerTest, set_file_name_reflects_to_default_file_path)
         .WillOnce(Return(file_handle_));
 
     // Act
-    int actual_ret_tracer_start =
-        cplat_tracer_start(handle); // [手順] - 既定パスを解決させる状態で cplat_tracer_start() を呼び出す。
+    // [手順] - 既定パスを解決させる状態で cplat_tracer_start() を呼び出す。
+    int actual_ret_tracer_start = cplat_tracer_start(handle);
 
     // Assert
     // [確認_正常系] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
@@ -2154,15 +2318,20 @@ TEST_F(tracerTest, set_file_name_null_restores_process_name_default)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
-    int actual_ret_tracer_set_file_name =
-        cplat_tracer_set_file_name(handle, "custom", 2); // [状態] - 一度ファイル名を変更する。
+
+    // [状態] - 一度ファイル名を変更する。
+    int actual_ret_tracer_set_file_name = cplat_tracer_set_file_name(handle, "custom", 2);
+
     // [状態確認] - 一度ファイル名を変更した cplat_tracer_set_file_name() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_set_file_name);
-    int actual_ret_tracer_set_file_name_2 =
-        cplat_tracer_set_file_name(handle, nullptr, 0); // [状態] - ファイル名を nullptr で既定に戻す。
+
+    // [状態] - ファイル名を nullptr で既定に戻す。
+    int actual_ret_tracer_set_file_name_2 = cplat_tracer_set_file_name(handle, nullptr, 0);
+
     // [状態確認] - nullptr で既定に戻した cplat_tracer_set_file_name() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_set_file_name_2);
 
@@ -2177,8 +2346,8 @@ TEST_F(tracerTest, set_file_name_null_restores_process_name_default)
         .WillOnce(Return(file_handle_));
 
     // Act
-    int actual_ret_tracer_start =
-        cplat_tracer_start(handle); // [手順] - 既定パスを解決させる状態で cplat_tracer_start() を呼び出す。
+    // [手順] - 既定パスを解決させる状態で cplat_tracer_start() を呼び出す。
+    int actual_ret_tracer_start = cplat_tracer_start(handle);
 
     // Assert
     // [確認_正常系] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
@@ -2202,34 +2371,40 @@ TEST_F(tracerTest, getters_report_instance_and_file_settings_independently)
 
     // Act
     // 既定値の確認
-    int actual_ret_tracer_get_name = cplat_tracer_get_name(
-        handle, name_buf, sizeof(name_buf)); // [手順] - 出力バッファーを指定して cplat_tracer_get_name() を呼び出す。
+    // [手順] - 出力バッファーを指定して cplat_tracer_get_name() を呼び出す。
+    int actual_ret_tracer_get_name = cplat_tracer_get_name(handle, name_buf, sizeof(name_buf));
     int64_t actual_ret_identifier = cplat_tracer_get_identifier(handle);
-    int actual_ret_tracer_get_file_name = cplat_tracer_get_file_name(
-        handle, file_buf,
-        sizeof(file_buf)); // [手順] - 出力バッファーを指定して cplat_tracer_get_file_name() を呼び出す。
+
+    // [手順] - 出力バッファーを指定して cplat_tracer_get_file_name() を呼び出す。
+    int actual_ret_tracer_get_file_name = cplat_tracer_get_file_name(handle, file_buf, sizeof(file_buf));
     int64_t actual_ret_file_identifier = cplat_tracer_get_file_identifier(handle);
 
     // Assert
     // [確認_正常系] - 既定値に対する cplat_tracer_get_name() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_get_name);
     EXPECT_STREQ("myapp", name_buf); // [確認_正常系] - name_buf が "myapp" であること。
+
     // [確認_正常系] - 既定値に対する cplat_tracer_get_identifier() の戻り値が 0 であること。
     EXPECT_EQ(0, actual_ret_identifier);
+
     // [確認_正常系] - 既定値に対する cplat_tracer_get_file_name() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_get_file_name);
     EXPECT_STREQ("myapp", file_buf); // [確認_正常系] - file_buf が "myapp" であること。
+
     // [確認_正常系] - 既定値に対する cplat_tracer_get_file_identifier() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_file_identifier);
 
     // Act_2
     // 設定後: インスタンス側とファイル側が独立していることの確認
-    int actual_ret_tracer_set_name = cplat_tracer_set_name(
-        handle, "worker", 2); // [手順] - 識別子 "worker" と 2 を指定して cplat_tracer_set_name() を呼び出す。
+    // [手順] - 識別子 "worker" と 2 を指定して cplat_tracer_set_name() を呼び出す。
+    int actual_ret_tracer_set_name = cplat_tracer_set_name(handle, "worker", 2);
+
     // [状態確認] - cplat_tracer_set_name() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_set_name);
-    int actual_ret_tracer_set_file_name = cplat_tracer_set_file_name(
-        handle, "custom", 5); // [手順] - 識別子 "custom" と 5 を指定して cplat_tracer_set_file_name() を呼び出す。
+
+    // [手順] - 識別子 "custom" と 5 を指定して cplat_tracer_set_file_name() を呼び出す。
+    int actual_ret_tracer_set_file_name = cplat_tracer_set_file_name(handle, "custom", 5);
+
     // [状態確認] - cplat_tracer_set_file_name() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_set_file_name);
     int actual_ret_name_after = cplat_tracer_get_name(handle, name_buf, sizeof(name_buf));
@@ -2240,12 +2415,15 @@ TEST_F(tracerTest, getters_report_instance_and_file_settings_independently)
     // Assert_2
     // [確認_正常系] - 設定後の cplat_tracer_get_name() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_name_after);
+
     // [確認_正常系] - 設定後の cplat_tracer_get_file_name() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_file_name_after);
     EXPECT_STREQ("worker_2", name_buf); // [確認_正常系] - name_buf が "worker_2" であること。
+
     // [確認_正常系] - 設定後の cplat_tracer_get_identifier() の戻り値が 2 であること。
     EXPECT_EQ(2, actual_ret_identifier_after);
     EXPECT_STREQ("custom_5", file_buf); // [確認_正常系] - file_buf が "custom_5" であること。
+
     // [確認_正常系] - 設定後の cplat_tracer_get_file_identifier() の戻り値が 5 であること。
     EXPECT_EQ(5, actual_ret_file_identifier_after);
 
@@ -2265,14 +2443,16 @@ TEST_F(tracerTest, set_file_name_fails_when_started_or_identifier_negative)
 
     // Act
     int actual_ret_negative = cplat_tracer_set_file_name(handle, "x", -1);
-    int actual_ret_tracer_start =
-        cplat_tracer_start(handle);               // [手順] - tracer を指定して cplat_tracer_start() を呼び出す。
+
+    // [手順] - tracer を指定して cplat_tracer_start() を呼び出す。
+    int actual_ret_tracer_start = cplat_tracer_start(handle);
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_start); // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     int actual_ret_started = cplat_tracer_set_file_name(handle, "x", 0);
 
     // Assert
     // [確認_異常系] - 負の識別番号 -1 に対する cplat_tracer_set_file_name() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_negative);
+
     // [確認_異常系] - started 中の cplat_tracer_set_file_name() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_started);
 
@@ -2287,6 +2467,7 @@ TEST_F(tracerTest, name_getters_fail_safely_for_invalid_arguments)
     // Arrange
     char buf[64];
     char small_buf[2];
+
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
 
@@ -2304,16 +2485,22 @@ TEST_F(tracerTest, name_getters_fail_safely_for_invalid_arguments)
     // Assert
     // [確認_異常系] - nullptr ハンドルに対する cplat_tracer_get_name() の戻り値が -1 であること。
     EXPECT_EQ(-1, actual_ret_name_null);
+
     // [確認_異常系] - nullptr ハンドルに対する cplat_tracer_get_file_name() の戻り値が -1 であること。
     EXPECT_EQ(-1, actual_ret_file_name_null);
+
     // [確認_異常系] - nullptr ハンドルに対する cplat_tracer_get_identifier() の戻り値が -1 であること。
     EXPECT_EQ(-1, actual_ret_identifier_null);
+
     // [確認_異常系] - nullptr ハンドルに対する cplat_tracer_get_file_identifier() の戻り値が -1 であること。
     EXPECT_EQ(-1, actual_ret_file_identifier_null);
+
     // [確認_異常系] - nullptr バッファーに対する cplat_tracer_get_name() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_buffer_null);
+
     // [確認_異常系] - サイズ 0 に対する cplat_tracer_get_file_name() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_size_zero);
+
     // [確認_異常系] - 不足するバッファーに対する cplat_tracer_get_name() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_small);
 
@@ -2327,20 +2514,25 @@ TEST_F(tracerTest, name_getters_fail_safely_for_invalid_arguments)
 TEST_F(tracerTest, default_file_path_strips_exe_suffix_on_windows)
 {
     // Arrange
+    // [状態] - cplat_process_get_executable_path() から、"C:/bin/myapp.exe" を格納して 0 を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
         .WillByDefault(
             [](char *path_out, size_t path_size)
             {
                 snprintf(path_out, path_size, "%s", "C:/bin/myapp.exe");
                 return 0;
-            }); // [状態] - cplat_process_get_executable_path() から、"C:/bin/myapp.exe" を格納して 0 を返すように既定動作を設定する。
+            });
+
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
-    int actual_ret_tracer_set_file_name =
-        cplat_tracer_set_file_name(handle, nullptr, 7); // [状態] - ファイル識別 7 を設定する。
+
+    // [状態] - ファイル識別 7 を設定する。
+    int actual_ret_tracer_set_file_name = cplat_tracer_set_file_name(handle, nullptr, 7);
+
     // [状態確認] - ファイル識別 7 を設定した cplat_tracer_set_file_name() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_set_file_name);
 
@@ -2355,8 +2547,8 @@ TEST_F(tracerTest, default_file_path_strips_exe_suffix_on_windows)
         .WillOnce(Return(file_handle_));
 
     // Act
-    int actual_ret_tracer_start =
-        cplat_tracer_start(handle); // [手順] - 既定パスを解決させる状態で cplat_tracer_start() を呼び出す。
+    // [手順] - 既定パスを解決させる状態で cplat_tracer_start() を呼び出す。
+    int actual_ret_tracer_start = cplat_tracer_start(handle);
 
     // Assert
     // [確認_正常系] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
@@ -2374,18 +2566,23 @@ TEST_F(tracerTest, default_file_path_uses_executable_directory_for_long_path)
     std::string dir_part = "C:/" + std::string(287u, 'a');
     std::string long_exe_path = dir_part + "/myapp.exe";
     std::string expected_log_path = dir_part + "/log/myapp.log";
+
+    // [状態] - cplat_process_get_executable_path() から 300 バイトの実行ファイル パスを返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
         .WillByDefault(
             [long_exe_path](char *path_out, size_t path_size)
             {
                 snprintf(path_out, path_size, "%s", long_exe_path.c_str());
                 return CPLAT_OK;
-            }); // [状態] - cplat_process_get_executable_path() から 300 バイトの実行ファイル パスを返すように既定動作を設定する。
+            });
+
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
+
     // [状態] - パスを指定せずファイル レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_file_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_file_level(handle, nullptr, CPLAT_TRACE_LEVEL_INFO, 0, 0, 0));
@@ -2397,8 +2594,8 @@ TEST_F(tracerTest, default_file_path_uses_executable_directory_for_long_path)
         .WillOnce(Return(file_handle_));
 
     // Act
-    int actual_ret = cplat_tracer_start(
-        handle); // [手順] - 長い実行ファイル パスから既定パスを解決させる状態で cplat_tracer_start() を呼び出す。
+    // [手順] - 長い実行ファイル パスから既定パスを解決させる状態で cplat_tracer_start() を呼び出す。
+    int actual_ret = cplat_tracer_start(handle);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
@@ -2413,12 +2610,13 @@ TEST_F(tracerTest, default_file_path_uses_executable_directory_for_long_path)
 TEST_F(tracerTest, default_file_path_falls_back_to_relative_log)
 {
     // Arrange
-    ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _))
-        .WillByDefault(
-            Return(-1)); // [状態] - cplat_process_get_executable_path() から -1 を返すように既定動作を設定する。
+    // [状態] - cplat_process_get_executable_path() から -1 を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_process_get_executable_path(_, _)).WillByDefault(Return(-1));
+
     // [サブ手順参照 名前=tracerTest.create_logger]
-    cplat_tracer *handle =
-        create_logger(); // [手順] - 実行ファイル パスの取得が失敗し、有効名がフォールバックの unknown になる状態で create_logger() を呼び出す。
+    // [手順] - 実行ファイル パスの取得が失敗し、有効名がフォールバックの unknown になる状態で create_logger() を呼び出す。
+    cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
@@ -2434,8 +2632,8 @@ TEST_F(tracerTest, default_file_path_falls_back_to_relative_log)
         .WillOnce(Return(file_handle_));
 
     // Act
-    int actual_ret_tracer_start =
-        cplat_tracer_start(handle); // [手順] - 既定パスを解決させる状態で cplat_tracer_start() を呼び出す。
+    // [手順] - 既定パスを解決させる状態で cplat_tracer_start() を呼び出す。
+    int actual_ret_tracer_start = cplat_tracer_start(handle);
 
     // Assert
     // [確認_正常系] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
@@ -2452,6 +2650,7 @@ TEST_F(tracerTest, start_returns_minus_one_but_starts_when_file_sink_create_fail
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - stderr レベルを INFO とする。
     // [状態確認] - cplat_tracer_set_stderr_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_stderr_level(handle, CPLAT_TRACE_LEVEL_INFO));
@@ -2467,19 +2666,21 @@ TEST_F(tracerTest, start_returns_minus_one_but_starts_when_file_sink_create_fail
         .WillOnce(Return((cplat_trace_file_sink *)nullptr));
 
     // Act
-    int start_result =
-        cplat_tracer_start(handle); // [手順] - file sink の生成が失敗する状態で cplat_tracer_start() を呼び出す。
+    // [手順] - file sink の生成が失敗する状態で cplat_tracer_start() を呼び出す。
+    int start_result = cplat_tracer_start(handle);
     testing::internal::CaptureStderr();
-    int write_result = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "still works"); // [手順] - ファイル以外の出力を確認するために、INFO レベルと "still works" を指定して cplat_tracer_write_at() を呼び出す。
+
+    // [手順] - ファイル以外の出力を確認するために、INFO レベルと "still works" を指定して cplat_tracer_write_at() を呼び出す。
+    int write_result = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "still works");
     std::string captured = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(-1, start_result); // [確認_異常系] - cplat_tracer_start() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_tracer_get_state() の戻り値が CPLAT_TRACER_STATE_STARTED であること。
     EXPECT_EQ(CPLAT_TRACER_STATE_STARTED, cplat_tracer_get_state(handle));
     EXPECT_EQ(0, write_result); // [確認_異常系] - cplat_tracer_write_at() の戻り値が 0 であること。
+
     // [確認_異常系] - "I still works" を探した captured.find() の戻り値が std::string::npos 以外であること。
     EXPECT_NE(std::string::npos, captured.find("I still works"));
 
@@ -2494,6 +2695,7 @@ TEST_F(tracerTest, stop_disposes_file_sink_and_restart_uses_new_name)
     // Arrange
     // [サブ手順参照 名前=tracerTest.create_logger]
     cplat_tracer *handle = create_logger();
+
     // [状態] - OS レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_os_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_NONE));
@@ -2507,25 +2709,28 @@ TEST_F(tracerTest, stop_disposes_file_sink_and_restart_uses_new_name)
     // [Pre-Assert手順] - cplat_trace_file_sink_create() から file_handle_ を返す。
     EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(StrEq("/opt/bin/log/myapp.log"), 0, 0, 0))
         .WillOnce(Return(file_handle_));
+
     // [Pre-Assert確認_正常系] - cplat_trace_file_sink_create() が "/opt/bin/log/renamed.log" と等しい文字列、0、0、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_trace_file_sink_create() から file_handle_ を返す。
     EXPECT_CALL(mock_cplat, cplat_trace_file_sink_create(StrEq("/opt/bin/log/renamed.log"), 0, 0, 0))
         .WillOnce(Return(file_handle_));
-    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_dispose(file_handle_))
-        .Times(
-            2); // [Pre-Assert確認_正常系] - cplat_trace_file_sink_dispose() が file_handle_ を指定して 2 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_trace_file_sink_dispose() が file_handle_ を指定して 2 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_trace_file_sink_dispose(file_handle_)).Times(2);
 
     // Act
     int actual_ret_tracer_start = cplat_tracer_start(handle); // [手順] - 初回の cplat_tracer_start() を呼び出す。
 
     // [確認_正常系] - 初回の cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_start);
-    int actual_ret_tracer_stop =
-        cplat_tracer_stop(handle); // [手順] - トレース ファイルを閉じるために cplat_tracer_stop() を呼び出す。
+
+    // [手順] - トレース ファイルを閉じるために cplat_tracer_stop() を呼び出す。
+    int actual_ret_tracer_stop = cplat_tracer_stop(handle);
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_stop); // [確認_正常系] - cplat_tracer_stop() の戻り値が CPLAT_OK であること。
-    int actual_ret_tracer_set_file_name = cplat_tracer_set_file_name(
-        handle, "renamed",
-        0); // [手順] - stopped 中の状態で、ファイル名 "renamed" を指定して cplat_tracer_set_file_name() を呼び出す。
+
+    // [手順] - stopped 中の状態で、ファイル名 "renamed" を指定して cplat_tracer_set_file_name() を呼び出す。
+    int actual_ret_tracer_set_file_name = cplat_tracer_set_file_name(handle, "renamed", 0);
+
     // [状態確認] - cplat_tracer_set_file_name() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_tracer_set_file_name);
     int actual_ret_tracer_start_2 = cplat_tracer_start(handle); // [手順] - 再度 cplat_tracer_start() を呼び出す。
@@ -2549,6 +2754,7 @@ TEST_F(tracerTest, force_level_passes_threshold)
     // [状態] - stderr レベルを ERROR とする。
     // [状態確認] - cplat_tracer_set_stderr_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_stderr_level(handle, CPLAT_TRACE_LEVEL_ERROR));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -2557,21 +2763,24 @@ TEST_F(tracerTest, force_level_passes_threshold)
 
     // Act
     testing::internal::CaptureStderr();
-    int normal_ret = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_DEBUG, nullptr,
-        "normal debug"); // [手順] - DEBUG レベルと "normal debug" を指定して cplat_tracer_write_at() を呼び出す。
-    int force_ret = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_FORCE_DEBUG, nullptr,
-        "forced debug"); // [手順] - 強制出力の DEBUG レベルと "forced debug" を指定して cplat_tracer_write_at() を呼び出す。
+
+    // [手順] - DEBUG レベルと "normal debug" を指定して cplat_tracer_write_at() を呼び出す。
+    int normal_ret = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_DEBUG, nullptr, "normal debug");
+
+    // [手順] - 強制出力の DEBUG レベルと "forced debug" を指定して cplat_tracer_write_at() を呼び出す。
+    int force_ret = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_FORCE_DEBUG, nullptr, "forced debug");
     std::string captured = testing::internal::GetCapturedStderr();
 
     // Assert
     // [確認_正常系] - 通常の DEBUG を出力した cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, normal_ret);
+
     // [確認_正常系] - 強制出力の DEBUG を出力した cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, force_ret);
+
     // [確認_正常系] - "normal debug" を探した captured.find() の戻り値が std::string::npos であること。
     EXPECT_EQ(std::string::npos, captured.find("normal debug"));
+
     // [確認_正常系] - "2026-04-26T03:04:05.678+09:00 D forced debug" を探した captured.find() の戻り値が std::string::npos 以外であること。
     EXPECT_NE(std::string::npos, captured.find("2026-04-26T03:04:05.678+09:00 D forced debug"));
 
@@ -2590,6 +2799,7 @@ TEST_F(tracerTest, force_level_does_not_pass_none_threshold)
     // [状態] - stderr レベルを NONE とする。
     // [状態確認] - cplat_tracer_set_stderr_level() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_set_stderr_level(handle, CPLAT_TRACE_LEVEL_NONE));
+
     // [状態] - tracer を started 状態とする。
     // [状態確認] - cplat_tracer_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_tracer_start(handle));
@@ -2598,14 +2808,15 @@ TEST_F(tracerTest, force_level_does_not_pass_none_threshold)
 
     // Act
     testing::internal::CaptureStderr();
-    int force_ret = cplat_tracer_write_at(
-        handle, CPLAT_TRACE_LEVEL_FORCE_CRITICAL, nullptr,
-        "forced to none"); // [手順] - 出力先が NONE の状態で、強制出力の CRITICAL レベルと "forced to none" を指定して cplat_tracer_write_at() を呼び出す。
+
+    // [手順] - 出力先が NONE の状態で、強制出力の CRITICAL レベルと "forced to none" を指定して cplat_tracer_write_at() を呼び出す。
+    int force_ret = cplat_tracer_write_at(handle, CPLAT_TRACE_LEVEL_FORCE_CRITICAL, nullptr, "forced to none");
     std::string captured = testing::internal::GetCapturedStderr();
 
     // Assert
     // [確認_正常系] - 強制出力の CRITICAL を要求した cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, force_ret);
+
     // [確認_異常系] - "forced to none" を探した captured.find() の戻り値が std::string::npos であること。
     EXPECT_EQ(std::string::npos, captured.find("forced to none"));
 
@@ -2627,33 +2838,38 @@ TEST_F(tracerTest, set_level_rejects_out_of_range_threshold)
     // Pre-Assert
 
     // Act
-    int stderr_force = cplat_tracer_set_stderr_level(
-        handle,
-        CPLAT_TRACE_LEVEL_FORCE_INFO); // [手順] - 強制出力の INFO レベルを指定して cplat_tracer_set_stderr_level() を呼び出す。
-    int os_force = cplat_tracer_set_os_level(
-        handle,
-        CPLAT_TRACE_LEVEL_FORCE_INFO); // [手順] - 強制出力の INFO レベルを指定して cplat_tracer_set_os_level() を呼び出す。
-    int etw_force = cplat_tracer_set_etw_level(
-        handle,
-        CPLAT_TRACE_LEVEL_FORCE_INFO); // [手順] - 強制出力の INFO レベルを指定して cplat_tracer_set_etw_level() を呼び出す。
-    int file_force = cplat_tracer_set_file_level(
-        handle, nullptr, CPLAT_TRACE_LEVEL_FORCE_INFO, 0U, 0,
-        0); // [手順] - 強制出力の INFO レベルを指定して cplat_tracer_set_file_level() を呼び出す。
-    int stderr_out_of_range = cplat_tracer_set_stderr_level(
-        handle, out_of_range); // [手順] - 範囲外の値を指定して cplat_tracer_set_stderr_level() を呼び出す。
+    // [手順] - 強制出力の INFO レベルを指定して cplat_tracer_set_stderr_level() を呼び出す。
+    int stderr_force = cplat_tracer_set_stderr_level(handle, CPLAT_TRACE_LEVEL_FORCE_INFO);
+
+    // [手順] - 強制出力の INFO レベルを指定して cplat_tracer_set_os_level() を呼び出す。
+    int os_force = cplat_tracer_set_os_level(handle, CPLAT_TRACE_LEVEL_FORCE_INFO);
+
+    // [手順] - 強制出力の INFO レベルを指定して cplat_tracer_set_etw_level() を呼び出す。
+    int etw_force = cplat_tracer_set_etw_level(handle, CPLAT_TRACE_LEVEL_FORCE_INFO);
+
+    // [手順] - 強制出力の INFO レベルを指定して cplat_tracer_set_file_level() を呼び出す。
+    int file_force = cplat_tracer_set_file_level(handle, nullptr, CPLAT_TRACE_LEVEL_FORCE_INFO, 0U, 0, 0);
+
+    // [手順] - 範囲外の値を指定して cplat_tracer_set_stderr_level() を呼び出す。
+    int stderr_out_of_range = cplat_tracer_set_stderr_level(handle, out_of_range);
     cplat_trace_level stderr_level = cplat_tracer_get_stderr_level(handle);
 
     // Assert
     // [確認_異常系] - 強制出力の INFO に対する cplat_tracer_set_stderr_level() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, stderr_force);
+
     // [確認_異常系] - 強制出力の INFO に対する cplat_tracer_set_os_level() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, os_force);
+
     // [確認_異常系] - 強制出力の INFO に対する cplat_tracer_set_etw_level() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, etw_force);
+
     // [確認_異常系] - 強制出力の INFO に対する cplat_tracer_set_file_level() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, file_force);
+
     // [確認_異常系] - 範囲外の値に対する cplat_tracer_set_stderr_level() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, stderr_out_of_range);
+
     // [確認_異常系] - cplat_tracer_get_stderr_level() の戻り値が CPLAT_TRACE_LEVEL_FORCE_INFO 以外であること。
     EXPECT_NE(CPLAT_TRACE_LEVEL_FORCE_INFO, stderr_level);
 

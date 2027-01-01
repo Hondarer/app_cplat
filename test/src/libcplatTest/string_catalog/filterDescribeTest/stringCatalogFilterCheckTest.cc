@@ -18,6 +18,7 @@ class stringCatalogFilterCheckTest : public Test
     void SetUp() override
     {
         saved_language_ = cplat_string_catalog_get_language();
+
         // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(
                                 filter_test_mixed_catalog(), filter_test_mixed_key_names(),
@@ -42,6 +43,7 @@ class stringCatalogFilterCheckTest : public Test
         {
             return CPLAT_ERR_UNKNOWN;
         }
+
         return cplat_string_catalog_filter_slot_check(slot_, image, kImageSize, diagnostics_, 4U, &invalid_count_,
                                                       warnings_, 8U, &warning_count_);
     }
@@ -56,7 +58,9 @@ class stringCatalogFilterCheckTest : public Test
         {
             return CPLAT_ERR_UNKNOWN;
         }
+
         (void)cplat_string_catalog_set_language(language);
+
         return cplat_string_catalog_filter_slot_describe_line(slot_, 0U, description_, sizeof(description_));
     }
 
@@ -80,12 +84,12 @@ TEST_F(stringCatalogFilterCheckTest, describe_notes_mixed_argument_in_japanese)
     // Pre-Assert
 
     // Act
-    actual_ret = describe(
-        "arg.value == 5 && arg.value != 6",
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - value を 2 回比較する条件式を指定して describe() を呼び出す。
+    // [手順] - value を 2 回比較する条件式を指定して describe() を呼び出す。
+    actual_ret = describe("arg.value == 5 && arg.value != 6", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - describe() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - description_ が "引数 value が 5 である かつ 引数 value が 6 ではない (注意: 引数 value はカタログ内に文字列型と数値型が混在しているため、意図した判定結果にならない可能性があります)" であること。
     EXPECT_STREQ("引数 value が 5 である かつ 引数 value が 6 ではない"
                  " (注意: 引数 value はカタログ内に文字列型と数値型が混在しているため、"
@@ -104,12 +108,12 @@ TEST_F(stringCatalogFilterCheckTest, describe_notes_mixed_argument_in_neutral)
     // Pre-Assert
 
     // Act
-    actual_ret = describe(
-        "arg.value == null",
-        CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL); // [手順] - value を null と比較する条件式を指定して describe() を呼び出す。
+    // [手順] - value を null と比較する条件式を指定して describe() を呼び出す。
+    actual_ret = describe("arg.value == null", CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - describe() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - " (Note: argument value has both string and numeric types in the catalog; the result may not be as intended.)" を探した std::strstr() の戻り値が nullptr 以外であること。
     EXPECT_NE(nullptr, std::strstr(description_, " (Note: argument value has both string and numeric types in the "
                                                  "catalog; the result may not be as intended.)"))
@@ -129,20 +133,21 @@ TEST_F(stringCatalogFilterCheckTest, describe_does_not_note_unmixed_or_has_only_
     // Pre-Assert
 
     // Act
-    actual_count_ret =
-        describe("arg.count == 1",
-                 CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - count の条件式を指定して describe() を呼び出す。
+    // [手順] - count の条件式を指定して describe() を呼び出す。
+    actual_count_ret = describe("arg.count == 1", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
     actual_count_noted = (std::strstr(description_, "注意") != nullptr);
-    actual_has_ret =
-        describe("has(arg.value)",
-                 CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - has() の条件式を指定して describe() を呼び出す。
+
+    // [手順] - has() の条件式を指定して describe() を呼び出す。
+    actual_has_ret = describe("has(arg.value)", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
 
     // Assert
     // [確認_正常系] - count の条件式に対する describe() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_count_ret);
     EXPECT_FALSE(actual_count_noted); // [確認_正常系] - actual_count_noted が false であること。
+
     // [確認_正常系] - has の条件式に対する describe() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_has_ret);
+
     // [確認_正常系] - "注意" を探した std::strstr() の戻り値が nullptr であること。
     EXPECT_EQ(nullptr, std::strstr(description_, "注意")) << description_;
 }

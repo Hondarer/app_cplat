@@ -54,6 +54,7 @@ TEST_F(processPriorityTest, functions_reject_invalid_arguments)
 #elif defined(PLATFORM_WINDOWS)
     // [Pre-Assert確認_異常系] - SetPriorityClass() が呼び出されないこと。
     EXPECT_CALL(mock_windows, SetPriorityClass(_, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - GetPriorityClass() が呼び出されないこと。
     EXPECT_CALL(mock_windows, GetPriorityClass(_, _, _, _)).Times(0);
 #endif /* PLATFORM_ */
@@ -62,17 +63,20 @@ TEST_F(processPriorityTest, functions_reject_invalid_arguments)
     for (const int priority : invalid_priorities)
     {
         cplat_error detail = {};
+
         // [手順] - 範囲外の優先度を順に指定して cplat_process_set_priority() を呼び出す。
         int actual_ret = cplat_process_set_priority(priority, &detail);
 
         // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
         EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret) << priority;
+
         // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_INVALID_ARGUMENT であること。
         EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, detail.result) << priority;
     }
 
     // [手順] - 出力先に NULL を指定して cplat_process_get_priority() を呼び出す。
     int actual_ret_get = cplat_process_get_priority(nullptr, nullptr);
+
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get);
 }
@@ -138,15 +142,18 @@ struct fake_scheduler
 
         memcpy(&call.attr, attr, sizeof(call.attr));
         set_calls.push_back(call);
+
         if (set_errors.count(thread_id) != 0U)
         {
             errno = set_errors[thread_id];
             return -1L;
         }
+
         if (!ignores_set)
         {
             threads[thread_id] = call.attr;
         }
+
         return 0L;
     }
 
@@ -177,6 +184,7 @@ class waiting_threads
                     }
                 });
         }
+
         for (const std::atomic<pid_t> &id : ids_)
         {
             while (id.load() == 0)
@@ -190,6 +198,7 @@ class waiting_threads
     ~waiting_threads()
     {
         stop_.store(true);
+
         for (std::thread &thread : threads_)
         {
             thread.join();
@@ -214,6 +223,7 @@ fake_attr make_attr(uint32_t policy, int32_t nice_value, uint32_t static_priorit
     attr.sched_policy = policy;
     attr.sched_nice = nice_value;
     attr.sched_priority = static_priority;
+
     return attr;
 }
 
@@ -237,7 +247,9 @@ std::vector<pid_t> list_threads()
             ids.push_back(static_cast<pid_t>(id));
         }
     }
+
     (void)closedir(directory);
+
     return ids;
 }
 
@@ -252,6 +264,7 @@ bool all_threads_have_nice(int nice_value)
             return false;
         }
     }
+
     return true;
 }
 
@@ -268,20 +281,24 @@ int check_real_priority()
     {
         failures |= 1;
     }
+
     if (cplat_process_get_priority(&priority, nullptr) != CPLAT_OK || priority != CPLAT_PROCESS_PRIORITY_BELOW_NORMAL)
     {
         failures |= 2;
     }
+
     if (cplat_process_set_priority(CPLAT_PROCESS_PRIORITY_REALTIME, &detail) != CPLAT_ERR_PERMISSION_DENIED ||
         detail.code != static_cast<unsigned long>(EPERM))
     {
         failures |= 4;
     }
+
     if (!all_threads_have_nice(10) || cplat_process_get_priority(&priority, nullptr) != CPLAT_OK ||
         priority != CPLAT_PROCESS_PRIORITY_BELOW_NORMAL)
     {
         failures |= 8;
     }
+
     return failures;
 }
 
@@ -299,6 +316,7 @@ TEST_F(processPriorityTest, linux_set_and_get_convert_boundary_values)
         int32_t nice_value;
         uint32_t static_priority;
     };
+
     // [状態] - 範囲の境界と名前付きの値を用意する。
     const boundary_case cases[] = {
         {1, SCHED_OTHER, 19, 0U},   {2, SCHED_OTHER, 18, 0U},  {10, SCHED_OTHER, 10, 0U},
@@ -320,14 +338,17 @@ TEST_F(processPriorityTest, linux_set_and_get_convert_boundary_values)
 
         // [手順] - 値を順に指定して cplat_process_set_priority() を呼び出す。
         int actual_ret_set = cplat_process_set_priority(item.priority, nullptr);
+
         // [手順] - cplat_process_get_priority() を呼び出す。
         int actual_ret_get = cplat_process_get_priority(&priority, nullptr);
         const fake_attr actual = scheduler.threads[getpid()];
 
         EXPECT_EQ(CPLAT_OK, actual_ret_set) << item.priority; // [確認_正常系] - 設定の戻り値が CPLAT_OK であること。
         EXPECT_EQ(item.policy, actual.sched_policy) << item.priority; // [確認_正常系] - 方式が期待する値であること。
+
         // [確認_正常系] - nice 値が期待する値であること。
         EXPECT_EQ(item.nice_value, actual.sched_nice) << item.priority;
+
         // [確認_正常系] - 静的優先度が期待する値であること。
         EXPECT_EQ(item.static_priority, actual.sched_priority) << item.priority;
         EXPECT_EQ(CPLAT_OK, actual_ret_get) << item.priority; // [確認_正常系] - 取得の戻り値が CPLAT_OK であること。
@@ -355,10 +376,12 @@ TEST_F(processPriorityTest, linux_set_applies_to_all_threads)
     const std::vector<pid_t> ids = list_threads();
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_process_set_priority() の戻り値が CPLAT_OK であること。
     EXPECT_LE(21U, ids.size());      // [確認_正常系] - 自プロセスのスレッドが 21 個以上あること。
+
     for (const pid_t id : ids)
     {
         EXPECT_EQ(10, scheduler.threads[id].sched_nice) << id; // [確認_正常系] - 各スレッドの nice 値が 10 であること。
     }
+
     // [確認_正常系] - 各スレッドへの設定が 1 回ずつであること。
     EXPECT_EQ(ids.size(), scheduler.set_calls.size());
 }
@@ -385,6 +408,7 @@ TEST_F(processPriorityTest, linux_set_raises_before_lowering)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_process_set_priority() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(2U, scheduler.set_calls.size()); // [確認_正常系] - 設定が 2 回であること。
+
     // [確認_正常系] - 1 回目の対象が、上げるスレッドであること。
     EXPECT_EQ(workers.id(0U), scheduler.set_calls[0].thread_id);
     EXPECT_EQ(getpid(), scheduler.set_calls[1].thread_id); // [確認_正常系] - 2 回目の対象が、下げるスレッドであること。
@@ -413,6 +437,7 @@ TEST_F(processPriorityTest, linux_set_raises_before_leaving_real_time)
     const std::vector<set_call> denied_calls = scheduler.set_calls;
     scheduler.set_errors.clear();
     scheduler.set_calls.clear();
+
     // [手順] - 失敗をやめ、もう一度、優先度 20 を指定して cplat_process_set_priority() を呼び出す。
     int allowed_ret = cplat_process_set_priority(CPLAT_PROCESS_PRIORITY_NORMAL, nullptr);
 
@@ -420,14 +445,18 @@ TEST_F(processPriorityTest, linux_set_raises_before_leaving_real_time)
     // [確認_異常系] - 1 回目の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, denied_ret);
     ASSERT_EQ(1U, denied_calls.size()); // [確認_異常系] - 1 回目の設定が、失敗した 1 回だけであること。
+
     // [確認_異常系] - 失敗した設定の対象が、上げるスレッドであること。(リアルタイムのスレッドに触れていないことの確認)
     EXPECT_EQ(workers.id(0U), denied_calls[0].thread_id);
     EXPECT_EQ(CPLAT_OK, allowed_ret);          // [確認_正常系] - 2 回目の戻り値が CPLAT_OK であること。
     ASSERT_EQ(2U, scheduler.set_calls.size()); // [確認_正常系] - 2 回目の設定が 2 回であること。
+
     // [確認_正常系] - 1 回目の対象が、上げるスレッドであること。
     EXPECT_EQ(workers.id(0U), scheduler.set_calls[0].thread_id);
+
     // [確認_正常系] - 2 回目の対象が、リアルタイムのスレッドであること。
     EXPECT_EQ(getpid(), scheduler.set_calls[1].thread_id);
+
     // [確認_正常系] - リアルタイムのスレッドが SCHED_OTHER になること。
     EXPECT_EQ(static_cast<uint32_t>(SCHED_OTHER), scheduler.threads[getpid()].sched_policy);
 }
@@ -462,8 +491,10 @@ TEST_F(processPriorityTest, linux_set_restores_threads_when_permission_is_denied
     ASSERT_EQ(3U, scheduler.set_calls.size());            // [確認_異常系] - 設定、失敗した設定、復元の 3 回であること。
     EXPECT_EQ(5, scheduler.set_calls[0].attr.sched_nice); // [確認_異常系] - 1 回目が nice 値 5 への設定であること。
     EXPECT_EQ(getpid(), scheduler.set_calls[2].thread_id); // [確認_異常系] - 復元の対象がメイン スレッドであること。
+
     // [確認_異常系] - メイン スレッドの nice 値が元の 10 に戻ること。
     EXPECT_EQ(10, scheduler.threads[getpid()].sched_nice);
+
     // [確認_異常系] - 下げる対象のスレッドの nice 値が 0 のままであること。
     EXPECT_EQ(0, scheduler.threads[workers.id(1U)].sched_nice);
 }
@@ -481,6 +512,7 @@ TEST_F(processPriorityTest, linux_set_restores_many_threads)
         // [状態] - 全スレッドを、上げる対象の nice 値 10 とする。
         scheduler.threads[id] = make_attr(SCHED_OTHER, 10, 0U);
     }
+
     // [状態] - 一覧の最後にある、最後に作ったスレッドへの設定を EPERM で失敗させる。
     scheduler.set_errors[workers.id(19U)] = EPERM;
     scheduler.install(mock_unistd);
@@ -495,6 +527,7 @@ TEST_F(processPriorityTest, linux_set_restores_many_threads)
     // [確認_異常系] - cplat_process_set_priority() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
     EXPECT_LE(41U, scheduler.set_calls.size()); // [確認_異常系] - 設定と復元が、合わせて 41 回以上であること。
+
     for (const pid_t id : list_threads())
     {
         // [確認_異常系] - 各スレッドの nice 値が元の 10 であること。
@@ -518,6 +551,7 @@ TEST_F(processPriorityTest, linux_set_reports_busy_after_ten_scans)
     // [手順] - 優先度 10 を指定して cplat_process_set_priority() を呼び出す。
     int actual_ret = cplat_process_set_priority(CPLAT_PROCESS_PRIORITY_BELOW_NORMAL, nullptr);
     size_t main_calls = 0U;
+
     for (const set_call &call : scheduler.set_calls)
     {
         main_calls += (call.thread_id == getpid()) ? 1U : 0U;
@@ -550,6 +584,7 @@ TEST_F(processPriorityTest, linux_set_ignores_finished_threads)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_process_set_priority() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - メイン スレッドの nice 値が 10 であること。
     EXPECT_EQ(10, scheduler.threads[getpid()].sched_nice);
 }
@@ -574,6 +609,7 @@ TEST_F(processPriorityTest, linux_set_keeps_reset_on_fork)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_process_set_priority() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - フラグが SCHED_RESET_ON_FORK だけであること。
     EXPECT_EQ(kSchedFlagResetOnFork, scheduler.threads[getpid()].sched_flags);
 }
@@ -621,18 +657,23 @@ TEST_F(processPriorityTest, linux_get_converts_each_policy)
 
     // Act
     scheduler.threads[getpid()] = make_attr(SCHED_BATCH, 5, 0U);
+
     // [手順] - SCHED_BATCH の nice 値 5 の状態で cplat_process_get_priority() を呼び出す。
     int actual_ret_batch = cplat_process_get_priority(&batch, nullptr);
     scheduler.threads[getpid()] = make_attr(SCHED_IDLE, 0, 0U);
+
     // [手順] - SCHED_IDLE の状態で cplat_process_get_priority() を呼び出す。
     int actual_ret_idle = cplat_process_get_priority(&idle, nullptr);
     scheduler.threads[getpid()] = make_attr(SCHED_FIFO, 0, 10U);
+
     // [手順] - SCHED_FIFO の静的優先度 10 の状態で cplat_process_get_priority() を呼び出す。
     int actual_ret_fifo = cplat_process_get_priority(&fifo, nullptr);
     scheduler.threads[getpid()] = make_attr(kSchedDeadline, 0, 0U);
+
     // [手順] - SCHED_DEADLINE の状態で cplat_process_get_priority() を呼び出す。
     int actual_ret_deadline = cplat_process_get_priority(&deadline, nullptr);
     scheduler.get_errors[getpid()] = EPERM;
+
     // [手順] - 取得が EPERM で失敗する状態で cplat_process_get_priority() を呼び出す。
     int actual_ret_failed = cplat_process_get_priority(&failed, nullptr);
 
@@ -645,6 +686,7 @@ TEST_F(processPriorityTest, linux_get_converts_each_policy)
     EXPECT_EQ(110, fifo);                     // [確認_正常系] - SCHED_FIFO の値が 110 であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_deadline); // [確認_正常系] - SCHED_DEADLINE の取得の戻り値が CPLAT_OK であること。
     EXPECT_EQ(199, deadline);                 // [確認_正常系] - SCHED_DEADLINE の値が 199 であること。
+
     // [確認_異常系] - 取得の失敗の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret_failed);
     EXPECT_EQ(77, failed); // [確認_異常系] - 取得の失敗では、出力先が変わらないこと。
@@ -660,6 +702,7 @@ TEST_F(processPriorityTest, linux_real_priority_is_lowered_and_kept_on_failure)
 
     // [状態確認] - getrlimit() の戻り値が 0 であること。
     ASSERT_EQ(0, getrlimit(RLIMIT_RTPRIO, &real_time_limit));
+
     if (geteuid() == 0 || real_time_limit.rlim_cur != 0U || getpriority(PRIO_PROCESS, 0U) > 10)
     {
         GTEST_SKIP() << "リアルタイムにする権限があるか、nice 値が 10 を超えているため省略します。";
@@ -674,12 +717,14 @@ TEST_F(processPriorityTest, linux_real_priority_is_lowered_and_kept_on_failure)
         // [手順] - 優先度を 10 に下げ、リアルタイムの設定が失敗することを調べる。
         _exit(check_real_priority());
     }
+
     pid_t waited = waitpid(pid, &status, 0); // [手順] - 調べたプロセスの終了を待つ。
 
     // Assert
     ASSERT_GT(pid, 0);              // [状態確認] - fork() が成功すること。
     EXPECT_EQ(pid, waited);         // [確認_正常系] - 調べたプロセスを回収できること。
     EXPECT_TRUE(WIFEXITED(status)); // [確認_正常系] - 調べたプロセスが自分で終了すること。
+
     // [確認_正常系] - 終了コードが 0 であること。(設定、取得、失敗の結果コード、失敗の後の優先度がすべて正しいことの確認)
     EXPECT_EQ(0, WEXITSTATUS(status));
 }
@@ -697,6 +742,7 @@ TEST_F(processPriorityTest, windows_set_and_get_convert_boundary_values)
         DWORD priority_class;
         int named_priority;
     };
+
     // [状態] - 優先度クラスの境界の値を用意する。
     const boundary_case cases[] = {
         {1, IDLE_PRIORITY_CLASS, 1},           {2, BELOW_NORMAL_PRIORITY_CLASS, 10},
@@ -724,19 +770,23 @@ TEST_F(processPriorityTest, windows_set_and_get_convert_boundary_values)
                     current_class = priority_class;
                     return TRUE;
                 });
+
         // [状態] - GetPriorityClass() から、記録した優先度クラスを返すように既定動作を設定する。
         ON_CALL(mock_windows, GetPriorityClass(_, _, _, _))
             .WillByDefault([&current_class](const char *, const int, const char *, HANDLE) { return current_class; });
 
         // [手順] - 値を順に指定して cplat_process_set_priority() を呼び出す。
         int actual_ret_set = cplat_process_set_priority(item.priority, nullptr);
+
         // [手順] - cplat_process_get_priority() を呼び出す。
         int actual_ret_get = cplat_process_get_priority(&priority, nullptr);
 
         EXPECT_EQ(CPLAT_OK, actual_ret_set) << item.priority; // [確認_正常系] - 設定の戻り値が CPLAT_OK であること。
+
         // [確認_正常系] - 優先度クラスが期待する値であること。
         EXPECT_EQ(item.priority_class, current_class) << item.priority;
         EXPECT_EQ(CPLAT_OK, actual_ret_get) << item.priority; // [確認_正常系] - 取得の戻り値が CPLAT_OK であること。
+
         // [確認_正常系] - 取得した値が名前付きの値であること。
         EXPECT_EQ(item.named_priority, priority) << item.priority;
     }
@@ -756,24 +806,31 @@ TEST_F(processPriorityTest, windows_set_restores_class_when_priority_is_not_appl
     // [Pre-Assert確認_異常系] - GetPriorityClass() が、最初に 1 回呼び出されること。
     // [Pre-Assert手順] - GetPriorityClass() から NORMAL_PRIORITY_CLASS を返す。
     EXPECT_CALL(mock_windows, GetPriorityClass(_, _, _, _)).WillOnce(Return(NORMAL_PRIORITY_CLASS));
+
     // [Pre-Assert確認_異常系] - SetPriorityClass() が REALTIME_PRIORITY_CLASS を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetPriorityClass() から TRUE を返す。
     EXPECT_CALL(mock_windows, SetPriorityClass(_, _, _, _, REALTIME_PRIORITY_CLASS)).WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - 設定の後に GetPriorityClass() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetPriorityClass() から、OS が下げた HIGH_PRIORITY_CLASS を返す。
     EXPECT_CALL(mock_windows, GetPriorityClass(_, _, _, _)).WillOnce(Return(HIGH_PRIORITY_CLASS));
+
     // [Pre-Assert確認_異常系] - SetPriorityClass() が元の NORMAL_PRIORITY_CLASS を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetPriorityClass() から TRUE を返す。
     EXPECT_CALL(mock_windows, SetPriorityClass(_, _, _, _, NORMAL_PRIORITY_CLASS)).WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - 2 回目の設定の最初に GetPriorityClass() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetPriorityClass() から IDLE_PRIORITY_CLASS を返す。
     EXPECT_CALL(mock_windows, GetPriorityClass(_, _, _, _)).WillOnce(Return(IDLE_PRIORITY_CLASS));
+
     // [Pre-Assert確認_異常系] - SetPriorityClass() が HIGH_PRIORITY_CLASS を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetPriorityClass() から TRUE を返す。
     EXPECT_CALL(mock_windows, SetPriorityClass(_, _, _, _, HIGH_PRIORITY_CLASS)).WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - 設定の後に GetPriorityClass() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetPriorityClass() から、変わっていない IDLE_PRIORITY_CLASS を返す。
     EXPECT_CALL(mock_windows, GetPriorityClass(_, _, _, _)).WillOnce(Return(IDLE_PRIORITY_CLASS));
+
     // [Pre-Assert確認_異常系] - SetPriorityClass() が元の IDLE_PRIORITY_CLASS を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetPriorityClass() から TRUE を返す。
     EXPECT_CALL(mock_windows, SetPriorityClass(_, _, _, _, IDLE_PRIORITY_CLASS)).WillOnce(Return(TRUE));
@@ -781,16 +838,20 @@ TEST_F(processPriorityTest, windows_set_restores_class_when_priority_is_not_appl
     // Act
     // [手順] - OS がリアルタイムを「高」に下げる状態で cplat_process_set_priority() を呼び出す。
     int actual_ret_real_time = cplat_process_set_priority(CPLAT_PROCESS_PRIORITY_REALTIME, &real_time_detail);
+
     // [手順] - 「高」の指定が反映されない状態で cplat_process_set_priority() を呼び出す。
     int actual_ret_high = cplat_process_set_priority(CPLAT_PROCESS_PRIORITY_HIGH, &high_detail);
 
     // Assert
     // [確認_異常系] - リアルタイムの設定の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret_real_time);
+
     // [確認_異常系] - リアルタイムの設定の詳細のコードが ERROR_PRIVILEGE_NOT_HELD であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_PRIVILEGE_NOT_HELD), real_time_detail.code);
+
     // [確認_異常系] - 「高」の設定の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret_high);
+
     // [確認_異常系] - 「高」の設定の詳細のコードが ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), high_detail.code);
 }
@@ -811,9 +872,11 @@ TEST_F(processPriorityTest, windows_functions_report_os_failures)
         .WillOnce(Return(NORMAL_PRIORITY_CLASS))
         .WillOnce(Return(0U))
         .WillOnce(Return(1U));
+
     // [Pre-Assert確認_異常系] - SetPriorityClass() が 1 回呼び出されること。
     // [Pre-Assert手順] - SetPriorityClass() から FALSE を返す。
     EXPECT_CALL(mock_windows, SetPriorityClass(_, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 2 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).Times(2).WillRepeatedly(Return(ERROR_ACCESS_DENIED));
@@ -821,18 +884,22 @@ TEST_F(processPriorityTest, windows_functions_report_os_failures)
     // Act
     // [手順] - SetPriorityClass() が失敗する状態で cplat_process_set_priority() を呼び出す。
     int actual_ret_set = cplat_process_set_priority(CPLAT_PROCESS_PRIORITY_HIGH, nullptr);
+
     // [手順] - GetPriorityClass() が失敗する状態で cplat_process_get_priority() を呼び出す。
     int actual_ret_get = cplat_process_get_priority(&failed, nullptr);
+
     // [手順] - GetPriorityClass() が未知の値を返す状態で cplat_process_get_priority() を呼び出す。
     int actual_ret_unknown = cplat_process_get_priority(&unknown, &unknown_detail);
 
     // Assert
     // [確認_異常系] - 設定の失敗の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret_set);
+
     // [確認_異常系] - 取得の失敗の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret_get);
     EXPECT_EQ(77, failed);                   // [確認_異常系] - 取得の失敗では、出力先が変わらないこと。
     EXPECT_NE(CPLAT_OK, actual_ret_unknown); // [確認_異常系] - 未知のクラスの取得が失敗すること。
+
     // [確認_異常系] - 未知のクラスの詳細のコードが ERROR_INVALID_DATA であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_INVALID_DATA), unknown_detail.code);
     EXPECT_EQ(77, unknown); // [確認_異常系] - 未知のクラスでは、出力先が変わらないこと。
@@ -855,23 +922,30 @@ TEST_F(processPriorityTest, windows_real_priority_can_be_set_and_restored)
     // Act
     // [手順] - 優先度 10 を指定して cplat_process_set_priority() を呼び出す。
     int actual_ret_below_normal = cplat_process_set_priority(CPLAT_PROCESS_PRIORITY_BELOW_NORMAL, nullptr);
+
     // [手順] - 優先度 10 の設定の後に cplat_process_get_priority() を呼び出す。
     int actual_ret_get_below_normal = cplat_process_get_priority(&below_normal, nullptr);
+
     // [手順] - 計算した優先度 15 を指定して cplat_process_set_priority() を呼び出す。
     int actual_ret_calculated = cplat_process_set_priority(CPLAT_PROCESS_PRIORITY_BELOW_NORMAL + 5, nullptr);
+
     // [手順] - 優先度 15 の設定の後に cplat_process_get_priority() を呼び出す。
     int actual_ret_get_calculated = cplat_process_get_priority(&calculated, nullptr);
+
     // [手順] - 元の優先度を指定して cplat_process_set_priority() を呼び出す。
     int actual_ret_restore = cplat_process_set_priority(original, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_below_normal); // [確認_正常系] - 優先度 10 の設定の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 優先度 10 の取得の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_get_below_normal);
+
     // [確認_正常系] - 優先度 10 の設定の後の値が BELOW_NORMAL であること。
     EXPECT_EQ(CPLAT_PROCESS_PRIORITY_BELOW_NORMAL, below_normal);
     EXPECT_EQ(CPLAT_OK, actual_ret_calculated);     // [確認_正常系] - 優先度 15 の設定の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_get_calculated); // [確認_正常系] - 優先度 15 の取得の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 優先度 15 の設定の後の値が NORMAL であること。
     EXPECT_EQ(CPLAT_PROCESS_PRIORITY_NORMAL, calculated);
     EXPECT_EQ(CPLAT_OK, actual_ret_restore); // [確認_正常系] - 元の優先度に戻せること。

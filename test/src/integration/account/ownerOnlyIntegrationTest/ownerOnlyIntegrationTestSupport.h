@@ -113,6 +113,7 @@ inline std::string join_aces(std::vector<std::string> aces)
     std::string text;
 
     std::sort(aces.begin(), aces.end());
+
     for (const std::string &ace : aces)
     {
         text += " [" + ace + "]";

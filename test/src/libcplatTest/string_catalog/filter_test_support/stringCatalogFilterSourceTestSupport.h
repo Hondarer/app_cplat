@@ -54,8 +54,10 @@ class stringCatalogFilterSourceTest : public Test
     {
         memset(source_, 0, sizeof(source_));
         memset(image_, 0, sizeof(image_));
+
         // [状態確認] - cplat_string_catalog_filter_get_catalog_id() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_get_catalog_id(filter_test_trace_catalog(), &catalog_id_));
+
         // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(
                                 filter_test_trace_catalog(), filter_test_trace_key_names(),
@@ -83,6 +85,7 @@ class stringCatalogFilterSourceTest : public Test
         {
             return ret;
         }
+
         return cplat_string_catalog_filter_source_publish(source_, sizeof(source_), image_, sizeof(image_), catalog_id_,
                                                           nullptr, revision_out);
     }
@@ -100,8 +103,10 @@ class stringCatalogFilterSourceTest : public Test
     {
         cplat_string_catalog_filter_source_status status;
         memset(&status, 0xFF, sizeof(status));
+
         // [状態確認] - cplat_string_catalog_filter_slot_get_source_status() の戻り値が CPLAT_OK であること。
         EXPECT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_get_source_status(slot_, &status));
+
         return status;
     }
     // [サブ手順終了]

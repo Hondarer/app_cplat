@@ -111,10 +111,13 @@ TEST_F(ipcIntegrationLinuxRawTest, StalledPartialFramesDoNotStarveWorkers)
     opts.io_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
     opts.io_timeout.value = span_ms(60000); // [状態] - 受信途中の接続を閉じる期限を、要求の期限より長い 60 秒にする。
     cplat_ipc_server *server = nullptr;
+
     // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, &opts, &server, nullptr));
+
     // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
+
     // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
 
@@ -125,6 +128,7 @@ TEST_F(ipcIntegrationLinuxRawTest, StalledPartialFramesDoNotStarveWorkers)
     {
         const int fd = raw_connect_abstract(custom_abstract_name(base_dir_, "stall"));
         ASSERT_GE(fd, 0); // [状態確認] - 生のソケットで接続できること。
+
         // [状態確認] - ヘッダーの先頭 3 バイトだけを送って止めること。
         ASSERT_EQ(3, static_cast<int>(send(fd, partial, sizeof(partial), MSG_NOSIGNAL)));
         stalled.push_back(fd);
@@ -158,10 +162,13 @@ TEST_F(ipcIntegrationLinuxRawTest, VersionMismatchIsReportedThenClosed)
     // Arrange
     const cplat_ipc_endpoint ep = make_endpoint("ver");
     cplat_ipc_server *server = nullptr;
+
     // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server, nullptr));
+
     // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
+
     // [状態確認] - cplat_ipc_server_start() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
     const int fd = raw_connect_abstract(custom_abstract_name(base_dir_, "ver"));
@@ -198,6 +205,7 @@ TEST_F(ipcIntegrationLinuxRawTest, VersionMismatchIsReportedThenClosed)
     const int32_t status =
         static_cast<int32_t>((static_cast<uint32_t>(resp[20]) << 24U) | (static_cast<uint32_t>(resp[21]) << 16U) |
                              (static_cast<uint32_t>(resp[22]) << 8U) | static_cast<uint32_t>(resp[23]));
+
     // [確認_異常系] - 結果コードが CPLAT_ERR_VERSION_MISMATCH であること。
     EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, status);
     EXPECT_EQ(0, static_cast<int>(after)); // [確認_異常系] - 応答の後に、サーバーが接続を閉じること。
@@ -215,8 +223,10 @@ TEST_F(ipcIntegrationLinuxRawTest, ServerCreatesNoFilesOnLinux)
     std::error_code ec;
     std::filesystem::remove_all(base_dir_, ec);
     cplat_ipc_server *server = nullptr;
+
     // [状態確認] - cplat_ipc_server_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server, nullptr));
+
     // [状態確認] - cplat_ipc_server_register_handler() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_register_handler(server, kMethodEcho, echo_handler, nullptr));
 
@@ -227,6 +237,7 @@ TEST_F(ipcIntegrationLinuxRawTest, ServerCreatesNoFilesOnLinux)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, start_rc); // [確認_正常系] - 存在しない custom_dir でもサーバーが起動すること。
+
     // [確認_正常系] - 抽象名前空間のアドレスで接続し、応答を受け取ること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, call_rc);
     EXPECT_FALSE(std::filesystem::exists(base_dir_)); // [確認_正常系] - custom_dir のディレクトリを作らないこと。

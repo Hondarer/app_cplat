@@ -26,8 +26,8 @@ TEST(syncSleepMsTest, zero_returns_immediately)
 #endif /* PLATFORM_LINUX */
 
     // Act
-    int actual_result = cplat_sleep(
-        cplat_test_timespan_from_milliseconds(0)); // [手順] - 待機時間に 0 ms を指定して cplat_sleep() を呼び出す。
+    // [手順] - 待機時間に 0 ms を指定して cplat_sleep() を呼び出す。
+    int actual_result = cplat_sleep(cplat_test_timespan_from_milliseconds(0));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_result); // [確認_正常系] - cplat_sleep() の戻り値が CPLAT_OK であること。
@@ -54,8 +54,8 @@ TEST(syncSleepMsTest, negative_returns_immediately)
 #endif /* PLATFORM_LINUX */
 
     // Act
-    int actual_result = cplat_sleep(cplat_test_timespan_from_milliseconds(
-        -1)); // [手順] - 有限負値の待機時間 -1 ms を指定して cplat_sleep() を呼び出す。
+    // [手順] - 有限負値の待機時間 -1 ms を指定して cplat_sleep() を呼び出す。
+    int actual_result = cplat_sleep(cplat_test_timespan_from_milliseconds(-1));
 
     // Assert
     // [確認_異常系] - cplat_sleep() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -99,6 +99,7 @@ TEST(syncSleepMsTest, elapses_at_least_specified_duration)
                 value_out->tv_nsec = 50000000;
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_正常系] - nanosleep() が 1 回呼び出されること。
     // [Pre-Assert手順] - nanosleep() から 0 を返す。
     EXPECT_CALL(mock_time, nanosleep(_, _, _, _, _))
@@ -115,14 +116,16 @@ TEST(syncSleepMsTest, elapses_at_least_specified_duration)
 
     // Act
 #if defined(PLATFORM_LINUX)
-    cplat_sleep(cplat_test_timespan_from_milliseconds(
-        target_ms)); // [手順] - 待機時間に target_ms を指定して cplat_sleep() を呼び出す。
+    // [手順] - 待機時間に target_ms を指定して cplat_sleep() を呼び出す。
+    cplat_sleep(cplat_test_timespan_from_milliseconds(target_ms));
 #else
     uint64_t before = test_monotonic_ms(); // [状態] - 呼び出し前の単調増加時刻を取得する。
-    cplat_sleep(cplat_test_timespan_from_milliseconds(
-        target_ms)); // [手順] - 待機時間に target_ms を指定して cplat_sleep() を呼び出す。
-    uint64_t after =
-        test_monotonic_ms(); // [手順] - 呼び出し後の単調増加時刻を得るため、test_monotonic_ms() を呼び出す。
+
+    // [手順] - 待機時間に target_ms を指定して cplat_sleep() を呼び出す。
+    cplat_sleep(cplat_test_timespan_from_milliseconds(target_ms));
+
+    // [手順] - 呼び出し後の単調増加時刻を得るため、test_monotonic_ms() を呼び出す。
+    uint64_t after = test_monotonic_ms();
 #endif /* PLATFORM_LINUX */
 
     // Assert

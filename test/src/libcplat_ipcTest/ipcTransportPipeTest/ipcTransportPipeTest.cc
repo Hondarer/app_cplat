@@ -142,8 +142,9 @@ class ipcTransportPipeTest : public ::testing::Test
         // [状態確認] - リアクターの待機が成功すること。
         ASSERT_EQ(CPLAT_OK, ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr));
         ASSERT_EQ(1U, count); // [状態確認] - イベントが 1 件届くこと。
-        ASSERT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT,
-                  events[0].kind); // [状態確認] - 受け付けのイベントであること。
+
+        // [状態確認] - 受け付けのイベントであること。
+        ASSERT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_ACCEPT, events[0].kind);
         server_conn_ = events[0].accepted_conn;
 
         // [状態確認] - 受け付けた接続をリアクターで監視できること (読み込みを投入する)。
@@ -290,6 +291,7 @@ TEST_F(ipcTransportPipeTest, WaitsReuseOneTimerUntilConnEndWaits)
                 closed_count += ((timer != nullptr) && (handle == timer)) ? 1 : 0;
                 return delegate_real_CloseHandle(file, line, func, handle);
             });
+
     // [状態] - WaitForMultipleObjects() で、時間を待つ場合の最後のハンドルを記録し、OS の処理へ委譲するように既定動作を設定する。
     ON_CALL(mock_windows, WaitForMultipleObjects(_, _, _, _, _, _, _))
         .WillByDefault(
@@ -312,6 +314,7 @@ TEST_F(ipcTransportPipeTest, WaitsReuseOneTimerUntilConnEndWaits)
         .WillOnce(DoAll(SetArgPointee<1>(span_ms(0)), Return(CPLAT_OK)))
         .WillOnce(DoAll(SetArgPointee<1>(span_ms(10)), Return(CPLAT_OK)))
         .WillOnce(DoAll(SetArgPointee<1>(span_ms(0)), Return(CPLAT_OK)));
+
     // [Pre-Assert確認_正常系] - CreateWaitableTimerExW() が、名前なし、高分解能の指定、必要なアクセス権だけを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CreateWaitableTimerExW() から、OS が作ったタイマーを記録して返す。
     EXPECT_CALL(mock_windows, CreateWaitableTimerExW(_, _, _, nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
@@ -326,10 +329,12 @@ TEST_F(ipcTransportPipeTest, WaitsReuseOneTimerUntilConnEndWaits)
 
     // Act
     char buf[4] = {};
-    const int first_rc = ops_->conn_recv_all(client_, buf, sizeof(buf), deadline_after_ms(10),
-                                             nullptr); // [手順] - 届かないデータを 10 ミリ秒待つ。
-    const int second_rc = ops_->conn_recv_all(client_, buf, sizeof(buf), deadline_after_ms(10),
-                                              nullptr); // [手順] - もう一度、10 ミリ秒待つ。
+
+    // [手順] - 届かないデータを 10 ミリ秒待つ。
+    const int first_rc = ops_->conn_recv_all(client_, buf, sizeof(buf), deadline_after_ms(10), nullptr);
+
+    // [手順] - もう一度、10 ミリ秒待つ。
+    const int second_rc = ops_->conn_recv_all(client_, buf, sizeof(buf), deadline_after_ms(10), nullptr);
     const int closed_before = closed_count;
     ops_->conn_end_waits(client_); // [手順] - 待機の資源を解放する。
     const int closed_after = closed_count;
@@ -337,8 +342,10 @@ TEST_F(ipcTransportPipeTest, WaitsReuseOneTimerUntilConnEndWaits)
     // Assert
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, first_rc);  // [確認_異常系] - 1 回目の受信が CPLAT_ERR_TIMEOUT を返すこと。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, second_rc); // [確認_異常系] - 2 回目の受信が CPLAT_ERR_TIMEOUT を返すこと。
+
     // [確認_正常系] - 時間を待つ待機が、受信ごとに 1 回ずつの 2 回であること。
     ASSERT_EQ(2U, last_handles.size());
+
     // [確認_正常系] - 時間を待つ待機の最後のハンドルが、すべて同じタイマーであること。
     EXPECT_EQ(std::vector<HANDLE>(last_handles.size(), timer), last_handles);
     EXPECT_EQ(0, closed_before); // [確認_正常系] - conn_end_waits() の前は、タイマーを閉じていないこと。
@@ -361,8 +368,9 @@ TEST_F(ipcTransportPipeTest, ZeroTimeoutReadDoesNotCreateTimer)
 
     // Act
     char buf[4] = {};
-    const int rc = ops_->conn_recv_all(client_, buf, sizeof(buf), deadline_after_ms(0),
-                                       nullptr); // [手順] - 届かないデータの受信を、時間幅 0 で呼び出す。
+
+    // [手順] - 届かないデータの受信を、時間幅 0 で呼び出す。
+    const int rc = ops_->conn_recv_all(client_, buf, sizeof(buf), deadline_after_ms(0), nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, rc); // [確認_異常系] - CPLAT_ERR_TIMEOUT を返すこと。
@@ -390,6 +398,7 @@ TEST_F(ipcTransportPipeTest, TimerFailureCancelsIoAndReportsOsError)
         // [Pre-Assert確認_正常系 回数=3] - CloseHandle() が任意の回数呼び出されること。(入出力の完了を待つイベントを閉じるため)
         EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(AnyNumber());
         inject_wait_timer_failure(mock_windows, failure); // [サブ手順参照 名前=waitTimer.inject_failure 回数=3]
+
         {
             InSequence seq;
 
@@ -420,6 +429,7 @@ TEST_F(ipcTransportPipeTest, TimerFailureCancelsIoAndReportsOsError)
 
         // [確認_異常系 回数=3] - 受信の戻り値が expected_result と一致すること。
         EXPECT_EQ(failure.expected_result, actual_rets[index]);
+
         // [確認_異常系 回数=3] - detail.code が OS のエラーと一致すること。
         EXPECT_EQ(static_cast<unsigned long>(failure.os_error), actual_details[index].code);
     }
@@ -559,8 +569,9 @@ TEST_F(ipcTransportPipeTest, ListenerOpenReturnsPipeCreationFailure)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUSY, busy_rc); // [確認_異常系] - 稼働中を表す CPLAT_ERR_BUSY をそのまま返すこと。
-    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY,
-              memory_rc);          // [確認_異常系] - ほかの失敗の結果コードを、BUSY に変えずに返すこと。
+
+    // [確認_異常系] - ほかの失敗の結果コードを、BUSY に変えずに返すこと。
+    EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, memory_rc);
     EXPECT_EQ(nullptr, listener_); // [確認_異常系] - リスナーを返さないこと。
 }
 
@@ -570,6 +581,7 @@ TEST_F(ipcTransportPipeTest, SecondListenerIsBusyUntilFirstIsClosed)
 {
     // Arrange
     cplat_ipc_internal_transport_listener *first = nullptr;
+
     // [状態確認] - 1 つ目のリスナーを開けること。
     ASSERT_EQ(CPLAT_OK, ops_->listener_open(&resolved_, nullptr, &first, nullptr));
 
@@ -613,6 +625,7 @@ TEST_F(ipcTransportPipeTest, PeerUserIsAvailableToAcceptedSideAfterFirstByte)
     const int send_rc = ops_->conn_send_all(client_, &ping, 1U, deadline_after_ms(10000), nullptr);
     cplat_ipc_internal_reactor_event events[4];
     size_t count = 0U;
+
     // [手順] - 受け付けた側が、読み取り可能のイベントを受け取る。
     const int wait_rc = ops_->reactor_wait(reactor_, span_ms(10000), events, 4U, &count, nullptr);
     const int client_rc = ops_->conn_get_peer_user(server_conn_, &client_id, nullptr);
@@ -622,16 +635,20 @@ TEST_F(ipcTransportPipeTest, PeerUserIsAvailableToAcceptedSideAfterFirstByte)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, server_rc); // [確認_正常系] - 接続した側が、サーバーのユーザーを取得できること。
+
     // [確認_正常系] - サーバーのユーザーが、自身のユーザーと一致すること。
     EXPECT_NE(0, cplat_account_id_equals(&self, &server_id));
+
     // [確認_異常系] - 受け付けた側は、データを受け取るまで CPLAT_ERR_WOULD_BLOCK を返すこと。
     EXPECT_EQ(CPLAT_ERR_WOULD_BLOCK, early_rc);
     EXPECT_EQ(CPLAT_OK, send_rc); // [確認_正常系] - 接続した側が送信できること。
     EXPECT_EQ(CPLAT_OK, wait_rc); // [確認_正常系] - リアクターの待機が成功すること。
     ASSERT_EQ(1U, count);         // [確認_正常系] - イベントが 1 件届くこと。
+
     // [確認_正常系] - 読み取り可能のイベントであること。
     EXPECT_EQ(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, events[0].kind);
     EXPECT_EQ(CPLAT_OK, client_rc); // [確認_正常系] - 受け付けた側が、クライアントのユーザーを取得できること。
+
     // [確認_正常系] - クライアントのユーザーが、自身のユーザーと一致すること。
     EXPECT_NE(0, cplat_account_id_equals(&self, &client_id));
     EXPECT_EQ(CPLAT_OK, recv_rc); // [確認_正常系] - 相手を取得した後も、受信できること。
@@ -911,6 +928,7 @@ TEST_F(ipcTransportPipeTest, AcceptFailureKeepsNameUntilNextPipeIsCreated)
     EXPECT_EQ(CPLAT_OK, resumed_rc); // [確認_正常系] - 受け付けを再開する待機が成功すること。
     EXPECT_EQ(0U, resumed_count);    // [確認_正常系] - 再開する待機はイベントを返さないこと。
     EXPECT_EQ(CPLAT_OK, drain_rc);   // [確認_正常系] - リアクターを止められること。
+
     // [確認_異常系] - 次のパイプを作る 2 回とも、名前が空いていないこと。
     EXPECT_EQ((std::vector<int>{CPLAT_ERR_BUSY, CPLAT_ERR_BUSY}), probe_rcs);
     EXPECT_EQ(CPLAT_ERR_BUSY, stalled_probe_rc); // [確認_異常系] - 次のパイプを作れない間も、名前が空かないこと。

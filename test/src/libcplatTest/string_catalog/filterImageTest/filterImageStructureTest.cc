@@ -34,6 +34,7 @@ string_catalog_filter_record_header read_record_header(const unsigned char *reco
     string_catalog_filter_record_header header;
 
     string_catalog_filter_read_record_header(record, &header);
+
     return header;
 }
 
@@ -43,6 +44,7 @@ string_catalog_filter_instruction read_instruction(const unsigned char *record, 
     string_catalog_filter_instruction instruction;
 
     string_catalog_filter_read_instruction(record, index, &instruction);
+
     return instruction;
 }
 
@@ -58,6 +60,7 @@ uint32_t find_instruction(const unsigned char *record, uint8_t opcode)
             return index;
         }
     }
+
     return UINT32_MAX;
 }
 } // namespace
@@ -76,8 +79,10 @@ class filterImageStructureTest : public Test
     void prepare(const char *text)
     {
         std::memset(image, 0, sizeof(image));
+
         // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, compile_single_line(text, image));
+
         // [状態確認] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_validate(image, kImageSize));
         record = filter_test_record_address(image, kLineSize, 0U);
@@ -105,6 +110,7 @@ TEST_F(filterImageStructureTest, rehash_without_change_keeps_image_valid)
 
     // Act
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -131,9 +137,11 @@ TEST_F(filterImageStructureTest, backward_jump_is_rejected)
     // Act
     instruction = read_instruction(record, jump_index);
     instruction.operand = 0U;
+
     // [手順] - ジャンプ先を先頭の命令にした命令を指定して write_instruction() を呼び出す。
     write_instruction(jump_index, instruction);
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -160,9 +168,11 @@ TEST_F(filterImageStructureTest, jump_beyond_end_is_rejected)
     // Act
     instruction = read_instruction(record, jump_index);
     instruction.operand = (uint16_t)(read_record_header(record).instruction_count + 1U);
+
     // [手順] - ジャンプ先を命令列の末尾の次の次にした命令を指定して write_instruction() を呼び出す。
     write_instruction(jump_index, instruction);
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -186,9 +196,11 @@ TEST_F(filterImageStructureTest, unknown_opcode_is_rejected)
     // Act
     instruction = read_instruction(record, 0U);
     instruction.opcode = 0x7FU;
+
     // [手順] - 先頭の命令の種類を存在しない値にした命令を指定して write_instruction() を呼び出す。
     write_instruction(0U, instruction);
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -212,9 +224,11 @@ TEST_F(filterImageStructureTest, stack_underflow_is_rejected)
     // Act
     std::memset(&instruction, 0, sizeof(instruction));
     instruction.opcode = (uint8_t)STRING_CATALOG_FILTER_OPCODE_AND;
+
     // [手順] - 先頭の判定要素を、値を 2 個消費する論理積にした命令を指定して write_instruction() を呼び出す。
     write_instruction(0U, instruction);
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -241,9 +255,11 @@ TEST_F(filterImageStructureTest, logical_instruction_with_field_is_rejected)
     // Act
     instruction = read_instruction(record, not_index);
     instruction.field = (uint8_t)STRING_CATALOG_FILTER_FIELD_KEY;
+
     // [手順] - フィールドを書き込んだ否定の命令を指定して write_instruction() を呼び出す。
     write_instruction(not_index, instruction);
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -267,9 +283,11 @@ TEST_F(filterImageStructureTest, stack_depth_mismatch_is_rejected)
     // Act
     header = read_record_header(record);
     header.stack_depth = (uint8_t)(header.stack_depth + 1U);
+
     // [手順] - スタックの深さを 1 増やしたヘッダーを指定して string_catalog_filter_write_record_header() を呼び出す。
     string_catalog_filter_write_record_header(record, &header);
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -293,9 +311,11 @@ TEST_F(filterImageStructureTest, empty_instruction_list_is_rejected)
     // Act
     header = read_record_header(record);
     header.instruction_count = 0U;
+
     // [手順] - 命令数を 0 にしたヘッダーを指定して string_catalog_filter_write_record_header() を呼び出す。
     string_catalog_filter_write_record_header(record, &header);
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -319,9 +339,11 @@ TEST_F(filterImageStructureTest, constant_offset_out_of_range_is_rejected)
     // Act
     instruction = read_instruction(record, 0U);
     instruction.operand = (uint16_t)(read_record_header(record).constant_size + 8U);
+
     // [手順] - 定数の参照位置を、使用している定数領域の外にした命令を指定して write_instruction() を呼び出す。
     write_instruction(0U, instruction);
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -345,9 +367,11 @@ TEST_F(filterImageStructureTest, operator_and_constant_mismatch_is_rejected)
     // Act
     instruction = read_instruction(record, 0U);
     instruction.operator_kind = (uint8_t)STRING_CATALOG_FILTER_OPERATOR_LESS;
+
     // [手順] - 演算子を、文字列には使えない大小比較にした命令を指定して write_instruction() を呼び出す。
     write_instruction(0U, instruction);
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -372,6 +396,7 @@ TEST_F(filterImageStructureTest, unknown_constant_kind_is_rejected)
     constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineSize) - record);
     constants[read_instruction(record, 0U).operand] = 0x7FU; // [手順] - 参照先の定数の種類を存在しない値へ書き換える。
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -395,21 +420,28 @@ TEST_F(filterImageStructureTest, different_format_version_is_rejected)
     // Act
     string_catalog_filter_read_image_header(image, &header);
     header.format_version = (uint16_t)(STRING_CATALOG_FILTER_FORMAT_VERSION + 1U);
+
     // [手順] - 形式版を 1 つ進めたヘッダーを指定して string_catalog_filter_write_image_header() を呼び出す。
     string_catalog_filter_write_image_header(image, &header);
+
     // [手順] - 書き換えたヘッダーを指定して string_catalog_filter_update_content_hash() を呼び出す。
     string_catalog_filter_update_content_hash(image, &header);
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
     cplat_string_catalog_filter_info actual_info;
     char actual_text[64];
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_get_info() を呼び出す。
     int actual_info_ret = cplat_string_catalog_filter_get_info(image, kImageSize, &actual_info);
+
     // [手順] - 行 0 を指定して cplat_string_catalog_filter_remove_line() を呼び出す。
     int actual_remove_ret = cplat_string_catalog_filter_remove_line(image, kImageSize, 0U);
+
     // [手順] - 行 0 と "key == 1" を指定して cplat_string_catalog_filter_compile_line() を呼び出す。
     int actual_compile_ret = cplat_string_catalog_filter_compile_line(image, kImageSize, 0U, "key == 1", nullptr);
+
     // [手順] - 行 0 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
     int actual_decompile_ret =
         cplat_string_catalog_filter_decompile_line(image, kImageSize, 0U, actual_text, sizeof(actual_text));
@@ -417,12 +449,16 @@ TEST_F(filterImageStructureTest, different_format_version_is_rejected)
     // Assert
     // [確認_異常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
     EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_ret);
+
     // [確認_異常系] - cplat_string_catalog_filter_get_info() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
     EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_info_ret);
+
     // [確認_異常系] - cplat_string_catalog_filter_remove_line() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
     EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_remove_ret);
+
     // [確認_異常系] - cplat_string_catalog_filter_compile_line() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
     EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_compile_ret);
+
     // [確認_異常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
     EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_decompile_ret);
 }
@@ -442,10 +478,13 @@ TEST_F(filterImageStructureTest, different_byte_order_is_rejected)
     // Act
     string_catalog_filter_read_image_header(image, &header);
     header.byte_order_mark = 0x0201U;
+
     // [手順] - バイト順序の目印を逆順の値にしたヘッダーを指定して string_catalog_filter_write_image_header() を呼び出す。
     string_catalog_filter_write_image_header(image, &header);
+
     // [手順] - 書き換えたヘッダーを指定して string_catalog_filter_update_content_hash() を呼び出す。
     string_catalog_filter_update_content_hash(image, &header);
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -480,9 +519,11 @@ TEST_F(filterImageStructureTest, string_constant_as_long_as_line_width_is_accept
                                              (((kLineSize + STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) /
                                                STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) *
                                               STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT));
+
     // [手順] - 文字列定数の長さを行幅 (160) にしてヘッダーと定数領域を書き換える。
     string_catalog_filter_write_record_header(record, &record_header);
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -518,9 +559,11 @@ TEST_F(filterImageStructureTest, string_constant_longer_than_line_width_is_rejec
                                              (((too_long_len + STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) /
                                                STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT) *
                                               STRING_CATALOG_FILTER_CONSTANT_ALIGNMENT));
+
     // [手順] - 文字列定数の長さを 161 にしてヘッダーと定数領域を書き換える。
     string_catalog_filter_write_record_header(record, &record_header);
     rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
     // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
     actual_ret = cplat_string_catalog_filter_validate(image, kImageSize);
 
@@ -548,12 +591,14 @@ TEST_F(filterImageStructureTest, non_finite_float_constant_is_rejected)
 
     // Act
     constants = record + (string_catalog_filter_record_constants(record, (uint32_t)kLineSize) - record);
+
     for (std::size_t index = 0U; index < 3U; index++)
     {
         // [手順] - 定数の値を非有限値へ書き換える。
         std::memcpy(constants + STRING_CATALOG_FILTER_CONSTANT_HEADER_SIZE, &non_finite_values[index],
                     sizeof(non_finite_values[index]));
         rehash(image, record); // [手順] - 書き換えたレコードを指定して rehash() を呼び出す。
+
         // [手順] - イメージとそのサイズを指定して cplat_string_catalog_filter_validate() を呼び出す。
         actual_results[index] = cplat_string_catalog_filter_validate(image, kImageSize);
     }
@@ -561,8 +606,10 @@ TEST_F(filterImageStructureTest, non_finite_float_constant_is_rejected)
     // Assert
     // [確認_異常系] - NaN を設定した場合の cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_results[0]);
+
     // [確認_異常系] - 正の無限大を設定した場合の cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_results[1]);
+
     // [確認_異常系] - 負の無限大を設定した場合の cplat_string_catalog_filter_validate() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_results[2]);
 }

@@ -340,6 +340,7 @@ TEST_F(timespanTest, nanosecond_conversion_handles_signed_boundaries)
     // Arrange
     // [状態] - INT64_MAXナノ秒相当を用意する。
     const cplat_timespan maximum = {INT64_C(9223372036), INT64_C(854775807)};
+
     // [状態] - INT64_MINナノ秒相当を用意する。
     const cplat_timespan minimum = {INT64_C(-9223372037), INT64_C(145224192)};
     const cplat_timespan negative_one = {-1, 999999999}; // [状態] - 負の1ナノ秒を用意する。
@@ -352,6 +353,7 @@ TEST_F(timespanTest, nanosecond_conversion_handles_signed_boundaries)
     // Act
     int actual_max = cplat_timespan_to_nanoseconds(&maximum, &maximum_ns); // [手順] - 最大ナノ秒値へ変換する。
     int actual_min = cplat_timespan_to_nanoseconds(&minimum, &minimum_ns); // [手順] - 最小ナノ秒値へ変換する。
+
     // [手順] - 負の1ナノ秒をミリ秒へ変換する。
     int actual_negative = cplat_timespan_to_milliseconds(&negative_one, &negative_ms);
 
@@ -471,6 +473,7 @@ TEST_F(timespanTest, operations_reject_null_arguments_without_mutating_outputs)
     {
         EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - NULL 必須引数を拒否する。
     }
+
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_compare_left);   // [確認_異常系] - 比較左辺の NULL を拒否する。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_compare_right);  // [確認_異常系] - 比較右辺の NULL を拒否する。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_compare_output); // [確認_異常系] - 比較出力の NULL を拒否する。

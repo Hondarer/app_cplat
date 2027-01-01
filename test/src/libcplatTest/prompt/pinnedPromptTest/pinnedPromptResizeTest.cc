@@ -38,6 +38,7 @@ TEST_P(pinnedPromptResizeTest, redraws_only_when_dimensions_change)
     // Pre-Assert
     // [状態] - fflush() から 0 を返すように既定動作を設定する。
     ON_CALL(mock_stdio, fflush(_, _, _, stdout)).WillByDefault(Return(0));
+
     // [Pre-Assert確認_正常系] - サイズ不変では 0 回、幅または高さが変わる場合だけ 1 回、描画出力を flush すること。
     EXPECT_CALL(mock_stdio, fflush(_, _, _, stdout)).Times(redraws);
 

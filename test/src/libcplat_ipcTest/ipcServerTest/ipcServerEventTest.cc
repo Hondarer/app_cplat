@@ -305,6 +305,7 @@ int fake_conn_get_peer_user(cplat_ipc_internal_transport_conn *conn, cplat_accou
         std::deque<PeerReply> &queue = g_fake->peers[conn];
 
         g_fake->peer_calls[conn]++;
+
         if (!queue.empty())
         {
             reply = queue.front();
@@ -810,6 +811,7 @@ class ipcServerEventTest : public ::testing::Test
         ep.target_name = "fake";
 
         int rc = CPLAT_OK;
+
         if (scope_ == CPLAT_IPC_SCOPE_SYSTEM)
         {
             /* テストを実行するユーザーでも起動できるよう、サーバーのユーザーに自身を指定する。 */
@@ -981,8 +983,8 @@ TEST_F(ipcServerEventTest, ClosedEventReleasesIdleSlotAndIgnoresReleasedSlot)
     ASSERT_NE(nullptr, slot);     // [状態確認] - 接続のスロットが記録されること。
 
     // Act
-    push_events(
-        {make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_CLOSED, slot, nullptr)}); // [手順] - 切断のイベントを渡す。
+    // [手順] - 切断のイベントを渡す。
+    push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_CLOSED, slot, nullptr)});
     const bool closed_processed = wait_events_processed();
     const size_t closed_after_event = closed_count();
 
@@ -1097,12 +1099,14 @@ TEST_F(ipcServerEventTest, ReadableVerifiesPeerOnceThenHandlesRequests)
 
     // Act
     add_rx(0U, {CPLAT_OK, 0, make_request(kMethodEcho, "abc")});
-    push_events(
-        {make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, slot, nullptr)}); // [手順] - 1 回目の要求を渡す。
+
+    // [手順] - 1 回目の要求を渡す。
+    push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, slot, nullptr)});
     const bool first_readded = wait_fake([](FakeTransport &fake) { return fake.add_calls >= 2; });
     add_rx(0U, {CPLAT_OK, 0, make_request(kMethodEcho, "abc")});
-    push_events(
-        {make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, slot, nullptr)}); // [手順] - 2 回目の要求を渡す。
+
+    // [手順] - 2 回目の要求を渡す。
+    push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, slot, nullptr)});
     const bool second_readded = wait_fake([](FakeTransport &fake) { return fake.add_calls >= 3; });
 
     // Assert
@@ -1139,6 +1143,7 @@ TEST_F(ipcServerEventTest, ReusedSlotDoesNotInheritVerifiedPeer)
 
     // Act
     add_rx(1U, {CPLAT_OK, 0, make_request(kMethodEcho, "abc")});
+
     // [手順] - 2 つ目の接続の要求を渡す。
     push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, second_slot, nullptr)});
     const bool processed = wait_events_processed();
@@ -1221,10 +1226,13 @@ TEST_F(ipcServerEventTest, HandlerReceivesVerifiedPeerUserOfEachConnection)
     const cplat_account_id other = other_user();
     std::lock_guard<std::mutex> lock(g_peer_record.mutex);
     ASSERT_EQ(3U, g_peer_record.users.size()); // [確認_正常系] - 処理側の関数を、3 回呼ぶこと。
+
     // [確認_正常系] - 1 回目に、受け付けの時点で確かめた自身を渡すこと。
     EXPECT_NE(0, cplat_account_id_equals(&self, &g_peer_record.users[0]));
+
     // [確認_正常系] - 2 回目に、前の相手ではなく、2 つ目の接続の相手を渡すこと。
     EXPECT_NE(0, cplat_account_id_equals(&other, &g_peer_record.users[1]));
+
     // [確認_正常系] - 3 回目に、受信の時点で確かめた自身を渡すこと。
     EXPECT_NE(0, cplat_account_id_equals(&self, &g_peer_record.users[2]));
 }
@@ -1248,6 +1256,7 @@ TEST_F(ipcServerEventTest, HandlerReceivesPeerUserInUserScope)
     const cplat_account_id self = self_user();
     std::lock_guard<std::mutex> lock(g_peer_record.mutex);
     ASSERT_EQ(1U, g_peer_record.users.size()); // [確認_正常系] - 処理側の関数を、1 回呼ぶこと。
+
     // [確認_正常系] - 自身を、要求を送ったユーザーとして渡すこと。
     EXPECT_NE(0, cplat_account_id_equals(&self, &g_peer_record.users[0]));
 }
@@ -1281,6 +1290,7 @@ TEST_F(ipcServerEventTest, UserLimitClosesOnlyExcessConnectionOfSameUser)
     // Assert
     EXPECT_NE(nullptr, first_slot);  // [確認_正常系] - 上限ちょうどの接続を受け付けること。
     EXPECT_EQ(nullptr, excess_slot); // [確認_異常系] - 上限を超える接続を、監視対象へ登録しないこと。
+
     // [確認_異常系] - 上限を超える接続だけを閉じること。
     EXPECT_EQ((std::vector<cplat_ipc_internal_transport_conn *>{fake_conn(1U)}), closed);
     EXPECT_EQ(0U, sent_size(1U));   // [確認_異常系] - 上限を超える接続へ、何も送らないこと。
@@ -1314,6 +1324,7 @@ TEST_F(ipcServerEventTest, UserLimitAppliesToPeerVerifiedOnReceive)
     // Act
     const bool first_done = exchange_request(0U, first_slot); // [手順] - 1 つ目の接続の要求を渡す。
     add_rx(1U, {CPLAT_OK, 0, make_request(kMethodEcho, "abc")});
+
     // [手順] - 2 つ目の接続の要求を渡す。
     push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, second_slot, nullptr)});
     const bool processed = wait_events_processed();
@@ -1321,6 +1332,7 @@ TEST_F(ipcServerEventTest, UserLimitAppliesToPeerVerifiedOnReceive)
     // Assert
     EXPECT_TRUE(first_done); // [確認_正常系] - 上限ちょうどの接続の要求を処理すること。
     EXPECT_TRUE(processed);  // [確認_異常系] - I/O スレッドがイベントを処理し終えること。
+
     // [確認_異常系] - 上限を超えた 2 つ目の接続だけを閉じること。
     EXPECT_EQ((std::vector<cplat_ipc_internal_transport_conn *>{fake_conn(1U)}),
               read_fake([](FakeTransport &fake) { return fake.closed; }));
@@ -1344,6 +1356,7 @@ TEST_F(ipcServerEventTest, UserLimitDefaultsToQuarterOfMaxConnections)
         g_fake = std::make_unique<FakeTransport>();
         cplat_ipc_server_options options{};
         options.max_connections = max_connections[i];
+
         // [状態確認] - 偽のトランスポートでサーバーを起動できること。
         ASSERT_EQ(CPLAT_OK, start_fake_server(&options));
 
@@ -1421,9 +1434,11 @@ TEST_F(ipcServerEventTest, FirstDataDeadlineIsIoTimeoutInSystemScope)
     const bool exchanged = exchange_request(0U, active_slot); // [手順] - 1 つ目の接続で、要求を 1 回送らせる。
     const void *silent_slot = accept_conn(1U);                // [手順] - 2 つ目の接続には、何も送らせない。
     const size_t closed_before_timeout = closed_count();
+
     // [手順] - 時刻を 30 秒進め、2 つの接続の待機を、io_timeout より長く idle_timeout より短くする。
     advanced_ms.store(30000);
     const bool silent_closed = wait_fake([](FakeTransport &fake) { return !fake.closed.empty(); });
+
     // [手順] - 続けて見回りを行わせ、1 つ目の接続を閉じる動作がないかを見る。
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
     const std::vector<cplat_ipc_internal_transport_conn *> closed =
@@ -1436,6 +1451,7 @@ TEST_F(ipcServerEventTest, FirstDataDeadlineIsIoTimeoutInSystemScope)
     EXPECT_NE(nullptr, silent_slot);      // [確認_異常系] - 2 つ目の接続を受け付けること。
     EXPECT_EQ(0U, closed_before_timeout); // [確認_正常系] - io_timeout が過ぎるまでは、どちらの接続も閉じないこと。
     EXPECT_TRUE(silent_closed);           // [確認_異常系] - 何も送らない接続を、io_timeout の経過で閉じること。
+
     // [確認_正常系] - 要求を送った接続は、io_timeout の経過では閉じないこと。
     EXPECT_EQ((std::vector<cplat_ipc_internal_transport_conn *>{fake_conn(1U)}), closed);
 }
@@ -1473,8 +1489,8 @@ TEST_F(ipcServerEventTest, EventsForSlotInWorkerAreIgnoredUntilResponseSent)
     void *slot = accept_conn(0U); // [状態] - 接続を受け付けさせる。
     ASSERT_NE(nullptr, slot);     // [状態確認] - 接続のスロットが記録されること。
 
-    add_rx(0U,
-           {CPLAT_OK, 0, make_request(kMethodBlocking, "abc")}); // [状態] - 止まる処理側の関数への要求を受信させる。
+    // [状態] - 止まる処理側の関数への要求を受信させる。
+    add_rx(0U, {CPLAT_OK, 0, make_request(kMethodBlocking, "abc")});
     push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, slot, nullptr)});
     ASSERT_TRUE(wait_handler_entered()); // [状態確認] - 処理側の関数が呼ばれること。
 
@@ -1495,6 +1511,7 @@ TEST_F(ipcServerEventTest, EventsForSlotInWorkerAreIgnoredUntilResponseSent)
     // [確認_正常系] - ヘッダーと 3 バイトのペイロードの応答を送ること。
     EXPECT_EQ(CPLAT_IPC_INTERNAL_FRAME_HEADER_SIZE + 3U, sent_size(0U));
     EXPECT_EQ(0U, closed_count()); // [確認_正常系] - 応答の後も、接続を閉じないこと。
+
     // [確認_正常系] - 応答の送信の後に、待機の資源の解放を 1 回呼び出すこと。
     EXPECT_EQ(1, read_fake([](FakeTransport &fake) { return fake.end_waits_calls; }));
 }
@@ -1523,8 +1540,8 @@ TEST_F(ipcServerEventTest, FrameSplitAcrossReceivesIsAssembled)
                                      at(CPLAT_IPC_INTERNAL_FRAME_HEADER_SIZE + 2U))});
 
     // Act
-    push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, slot,
-                            nullptr)}); // [手順] - 読み取り可能のイベントを渡す。
+    // [手順] - 読み取り可能のイベントを渡す。
+    push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, slot, nullptr)});
     const bool partial_processed = wait_events_processed();
     const int handler_calls_partial = g_handler_calls.load();
     const int add_calls_partial = add_calls();
@@ -1570,8 +1587,8 @@ TEST_F(ipcServerEventTest, ReadableWithoutDataReaddsConnectionAndClosesWhenReadd
         g_fake->add_fail_calls.insert(3); // [手順] - 3 回目の reactor_add_conn が失敗するようにする。
     }
 
-    push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, slot,
-                            nullptr)}); // [手順] - 再び読み取り可能のイベントを渡す。
+    // [手順] - 再び読み取り可能のイベントを渡す。
+    push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, slot, nullptr)});
     const bool second_processed = wait_events_processed();
 
     // Assert
@@ -1818,8 +1835,8 @@ TEST_F(ipcServerEventTest, StopReturnsTimeoutWhileRequestIsInProgressThenClosesC
     void *slot = accept_conn(0U); // [状態] - 接続を受け付けさせる。
     ASSERT_NE(nullptr, slot);     // [状態確認] - 接続のスロットが記録されること。
 
-    add_rx(0U,
-           {CPLAT_OK, 0, make_request(kMethodBlocking, "abc")}); // [状態] - 止まる処理側の関数への要求を受信させる。
+    // [状態] - 止まる処理側の関数への要求を受信させる。
+    add_rx(0U, {CPLAT_OK, 0, make_request(kMethodBlocking, "abc")});
     push_events({make_event(CPLAT_IPC_INTERNAL_REACTOR_EVENT_READABLE, slot, nullptr)});
     ASSERT_TRUE(wait_handler_entered()); // [状態確認] - 処理側の関数が呼ばれること。
 

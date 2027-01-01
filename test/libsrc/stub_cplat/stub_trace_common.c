@@ -20,6 +20,7 @@ int cplat_internal_trace_resolve_timestamp(const cplat_utc_time *timestamp, cpla
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     if (fallback_used_out != NULL)
     {
         *fallback_used_out = 0;
@@ -32,6 +33,7 @@ int cplat_internal_trace_resolve_timestamp(const cplat_utc_time *timestamp, cpla
             *resolved_out = *timestamp;
             return CPLAT_OK;
         }
+
         if (fallback_used_out != NULL)
         {
             *fallback_used_out = 1;
@@ -48,6 +50,7 @@ int cplat_internal_trace_resolve_timestamp(const cplat_utc_time *timestamp, cpla
     {
         return CPLAT_OK;
     }
+
     return CPLAT_ERR_UNKNOWN;
 }
 

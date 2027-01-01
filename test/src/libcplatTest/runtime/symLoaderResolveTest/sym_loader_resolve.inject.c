@@ -38,6 +38,7 @@ int test_sym_loader_publish_resolved_pointer(cplat_sym_loader_entry *fobj, void 
     fobj->impl = impl;
     cplat_atomic_store_i32(&fobj->failed, 0, CPLAT_MEMORY_ORDER_RELEASE);
     cplat_atomic_store_i32(&fobj->resolved, 1, CPLAT_MEMORY_ORDER_RELEASE);
+
     return 0;
 }
 

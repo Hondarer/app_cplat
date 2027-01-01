@@ -59,6 +59,7 @@ TEST_F(fileApiTest, write_console_passes_characters_after_embedded_nul)
     EXPECT_TRUE(actual_ret);        // [確認_正常系] - WriteConsoleU() の戻り値が TRUE であること。
     EXPECT_EQ(5U, written);         // [確認_正常系] - written が 5 であること。
     EXPECT_EQ(5U, captured.size()); // [確認_正常系] - WriteConsoleW() が受け取った文字数が 5 であること。
+
     // [確認_正常系] - WriteConsoleW() が受け取った内容が L"ab\0cd" と一致すること。
     EXPECT_EQ(0, std::memcmp(captured.data(), L"ab\0cd", 5U * sizeof(wchar_t)));
 }
@@ -97,6 +98,7 @@ TEST_F(fileApiTest, write_console_converts_buffer_without_terminator)
     // Assert
     EXPECT_TRUE(actual_ret); // [確認_正常系] - WriteConsoleU() の戻り値が TRUE であること。
     EXPECT_EQ(6U, written);  // [確認_正常系] - written が 6 であること。
+
     // [確認_正常系] - WriteConsoleW() が受け取った内容が L"あい" と一致すること。
     EXPECT_EQ(std::wstring(L"\u3042\u3044"), captured);
 }
@@ -157,8 +159,8 @@ TEST_F(fileApiTest, write_console_rejects_null_buffer)
     HANDLE console_handle = reinterpret_cast<HANDLE>(1);
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, WriteConsoleW(_, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - WriteConsoleW() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - WriteConsoleW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, WriteConsoleW(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - lpBuffer に nullptr を渡して WriteConsoleU() を呼び出す。
@@ -183,8 +185,9 @@ TEST_F(fileApiTest, write_console_reports_out_of_memory_when_conversion_allocati
     // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回呼び出されること。
     // [Pre-Assert手順] - nullptr を返す。
     EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr));
-    EXPECT_CALL(mock_windows, WriteConsoleW(_, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - WriteConsoleW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - WriteConsoleW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, WriteConsoleW(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - 変換用メモリ確保に失敗する状態で WriteConsoleU() を呼び出す。
@@ -203,9 +206,10 @@ TEST_F(fileApiTest, write_console_rejects_invalid_utf8)
     NiceMock<Mock_windows> mock_windows;
     const char invalid_utf8[] = "\x80";
     HANDLE console_handle = reinterpret_cast<HANDLE>(1);
+
     // Pre-Assert
-    EXPECT_CALL(mock_windows, WriteConsoleW(_, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき WriteConsoleW() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき WriteConsoleW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, WriteConsoleW(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - 不正な UTF-8 を指定して WriteConsoleU() を呼び出す。
@@ -214,6 +218,7 @@ TEST_F(fileApiTest, write_console_rejects_invalid_utf8)
 
     // Assert
     EXPECT_FALSE(actual_ret); // [確認_異常系] - WriteConsoleU() の戻り値が FALSE であること。
+
     // [確認_異常系] - GetLastError() が ERROR_NO_UNICODE_TRANSLATION であること。
     EXPECT_EQ(ERROR_NO_UNICODE_TRANSLATION, error);
 }
@@ -222,9 +227,10 @@ TEST_F(fileApiTest, create_file_rejects_null_path_without_calling_native_api)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
+
     // Pre-Assert
-    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - path に nullptr を指定した CreateFileW() の呼び出しがないこと。
+    // [Pre-Assert確認_異常系] - path に nullptr を指定した CreateFileW() の呼び出しがないこと。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - path に nullptr を指定して CreateFileU() を呼び出す。
@@ -240,9 +246,10 @@ TEST_F(fileApiTest, create_file_rejects_invalid_utf8_without_calling_native_api)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
+
     // Pre-Assert
-    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき CreateFileW() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき CreateFileW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - 不正な UTF-8 を指定して CreateFileU() を呼び出す。
@@ -251,6 +258,7 @@ TEST_F(fileApiTest, create_file_rejects_invalid_utf8_without_calling_native_api)
 
     // Assert
     EXPECT_EQ(INVALID_HANDLE_VALUE, actual); // [確認_異常系] - 戻り値が INVALID_HANDLE_VALUE であること。
+
     // [確認_異常系] - GetLastError() が ERROR_NO_UNICODE_TRANSLATION であること。
     EXPECT_EQ(ERROR_NO_UNICODE_TRANSLATION, error);
 }
@@ -265,8 +273,9 @@ TEST_F(fileApiTest, create_file_reports_out_of_memory_without_calling_native_api
     // [Pre-Assert確認_異常系] - cplat_calloc() が 1 回呼び出されること。
     // [Pre-Assert手順] - nullptr を返す。
     EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).WillOnce(Return(nullptr));
-    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - 変換用メモリ確保に失敗したとき CreateFileW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - 変換用メモリ確保に失敗したとき CreateFileW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - 変換用メモリ確保に失敗する状態で CreateFileU() を呼び出す。
@@ -283,6 +292,7 @@ TEST_F(fileApiTest, create_file_preserves_native_failure_after_free)
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_windows> mock_windows;
+
     // Pre-Assert
     // [Pre-Assert確認_異常系] - CreateFileW() が 1 回呼び出されること。
     // [Pre-Assert手順] - ERROR_FILE_NOT_FOUND を設定して失敗を返す。
@@ -293,6 +303,7 @@ TEST_F(fileApiTest, create_file_preserves_native_failure_after_free)
                 SetLastError(ERROR_FILE_NOT_FOUND);
                 return INVALID_HANDLE_VALUE;
             });
+
     // [Pre-Assert確認_異常系] - cplat_free() が 1 回呼び出されること。
     // [Pre-Assert手順] - メモリを解放した後に ERROR_INVALID_HANDLE を設定する。
     EXPECT_CALL(mock_cplat, cplat_free(_))
@@ -319,6 +330,7 @@ TEST_F(fileApiTest, get_module_file_name_truncates_at_utf8_character_boundary)
     // Arrange
     NiceMock<Mock_windows> mock_windows;
     const wchar_t kModulePath[] = L"C:\\\u3042\u3044\u3046.exe";
+
     // "C:\" (3 bytes) + "あ" (3 bytes) + "い" の途中 2 bytes + NUL (1 byte) = nSize 9
     char buf[9] = {};
 
@@ -340,6 +352,7 @@ TEST_F(fileApiTest, get_module_file_name_truncates_at_utf8_character_boundary)
 
     // Assert
     EXPECT_EQ(sizeof(buf), actual_ret); // [確認_異常系] - GetModuleFileNameU() の戻り値が nSize と一致すること。
+
     // [確認_異常系] - GetLastError() が ERROR_INSUFFICIENT_BUFFER であること。
     EXPECT_EQ(ERROR_INSUFFICIENT_BUFFER, err);
     EXPECT_STREQ("C:\\\xE3\x81\x82", buf); // [確認_異常系] - buf が不完全な末尾文字を除いた "C:\\あ" であること。
@@ -351,6 +364,7 @@ TEST_F(fileApiTest, get_module_file_name_keeps_complete_character_at_buffer_end)
     // Arrange
     NiceMock<Mock_windows> mock_windows;
     const wchar_t kModulePath[] = L"C:\\\u3042\u3044.exe";
+
     // "C:\" (3 bytes) + "あ" (3 bytes) + NUL (1 byte) = nSize 7 (ちょうど "あ" で切れる)
     char buf[7] = {};
 
@@ -372,6 +386,7 @@ TEST_F(fileApiTest, get_module_file_name_keeps_complete_character_at_buffer_end)
 
     // Assert
     EXPECT_EQ(sizeof(buf), actual_ret); // [確認_異常系] - GetModuleFileNameU() の戻り値が nSize と一致すること。
+
     // [確認_異常系] - GetLastError() が ERROR_INSUFFICIENT_BUFFER であること。
     EXPECT_EQ(ERROR_INSUFFICIENT_BUFFER, err);
     EXPECT_EQ(sizeof(buf) - 1U, std::strlen(buf)); // [確認_異常系] - 格納されたバイト数が nSize - 1 であること。
@@ -436,23 +451,26 @@ TEST_F(fileApiTest, get_module_file_name_rejects_null_buffer_and_zero_size)
     char buf[16] = {};
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetModuleFileNameW(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - GetModuleFileNameW() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - GetModuleFileNameW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, GetModuleFileNameW(_, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - lpFilename に nullptr を渡して GetModuleFileNameU() を呼び出す。
     DWORD null_ret = GetModuleFileNameU(nullptr, nullptr, sizeof(buf));
     DWORD null_err = GetLastError();
     SetLastError(ERROR_SUCCESS);
+
     // [手順] - nSize に 0 を渡して GetModuleFileNameU() を呼び出す。
     DWORD zero_ret = GetModuleFileNameU(nullptr, buf, 0U);
     DWORD zero_err = GetLastError();
 
     // Assert
     EXPECT_EQ(0U, null_ret); // [確認_異常系] - lpFilename が nullptr のとき戻り値が 0 であること。
+
     // [確認_異常系] - lpFilename が nullptr のとき ERROR_INVALID_PARAMETER が設定されること。
     EXPECT_EQ(ERROR_INVALID_PARAMETER, null_err);
     EXPECT_EQ(0U, zero_ret); // [確認_異常系] - nSize が 0 のとき戻り値が 0 であること。
+
     // [確認_異常系] - nSize が 0 のとき ERROR_INVALID_PARAMETER が設定されること。
     EXPECT_EQ(ERROR_INVALID_PARAMETER, zero_err);
 }
@@ -465,23 +483,26 @@ TEST_F(fileApiTest, get_volume_path_name_rejects_null_buffer_and_zero_size)
     char buf[16] = {'X'};
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_utf8_to_wstr_alloc(_, _))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_utf8_to_wstr_alloc() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - cplat_utf8_to_wstr_alloc() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_utf8_to_wstr_alloc(_, _)).Times(0);
 
     // Act
     // [手順] - lpszVolumePathName に nullptr を渡して GetVolumePathNameU() を呼び出す。
     BOOL null_ret = GetVolumePathNameU("C:\\", nullptr, sizeof(buf));
     DWORD null_err = GetLastError();
     SetLastError(ERROR_SUCCESS);
+
     // [手順] - cchBufferLength に 0 を渡して GetVolumePathNameU() を呼び出す。
     BOOL zero_ret = GetVolumePathNameU("C:\\", buf, 0U);
     DWORD zero_err = GetLastError();
 
     // Assert
     EXPECT_EQ(FALSE, null_ret); // [確認_異常系] - lpszVolumePathName が nullptr のとき戻り値が FALSE であること。
+
     // [確認_異常系] - lpszVolumePathName が nullptr のとき ERROR_INVALID_PARAMETER が設定されること。
     EXPECT_EQ(static_cast<DWORD>(ERROR_INVALID_PARAMETER), null_err);
     EXPECT_EQ(FALSE, zero_ret); // [確認_異常系] - cchBufferLength が 0 のとき戻り値が FALSE であること。
+
     // [確認_異常系] - cchBufferLength が 0 のとき ERROR_INVALID_PARAMETER が設定されること。
     EXPECT_EQ(static_cast<DWORD>(ERROR_INVALID_PARAMETER), zero_err);
     EXPECT_EQ('X', buf[0]); // [確認_異常系] - cchBufferLength が 0 のとき buf が書き換えられないこと。

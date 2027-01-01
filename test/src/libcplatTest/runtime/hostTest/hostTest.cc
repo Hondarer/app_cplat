@@ -41,6 +41,7 @@ TEST_F(hostTest, GetsHostnameSuccess)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_host_get_name() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - name[0] が '\0' 以外であること。(取得したホスト名が空文字列でないことの確認)
     EXPECT_NE('\0', name[0]);
 }
@@ -56,18 +57,23 @@ TEST_F(hostTest, RejectsInvalidOutputArguments)
     // Act
     // [手順] - 出力先に nullptr を指定して cplat_host_get_name() を呼び出す。
     int actual_ret_null = cplat_host_get_name(nullptr, sizeof(name));
+
     // [手順] - 出力先サイズに 0 を指定して cplat_host_get_name() を呼び出す。
     int actual_ret_zero = cplat_host_get_name(name, 0);
+
     // [手順] - 出力先サイズに INT_MAX を超える値を指定して cplat_host_get_name() を呼び出す。
     int actual_ret_too_big = cplat_host_get_name(name, (size_t)INT_MAX + 1u);
 
     // Assert
     // [確認_異常系] - 出力先が nullptr の cplat_host_get_name() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null);
+
     // [確認_異常系] - 出力先サイズが 0 の cplat_host_get_name() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_zero);
+
     // [確認_異常系] - 出力先サイズが INT_MAX を超える cplat_host_get_name() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_too_big);
+
     // [確認_異常系] - name[0] が 'x' であること。(不正引数の呼び出しで出力先が変更されないことの確認)
     EXPECT_EQ('x', name[0]);
 }
@@ -87,6 +93,7 @@ TEST_F(hostTest, ReportsSmallBuffer)
     // Assert
     // [確認_異常系] - cplat_host_get_name() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+
     // [確認_異常系] - name[0] が '\0' であること。(バッファー不足時に出力先が空文字列であることの確認)
     EXPECT_EQ('\0', name[0]);
 }
@@ -204,6 +211,7 @@ TEST_F(hostTest, CopiesMockedComputerName)
                 *size = needed - 1u;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - cplat_wstr_to_utf8() が sizeof(name)、L"testhost" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_wstr_to_utf8() から、"testhost" を出力して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_wstr_to_utf8(_, sizeof(name), _, StrEq(L"testhost")))
@@ -254,6 +262,7 @@ TEST_F(hostTest, ReportsWstrToUtf8OsError)
                 *size = (DWORD)(CPLAT_COUNTOF(kName)) - 1u;
                 return TRUE;
             });
+
     // [Pre-Assert手順] - 変換関数が出力先を空にして CPLAT_ERR_PERMISSION_DENIED を返す。
     // [Pre-Assert確認_異常系] - cplat_wstr_to_utf8() が CPLAT_ERR_PERMISSION_DENIED を返すこと。
     EXPECT_CALL(mock_cplat, cplat_wstr_to_utf8(_, sizeof(name), _, StrEq(L"testhost")))
@@ -274,6 +283,7 @@ TEST_F(hostTest, ReportsWstrToUtf8OsError)
     // Assert
     // [確認_異常系] - cplat_host_get_name() が変換関数の結果コードを返すこと。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+
     // [確認_異常系] - name[0] が '\0' であること。(UTF-8 変換失敗時に出力先が空文字列であることの確認)
     EXPECT_EQ('\0', name[0]);
 }
@@ -289,6 +299,7 @@ TEST_F(hostTest, ReportsComputerNameMoreData)
     // [Pre-Assert確認_異常系] - GetComputerNameExW() が ComputerNameDnsHostname を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetComputerNameExW() から FALSE を返す。
     EXPECT_CALL(mock_windows, GetComputerNameExW(_, _, _, ComputerNameDnsHostname, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_MORE_DATA を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_MORE_DATA));
@@ -314,6 +325,7 @@ TEST_F(hostTest, ReportsComputerNameOsError)
     // [Pre-Assert確認_異常系] - GetComputerNameExW() が ComputerNameDnsHostname を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetComputerNameExW() から FALSE を返す。
     EXPECT_CALL(mock_windows, GetComputerNameExW(_, _, _, ComputerNameDnsHostname, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_ACCESS_DENIED));

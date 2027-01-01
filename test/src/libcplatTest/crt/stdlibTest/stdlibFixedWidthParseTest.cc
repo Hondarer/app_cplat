@@ -37,9 +37,8 @@ TEST(stdlibFixedWidthParseTest, int8_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] =
-            cplat_parse_int8(&values[i], cases[i].text,
-                             cases[i].base); // [手順] - 各入力と基数を指定して cplat_parse_int8() を呼び出す。
+        // [手順] - 各入力と基数を指定して cplat_parse_int8() を呼び出す。
+        actual_ret[i] = cplat_parse_int8(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -85,8 +84,8 @@ TEST(stdlibFixedWidthParseTest, int8_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_int8(&values[i], cases[i].text,
-                                         cases[i].base); // [手順] - 不正入力を指定して cplat_parse_int8() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_int8() を呼び出す。
+        actual_ret[i] = cplat_parse_int8(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -106,8 +105,8 @@ TEST(stdlibFixedWidthParseTest, int8_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_int8(nullptr, "1", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_int8() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_int8() を呼び出す。
+    int actual_ret = cplat_parse_int8(nullptr, "1", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - nullptr 出力先が無効引数として拒否されること。
@@ -146,9 +145,8 @@ TEST(stdlibFixedWidthParseTest, int16_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] =
-            cplat_parse_int16(&values[i], cases[i].text,
-                              cases[i].base); // [手順] - 各入力と基数を指定して cplat_parse_int16() を呼び出す。
+        // [手順] - 各入力と基数を指定して cplat_parse_int16() を呼び出す。
+        actual_ret[i] = cplat_parse_int16(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -194,8 +192,8 @@ TEST(stdlibFixedWidthParseTest, int16_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_int16(
-            &values[i], cases[i].text, cases[i].base); // [手順] - 不正入力を指定して cplat_parse_int16() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_int16() を呼び出す。
+        actual_ret[i] = cplat_parse_int16(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -203,6 +201,7 @@ TEST(stdlibFixedWidthParseTest, int16_invalid_values_preserve_output)
     {
         SCOPED_TRACE(i);
         EXPECT_EQ(cases[i].expected, actual_ret[i]); // [確認_異常系 回数=13] - エラーが各入力の期待値と一致すること。
+
         // [確認_異常系 回数=13] - 失敗時の出力先が 42 のままであること。
         EXPECT_EQ(static_cast<int16_t>(42), values[i]);
     }
@@ -216,8 +215,8 @@ TEST(stdlibFixedWidthParseTest, int16_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_int16(nullptr, "1", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_int16() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_int16() を呼び出す。
+    int actual_ret = cplat_parse_int16(nullptr, "1", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - nullptr 出力先が無効引数として拒否されること。
@@ -255,9 +254,8 @@ TEST(stdlibFixedWidthParseTest, int32_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] =
-            cplat_parse_int32(&values[i], cases[i].text,
-                              cases[i].base); // [手順] - 各入力と基数を指定して cplat_parse_int32() を呼び出す。
+        // [手順] - 各入力と基数を指定して cplat_parse_int32() を呼び出す。
+        actual_ret[i] = cplat_parse_int32(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -303,8 +301,8 @@ TEST(stdlibFixedWidthParseTest, int32_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_int32(
-            &values[i], cases[i].text, cases[i].base); // [手順] - 不正入力を指定して cplat_parse_int32() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_int32() を呼び出す。
+        actual_ret[i] = cplat_parse_int32(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -312,6 +310,7 @@ TEST(stdlibFixedWidthParseTest, int32_invalid_values_preserve_output)
     {
         SCOPED_TRACE(i);
         EXPECT_EQ(cases[i].expected, actual_ret[i]); // [確認_異常系 回数=13] - エラーが各入力の期待値と一致すること。
+
         // [確認_異常系 回数=13] - 失敗時の出力先が 42 のままであること。
         EXPECT_EQ(static_cast<int32_t>(42), values[i]);
     }
@@ -325,8 +324,8 @@ TEST(stdlibFixedWidthParseTest, int32_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_int32(nullptr, "1", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_int32() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_int32() を呼び出す。
+    int actual_ret = cplat_parse_int32(nullptr, "1", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - nullptr 出力先が無効引数として拒否されること。
@@ -362,9 +361,8 @@ TEST(stdlibFixedWidthParseTest, uint8_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] =
-            cplat_parse_uint8(&values[i], cases[i].text,
-                              cases[i].base); // [手順] - 各入力と基数を指定して cplat_parse_uint8() を呼び出す。
+        // [手順] - 各入力と基数を指定して cplat_parse_uint8() を呼び出す。
+        actual_ret[i] = cplat_parse_uint8(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -413,8 +411,8 @@ TEST(stdlibFixedWidthParseTest, uint8_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_uint8(
-            &values[i], cases[i].text, cases[i].base); // [手順] - 不正入力を指定して cplat_parse_uint8() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_uint8() を呼び出す。
+        actual_ret[i] = cplat_parse_uint8(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -422,6 +420,7 @@ TEST(stdlibFixedWidthParseTest, uint8_invalid_values_preserve_output)
     {
         SCOPED_TRACE(i);
         EXPECT_EQ(cases[i].expected, actual_ret[i]); // [確認_異常系 回数=16] - エラーが各入力の期待値と一致すること。
+
         // [確認_異常系 回数=16] - 失敗時の出力先が 42 のままであること。
         EXPECT_EQ(static_cast<uint8_t>(42), values[i]);
     }
@@ -435,8 +434,8 @@ TEST(stdlibFixedWidthParseTest, uint8_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_uint8(nullptr, "1", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_uint8() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_uint8() を呼び出す。
+    int actual_ret = cplat_parse_uint8(nullptr, "1", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - nullptr 出力先が無効引数として拒否されること。
@@ -472,9 +471,8 @@ TEST(stdlibFixedWidthParseTest, uint16_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] =
-            cplat_parse_uint16(&values[i], cases[i].text,
-                               cases[i].base); // [手順] - 各入力と基数を指定して cplat_parse_uint16() を呼び出す。
+        // [手順] - 各入力と基数を指定して cplat_parse_uint16() を呼び出す。
+        actual_ret[i] = cplat_parse_uint16(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -523,8 +521,8 @@ TEST(stdlibFixedWidthParseTest, uint16_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_uint16(
-            &values[i], cases[i].text, cases[i].base); // [手順] - 不正入力を指定して cplat_parse_uint16() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_uint16() を呼び出す。
+        actual_ret[i] = cplat_parse_uint16(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -532,6 +530,7 @@ TEST(stdlibFixedWidthParseTest, uint16_invalid_values_preserve_output)
     {
         SCOPED_TRACE(i);
         EXPECT_EQ(cases[i].expected, actual_ret[i]); // [確認_異常系 回数=16] - エラーが各入力の期待値と一致すること。
+
         // [確認_異常系 回数=16] - 失敗時の出力先が 42 のままであること。
         EXPECT_EQ(static_cast<uint16_t>(42), values[i]);
     }
@@ -545,8 +544,8 @@ TEST(stdlibFixedWidthParseTest, uint16_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_uint16(nullptr, "1", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_uint16() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_uint16() を呼び出す。
+    int actual_ret = cplat_parse_uint16(nullptr, "1", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - nullptr 出力先が無効引数として拒否されること。
@@ -581,9 +580,8 @@ TEST(stdlibFixedWidthParseTest, uint32_valid_values)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] =
-            cplat_parse_uint32(&values[i], cases[i].text,
-                               cases[i].base); // [手順] - 各入力と基数を指定して cplat_parse_uint32() を呼び出す。
+        // [手順] - 各入力と基数を指定して cplat_parse_uint32() を呼び出す。
+        actual_ret[i] = cplat_parse_uint32(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -632,8 +630,8 @@ TEST(stdlibFixedWidthParseTest, uint32_invalid_values_preserve_output)
     // Act
     for (size_t i = 0; i < cases.size(); i++)
     {
-        actual_ret[i] = cplat_parse_uint32(
-            &values[i], cases[i].text, cases[i].base); // [手順] - 不正入力を指定して cplat_parse_uint32() を呼び出す。
+        // [手順] - 不正入力を指定して cplat_parse_uint32() を呼び出す。
+        actual_ret[i] = cplat_parse_uint32(&values[i], cases[i].text, cases[i].base);
     }
 
     // Assert
@@ -641,6 +639,7 @@ TEST(stdlibFixedWidthParseTest, uint32_invalid_values_preserve_output)
     {
         SCOPED_TRACE(i);
         EXPECT_EQ(cases[i].expected, actual_ret[i]); // [確認_異常系 回数=16] - エラーが各入力の期待値と一致すること。
+
         // [確認_異常系 回数=16] - 失敗時の出力先が 42 のままであること。
         EXPECT_EQ(static_cast<uint32_t>(42), values[i]);
     }
@@ -654,8 +653,8 @@ TEST(stdlibFixedWidthParseTest, uint32_null_output)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_parse_uint32(nullptr, "1", 10); // [手順] - 出力先に nullptr を指定して cplat_parse_uint32() を呼び出す。
+    // [手順] - 出力先に nullptr を指定して cplat_parse_uint32() を呼び出す。
+    int actual_ret = cplat_parse_uint32(nullptr, "1", 10);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret); // [確認_異常系] - nullptr 出力先が無効引数として拒否されること。

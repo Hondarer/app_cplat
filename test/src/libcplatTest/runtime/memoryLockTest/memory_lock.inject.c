@@ -59,6 +59,7 @@ cplat_memory_lock_scope *test_memory_lock_create_scope(const int locked_all)
     {
         scope->locked_all = locked_all;
     }
+
     return scope;
 }
 

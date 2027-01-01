@@ -49,8 +49,8 @@ TEST_F(serviceLinuxTest, run_fails_without_calling_on_start_when_sd_event_new_fa
     EXPECT_CALL(mock_systemd, sd_event_new(_, _, _, _)).WillOnce(Return(-ENOMEM));
 
     // Act
-    int actual_ret = cplat_service_run(
-        &def, &exit_code); // [手順] - sd_event_new() が失敗する状態で cplat_service_run() を呼び出す。
+    // [手順] - sd_event_new() が失敗する状態で cplat_service_run() を呼び出す。
+    int actual_ret = cplat_service_run(&def, &exit_code);
 
     // Assert
     // [確認_異常系] - cplat_service_run() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -65,14 +65,17 @@ TEST_F(serviceLinuxTest, watchdog_adjusts_join_timeout_dynamically)
     // Arrange
     NiceMock<Mock_systemd> mock_systemd;
     cplat_service_definition def = make_def();
+
     // [状態] - サービスの実行準備をする。
     // [状態確認] - cplat_service_prepare_run() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_service_prepare_run());
+
     // [状態] - 停止処理の初期化をする。
     // [状態確認] - cplat_internal_service_stop_init() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_internal_service_stop_init());
-    ON_CALL(mock_systemd, sd_bus_open_system(_, _, _, _))
-        .WillByDefault(Return(-ENOENT)); // [状態] - D-Bus に接続できない状態とする。
+
+    // [状態] - D-Bus に接続できない状態とする。
+    ON_CALL(mock_systemd, sd_bus_open_system(_, _, _, _)).WillByDefault(Return(-ENOENT));
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - sd_watchdog_enabled() が 2 回呼び出されること。

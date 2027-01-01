@@ -64,15 +64,18 @@ class stringCatalogFilterCategoryTest : public Test
         {
             return CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX;
         }
+
         if (cplat_string_catalog_filter_slot_apply(slot_, image, kImageSize, &diagnostic, 1U, &invalid_count) !=
             CPLAT_OK)
         {
             return CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX;
         }
+
         if (invalid_count == 0U)
         {
             return CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE;
         }
+
         return diagnostic.error;
     }
 
@@ -81,6 +84,7 @@ class stringCatalogFilterCategoryTest : public Test
         cplat_string_catalog_filter_state state = CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH;
 
         (void)cplat_string_catalog_filter_slot_test(slot_, string_key, &state);
+
         return state;
     }
 
@@ -106,30 +110,34 @@ TEST_F(stringCatalogFilterCategoryTest, level_name_and_number_give_same_result)
     // Pre-Assert
 
     // Act_1
-    actual_error_name =
-        apply_line("category <= WARNING"); // [手順] - レベル名で書いた条件式を指定して apply_line() を呼び出す。
+    // [手順] - レベル名で書いた条件式を指定して apply_line() を呼び出す。
+    actual_error_name = apply_line("category <= WARNING");
     actual_failed_name = state_of(FILTER_TEST_TRACE_KEY_JOB_FAILED);
     actual_started_name = state_of(FILTER_TEST_TRACE_KEY_WORKER_STARTED);
 
     // Assert_1
     // [確認_正常系] - レベル名の条件式に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, actual_error_name);
+
     // [確認_正常系] - レベル名の条件式の JOB_FAILED に対する state_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_failed_name);
+
     // [確認_正常系] - レベル名の条件式の WORKER_STARTED に対する state_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, actual_started_name);
 
     // Act_2
-    actual_error_number =
-        apply_line("category <= 2"); // [手順] - 数値で書いた条件式を指定して apply_line() を呼び出す。
+    // [手順] - 数値で書いた条件式を指定して apply_line() を呼び出す。
+    actual_error_number = apply_line("category <= 2");
     actual_failed_number = state_of(FILTER_TEST_TRACE_KEY_JOB_FAILED);
     actual_started_number = state_of(FILTER_TEST_TRACE_KEY_WORKER_STARTED);
 
     // Assert_2
     // [確認_正常系] - 数値の条件式に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, actual_error_number);
+
     // [確認_正常系] - 数値の条件式の JOB_FAILED に対する state_of() の戻り値がレベル名の条件式の JOB_FAILED に対する state_of() の戻り値と一致すること。
     EXPECT_EQ(actual_failed_name, actual_failed_number);
+
     // [確認_正常系] - 数値の条件式の WORKER_STARTED に対する state_of() の戻り値がレベル名の条件式の WORKER_STARTED に対する state_of() の戻り値と一致すること。
     EXPECT_EQ(actual_started_name, actual_started_number);
 }
@@ -147,26 +155,34 @@ TEST_F(stringCatalogFilterCategoryTest, out_of_range_values_are_rejected)
     // Pre-Assert
 
     // Act
-    cplat_string_catalog_filter_line_error actual_upper =
-        apply_line("category <= 7"); // [手順] - 上限を超える値を指定して apply_line() を呼び出す。
-    cplat_string_catalog_filter_line_error actual_negative =
-        apply_line("category == -1"); // [手順] - 負の値を指定して apply_line() を呼び出す。
-    cplat_string_catalog_filter_line_error actual_fraction =
-        apply_line("category between 1 and 2.5"); // [手順] - 整数でない値を指定して apply_line() を呼び出す。
-    cplat_string_catalog_filter_line_error actual_list =
-        apply_line("category in [0, 9]"); // [手順] - 列挙の一部が範囲外の値を指定して apply_line() を呼び出す。
-    cplat_string_catalog_filter_line_error actual_boundary =
-        apply_line("category in [0, 6, 2.0]"); // [手順] - 範囲の両端と整数値の実数を指定して apply_line() を呼び出す。
+    // [手順] - 上限を超える値を指定して apply_line() を呼び出す。
+    cplat_string_catalog_filter_line_error actual_upper = apply_line("category <= 7");
+
+    // [手順] - 負の値を指定して apply_line() を呼び出す。
+    cplat_string_catalog_filter_line_error actual_negative = apply_line("category == -1");
+
+    // [手順] - 整数でない値を指定して apply_line() を呼び出す。
+    cplat_string_catalog_filter_line_error actual_fraction = apply_line("category between 1 and 2.5");
+
+    // [手順] - 列挙の一部が範囲外の値を指定して apply_line() を呼び出す。
+    cplat_string_catalog_filter_line_error actual_list = apply_line("category in [0, 9]");
+
+    // [手順] - 範囲の両端と整数値の実数を指定して apply_line() を呼び出す。
+    cplat_string_catalog_filter_line_error actual_boundary = apply_line("category in [0, 6, 2.0]");
 
     // Assert
     // [確認_異常系] - 上限を超える値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE, actual_upper);
+
     // [確認_異常系] - 負の値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE, actual_negative);
+
     // [確認_異常系] - 整数でない値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE, actual_fraction);
+
     // [確認_異常系] - 範囲外の値を含む列挙に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_CATEGORY_OUT_OF_RANGE, actual_list);
+
     // [確認_正常系] - 範囲内の値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, actual_boundary);
 }
@@ -184,8 +200,8 @@ TEST_F(stringCatalogFilterCategoryTest, unknown_level_name_is_rejected)
     // Pre-Assert
 
     // Act
-    cplat_string_catalog_filter_line_error actual_error = apply_line(
-        "category in [INFO, FOO]"); // [手順] - 未知のレベル名を含む条件式を指定して apply_line() を呼び出す。
+    // [手順] - 未知のレベル名を含む条件式を指定して apply_line() を呼び出す。
+    cplat_string_catalog_filter_line_error actual_error = apply_line("category in [INFO, FOO]");
 
     // Assert
     // [確認_異常系] - 未知のレベル名に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_CATEGORY_NAME であること。
@@ -202,14 +218,16 @@ TEST_F(stringCatalogFilterCategoryTest, without_category_names_category_is_anony
     // Pre-Assert
 
     // Act
-    cplat_string_catalog_filter_line_error actual_large =
-        apply_line("category <= 99"); // [手順] - 大きな値を指定して apply_line() を呼び出す。
-    cplat_string_catalog_filter_line_error actual_name =
-        apply_line("category <= WARNING"); // [手順] - レベル名を指定して apply_line() を呼び出す。
+    // [手順] - 大きな値を指定して apply_line() を呼び出す。
+    cplat_string_catalog_filter_line_error actual_large = apply_line("category <= 99");
+
+    // [手順] - レベル名を指定して apply_line() を呼び出す。
+    cplat_string_catalog_filter_line_error actual_name = apply_line("category <= WARNING");
 
     // Assert
     // [確認_正常系] - 大きな分類値に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, actual_large);
+
     // [確認_異常系] - レベル名に対する apply_line() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_KEY_NAME であること。(分類値の名前を設定しない場合は WARNING を文字列キーの名前として解決することの確認)
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_KEY_NAME, actual_name);
 }
@@ -235,7 +253,8 @@ TEST_F(stringCatalogFilterCategoryTest, category_names_preserve_key_disjunction)
     // Assert
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, error);     // [確認_正常系] - 条件式にエラーがないこと。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, failed); // [確認_正常系] - JOB_FAILED が一致すること。
-    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH,
-              started); // [確認_正常系] - WORKER_STARTED が一致しないこと。
+
+    // [確認_正常系] - WORKER_STARTED が一致しないこと。
+    EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, started);
 }
 // [サブ手順参照 名前=stringCatalogFilterCategoryTest.TearDown]

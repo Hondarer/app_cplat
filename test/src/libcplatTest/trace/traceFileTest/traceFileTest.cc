@@ -39,6 +39,7 @@ static cplat_utc_time make_fixed_timestamp(void)
     cplat_utc_time timestamp;
     timestamp.tv_sec = 1714100645LL;
     timestamp.tv_nsec = 678000000;
+
     return timestamp;
 }
 
@@ -72,6 +73,7 @@ constexpr uint64_t kDefaultFileIndex = 100;
 static void set_file_id(cplat_file_id *id_out, uint64_t index)
 {
     id_out->volume = 1;
+
     /* 識別子の 16 バイトのうち、先頭 8 バイトに index を置き、残りを 0 にする。 */
     memset(id_out->index, 0, sizeof(id_out->index));
     memcpy(id_out->index, &index, sizeof(index));
@@ -94,6 +96,7 @@ class traceFileTest : public traceFileRegistryTest
                     set_fixed_realtime(ts);
                     return CPLAT_OK;
                 }); // [状態] - cplat_utc_time_now() から、固定の現在時刻を設定して戻るように既定動作を設定する。
+
         // [状態] - cplat_local_time_format_rfc3339() から、"2026-04-26T03:04:05.678+09:00" を格納して 0 を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
             .WillByDefault(
@@ -102,6 +105,7 @@ class traceFileTest : public traceFileRegistryTest
                     snprintf(buf, buf_size, "%s", "2026-04-26T03:04:05.678+09:00");
                     return 0;
                 });
+
         // [状態] - cplat_file_open() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_file_open(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
         ON_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -111,12 +115,16 @@ class traceFileTest : public traceFileRegistryTest
                     *size_out = 0;
                     return 0;
                 }); // [状態] - cplat_file_get_size() から、サイズに 0 を設定して 0 を返すように既定動作を設定する。
+
         // [状態] - cplat_file_write() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_file_close() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_file_close(_, _)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_remove() から 0 を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_remove(_, _)).WillByDefault(Return(0));
+
         // [状態] - cplat_rename() から 0 を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_rename(_, _, _)).WillByDefault(Return(0));
 
@@ -129,6 +137,7 @@ class traceFileTest : public traceFileRegistryTest
                     set_file_id(id_out, kDefaultFileIndex);
                     return 0;
                 });
+
         // [状態] - cplat_file_get_path_id() から、既定のファイル同一性を設定して 0 を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_file_get_path_id(_, _, _))
             .WillByDefault(
@@ -148,10 +157,13 @@ class traceFileTest : public traceFileRegistryTest
                     *lock = (cplat_interprocess_lock *)&dummy_lock;
                     return CPLAT_OK;
                 });
+
         // [状態] - cplat_interprocess_lock_lock() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_interprocess_lock_lock(_, _)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_interprocess_lock_unlock() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_interprocess_lock_unlock(_)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_interprocess_lock_dispose() から戻るように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_interprocess_lock_dispose(_)).WillByDefault(Return());
     }
@@ -167,8 +179,8 @@ TEST_F(traceFileTest, test_create_returns_null_for_null_path)
     // Pre-Assert
 
     // Act
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        nullptr, 0, 0, 0); // [手順] - path に nullptr を指定して cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - path に nullptr を指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(nullptr, 0, 0, 0);
 
     // Assert
     EXPECT_EQ(nullptr, handle); // [確認_異常系] - cplat_trace_file_sink_create() の戻り値が nullptr であること。
@@ -185,6 +197,7 @@ TEST_F(traceFileTest, test_create_opens_file_with_default_flags)
     // [Pre-Assert確認_正常系] - cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_file_get_size() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 123 を設定して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -196,9 +209,8 @@ TEST_F(traceFileTest, test_create_opens_file_with_default_flags)
             });
 
     // Act
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "trace.log", 0, 0,
-        0); // [手順] - パス "trace.log" と既定値を指定して cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - パス "trace.log" と既定値を指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
 
     // Assert
     EXPECT_NE(nullptr, handle); // [確認_正常系] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
@@ -224,9 +236,9 @@ TEST_F(traceFileTest, test_create_opens_buffered_file_without_write_through)
         .WillOnce(Return(CPLAT_OK));
 
     // Act
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "buffered.log", 0, 0,
-        CPLAT_TRACE_FILE_SINK_OS_BUFFERED); // [手順] - パス "buffered.log" と OS バッファー モードを指定して cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - パス "buffered.log" と OS バッファー モードを指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle =
+        cplat_trace_file_sink_create("buffered.log", 0, 0, CPLAT_TRACE_FILE_SINK_OS_BUFFERED);
 
     // Assert
     ASSERT_NE(nullptr, handle); // [確認_正常系] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
@@ -244,18 +256,22 @@ TEST_F(traceFileTest, test_create_retries_file_open_after_initial_failure)
 
     // Pre-Assert
     InSequence seq;
+
     // [Pre-Assert確認_正常系] - 初回の cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(-1));
+
     // [Pre-Assert確認_正常系] - 3000 [ms] を指定した cplat_sleep() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_sleep() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_sleep(testing::Truly([](const cplat_timespan timeout)
                                            { return cplat_test_timespan_equals_milliseconds(timeout, 3000); })))
         .WillOnce(Return(CPLAT_OK));
+
     // [Pre-Assert確認_正常系] - リトライの cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - リトライ成功後の cplat_file_get_size() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 0 を設定して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -267,9 +283,8 @@ TEST_F(traceFileTest, test_create_retries_file_open_after_initial_failure)
             });
 
     // Act
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "trace.log", 0, 0,
-        0); // [手順] - 初回の cplat_file_open() が失敗する状態で、パス "trace.log" を指定して cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - 初回の cplat_file_open() が失敗する状態で、パス "trace.log" を指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
 
     // Assert
     EXPECT_NE(nullptr, handle); // [確認_正常系] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
@@ -290,44 +305,50 @@ TEST_F(traceFileTest, test_create_returns_null_after_file_open_retry_exhausted)
 
     // Pre-Assert
     InSequence seq;
+
     // [Pre-Assert確認_異常系] - 初回の cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(-1));
+
     // [Pre-Assert確認_異常系] - 3000 [ms] を指定した cplat_sleep() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_sleep() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_sleep(testing::Truly([](const cplat_timespan timeout)
                                            { return cplat_test_timespan_equals_milliseconds(timeout, 3000); })))
         .WillOnce(Return(CPLAT_OK));
+
     // [Pre-Assert確認_異常系] - 1 回目のリトライの cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(-1));
+
     // [Pre-Assert確認_異常系] - 3000 [ms] を指定した cplat_sleep() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_sleep() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_sleep(testing::Truly([](const cplat_timespan timeout)
                                            { return cplat_test_timespan_equals_milliseconds(timeout, 3000); })))
         .WillOnce(Return(CPLAT_OK));
+
     // [Pre-Assert確認_異常系] - 2 回目のリトライの cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(-1));
+
     // [Pre-Assert確認_異常系] - 3000 [ms] を指定した cplat_sleep() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_sleep() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat,
                 cplat_sleep(testing::Truly([](const cplat_timespan timeout)
                                            { return cplat_test_timespan_equals_milliseconds(timeout, 3000); })))
         .WillOnce(Return(CPLAT_OK));
+
     // [Pre-Assert確認_異常系] - 3 回目のリトライの cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(-1));
-    EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
-        .Times(AtLeast(
-            1)); // [Pre-Assert確認_異常系] - cplat_file_close() が 1 回以上呼び出されること。(失敗経路で開いたファイルを閉じることの確認)
+
+    // [Pre-Assert確認_異常系] - cplat_file_close() が 1 回以上呼び出されること。(失敗経路で開いたファイルを閉じることの確認)
+    EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(AtLeast(1));
 
     // Act
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "trace.log", 0, 0,
-        0); // [手順] - cplat_file_open() が失敗し続ける状態で、パス "trace.log" を指定して cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - cplat_file_open() が失敗し続ける状態で、パス "trace.log" を指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
 
     // Assert
     EXPECT_EQ(nullptr, handle); // [確認_異常系] - cplat_trace_file_sink_create() の戻り値が nullptr であること。
@@ -339,8 +360,8 @@ TEST_F(traceFileTest, test_create_returns_null_after_file_open_retry_exhausted)
 TEST_F(traceFileTest, test_write_formats_info_line)
 {
     // Arrange
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("trace.log", 0, 0, 0); // [状態] - 初期化済みの file sink を用意する。
+    // [状態] - 初期化済みの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
@@ -357,9 +378,8 @@ TEST_F(traceFileTest, test_write_formats_info_line)
             });
 
     // Act
-    int result = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "hello"); // [手順] - INFO レベルと "hello" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - INFO レベルと "hello" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "hello");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_trace_file_sink_write() の戻り値が CPLAT_OK であること。
@@ -374,8 +394,8 @@ TEST_F(traceFileTest, test_write_formats_info_line)
 TEST_F(traceFileTest, test_write_formats_debug_marker)
 {
     // Arrange
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("trace.log", 0, 0, 0); // [状態] - 初期化済みの file sink を用意する。
+    // [状態] - 初期化済みの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
@@ -392,9 +412,8 @@ TEST_F(traceFileTest, test_write_formats_debug_marker)
             });
 
     // Act
-    int result = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_DEBUG, nullptr,
-        "debug line"); // [手順] - DEBUG レベルと "debug line" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - DEBUG レベルと "debug line" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_DEBUG, nullptr, "debug line");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_trace_file_sink_write() の戻り値が CPLAT_OK であること。
@@ -409,14 +428,15 @@ TEST_F(traceFileTest, test_write_formats_debug_marker)
 TEST_F(traceFileTest, test_write_uses_explicit_timestamp_without_internal_clock)
 {
     // Arrange
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("trace.log", 0, 0, 0); // [状態] - 初期化済みの file sink を用意する。
+    // [状態] - 初期化済みの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
     cplat_utc_time timestamp = make_fixed_timestamp();
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
-        .Times(0); // [Pre-Assert確認_正常系] - 明示タイムスタンプ指定時に cplat_utc_time_now() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - 明示タイムスタンプ指定時に cplat_utc_time_now() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_)).Times(0);
+
     // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_write() から、書式化した行を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
@@ -430,9 +450,8 @@ TEST_F(traceFileTest, test_write_uses_explicit_timestamp_without_internal_clock)
             });
 
     // Act
-    int result = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, &timestamp,
-        "explicit hello"); // [手順] - 明示タイムスタンプと "explicit hello" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - 明示タイムスタンプと "explicit hello" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, &timestamp, "explicit hello");
 
     // Assert
     // [確認_正常系] - 明示タイムスタンプ付きの cplat_trace_file_sink_write() の戻り値が CPLAT_OK であること。
@@ -448,8 +467,8 @@ TEST_F(traceFileTest, test_write_uses_explicit_timestamp_without_internal_clock)
 TEST_F(traceFileTest, test_write_returns_minus_one_on_file_error)
 {
     // Arrange
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("trace.log", 0, 0, 0); // [状態] - 初期化済みの file sink を用意する。
+    // [状態] - 初期化済みの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
@@ -458,9 +477,8 @@ TEST_F(traceFileTest, test_write_returns_minus_one_on_file_error)
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(-1));
 
     // Act
-    int result = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "write error"); // [手順] - cplat_file_write() が失敗する状態で、"write error" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - cplat_file_write() が失敗する状態で、"write error" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "write error");
 
     // Assert
     // [確認_異常系] - cplat_trace_file_sink_write() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -476,15 +494,15 @@ TEST_F(traceFileTest, test_write_returns_minus_one_on_file_error)
 TEST_F(traceFileTest, test_write_falls_back_from_invalid_explicit_timestamp)
 {
     // Arrange
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("trace.log", 0, 0, 0); // [状態] - 初期化済みの file sink を用意する。
+    // [状態] - 初期化済みの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
     cplat_utc_time invalid_timestamp = {1714100645LL, 1000000000};
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_))
-        .Times(
-            1); // [Pre-Assert確認_異常系] - 不正な明示タイムスタンプのとき cplat_utc_time_now() が 1 回呼び出されること。(現在時刻へ代替したことの確認)
+    // [Pre-Assert確認_異常系] - 不正な明示タイムスタンプのとき cplat_utc_time_now() が 1 回呼び出されること。(現在時刻へ代替したことの確認)
+    EXPECT_CALL(mock_cplat, cplat_utc_time_now(_)).Times(1);
+
     // [Pre-Assert確認_異常系] - cplat_file_write() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_write() から、代替時刻の行を確認して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
@@ -498,9 +516,8 @@ TEST_F(traceFileTest, test_write_falls_back_from_invalid_explicit_timestamp)
             });
 
     // Act
-    int result = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, &invalid_timestamp,
-        "invalid"); // [手順] - 不正なタイムスタンプと "invalid" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - 不正なタイムスタンプと "invalid" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, &invalid_timestamp, "invalid");
 
     // Assert
     // [確認_異常系] - 代替出力後の cplat_trace_file_sink_write() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -523,6 +540,7 @@ TEST_F(traceFileTest, test_write_rotates_when_size_limit_is_reached)
     // [Pre-Assert確認_正常系] - create 時に cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - create 時に cplat_file_get_size() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_get_size() から、size_out に 0 を設定して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -534,29 +552,35 @@ TEST_F(traceFileTest, test_write_rotates_when_size_limit_is_reached)
             });
 
     // Arrange
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("trace.log", 1, 2, 0); // [状態] - ローテーション設定付きの file sink を用意する。
+    // [状態] - ローテーション設定付きの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 1, 2, 0);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 元ファイルへの書き込みで cplat_file_write() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_write() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
+
     // ローテーション前の close
     // [Pre-Assert確認_正常系] - ローテーション前に cplat_file_close() が 1 回呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - cplat_remove() が "trace.log.2" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_remove() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_remove(StrEq("trace.log.2"), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_rename() が "trace.log.1" と等しい文字列、"trace.log.2" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_rename() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_rename(StrEq("trace.log.1"), StrEq("trace.log.2"), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_rename() が "trace.log" と等しい文字列、"trace.log.1" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_rename() から、現在ファイルに対して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_rename(StrEq("trace.log"), StrEq("trace.log.1"), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - ローテーション後の cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から、ローテーション後の open に対して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - ローテーション後の open 時に cplat_file_get_size() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 0 を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -566,14 +590,14 @@ TEST_F(traceFileTest, test_write_rotates_when_size_limit_is_reached)
                 *size_out = 0;
                 return CPLAT_OK;
             });
+
     // dispose 分
     // [Pre-Assert確認_正常系] - dispose 時に cplat_file_close() が 1 回呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
 
     // Act
-    int result = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "rotate me"); // [手順] - 上限 1 byte の sink と "rotate me" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - 上限 1 byte の sink と "rotate me" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "rotate me");
 
     // Assert
     // [確認_正常系] - cplat_trace_file_sink_write() の戻り値が CPLAT_OK であること。(書き込み後にローテーションが完了したことの確認)
@@ -597,6 +621,7 @@ TEST_F(traceFileTest, test_write_reopens_after_rotation_open_failure)
         // [Pre-Assert確認_正常系] - create 時に cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - create 時に cplat_file_get_size() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_get_size() から、size_out に 0 を設定して 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -610,36 +635,46 @@ TEST_F(traceFileTest, test_write_reopens_after_rotation_open_failure)
 
     // Arrange
     const std::string first_line(30U, 'r');
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("trace.log", 60, 2, 0); // [状態] - ローテーション設定付きの file sink を用意する。
+
+    // [状態] - ローテーション設定付きの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 60, 2, 0);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
     {
         InSequence seq;
+
         // [Pre-Assert確認_異常系] - 1 回目の書き込みの cplat_file_write() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
+
         // ローテーション前の close
         // [Pre-Assert確認_正常系] - ローテーション前に cplat_file_close() が 1 回呼び出されること。
         EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
+
         // [Pre-Assert確認_異常系] - cplat_remove() が "trace.log.2" と等しい文字列を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_remove() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_remove(StrEq("trace.log.2"), _)).WillOnce(Return(0));
+
         // [Pre-Assert確認_異常系] - cplat_rename() が "trace.log.1" と等しい文字列、"trace.log.2" と等しい文字列を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_rename() から、旧世代に対して 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_rename(StrEq("trace.log.1"), StrEq("trace.log.2"), _)).WillOnce(Return(0));
+
         // [Pre-Assert確認_異常系] - cplat_rename() が "trace.log" と等しい文字列、"trace.log.1" と等しい文字列を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_rename() から、現在ファイルに対して 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_rename(StrEq("trace.log"), StrEq("trace.log.1"), _)).WillOnce(Return(0));
+
         // [Pre-Assert確認_異常系] - ローテーション後の cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_open() から、ローテーション後の open に対して -1 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(-1));
-        EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
-            .Times(1); // [Pre-Assert確認_正常系] - 2 回目の開き直し前に cplat_file_close() が 1 回呼び出されること。
+
+        // [Pre-Assert確認_正常系] - 2 回目の開き直し前に cplat_file_close() が 1 回呼び出されること。
+        EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
+
         // [Pre-Assert確認_正常系] - 2 回目の書き込みで cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。(追記モードで開き直すことの確認)
         // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - 開き直し時に cplat_file_get_size() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_get_size() から、size_out に 0 を設定して 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -649,29 +684,30 @@ TEST_F(traceFileTest, test_write_reopens_after_rotation_open_failure)
                     *size_out = 0;
                     return 0;
                 });
+
         // [Pre-Assert確認_正常系] - 2 回目の書き込みの cplat_file_write() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
+
         // dispose 分
         // [Pre-Assert確認_正常系] - dispose 時に cplat_file_close() が 1 回呼び出されること。
         EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
     }
-    EXPECT_CALL(mock_cplat, cplat_sleep(_))
-        .Times(
-            0); // [Pre-Assert確認_異常系] - ローテーション後のオープン失敗時および開き直し時に cplat_sleep() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - ローテーション後のオープン失敗時および開き直し時に cplat_sleep() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_sleep(_)).Times(0);
 
     // Act
-    int actual_ret_first = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        first_line
-            .c_str()); // [手順] - ローテーション後の cplat_file_open() が失敗する状態で、上限 60 byte の sink へ 63 byte の行を書き込む。
-    int actual_ret_second = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "reopen write"); // [手順] - 未オープン状態の sink に "reopen write" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - ローテーション後の cplat_file_open() が失敗する状態で、上限 60 byte の sink へ 63 byte の行を書き込む。
+    int actual_ret_first = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, first_line.c_str());
+
+    // [手順] - 未オープン状態の sink に "reopen write" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int actual_ret_second = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "reopen write");
 
     // Assert
     // [確認_異常系] - 1 回目の cplat_trace_file_sink_write() の戻り値が CPLAT_OK であること。(完了済みの書き込み結果であることの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret_first);
+
     // [確認_正常系] - 2 回目の cplat_trace_file_sink_write() の戻り値が CPLAT_OK であること。(開き直し後に書き込めたことの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret_second);
 
@@ -689,11 +725,12 @@ TEST_F(traceFileTest, test_dispose_with_null_handle_is_safe)
     // Pre-Assert
 
     // Act
-    cplat_trace_file_sink_dispose(
-        nullptr); // [手順] - handle に nullptr を指定して cplat_trace_file_sink_dispose() を呼び出す。
+    // [手順] - handle に nullptr を指定して cplat_trace_file_sink_dispose() を呼び出す。
+    cplat_trace_file_sink_dispose(nullptr);
 
     // Assert
-    SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(nullptr を渡した cplat_trace_file_sink_dispose() がクラッシュしないことの確認)
+    // [確認_正常系] - SUCCEED() に到達すること。(nullptr を渡した cplat_trace_file_sink_dispose() がクラッシュしないことの確認)
+    SUCCEED();
 }
 // [サブ手順参照 名前=traceFileRegistryTest.TearDown]
 
@@ -707,14 +744,14 @@ TEST_F(traceFileTest, test_create_calls_makedirs_for_path_with_separator)
     // [Pre-Assert確認_正常系] - cplat_makedirs() が "sub" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_makedirs() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_makedirs(StrEq("sub"), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - 親ディレクトリの作成後に cplat_file_open() が "sub/trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("sub/trace.log"), open_flags_default(), _)).WillOnce(Return(0));
 
     // Act
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "sub/trace.log", 0, 0,
-        0); // [手順] - 区切り文字を含むパス "sub/trace.log" を指定して cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - 区切り文字を含むパス "sub/trace.log" を指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("sub/trace.log", 0, 0, 0);
 
     // Assert
     EXPECT_NE(nullptr, handle); // [確認_正常系] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
@@ -738,6 +775,7 @@ TEST_F(traceFileTest, test_create_normalizes_windows_separator_for_parent_direct
     // [Pre-Assert確認_正常系] - cplat_makedirs() が "sub/dir" と等しい文字列を指定して 1 回呼び出されること。(区切り文字を正規化した親ディレクトリであることの確認)
     // [Pre-Assert手順] - cplat_makedirs() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_makedirs(StrEq("sub/dir"), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_file_open() が "sub\\dir\\trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。(呼び出し元のパス文字列のまま開くことの確認)
     // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("sub\\dir\\trace.log"), open_flags_default(), _))
@@ -765,21 +803,21 @@ TEST_F(traceFileTest, test_single_mode_does_not_use_interprocess_lock_or_identit
     // Arrange
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(_, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_interprocess_lock_open() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_file_get_path_id(_, _, _))
-        .Times(
-            0); // [Pre-Assert確認_正常系] - cplat_file_get_path_id() が呼び出されないこと。(パスの同一性を確認しないことの確認)
-    EXPECT_CALL(mock_cplat, cplat_file_get_id(_, _, _))
-        .Times(
-            0); // [Pre-Assert確認_正常系] - cplat_file_get_id() が呼び出されないこと。(ハンドルの同一性を取得しないことの確認)
+    // [Pre-Assert確認_正常系] - cplat_interprocess_lock_open() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(_, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - cplat_file_get_path_id() が呼び出されないこと。(パスの同一性を確認しないことの確認)
+    EXPECT_CALL(mock_cplat, cplat_file_get_path_id(_, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - cplat_file_get_id() が呼び出されないこと。(ハンドルの同一性を取得しないことの確認)
+    EXPECT_CALL(mock_cplat, cplat_file_get_id(_, _, _)).Times(0);
 
     // Act
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "trace.log", 0, 0, 0); // [手順] - flags に 0 を指定して cplat_trace_file_sink_create() を呼び出す。
-    int result = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "single"); // [手順] - "single" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - flags に 0 を指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
+
+    // [手順] - "single" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "single");
 
     // Assert
     EXPECT_NE(nullptr, handle);  // [確認_正常系] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
@@ -800,14 +838,13 @@ TEST_F(traceFileTest, test_create_shared_opens_lock_file)
     // [Pre-Assert確認_正常系] - cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
-    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(StrEq("trace.log.lock"), 0U, _))
-        .Times(
-            1); // [Pre-Assert確認_正常系] - cplat_interprocess_lock_open() が、"trace.log.lock" と等しい文字列と、flags の 0 を指定して 1 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_interprocess_lock_open() が、"trace.log.lock" と等しい文字列と、flags の 0 を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(StrEq("trace.log.lock"), 0U, _)).Times(1);
 
     // Act
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "trace.log", 0, 0,
-        CPLAT_TRACE_FILE_SINK_SHARED); // [手順] - 共有モードを指定して cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - 共有モードを指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, CPLAT_TRACE_FILE_SINK_SHARED);
 
     // Assert
     EXPECT_NE(nullptr, handle); // [確認_正常系] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
@@ -816,6 +853,7 @@ TEST_F(traceFileTest, test_create_shared_opens_lock_file)
     // dispose 時の close を許容する。
     // [Pre-Assert確認_正常系] - cplat_file_close() が 1 回以上呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(AtLeast(1));
+
     // dispose 時のプロセス間ロック破棄
     // [Pre-Assert確認_正常系] - cplat_interprocess_lock_dispose() が 1 回呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_interprocess_lock_dispose(_)).Times(1);
@@ -834,14 +872,13 @@ TEST_F(traceFileTest, test_create_shared_returns_null_when_lock_open_fails)
     // [Pre-Assert手順] - cplat_interprocess_lock_open() から CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(StrEq("trace.log.lock"), 0U, _))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
-    EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
-        .Times(AtLeast(
-            1)); // [Pre-Assert確認_異常系] - cplat_file_close() が 1 回以上呼び出されること。(オープン済みファイルを閉じることの確認)
+
+    // [Pre-Assert確認_異常系] - cplat_file_close() が 1 回以上呼び出されること。(オープン済みファイルを閉じることの確認)
+    EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(AtLeast(1));
 
     // Act
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "trace.log", 0, 0,
-        CPLAT_TRACE_FILE_SINK_SHARED); // [手順] - 共有モードを指定して cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - 共有モードを指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, CPLAT_TRACE_FILE_SINK_SHARED);
 
     // Assert
     EXPECT_EQ(nullptr, handle); // [確認_異常系] - cplat_trace_file_sink_create() の戻り値が nullptr であること。
@@ -857,8 +894,8 @@ TEST_F(traceFileTest, test_create_returns_null_for_negative_flags)
     // Pre-Assert
 
     // Act
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "trace.log", 0, 0, -1); // [手順] - flags に -1 を指定して cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - flags に -1 を指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, -1);
 
     // Assert
     EXPECT_EQ(nullptr, handle); // [確認_異常系] - cplat_trace_file_sink_create() の戻り値が nullptr であること。
@@ -870,12 +907,13 @@ TEST_F(traceFileTest, test_create_returns_null_for_negative_flags)
 TEST_F(traceFileTest, test_shared_write_reopens_after_external_rotation)
 {
     // Arrange
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "trace.log", 0, 0, CPLAT_TRACE_FILE_SINK_SHARED); // [状態] - 共有モードの file sink を用意する。
+    // [状態] - 共有モードの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, CPLAT_TRACE_FILE_SINK_SHARED);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
     InSequence seq;
+
     // [Pre-Assert確認_正常系] - cplat_file_get_path_id() が "trace.log" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_get_path_id() から、別のファイル同一性を設定して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_path_id(StrEq("trace.log"), _, _))
@@ -885,22 +923,25 @@ TEST_F(traceFileTest, test_shared_write_reopens_after_external_rotation)
                 set_file_id(id_out, kDefaultFileIndex + 1); // 別実体を示す
                 return 0;
             });
-    EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
-        .Times(1); // [Pre-Assert確認_正常系] - 旧ハンドルの cplat_file_close() が 1 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - 旧ハンドルの cplat_file_close() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - 開き直しの cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から、開き直しに対して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - 開き直し後の cplat_file_write() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_write() から、開き直し後の呼び出しに対して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
+
     // dispose 分
     // [Pre-Assert確認_正常系] - dispose 時に cplat_file_close() が 1 回呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
 
     // Act
-    int result = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "after rotate"); // [手順] - "after rotate" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - "after rotate" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "after rotate");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_trace_file_sink_write() の戻り値が CPLAT_OK であること。
@@ -915,13 +956,14 @@ TEST_F(traceFileTest, test_shared_write_reopens_after_external_rotation)
 TEST_F(traceFileTest, test_shared_write_reopen_does_not_retry_after_external_rotation)
 {
     // Arrange
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "trace.log", 0, 0, CPLAT_TRACE_FILE_SINK_SHARED); // [状態] - 共有モードの file sink を用意する。
+    // [状態] - 共有モードの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 0, 0, CPLAT_TRACE_FILE_SINK_SHARED);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
     {
         InSequence seq;
+
         // [Pre-Assert確認_異常系] - cplat_file_get_path_id() が "trace.log" と等しい文字列を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_get_path_id() から、別のファイル同一性を設定して 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_get_path_id(StrEq("trace.log"), _, _))
@@ -931,24 +973,28 @@ TEST_F(traceFileTest, test_shared_write_reopen_does_not_retry_after_external_rot
                     set_file_id(id_out, kDefaultFileIndex + 1);
                     return 0;
                 });
-        EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
-            .Times(1); // [Pre-Assert確認_異常系] - 旧ハンドルの cplat_file_close() が 1 回呼び出されること。
+
+        // [Pre-Assert確認_異常系] - 旧ハンドルの cplat_file_close() が 1 回呼び出されること。
+        EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
+
         // [Pre-Assert確認_異常系] - 開き直しの cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(-1));
+
         // dispose 分
         // [Pre-Assert確認_正常系] - dispose 時に cplat_file_close() が 1 回呼び出されること。
         EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
     }
-    EXPECT_CALL(mock_cplat, cplat_sleep(_))
-        .Times(0); // [Pre-Assert確認_異常系] - ファイル オープンの失敗後に cplat_sleep() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - ファイルを開き直せない場合に cplat_file_write() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - ファイル オープンの失敗後に cplat_sleep() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_sleep(_)).Times(0);
+
+    // [Pre-Assert確認_異常系] - ファイルを開き直せない場合に cplat_file_write() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).Times(0);
 
     // Act
-    int result = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "after rotate"); // [手順] - "after rotate" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - "after rotate" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "after rotate");
 
     // Assert
     // [確認_異常系] - cplat_trace_file_sink_write() の戻り値が CPLAT_ERR_UNKNOWN であること。(再試行せず直ちに失敗したことの確認)
@@ -972,6 +1018,7 @@ TEST_F(traceFileTest, test_shared_write_rotates_under_interprocess_lock)
     // [Pre-Assert確認_正常系] - create 時に cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - create 時に cplat_file_get_size() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_get_size() から、size_out に 0 を設定して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -981,15 +1028,16 @@ TEST_F(traceFileTest, test_shared_write_rotates_under_interprocess_lock)
                 *size_out = 0;
                 return 0;
             });
-    EXPECT_CALL(mock_cplat, cplat_file_get_id(_, _, _))
-        .Times(1); // [Pre-Assert確認_正常系] - create 時に cplat_file_get_id() が 1 回呼び出されること。
-    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(StrEq("trace.log.lock"), 0U, _))
-        .Times(
-            1); // [Pre-Assert確認_正常系] - create 時に cplat_interprocess_lock_open() が、"trace.log.lock" と等しい文字列と、flags の 0 を指定して 1 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - create 時に cplat_file_get_id() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_file_get_id(_, _, _)).Times(1);
+
+    // [Pre-Assert確認_正常系] - create 時に cplat_interprocess_lock_open() が、"trace.log.lock" と等しい文字列と、flags の 0 を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_open(StrEq("trace.log.lock"), 0U, _)).Times(1);
 
     // Arrange
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "trace.log", 1, 2, CPLAT_TRACE_FILE_SINK_SHARED); // [状態] - 共有モードの file sink を用意する。
+    // [状態] - 共有モードの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 1, 2, CPLAT_TRACE_FILE_SINK_SHARED);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
@@ -997,9 +1045,11 @@ TEST_F(traceFileTest, test_shared_write_rotates_under_interprocess_lock)
     // 書き込み前の同一性チェック
     // [Pre-Assert確認_正常系] - 書き込み前に cplat_file_get_path_id() が "trace.log" と等しい文字列を指定して 1 回呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_file_get_path_id(StrEq("trace.log"), _, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_write() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - 書き込み後の cplat_file_get_size() が 1 回呼び出されること。(実サイズがしきい値以上であることの確認)
     // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 10 を設定して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -1014,9 +1064,11 @@ TEST_F(traceFileTest, test_shared_write_rotates_under_interprocess_lock)
     // [Pre-Assert確認_正常系] - ローテーション前に cplat_interprocess_lock_lock() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_interprocess_lock_lock() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_interprocess_lock_lock(_, _)).WillOnce(Return(CPLAT_OK));
+
     // ロック下の同一性再確認
     // [Pre-Assert確認_正常系] - ロック下に cplat_file_get_path_id() が "trace.log" と等しい文字列を指定して 1 回呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_file_get_path_id(StrEq("trace.log"), _, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - ロック下の cplat_file_get_size() が 1 回呼び出されること。(実サイズを再確認したことの確認)
     // [Pre-Assert手順] - cplat_file_get_size() から、ロック下のサイズとして 10 を設定して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -1026,21 +1078,27 @@ TEST_F(traceFileTest, test_shared_write_rotates_under_interprocess_lock)
                 *size_out = 10;
                 return 0;
             });
+
     // ローテーション前の close
     // [Pre-Assert確認_正常系] - ローテーション前に cplat_file_close() が 1 回呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - cplat_remove() が "trace.log.2" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_remove() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_remove(StrEq("trace.log.2"), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_rename() が "trace.log.1" と等しい文字列、"trace.log.2" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_rename() から、旧世代に対して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_rename(StrEq("trace.log.1"), StrEq("trace.log.2"), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_rename() が "trace.log" と等しい文字列、"trace.log.1" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_rename() から、現在ファイルに対して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_rename(StrEq("trace.log"), StrEq("trace.log.1"), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - 開き直しの cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。(切り詰めずに追記モードで開き直すことの確認)
     // [Pre-Assert手順] - cplat_file_open() から、追記モードの open に対して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - 開き直し時に cplat_file_get_size() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_get_size() から、size_out に 0 を設定して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -1050,20 +1108,21 @@ TEST_F(traceFileTest, test_shared_write_rotates_under_interprocess_lock)
                 *size_out = 0;
                 return 0;
             });
-    EXPECT_CALL(mock_cplat, cplat_file_get_id(_, _, _))
-        .Times(
-            1); // [Pre-Assert確認_正常系] - 開き直し時に cplat_file_get_id() が 1 回呼び出されること。(開き直したファイルの同一性をキャッシュすることの確認)
+
+    // [Pre-Assert確認_正常系] - 開き直し時に cplat_file_get_id() が 1 回呼び出されること。(開き直したファイルの同一性をキャッシュすることの確認)
+    EXPECT_CALL(mock_cplat, cplat_file_get_id(_, _, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - ローテーション後に cplat_interprocess_lock_unlock() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_interprocess_lock_unlock() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_interprocess_lock_unlock(_)).WillOnce(Return(CPLAT_OK));
+
     // dispose 分
     // [Pre-Assert確認_正常系] - dispose 時に cplat_file_close() が 1 回呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
 
     // Act
-    int result = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "rotate me"); // [手順] - 上限 1 byte の sink と "rotate me" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - 上限 1 byte の sink と "rotate me" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "rotate me");
 
     // Assert
     // [確認_正常系] - cplat_trace_file_sink_write() の戻り値が CPLAT_OK であること。(書き込み後にローテーションが完了したことの確認)
@@ -1079,21 +1138,23 @@ TEST_F(traceFileTest, test_shared_write_rotates_under_interprocess_lock)
 TEST_F(traceFileTest, test_shared_write_skips_rotate_when_other_process_already_rotated)
 {
     // Arrange
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "trace.log", 1, 2, CPLAT_TRACE_FILE_SINK_SHARED); // [状態] - 共有モードの file sink を用意する。
+    // [状態] - 共有モードの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 1, 2, CPLAT_TRACE_FILE_SINK_SHARED);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_rename(_, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_rename() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_rename() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_rename(_, _, _)).Times(0);
 
     InSequence seq;
-    EXPECT_CALL(mock_cplat, cplat_file_get_path_id(StrEq("trace.log"), _, _))
-        .Times(
-            1); // [Pre-Assert確認_正常系] - 書き込み前に cplat_file_get_path_id() が "trace.log" と等しい文字列を指定して 1 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - 書き込み前に cplat_file_get_path_id() が "trace.log" と等しい文字列を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_file_get_path_id(StrEq("trace.log"), _, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_write() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - 書き込み後の cplat_file_get_size() が 1 回呼び出されること。(実サイズがしきい値以上であることの確認)
     // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 10 を設定して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -1103,9 +1164,11 @@ TEST_F(traceFileTest, test_shared_write_skips_rotate_when_other_process_already_
                 *size_out = 10;
                 return 0;
             });
+
     // [Pre-Assert確認_正常系] - cplat_interprocess_lock_lock() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_interprocess_lock_lock() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_interprocess_lock_lock(_, _)).WillOnce(Return(CPLAT_OK));
+
     // [Pre-Assert確認_正常系] - ロック下の再確認で cplat_file_get_path_id() が "trace.log" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_get_path_id() から、別のファイル同一性を設定して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_path_id(StrEq("trace.log"), _, _))
@@ -1115,12 +1178,15 @@ TEST_F(traceFileTest, test_shared_write_skips_rotate_when_other_process_already_
                 set_file_id(id_out, kDefaultFileIndex + 1); // 他プロセスがローテーション済み
                 return 0;
             });
+
     // 開き直し前の close
     // [Pre-Assert確認_正常系] - 開き直し前に cplat_file_close() が 1 回呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - cplat_file_open() が "trace.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。(リネームせず開き直しだけ行うことの確認)
     // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - 開き直し時に cplat_file_get_size() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_get_size() から、size_out に 0 を設定して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -1130,21 +1196,22 @@ TEST_F(traceFileTest, test_shared_write_skips_rotate_when_other_process_already_
                 *size_out = 0;
                 return 0;
             });
-    EXPECT_CALL(mock_cplat, cplat_file_get_id(_, _, _))
-        .Times(
-            1); // [Pre-Assert確認_正常系] - 開き直し時に cplat_file_get_id() が 1 回呼び出されること。(開き直したファイルの同一性をキャッシュすることの確認)
+
+    // [Pre-Assert確認_正常系] - 開き直し時に cplat_file_get_id() が 1 回呼び出されること。(開き直したファイルの同一性をキャッシュすることの確認)
+    EXPECT_CALL(mock_cplat, cplat_file_get_id(_, _, _)).Times(1);
+
     // 開き直し後のロック解放
     // [Pre-Assert確認_正常系] - 開き直し後に cplat_interprocess_lock_unlock() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_interprocess_lock_unlock() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_interprocess_lock_unlock(_)).WillOnce(Return(CPLAT_OK));
+
     // dispose 分
     // [Pre-Assert確認_正常系] - dispose 時に cplat_file_close() が 1 回呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
 
     // Act
-    int result = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "already rotated"); // [手順] - "already rotated" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - "already rotated" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "already rotated");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_trace_file_sink_write() の戻り値が CPLAT_OK であること。
@@ -1159,8 +1226,8 @@ TEST_F(traceFileTest, test_shared_write_skips_rotate_when_other_process_already_
 TEST_F(traceFileTest, test_shared_write_skips_rotate_when_lock_is_busy)
 {
     // Arrange
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "trace.log", 1, 2, CPLAT_TRACE_FILE_SINK_SHARED); // [状態] - 共有モードの file sink を用意する。
+    // [状態] - 共有モードの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 1, 2, CPLAT_TRACE_FILE_SINK_SHARED);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
@@ -1173,18 +1240,20 @@ TEST_F(traceFileTest, test_shared_write_skips_rotate_when_lock_is_busy)
                 *size_out = 10;
                 return 0;
             });
+
     // [Pre-Assert確認_異常系] - cplat_interprocess_lock_lock() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_interprocess_lock_lock() から CPLAT_ERR_BUSY を返す。
     EXPECT_CALL(mock_cplat, cplat_interprocess_lock_lock(_, _)).WillOnce(Return(CPLAT_ERR_BUSY));
-    EXPECT_CALL(mock_cplat, cplat_rename(_, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_rename() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_unlock(_))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_interprocess_lock_unlock() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - cplat_rename() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_rename(_, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - cplat_interprocess_lock_unlock() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_interprocess_lock_unlock(_)).Times(0);
 
     // Act
-    int result = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "lock busy"); // [手順] - "lock busy" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - "lock busy" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "lock busy");
 
     // Assert
     // [確認_異常系] - cplat_trace_file_sink_write() の戻り値が CPLAT_OK であること。(ローテーションを見送っても書き込みは成功であることの確認)
@@ -1207,14 +1276,16 @@ TEST_F(traceFileTest, test_create_same_path_shares_handle_in_single_process)
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
 
     // Act
-    cplat_trace_file_sink *first = cplat_trace_file_sink_create(
-        "trace.log", 0, 0, 0); // [手順] - パス "trace.log" を指定して cplat_trace_file_sink_create() を呼び出す。
-    cplat_trace_file_sink *second = cplat_trace_file_sink_create(
-        "trace.log", 0, 0, 0); // [手順] - 同一パス "trace.log" を指定して cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - パス "trace.log" を指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *first = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
+
+    // [手順] - 同一パス "trace.log" を指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *second = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
 
     // Assert
     // [確認_正常系] - 1 回目の cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, first);
+
     // [確認_正常系] - 2 回目の cplat_trace_file_sink_create() の戻り値が 1 回目の cplat_trace_file_sink_create() の戻り値と一致すること。
     EXPECT_EQ(first, second);
 
@@ -1232,12 +1303,15 @@ TEST_F(traceFileTest, test_create_same_path_shares_handle_in_single_process)
 TEST_F(traceFileTest, test_shared_handle_survives_until_last_dispose)
 {
     // Arrange
-    cplat_trace_file_sink *first =
-        cplat_trace_file_sink_create("trace.log", 0, 0, 0); // [状態] - 同一パスの 1 つ目の file sink を用意する。
-    cplat_trace_file_sink *second =
-        cplat_trace_file_sink_create("trace.log", 0, 0, 0); // [状態] - 同一パスの 2 つ目の file sink を用意する。
+    // [状態] - 同一パスの 1 つ目の file sink を用意する。
+    cplat_trace_file_sink *first = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
+
+    // [状態] - 同一パスの 2 つ目の file sink を用意する。
+    cplat_trace_file_sink *second = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
+
     // [状態確認] - 1 つ目の cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, first);
+
     // [状態] - 同一 sink の参照カウントが 2 の状態とする。
     // [状態確認] - 2 つ目の cplat_trace_file_sink_create() の戻り値が 1 つ目の cplat_trace_file_sink_create() の戻り値と一致すること。
     ASSERT_EQ(first, second);
@@ -1256,11 +1330,11 @@ TEST_F(traceFileTest, test_shared_handle_survives_until_last_dispose)
             });
 
     // Act
-    cplat_trace_file_sink_dispose(
-        first); // [手順] - 1 人目の sink を指定して cplat_trace_file_sink_dispose() を呼び出す。
-    int result = cplat_trace_file_sink_write(
-        second, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "after first dispose"); // [手順] - 2 人目の sink と "after first dispose" を指定して cplat_trace_file_sink_write() を呼び出す。
+    // [手順] - 1 人目の sink を指定して cplat_trace_file_sink_dispose() を呼び出す。
+    cplat_trace_file_sink_dispose(first);
+
+    // [手順] - 2 人目の sink と "after first dispose" を指定して cplat_trace_file_sink_write() を呼び出す。
+    int result = cplat_trace_file_sink_write(second, CPLAT_TRACE_LEVEL_INFO, nullptr, "after first dispose");
 
     // Assert
     // [確認_正常系] - 参照が残っている間の cplat_trace_file_sink_write() の戻り値が CPLAT_OK であること。
@@ -1276,16 +1350,15 @@ TEST_F(traceFileTest, test_shared_handle_survives_until_last_dispose)
 TEST_F(traceFileTest, test_create_same_path_with_mismatched_shared_flag_returns_null)
 {
     // Arrange
-    cplat_trace_file_sink *first =
-        cplat_trace_file_sink_create("trace.log", 0, 0, 0); // [状態] - 占有モードの sink を用意する。
+    // [状態] - 占有モードの sink を用意する。
+    cplat_trace_file_sink *first = cplat_trace_file_sink_create("trace.log", 0, 0, 0);
     ASSERT_NE(nullptr, first); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
 
     // Act
-    cplat_trace_file_sink *second = cplat_trace_file_sink_create(
-        "trace.log", 0, 0,
-        CPLAT_TRACE_FILE_SINK_SHARED); // [手順] - 占有モードで開いた同一パスと共有モードを指定して cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - 占有モードで開いた同一パスと共有モードを指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *second = cplat_trace_file_sink_create("trace.log", 0, 0, CPLAT_TRACE_FILE_SINK_SHARED);
 
     // Assert
     // [確認_異常系] - 共有モードが一致しないときの cplat_trace_file_sink_create() の戻り値が nullptr であること。
@@ -1306,21 +1379,25 @@ TEST_F(traceFileTest, test_create_different_paths_returns_distinct_handles)
     // [Pre-Assert確認_正常系] - cplat_file_open() が "first.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から、1 つ目に対して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("first.log"), open_flags_default(), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - cplat_file_open() が "second.log" と等しい文字列、open_flags_default() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から、2 つ目に対して 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("second.log"), open_flags_default(), _)).WillOnce(Return(0));
 
     // Act
-    cplat_trace_file_sink *first = cplat_trace_file_sink_create(
-        "first.log", 0, 0, 0); // [手順] - パス "first.log" を指定して cplat_trace_file_sink_create() を呼び出す。
-    cplat_trace_file_sink *second = cplat_trace_file_sink_create(
-        "second.log", 0, 0, 0); // [手順] - パス "second.log" を指定して cplat_trace_file_sink_create() を呼び出す。
+    // [手順] - パス "first.log" を指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *first = cplat_trace_file_sink_create("first.log", 0, 0, 0);
+
+    // [手順] - パス "second.log" を指定して cplat_trace_file_sink_create() を呼び出す。
+    cplat_trace_file_sink *second = cplat_trace_file_sink_create("second.log", 0, 0, 0);
 
     // Assert
     // [確認_正常系] - 1 つ目の cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, first);
+
     // [確認_正常系] - 2 つ目の cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, second);
+
     // [確認_正常系] - 2 つ目の cplat_trace_file_sink_create() の戻り値が 1 つ目の cplat_trace_file_sink_create() の戻り値以外であること。(異なるパスでは別のハンドルであることの確認)
     EXPECT_NE(first, second);
 
@@ -1339,48 +1416,57 @@ TEST_F(traceFileTest, write_retries_reopen_on_subsequent_write_after_reopen_fail
 {
     // Arrange
     const std::string first_line(30U, 'r');
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("trace.log", 60, 2, 0); // [状態] - ローテーション設定付きの file sink を用意する。
+
+    // [状態] - ローテーション設定付きの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("trace.log", 60, 2, 0);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
     {
         InSequence seq;
+
         // [Pre-Assert確認_正常系] - 1 回目の書き込みで cplat_file_write() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
-        EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
-            .Times(1); // [Pre-Assert確認_正常系] - ローテーション前に cplat_file_close() が 1 回呼び出されること。
+
+        // [Pre-Assert確認_正常系] - ローテーション前に cplat_file_close() が 1 回呼び出されること。
+        EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
+
         // [Pre-Assert確認_異常系] - ローテーション後の cplat_file_open() が失敗すること。
         // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(-1));
-        EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
-            .Times(1); // [Pre-Assert確認_異常系] - 2 回目の開き直し前に cplat_file_close() が 1 回呼び出されること。
+
+        // [Pre-Assert確認_異常系] - 2 回目の開き直し前に cplat_file_close() が 1 回呼び出されること。
+        EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
+
         // [Pre-Assert確認_異常系] - 2 回目の開き直しの cplat_file_open() が open_flags_default() で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(-1));
-        EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
-            .Times(1); // [Pre-Assert確認_正常系] - 3 回目の開き直し前に cplat_file_close() が 1 回呼び出されること。
+
+        // [Pre-Assert確認_正常系] - 3 回目の開き直し前に cplat_file_close() が 1 回呼び出されること。
+        EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
+
         // [Pre-Assert確認_正常系] - 3 回目の開き直しの cplat_file_open() が open_flags_default() で 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("trace.log"), open_flags_default(), _)).WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - 3 回目の書き込みで cplat_file_write() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
-        EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
-            .Times(1); // [Pre-Assert確認_正常系] - dispose 時に cplat_file_close() が 1 回呼び出されること。
+
+        // [Pre-Assert確認_正常系] - dispose 時に cplat_file_close() が 1 回呼び出されること。
+        EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
     }
 
     // Act
-    int actual_ret_first = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        first_line.c_str()); // [手順] - ローテーション後オープンが失敗する状態で 1 回目の書き込みを行う。
-    int actual_ret_second =
-        cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                    "second"); // [手順] - 開き直しが失敗する状態で 2 回目の書き込みを行う。
-    int actual_ret_third =
-        cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                    "third"); // [手順] - 開き直しが成功する状態で 3 回目の書き込みを行う。
+    // [手順] - ローテーション後オープンが失敗する状態で 1 回目の書き込みを行う。
+    int actual_ret_first = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, first_line.c_str());
+
+    // [手順] - 開き直しが失敗する状態で 2 回目の書き込みを行う。
+    int actual_ret_second = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "second");
+
+    // [手順] - 開き直しが成功する状態で 3 回目の書き込みを行う。
+    int actual_ret_third = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "third");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_first);           // [確認_異常系] - 1 回目の戻り値が CPLAT_OK であること。
@@ -1397,14 +1483,15 @@ TEST_F(traceFileTest, write_retries_reopen_on_subsequent_write_after_reopen_fail
 TEST_F(traceFileTest, write_single_rotation_failures_do_not_truncate_and_return_unknown)
 {
     // Arrange
-    cplat_trace_file_sink *handle_remove_fail =
-        cplat_trace_file_sink_create("remove-fail.log", 1, 2, 0); // [状態] - 削除失敗用の単一プロセス sink を用意する。
-    cplat_trace_file_sink *handle_rename_fail = cplat_trace_file_sink_create(
-        "rename-fail.log", 1, 2, 0); // [状態] - 名前変更失敗用の単一プロセス sink を用意する。
+    // [状態] - 削除失敗用の単一プロセス sink を用意する。
+    cplat_trace_file_sink *handle_remove_fail = cplat_trace_file_sink_create("remove-fail.log", 1, 2, 0);
+
+    // [状態] - 名前変更失敗用の単一プロセス sink を用意する。
+    cplat_trace_file_sink *handle_rename_fail = cplat_trace_file_sink_create("rename-fail.log", 1, 2, 0);
     const std::string near_max_path(PLATFORM_LONG_PATH_UTF8_SIZE - 7U, 'p');
-    cplat_trace_file_sink *handle_path_fail =
-        cplat_trace_file_sink_create(near_max_path.c_str(), 1, 100000,
-                                     0);    // [状態] - 世代パス生成で上限を超える sink を用意する。
+
+    // [状態] - 世代パス生成で上限を超える sink を用意する。
+    cplat_trace_file_sink *handle_path_fail = cplat_trace_file_sink_create(near_max_path.c_str(), 1, 100000, 0);
     ASSERT_NE(nullptr, handle_remove_fail); // [状態確認] - handle_remove_fail が nullptr 以外であること。
     ASSERT_NE(nullptr, handle_rename_fail); // [状態確認] - handle_rename_fail が nullptr 以外であること。
     ASSERT_NE(nullptr, handle_path_fail);   // [状態確認] - handle_path_fail が nullptr 以外であること。
@@ -1422,16 +1509,20 @@ TEST_F(traceFileTest, write_single_rotation_failures_do_not_truncate_and_return_
                 }
                 return -1;
             });
-    EXPECT_CALL(mock_cplat, cplat_rename(StrEq("remove-fail.log.1"), _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - 削除失敗後に後続の世代移動を行わないこと。
-    EXPECT_CALL(mock_cplat, cplat_rename(StrEq("remove-fail.log"), _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - 削除失敗後に現在ファイルの移動を行わないこと。
-    EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("remove-fail.log"), open_flags_default(), _))
-        .Times(0); // [Pre-Assert確認_異常系] - 削除失敗後にファイルを開かないこと。
+
+    // [Pre-Assert確認_異常系] - 削除失敗後に後続の世代移動を行わないこと。
+    EXPECT_CALL(mock_cplat, cplat_rename(StrEq("remove-fail.log.1"), _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - 削除失敗後に現在ファイルの移動を行わないこと。
+    EXPECT_CALL(mock_cplat, cplat_rename(StrEq("remove-fail.log"), _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - 削除失敗後にファイルを開かないこと。
+    EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("remove-fail.log"), open_flags_default(), _)).Times(0);
 
     // [Pre-Assert確認_正常系] - "rename-fail.log.2" と等しい文字列を指定した cplat_remove() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_remove() から 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_remove(StrEq("rename-fail.log.2"), _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - cplat_rename() が "rename-fail.log.1" で 1 回呼ばれること。
     // [Pre-Assert手順] - CPLAT_ERR_NOT_FOUND 以外の失敗を返す。
     EXPECT_CALL(mock_cplat, cplat_rename(StrEq("rename-fail.log.1"), StrEq("rename-fail.log.2"), _))
@@ -1444,29 +1535,35 @@ TEST_F(traceFileTest, write_single_rotation_failures_do_not_truncate_and_return_
                 }
                 return -1;
             });
-    EXPECT_CALL(mock_cplat, cplat_rename(StrEq("rename-fail.log"), _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - 名前変更失敗後に後続の移動を行わないこと。
-    EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("rename-fail.log"), open_flags_default(), _))
-        .Times(0); // [Pre-Assert確認_異常系] - 名前変更失敗後にファイルを開かないこと。
 
-    EXPECT_CALL(mock_cplat, cplat_remove(StrEq((near_max_path + ".100000").c_str()), _))
-        .Times(0); // [Pre-Assert確認_異常系] - 世代パス生成失敗時は削除を呼ばないこと。
-    EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq(near_max_path.c_str()), open_flags_default(), _))
-        .Times(0); // [Pre-Assert確認_異常系] - 世代パス生成失敗後にファイルを開かないこと。
+    // [Pre-Assert確認_異常系] - 名前変更失敗後に後続の移動を行わないこと。
+    EXPECT_CALL(mock_cplat, cplat_rename(StrEq("rename-fail.log"), _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - 名前変更失敗後にファイルを開かないこと。
+    EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("rename-fail.log"), open_flags_default(), _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - 世代パス生成失敗時は削除を呼ばないこと。
+    EXPECT_CALL(mock_cplat, cplat_remove(StrEq((near_max_path + ".100000").c_str()), _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - 世代パス生成失敗後にファイルを開かないこと。
+    EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq(near_max_path.c_str()), open_flags_default(), _)).Times(0);
 
     // Act
     int actual_ret_remove = cplat_trace_file_sink_write(handle_remove_fail, CPLAT_TRACE_LEVEL_INFO, nullptr,
                                                         "remove fail"); // [手順] - 削除が失敗する状態で書き込む。
     int actual_ret_rename = cplat_trace_file_sink_write(handle_rename_fail, CPLAT_TRACE_LEVEL_INFO, nullptr,
                                                         "rename fail"); // [手順] - 名前変更が失敗する状態で書き込む。
-    int actual_ret_path = cplat_trace_file_sink_write(handle_path_fail, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                                      "path fail"); // [手順] - 世代パス生成が失敗する状態で書き込む。
+
+    // [手順] - 世代パス生成が失敗する状態で書き込む。
+    int actual_ret_path = cplat_trace_file_sink_write(handle_path_fail, CPLAT_TRACE_LEVEL_INFO, nullptr, "path fail");
 
     // Assert
     // [確認_異常系] - 削除失敗時の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_remove);
+
     // [確認_異常系] - 名前変更失敗時の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_rename);
+
     // [確認_異常系] - 世代パス生成失敗時の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_path);
 
@@ -1482,18 +1579,21 @@ TEST_F(traceFileTest, write_single_rotation_failures_do_not_truncate_and_return_
 TEST_F(traceFileTest, write_single_rotation_ignores_not_found_and_handles_open_failure)
 {
     // Arrange
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "not-found-ok.log", 1, 2, 0); // [状態] - ローテーション設定付きの file sink を用意する。
-    ASSERT_NE(nullptr, handle);       // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
+    // [状態] - ローテーション設定付きの file sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("not-found-ok.log", 1, 2, 0);
+    ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
     {
         InSequence seq;
+
         // [Pre-Assert確認_正常系] - 書き込み時に cplat_file_write() が 1 回呼ばれること。
         // [Pre-Assert手順] - 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
-        EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
-            .Times(1); // [Pre-Assert確認_正常系] - ローテーション前に cplat_file_close() が 1 回呼ばれること。
+
+        // [Pre-Assert確認_正常系] - ローテーション前に cplat_file_close() が 1 回呼ばれること。
+        EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
+
         // [Pre-Assert確認_正常系] - 最古世代削除の cplat_remove() が呼ばれること。
         // [Pre-Assert手順] - CPLAT_ERR_NOT_FOUND を設定して -1 を返す。
         EXPECT_CALL(mock_cplat, cplat_remove(StrEq("not-found-ok.log.2"), _))
@@ -1506,6 +1606,7 @@ TEST_F(traceFileTest, write_single_rotation_ignores_not_found_and_handles_open_f
                     }
                     return -1;
                 });
+
         // [Pre-Assert確認_正常系] - 旧世代移動の cplat_rename() が呼ばれること。
         // [Pre-Assert手順] - CPLAT_ERR_NOT_FOUND を設定して -1 を返す。
         EXPECT_CALL(mock_cplat, cplat_rename(StrEq("not-found-ok.log.1"), StrEq("not-found-ok.log.2"), _))
@@ -1518,22 +1619,24 @@ TEST_F(traceFileTest, write_single_rotation_ignores_not_found_and_handles_open_f
                     }
                     return -1;
                 });
+
         // [Pre-Assert確認_正常系] - 現在ファイル移動の cplat_rename() が呼ばれること。
         // [Pre-Assert手順] - 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_rename(StrEq("not-found-ok.log"), StrEq("not-found-ok.log.1"), _))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_異常系] - 新規ファイルの cplat_file_open() が呼ばれること。
         // [Pre-Assert手順] - -1 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("not-found-ok.log"), open_flags_default(), _))
             .WillOnce(Return(-1));
-        EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
-            .Times(1); // [Pre-Assert確認_正常系] - dispose 時に cplat_file_close() が 1 回呼ばれること。
+
+        // [Pre-Assert確認_正常系] - dispose 時に cplat_file_close() が 1 回呼ばれること。
+        EXPECT_CALL(mock_cplat, cplat_file_close(_, _)).Times(1);
     }
 
     // Act
-    int actual_ret = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "rotate with missing old"); // [手順] - 旧世代が不在で新規ファイル open だけが失敗する状態で書き込む。
+    // [手順] - 旧世代が不在で新規ファイル open だけが失敗する状態で書き込む。
+    int actual_ret = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "rotate with missing old");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 不在を正常扱いし open 失敗単独として CPLAT_OK を返すこと。
@@ -1549,14 +1652,14 @@ TEST_F(traceFileTest, write_single_rotation_ignores_not_found_and_handles_open_f
 TEST_F(traceFileTest, write_rotation_stops_when_network_share_is_lost_during_rename)
 {
     // Arrange
-    const std::vector<unsigned long> error_codes = {
-        ERROR_INVALID_DRIVE, ERROR_BAD_NETPATH, ERROR_BAD_NET_NAME}; // [状態] - 接続の切断を表すエラー値を用意する。
+    // [状態] - 接続の切断を表すエラー値を用意する。
+    const std::vector<unsigned long> error_codes = {ERROR_INVALID_DRIVE, ERROR_BAD_NETPATH, ERROR_BAD_NET_NAME};
     std::vector<int> actual;
 
     for (const unsigned long error_code : error_codes)
     {
-        cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-            "share-lost.log", 1, 1, 0); // [状態] - 1 世代だけを残す単一プロセス sink を用意する。
+        // [状態] - 1 世代だけを残す単一プロセス sink を用意する。
+        cplat_trace_file_sink *handle = cplat_trace_file_sink_create("share-lost.log", 1, 1, 0);
         ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
         // Pre-Assert
@@ -1571,8 +1674,9 @@ TEST_F(traceFileTest, write_rotation_stops_when_network_share_is_lost_during_ren
                     detail_out->code = error_code;
                     return -1;
                 });
-        EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("share-lost.log"), _, _))
-            .Times(0); // [Pre-Assert確認_異常系] - 移動できなかったファイルを開かないこと。
+
+        // [Pre-Assert確認_異常系] - 移動できなかったファイルを開かないこと。
+        EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("share-lost.log"), _, _)).Times(0);
 
         // Act
         // [手順] - 名前変更が接続の切断で失敗する状態で cplat_trace_file_sink_write() を呼び出す。
@@ -1580,8 +1684,9 @@ TEST_F(traceFileTest, write_rotation_stops_when_network_share_is_lost_during_ren
 
         // Cleanup
         cplat_trace_file_sink_dispose(handle);
-        ASSERT_TRUE(
-            testing::Mock::VerifyAndClearExpectations(&mock_cplat)); // [確認_異常系] - 呼び出しの期待を満たすこと。
+
+        // [確認_異常系] - 呼び出しの期待を満たすこと。
+        ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(&mock_cplat));
     }
 
     // Assert
@@ -1634,13 +1739,16 @@ TEST_F(traceFileTest, write_shared_rotation_failures_return_expected_results)
     EXPECT_CALL(mock_cplat, cplat_interprocess_lock_lock(_, _))
         .WillOnce(Return(CPLAT_ERR_PERMISSION_DENIED))
         .WillRepeatedly(Return(CPLAT_OK));
+
     // [Pre-Assert確認_異常系] - cplat_file_close() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_file_close() から 1 回目は CPLAT_ERR_UNKNOWN を返し、以降は CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_file_close(_, _))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN))
         .WillRepeatedly(Return(CPLAT_OK));
-    EXPECT_CALL(mock_cplat, cplat_remove(_, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 他の共有 sink の削除が既定動作で成功すること。
+
+    // [Pre-Assert確認_正常系] - 他の共有 sink の削除が既定動作で成功すること。
+    EXPECT_CALL(mock_cplat, cplat_remove(_, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - "shared-remove-err.log.2" と等しい文字列を指定した cplat_remove() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_remove() から、詳細エラーに CPLAT_ERR_PERMISSION_DENIED を設定して -1 を返す。
     EXPECT_CALL(mock_cplat, cplat_remove(StrEq("shared-remove-err.log.2"), _))
@@ -1653,8 +1761,10 @@ TEST_F(traceFileTest, write_shared_rotation_failures_return_expected_results)
                 }
                 return -1;
             });
-    EXPECT_CALL(mock_cplat, cplat_rename(_, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 他の共有 sink の名前変更が既定動作で成功すること。
+
+    // [Pre-Assert確認_正常系] - 他の共有 sink の名前変更が既定動作で成功すること。
+    EXPECT_CALL(mock_cplat, cplat_rename(_, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - "shared-rename-err.log.1" と等しい文字列、"shared-rename-err.log.2" と等しい文字列 を指定した cplat_rename() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_rename() から、詳細エラーに CPLAT_ERR_PERMISSION_DENIED を設定して -1 を返す。
     EXPECT_CALL(mock_cplat, cplat_rename(StrEq("shared-rename-err.log.1"), StrEq("shared-rename-err.log.2"), _))
@@ -1667,8 +1777,10 @@ TEST_F(traceFileTest, write_shared_rotation_failures_return_expected_results)
                 }
                 return -1;
             });
-    EXPECT_CALL(mock_cplat, cplat_file_open(_, _, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - 他の共有 sink のファイル オープンが既定動作で成功すること。
+
+    // [Pre-Assert確認_正常系] - 他の共有 sink のファイル オープンが既定動作で成功すること。
+    EXPECT_CALL(mock_cplat, cplat_file_open(_, _, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - "shared-open-err.log" と等しい文字列、open_flags_default() の戻り値を指定した cplat_file_open() が 3 回呼び出されること。
     // [Pre-Assert手順] - cplat_file_open() から 1 回目は -1、2 回目と 3 回目は 0 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("shared-open-err.log"), open_flags_default(), _))
@@ -1677,20 +1789,21 @@ TEST_F(traceFileTest, write_shared_rotation_failures_return_expected_results)
         .WillOnce(Return(0));
 
     // Act
-    int actual_ret_lock =
-        cplat_trace_file_sink_write(handle_lock_err, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                    "lock err"); // [手順] - ロック取得が BUSY 以外で失敗する状態で書き込む。
-    int actual_ret_close = cplat_trace_file_sink_write(handle_close_err, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                                       "close err"); // [手順] - close が失敗する状態で書き込む。
+    // [手順] - ロック取得が BUSY 以外で失敗する状態で書き込む。
+    int actual_ret_lock = cplat_trace_file_sink_write(handle_lock_err, CPLAT_TRACE_LEVEL_INFO, nullptr, "lock err");
+
+    // [手順] - close が失敗する状態で書き込む。
+    int actual_ret_close = cplat_trace_file_sink_write(handle_close_err, CPLAT_TRACE_LEVEL_INFO, nullptr, "close err");
     int actual_ret_remove = cplat_trace_file_sink_write(handle_remove_err, CPLAT_TRACE_LEVEL_INFO, nullptr,
                                                         "remove err"); // [手順] - remove が失敗する状態で書き込む。
     int actual_ret_rename = cplat_trace_file_sink_write(handle_rename_err, CPLAT_TRACE_LEVEL_INFO, nullptr,
                                                         "rename err"); // [手順] - rename が失敗する状態で書き込む。
-    int actual_ret_path = cplat_trace_file_sink_write(handle_path_err, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                                      "path err"); // [手順] - 世代パス生成が失敗する状態で書き込む。
-    int actual_ret_open =
-        cplat_trace_file_sink_write(handle_open_err, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                    "open err"); // [手順] - 新規ファイル open だけが失敗する状態で書き込む。
+
+    // [手順] - 世代パス生成が失敗する状態で書き込む。
+    int actual_ret_path = cplat_trace_file_sink_write(handle_path_err, CPLAT_TRACE_LEVEL_INFO, nullptr, "path err");
+
+    // [手順] - 新規ファイル open だけが失敗する状態で書き込む。
+    int actual_ret_open = cplat_trace_file_sink_write(handle_open_err, CPLAT_TRACE_LEVEL_INFO, nullptr, "open err");
     int actual_ret_open_next =
         cplat_trace_file_sink_write(handle_open_err, CPLAT_TRACE_LEVEL_INFO, nullptr,
                                     "open next"); // [手順] - 未オープン状態の共有 sink で次の書き込みを行う。
@@ -1701,6 +1814,7 @@ TEST_F(traceFileTest, write_shared_rotation_failures_return_expected_results)
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_remove); // [確認_異常系] - remove 失敗で CPLAT_ERR_UNKNOWN を返すこと。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_rename); // [確認_異常系] - rename 失敗で CPLAT_ERR_UNKNOWN を返すこと。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_path);   // [確認_異常系] - パス生成失敗で CPLAT_ERR_UNKNOWN を返すこと。
+
     // [確認_異常系] - 新規ファイル open 失敗単独ならロック解放成功後に CPLAT_OK を返すこと。
     EXPECT_EQ(CPLAT_OK, actual_ret_open);
     EXPECT_EQ(CPLAT_OK, actual_ret_open_next); // [確認_正常系] - 次の書き込みで開き直して書き込めること。
@@ -1740,18 +1854,19 @@ TEST_F(traceFileTest, write_shared_rotation_open_failure_and_unlock_failure_retu
                 *size_out = 10;
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_異常系] - 新規ファイルの open が失敗すること。
     // [Pre-Assert手順] - -1 を返す。
     EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("shared-open-unlock-err.log"), open_flags_default(), _))
         .WillOnce(Return(-1));
+
     // [Pre-Assert確認_異常系] - ロック解放が失敗すること。
     // [Pre-Assert手順] - CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_cplat, cplat_interprocess_lock_unlock(_)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
-    int actual_ret = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "both fail"); // [手順] - 新規ファイル open とロック解放が同時に失敗する状態で書き込む。
+    // [手順] - 新規ファイル open とロック解放が同時に失敗する状態で書き込む。
+    int actual_ret = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "both fail");
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret); // [確認_異常系] - ロック解放失敗が優先され CPLAT_ERR_UNKNOWN を返すこと。
@@ -1766,35 +1881,42 @@ TEST_F(traceFileTest, write_shared_rotation_open_failure_and_unlock_failure_retu
 TEST_F(traceFileTest, write_reopen_rotates_immediately_when_size_is_at_or_above_limit)
 {
     // Arrange
-    cplat_trace_file_sink *handle = cplat_trace_file_sink_create(
-        "reopen-size-limit.log", 10, 2, 0); // [状態] - 上限 10 byte の単一プロセス sink を用意する。
+    // [状態] - 上限 10 byte の単一プロセス sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("reopen-size-limit.log", 10, 2, 0);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
     {
         InSequence seq;
+
         // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - "reopen-size-limit.log.2" と等しい文字列を指定した cplat_remove() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_remove() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_remove(StrEq("reopen-size-limit.log.2"), _)).WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - "reopen-size-limit.log.1" と等しい文字列、"reopen-size-limit.log.2" と等しい文字列 を指定した cplat_rename() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_rename() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_rename(StrEq("reopen-size-limit.log.1"), StrEq("reopen-size-limit.log.2"), _))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - "reopen-size-limit.log" と等しい文字列、"reopen-size-limit.log.1" と等しい文字列 を指定した cplat_rename() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_rename() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_rename(StrEq("reopen-size-limit.log"), StrEq("reopen-size-limit.log.1"), _))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_異常系] - "reopen-size-limit.log" と等しい文字列、open_flags_default() の戻り値を指定した cplat_file_open() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_open() から -1 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("reopen-size-limit.log"), open_flags_default(), _))
             .WillOnce(Return(-1));
+
         // [Pre-Assert確認_正常系] - "reopen-size-limit.log" と等しい文字列、open_flags_default() の戻り値を指定した cplat_file_open() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("reopen-size-limit.log"), open_flags_default(), _))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - cplat_file_get_size() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 10 を設定して CPLAT_OK を返す。
         EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -1804,24 +1926,30 @@ TEST_F(traceFileTest, write_reopen_rotates_immediately_when_size_is_at_or_above_
                     *size_out = 10;
                     return CPLAT_OK;
                 });
+
         // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - "reopen-size-limit.log.2" と等しい文字列を指定した cplat_remove() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_remove() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_remove(StrEq("reopen-size-limit.log.2"), _)).WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - "reopen-size-limit.log.1" と等しい文字列、"reopen-size-limit.log.2" と等しい文字列 を指定した cplat_rename() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_rename() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_rename(StrEq("reopen-size-limit.log.1"), StrEq("reopen-size-limit.log.2"), _))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - "reopen-size-limit.log" と等しい文字列、"reopen-size-limit.log.1" と等しい文字列 を指定した cplat_rename() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_rename() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_rename(StrEq("reopen-size-limit.log"), StrEq("reopen-size-limit.log.1"), _))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - "reopen-size-limit.log" と等しい文字列、open_flags_default() の戻り値を指定した cplat_file_open() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("reopen-size-limit.log"), open_flags_default(), _))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - ローテーション後の open 時に cplat_file_get_size() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_get_size() から、サイズに 0 を設定して CPLAT_OK を返す。
         EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _))
@@ -1834,11 +1962,11 @@ TEST_F(traceFileTest, write_reopen_rotates_immediately_when_size_is_at_or_above_
     }
 
     // Act
-    int actual_ret_first = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                                       "rotate me!"); // [手順] - 上限を超える 1 回目の書き込みを行う。
-    int actual_ret_second =
-        cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                    "a"); // [手順] - 開き直し後のサイズが上限以上の状態で短い 2 回目の書き込みを行う。
+    // [手順] - 上限を超える 1 回目の書き込みを行う。
+    int actual_ret_first = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "rotate me!");
+
+    // [手順] - 開き直し後のサイズが上限以上の状態で短い 2 回目の書き込みを行う。
+    int actual_ret_second = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "a");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_first);  // [確認_異常系] - 1 回目の戻り値が CPLAT_OK であること。
@@ -1855,8 +1983,8 @@ TEST_F(traceFileTest, write_reopen_resets_current_bytes_when_size_query_fails)
 {
     // Arrange
     // "2026-04-26T03:04:05.678+09:00 I x\n" は 34 byte。上限 50 byte なら、0 起点で 1 回目は超えず、2 回目で超える。
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("reopen-size-fail.log", 50, 2, 0); // [状態] - 上限 50 byte の sink を用意する。
+    // [状態] - 上限 50 byte の sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("reopen-size-fail.log", 50, 2, 0);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
     const std::string long_line(60U, 'L');
 
@@ -1867,22 +1995,23 @@ TEST_F(traceFileTest, write_reopen_resets_current_bytes_when_size_query_fails)
         .WillOnce(Return(-1))
         .WillOnce(Return(0))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - 開くことに成功した 2 回で、cplat_file_get_size() が呼び出されること。
     // [Pre-Assert手順] - cplat_file_get_size() から CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_cplat, cplat_file_get_size(_, _, _)).Times(2).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
-    EXPECT_CALL(mock_cplat, cplat_remove(StrEq("reopen-size-fail.log.2"), _))
-        .Times(
-            2); // [Pre-Assert確認_正常系] - 1 回目 (long_line) と 3 回目 (34+34=68 >= 50) の 2 回だけローテーションが起きること。
+
+    // [Pre-Assert確認_正常系] - 1 回目 (long_line) と 3 回目 (34+34=68 >= 50) の 2 回だけローテーションが起きること。
+    EXPECT_CALL(mock_cplat, cplat_remove(StrEq("reopen-size-fail.log.2"), _)).Times(2);
 
     // Act
-    int actual_ret_first = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                                       long_line.c_str()); // [手順] - 1 回目のローテーションを起こす。
-    int actual_ret_second =
-        cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                    "x"); // [手順] - 開き直しのサイズ取得失敗後に 34 byte の書き込みを行う。
-    int actual_ret_third =
-        cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                    "y"); // [手順] - 累積 68 byte で再びローテーションを起こす書き込みを行う。
+    // [手順] - 1 回目のローテーションを起こす。
+    int actual_ret_first = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, long_line.c_str());
+
+    // [手順] - 開き直しのサイズ取得失敗後に 34 byte の書き込みを行う。
+    int actual_ret_second = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "x");
+
+    // [手順] - 累積 68 byte で再びローテーションを起こす書き込みを行う。
+    int actual_ret_third = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "y");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_first);  // [確認_異常系] - 1 回目の戻り値が CPLAT_OK であること。
@@ -1900,31 +2029,35 @@ TEST_F(traceFileTest, write_does_not_reopen_when_file_is_already_open_after_rota
 {
     // Arrange
     const std::string first_line(30U, 'r');
-    cplat_trace_file_sink *handle =
-        cplat_trace_file_sink_create("already-open.log", 60, 2, 0); // [状態] - 単一プロセス sink を用意する。
+
+    // [状態] - 単一プロセス sink を用意する。
+    cplat_trace_file_sink *handle = cplat_trace_file_sink_create("already-open.log", 60, 2, 0);
     ASSERT_NE(nullptr, handle); // [状態確認] - cplat_trace_file_sink_create() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
     {
         InSequence seq;
+
         // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - "already-open.log" と等しい文字列、open_flags_default() の戻り値を指定した cplat_file_open() が、ローテーションの後の 1 回だけ呼び出されること。(2 回目の書き込みの前に開き直さないことの確認)
         // [Pre-Assert手順] - cplat_file_open() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_open(_, StrEq("already-open.log"), open_flags_default(), _))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - cplat_file_write() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_file_write() から 0 を返す。
         EXPECT_CALL(mock_cplat, cplat_file_write(_, _, _, _)).WillOnce(Return(0));
     }
 
     // Act
-    int actual_ret_first = cplat_trace_file_sink_write(
-        handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        first_line.c_str()); // [手順] - ローテーション後の open が成功する 1 回目の書き込みを行う。
-    int actual_ret_second = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr,
-                                                        "next write"); // [手順] - 続けて 2 回目の書き込みを行う。
+    // [手順] - ローテーション後の open が成功する 1 回目の書き込みを行う。
+    int actual_ret_first = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, first_line.c_str());
+
+    // [手順] - 続けて 2 回目の書き込みを行う。
+    int actual_ret_second = cplat_trace_file_sink_write(handle, CPLAT_TRACE_LEVEL_INFO, nullptr, "next write");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_first);  // [確認_正常系] - 1 回目の戻り値が CPLAT_OK であること。

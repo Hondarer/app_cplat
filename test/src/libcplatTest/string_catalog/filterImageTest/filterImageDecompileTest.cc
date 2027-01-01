@@ -31,6 +31,7 @@ bool decompiled_text_recompiles_to_same_bytes(const void *original_image, std::s
     {
         return false;
     }
+
     recompile_ret = compile_single_line(decoded, recompiled_image);
     if (recompile_ret != CPLAT_OK)
     {
@@ -39,6 +40,7 @@ bool decompiled_text_recompiles_to_same_bytes(const void *original_image, std::s
 
     original_record = filter_test_record_address(original_image, kLineSize, line_index);
     recompiled_record = filter_test_record_address(recompiled_image, kLineSize, 0U);
+
     return std::memcmp(original_record, recompiled_record, CPLAT_STRING_CATALOG_FILTER_RECORD_SIZE(kLineSize)) == 0;
 }
 } // namespace
@@ -65,39 +67,51 @@ TEST_F(filterImageDecompileTest, decompile_then_recompile_matches_original_bytes
     // Pre-Assert
 
     // Act
-    actual_compile_ret = compile_lines(
-        lines, 7U, image); // [手順] - 7 種類の判定要素を含む条件式リストを指定して compile_lines() を呼び出す。
-    actual_matches_in = decompiled_text_recompiles_to_same_bytes(
-        image, 0U, decoded); // [手順] - in の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
-    actual_matches_between = decompiled_text_recompiles_to_same_bytes(
-        image, 1U, decoded); // [手順] - between の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
-    actual_matches_hex = decompiled_text_recompiles_to_same_bytes(
-        image, 2U, decoded); // [手順] - 16 進数の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
-    actual_matches_float = decompiled_text_recompiles_to_same_bytes(
-        image, 3U,
-        decoded); // [手順] - 浮動小数点数の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
-    actual_matches_char = decompiled_text_recompiles_to_same_bytes(
-        image, 4U, decoded); // [手順] - 文字定数の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
-    actual_matches_escaped_string = decompiled_text_recompiles_to_same_bytes(
-        image, 5U,
-        decoded); // [手順] - エスケープを含む文字列の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
-    actual_matches_has = decompiled_text_recompiles_to_same_bytes(
-        image, 6U, decoded); // [手順] - has の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
+    // [手順] - 7 種類の判定要素を含む条件式リストを指定して compile_lines() を呼び出す。
+    actual_compile_ret = compile_lines(lines, 7U, image);
+
+    // [手順] - in の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
+    actual_matches_in = decompiled_text_recompiles_to_same_bytes(image, 0U, decoded);
+
+    // [手順] - between の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
+    actual_matches_between = decompiled_text_recompiles_to_same_bytes(image, 1U, decoded);
+
+    // [手順] - 16 進数の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
+    actual_matches_hex = decompiled_text_recompiles_to_same_bytes(image, 2U, decoded);
+
+    // [手順] - 浮動小数点数の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
+    actual_matches_float = decompiled_text_recompiles_to_same_bytes(image, 3U, decoded);
+
+    // [手順] - 文字定数の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
+    actual_matches_char = decompiled_text_recompiles_to_same_bytes(image, 4U, decoded);
+
+    // [手順] - エスケープを含む文字列の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
+    actual_matches_escaped_string = decompiled_text_recompiles_to_same_bytes(image, 5U, decoded);
+
+    // [手順] - has の行を指定して decompiled_text_recompiles_to_same_bytes() を呼び出す。
+    actual_matches_has = decompiled_text_recompiles_to_same_bytes(image, 6U, decoded);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_compile_ret); // [確認_正常系] - compile_lines() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - in の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
     EXPECT_TRUE(actual_matches_in);
+
     // [確認_正常系] - between の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
     EXPECT_TRUE(actual_matches_between);
+
     // [確認_正常系] - 16 進数の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
     EXPECT_TRUE(actual_matches_hex);
+
     // [確認_正常系] - 浮動小数点数の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
     EXPECT_TRUE(actual_matches_float);
+
     // [確認_正常系] - 文字定数の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
     EXPECT_TRUE(actual_matches_char);
+
     // [確認_正常系] - エスケープを含む文字列の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
     EXPECT_TRUE(actual_matches_escaped_string);
+
     // [確認_正常系] - has の行に対する decompiled_text_recompiles_to_same_bytes() の戻り値が true であること。
     EXPECT_TRUE(actual_matches_has);
 }
@@ -114,14 +128,15 @@ TEST_F(filterImageDecompileTest, not_of_predicate_is_decompiled_with_parenthesis
     // Pre-Assert
 
     // Act
-    actual_compile_ret = compile_single_line(
-        "!(key == 1)", image); // [手順] - "!(key == 1)" を指定して compile_single_line() を呼び出す。
+    // [手順] - "!(key == 1)" を指定して compile_single_line() を呼び出す。
+    actual_compile_ret = compile_single_line("!(key == 1)", image);
     actual_decompile_ret = cplat_string_catalog_filter_decompile_line(
         image, kImageSize, 0U, actual_text,
         sizeof(actual_text)); // [手順] - 行 0 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_compile_ret); // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_decompile_ret);
     EXPECT_STREQ("!(key == 1)", actual_text); // [確認_正常系] - actual_text が "!(key == 1)" であること。
@@ -139,17 +154,18 @@ TEST_F(filterImageDecompileTest, right_grouped_and_chain_keeps_parenthesis)
     // Pre-Assert
 
     // Act
-    actual_compile_ret = compile_single_line(
-        "key == 1 && (key == 2 && key == 3)",
-        image); // [手順] - 右側を括弧でまとめた "&&" の連結を指定して compile_single_line() を呼び出す。
+    // [手順] - 右側を括弧でまとめた "&&" の連結を指定して compile_single_line() を呼び出す。
+    actual_compile_ret = compile_single_line("key == 1 && (key == 2 && key == 3)", image);
     actual_decompile_ret = cplat_string_catalog_filter_decompile_line(
         image, kImageSize, 0U, actual_text,
         sizeof(actual_text)); // [手順] - 行 0 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_compile_ret); // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_decompile_ret);
+
     // [確認_正常系] - actual_text が "key == 1 && (key == 2 && key == 3)" であること。
     EXPECT_STREQ("key == 1 && (key == 2 && key == 3)", actual_text);
 }
@@ -166,19 +182,22 @@ TEST_F(filterImageDecompileTest, small_destination_is_truncated_and_null_termina
     // Pre-Assert
 
     // Act
-    actual_compile_ret =
-        compile_single_line("key == 1", image); // [手順] - "key == 1" を指定して compile_single_line() を呼び出す。
-    actual_decompile_ret = cplat_string_catalog_filter_decompile_line(
-        image, kImageSize, 0U, actual_text,
-        sizeof(
-            actual_text)); // [手順] - 3 バイトの出力先を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
+    // [手順] - "key == 1" を指定して compile_single_line() を呼び出す。
+    actual_compile_ret = compile_single_line("key == 1", image);
+
+    // [手順] - 3 バイトの出力先を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
+    actual_decompile_ret =
+        cplat_string_catalog_filter_decompile_line(image, kImageSize, 0U, actual_text, sizeof(actual_text));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_compile_ret); // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
+
     // [確認_異常系] - cplat_string_catalog_filter_decompile_line() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_decompile_ret);
+
     // [確認_異常系] - actual_text[std::strlen(actual_text)] が '\0' であること。(切り詰め後も NUL 終端していることの確認)
     EXPECT_EQ('\0', actual_text[std::strlen(actual_text)]);
+
     // [確認_異常系] - std::strlen() の戻り値が sizeof(actual_text) より小さいこと。
     EXPECT_LT(std::strlen(actual_text), sizeof(actual_text));
 }

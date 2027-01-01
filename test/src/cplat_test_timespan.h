@@ -27,8 +27,10 @@ static inline cplat_timespan cplat_test_timespan_from_milliseconds(int64_t milli
         seconds -= 1;
         remainder += 1000;
     }
+
     value.tv_sec = seconds;
     value.tv_nsec = remainder * 1000000;
+
     return value;
 }
 
@@ -38,6 +40,7 @@ static inline cplat_timespan cplat_test_timespan_zero(void)
 
     value.tv_sec = 0;
     value.tv_nsec = 0;
+
     return value;
 }
 
@@ -47,6 +50,7 @@ static inline cplat_timespan cplat_test_timespan_infinity(void)
 
     value.tv_sec = 0;
     value.tv_nsec = -1;
+
     return value;
 }
 

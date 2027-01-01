@@ -321,6 +321,7 @@ static int copy_if_newer(const char *from_path, const char *to_path, cplat_error
     {
         return SAMPLE_ERR;
     }
+
     if (timestamp_order <= 0)
     {
         return SAMPLE_SKIPPED;

@@ -70,10 +70,13 @@ TEST_F(traceEventlogTest, write_passes_user_sid_obtained_once)
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
     std::vector<bool> sid_matches;
+
     // [状態] - RegisterEventSourceW() から偽のハンドルを返すように既定動作を設定する。
     ON_CALL(mock_windows, RegisterEventSourceW(_, _, _, _, _)).WillByDefault(Return(kSource));
+
     // [状態] - DeregisterEventSource() から TRUE を返すように既定動作を設定する。
     ON_CALL(mock_windows, DeregisterEventSource(_, _, _, _)).WillByDefault(Return(TRUE));
+
     // [状態] - "traceEventlogTest" を指定してシンクを作る。
     cplat_eventlog_sink *sink = cplat_eventlog_sink_create("traceEventlogTest");
     ASSERT_NE(nullptr, sink); // [状態確認] - シンクを作れること。
@@ -83,6 +86,7 @@ TEST_F(traceEventlogTest, write_passes_user_sid_obtained_once)
     // [Pre-Assert手順] - cplat_internal_account_id_from_process() から、S-1-5-21-1-2-3-101 の識別子を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_process(_, _))
         .WillOnce(DoAll(SetArgPointee<0>(make_user_id()), Return(CPLAT_OK)));
+
     // [Pre-Assert確認_正常系] - ReportEventW() が 2 回呼び出されること。
     // [Pre-Assert手順] - ReportEventW() から、受け取った SID が S-1-5-21-1-2-3-101 と等しいかを記録して TRUE を返す。
     EXPECT_CALL(mock_windows, ReportEventW(_, _, _, kSource, _, _, _, _, _, _, _, _))
@@ -96,14 +100,16 @@ TEST_F(traceEventlogTest, write_passes_user_sid_obtained_once)
             });
 
     // Act
-    const int first_ret = cplat_eventlog_sink_write(sink, CPLAT_TRACE_LEVEL_INFO, 0, nullptr, 0,
-                                                    "first"); // [手順] - 1 件目を書き込む。
-    const int second_ret = cplat_eventlog_sink_write(sink, CPLAT_TRACE_LEVEL_INFO, 0, nullptr, 0,
-                                                     "second"); // [手順] - 2 件目を書き込む。
+    // [手順] - 1 件目を書き込む。
+    const int first_ret = cplat_eventlog_sink_write(sink, CPLAT_TRACE_LEVEL_INFO, 0, nullptr, 0, "first");
+
+    // [手順] - 2 件目を書き込む。
+    const int second_ret = cplat_eventlog_sink_write(sink, CPLAT_TRACE_LEVEL_INFO, 0, nullptr, 0, "second");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, first_ret);  // [確認_正常系] - 1 件目の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, second_ret); // [確認_正常系] - 2 件目の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 2 件とも、取得したユーザーの SID を渡すこと。
     EXPECT_EQ((std::vector<bool>{true, true}), sid_matches);
 
@@ -118,10 +124,13 @@ TEST_F(traceEventlogTest, write_passes_null_sid_when_user_is_unavailable)
     // Arrange
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
+
     // [状態] - RegisterEventSourceW() から偽のハンドルを返すように既定動作を設定する。
     ON_CALL(mock_windows, RegisterEventSourceW(_, _, _, _, _)).WillByDefault(Return(kSource));
+
     // [状態] - DeregisterEventSource() から TRUE を返すように既定動作を設定する。
     ON_CALL(mock_windows, DeregisterEventSource(_, _, _, _)).WillByDefault(Return(TRUE));
+
     // [状態] - "traceEventlogTest" を指定してシンクを作る。
     cplat_eventlog_sink *sink = cplat_eventlog_sink_create("traceEventlogTest");
     ASSERT_NE(nullptr, sink); // [状態確認] - シンクを作れること。
@@ -130,6 +139,7 @@ TEST_F(traceEventlogTest, write_passes_null_sid_when_user_is_unavailable)
     // [Pre-Assert確認_異常系] - cplat_internal_account_id_from_process() が 1 回呼び出されること。(失敗の後に再試行しないことの確認)
     // [Pre-Assert手順] - cplat_internal_account_id_from_process() から、識別子を設定せずに CPLAT_ERR_PERMISSION_DENIED を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_process(_, _)).WillOnce(Return(CPLAT_ERR_PERMISSION_DENIED));
+
     // [Pre-Assert確認_異常系] - ReportEventW() が、ユーザーの SID に NULL を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - ReportEventW() から TRUE を返す。
     EXPECT_CALL(mock_windows, ReportEventW(_, _, _, kSource, _, _, _, nullptr, _, _, _, _))
@@ -137,10 +147,11 @@ TEST_F(traceEventlogTest, write_passes_null_sid_when_user_is_unavailable)
         .WillRepeatedly(Return(TRUE));
 
     // Act
-    const int first_ret = cplat_eventlog_sink_write(sink, CPLAT_TRACE_LEVEL_INFO, 0, nullptr, 0,
-                                                    "first"); // [手順] - 1 件目を書き込む。
-    const int second_ret = cplat_eventlog_sink_write(sink, CPLAT_TRACE_LEVEL_INFO, 0, nullptr, 0,
-                                                     "second"); // [手順] - 2 件目を書き込む。
+    // [手順] - 1 件目を書き込む。
+    const int first_ret = cplat_eventlog_sink_write(sink, CPLAT_TRACE_LEVEL_INFO, 0, nullptr, 0, "first");
+
+    // [手順] - 2 件目を書き込む。
+    const int second_ret = cplat_eventlog_sink_write(sink, CPLAT_TRACE_LEVEL_INFO, 0, nullptr, 0, "second");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, first_ret);  // [確認_異常系] - 1 件目の戻り値が CPLAT_OK であること。

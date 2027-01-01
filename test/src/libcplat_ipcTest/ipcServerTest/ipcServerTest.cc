@@ -278,8 +278,9 @@ TEST_F(ipcServerTest, StopReturnsTimeoutWhileDrainIsIncompleteThenCompletes)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_transport_get_ops(&g_real_ops, nullptr));
     cplat_ipc_internal_transport_ops drain_ops = *g_real_ops;
     drain_ops.reactor_drain = drain_timeout_once;
-    const cplat_ipc_internal_transport_ops *original_ops = ipc_server_inject_swap_ops(
-        server, &drain_ops); // [手順] - reactor_drain が 1 回目に期限切れを返す操作テーブルへ差し替える。
+
+    // [手順] - reactor_drain が 1 回目に期限切れを返す操作テーブルへ差し替える。
+    const cplat_ipc_internal_transport_ops *original_ops = ipc_server_inject_swap_ops(server, &drain_ops);
 
     // Act
     const int first_rc = cplat_ipc_server_stop(server, span_ms(10000), nullptr);
@@ -295,8 +296,8 @@ TEST_F(ipcServerTest, StopReturnsTimeoutWhileDrainIsIncompleteThenCompletes)
     (void)ipc_server_inject_swap_ops(server, original_ops); // [手順] - 実際の操作テーブルへ戻す。
 
     // Assert_2
-    EXPECT_EQ(CPLAT_OK,
-              cplat_ipc_server_start(server, nullptr)); // [確認_正常系] - 停止の完了後に、再び起動できること。
+    // [確認_正常系] - 停止の完了後に、再び起動できること。
+    EXPECT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr));
 
     cplat_ipc_server_dispose(server);
 }
@@ -512,8 +513,9 @@ TEST_F(ipcServerTest, FinishHeaderPayloadAllocationFailure)
     cplat_ipc_internal_transport_ops counting_ops = *g_real_ops;
     counting_ops.conn_recv_some = recv_some_counting;
     counting_ops.conn_close = close_recording;
-    (void)ipc_server_inject_swap_ops(
-        server, &counting_ops); // [手順] - サーバーの受信バイト数と、最初に閉じた時点の受信バイト数を記録する。
+
+    // [手順] - サーバーの受信バイト数と、最初に閉じた時点の受信バイト数を記録する。
+    (void)ipc_server_inject_swap_ops(server, &counting_ops);
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr)); // [状態確認] - サーバー起動が成功すること。
 
     // Pre-Assert
@@ -550,6 +552,7 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotWhenPeerCloses)
     const cplat_ipc_endpoint ep = make_endpoint("vdclose");
     cplat_ipc_server_options options{};
     options.max_connections = 1U;
+
     // [状態] - io_timeout を、解放を待つ上限の 10 秒より長い 60 秒にする。(io_timeout の経過で解放された場合と区別するため)
     options.io_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
     options.io_timeout.value = span_ms(60000);
@@ -573,6 +576,7 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotWhenPeerCloses)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
 
     const cplat_timespan timeout = span_ms(10000);
+
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&timeout, &deadline));
 
@@ -675,12 +679,14 @@ TEST_F(ipcServerTest, UnverifiedPeerIsDisconnectedWithoutResponse)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
 
     const cplat_timespan timeout = span_ms(10000);
+
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&timeout, &deadline));
 
     // Act
     int recv_rcs[2] = {CPLAT_OK, CPLAT_OK};
     uint8_t received[2] = {0xEEU, 0xEEU};
+
     for (int i = 0; i < 2; ++i)
     {
         cplat_ipc_internal_transport_conn *conn = nullptr;
@@ -739,6 +745,7 @@ TEST_F(ipcServerTest, VersionMismatchDiscardReleasesSlotAfterIoTimeout)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
 
     const cplat_timespan timeout = span_ms(10000);
+
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&timeout, &deadline));
 
@@ -1104,6 +1111,7 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimeDifferenceFails)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
 
     const cplat_timespan timeout = span_ms(10000);
+
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&timeout, &deadline));
 
@@ -1173,6 +1181,7 @@ TEST_F(ipcServerTest, IdleSweepKeepsConnectionWhileTimespanCompareFails)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_internal_endpoint_resolve(&ep, &resolved, nullptr));
 
     const cplat_timespan timeout = span_ms(10000);
+
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&timeout, &deadline));
 

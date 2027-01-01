@@ -308,6 +308,7 @@ static void onUnload(int process_terminating);
 static void dllmain_on_load(void) __attribute__((constructor));
 
 /* Doxygen コメントは、宣言に記載 */
+
 static void dllmain_on_load(void)
 {
     CPLAT_DLLMAIN_INFO_MSG("shared_lib_lifecycle: onLoad enter");
@@ -325,6 +326,7 @@ static void dllmain_on_load(void)
 static void dllmain_on_unload(void) __attribute__((destructor));
 
 /* Doxygen コメントは、宣言に記載 */
+
 static void dllmain_on_unload(void)
 {
     CPLAT_DLLMAIN_INFO_MSG("shared_lib_lifecycle: onUnload enter");

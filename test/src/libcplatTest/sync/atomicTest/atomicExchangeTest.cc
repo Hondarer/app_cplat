@@ -21,9 +21,9 @@ TEST(atomicExchangeTest, u8_exchange_returns_previous_value_for_every_memory_ord
         const uint8_t desired = (uint8_t)(20U + (uint8_t)index);
 
         expected_previous[index] = current;
-        previous_values[index] = cplat_atomic_exchange_u8(
-            &atomic, desired,
-            kAllMemoryOrders[index]); // [手順] - 各メモリ順序を指定して cplat_atomic_exchange_u8() を呼び出す。
+
+        // [手順] - 各メモリ順序を指定して cplat_atomic_exchange_u8() を呼び出す。
+        previous_values[index] = cplat_atomic_exchange_u8(&atomic, desired, kAllMemoryOrders[index]);
         current = desired;
     }
 
@@ -33,6 +33,7 @@ TEST(atomicExchangeTest, u8_exchange_returns_previous_value_for_every_memory_ord
         // [確認_正常系 回数=5] - 各メモリ順序での cplat_atomic_exchange_u8() の戻り値が expected_previous[index] と一致すること。
         EXPECT_EQ(expected_previous[index], previous_values[index]);
     }
+
     // [確認_正常系] - 最後の交換後の cplat_atomic_load_u8() の戻り値が current と一致すること。(最後に交換した値が格納されたことの確認)
     EXPECT_EQ(current, cplat_atomic_load_u8(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST));
 }
@@ -54,9 +55,9 @@ TEST(atomicExchangeTest, i32_exchange_returns_previous_value_for_every_memory_or
         const int32_t desired = (int32_t)(500 + (int32_t)index);
 
         expected_previous[index] = current;
-        previous_values[index] = cplat_atomic_exchange_i32(
-            &atomic, desired,
-            kAllMemoryOrders[index]); // [手順] - 各メモリ順序を指定して cplat_atomic_exchange_i32() を呼び出す。
+
+        // [手順] - 各メモリ順序を指定して cplat_atomic_exchange_i32() を呼び出す。
+        previous_values[index] = cplat_atomic_exchange_i32(&atomic, desired, kAllMemoryOrders[index]);
         current = desired;
     }
 
@@ -66,6 +67,7 @@ TEST(atomicExchangeTest, i32_exchange_returns_previous_value_for_every_memory_or
         // [確認_正常系 回数=5] - 各メモリ順序での cplat_atomic_exchange_i32() の戻り値が expected_previous[index] と一致すること。
         EXPECT_EQ(expected_previous[index], previous_values[index]);
     }
+
     // [確認_正常系] - 最後の交換後の cplat_atomic_load_i32() の戻り値が current と一致すること。(最後に交換した値が格納されたことの確認)
     EXPECT_EQ(current, cplat_atomic_load_i32(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST));
 }
@@ -87,9 +89,9 @@ TEST(atomicExchangeTest, u32_exchange_returns_previous_value_for_every_memory_or
         const uint32_t desired = (uint32_t)(600U + (uint32_t)index);
 
         expected_previous[index] = current;
-        previous_values[index] = cplat_atomic_exchange_u32(
-            &atomic, desired,
-            kAllMemoryOrders[index]); // [手順] - 各メモリ順序を指定して cplat_atomic_exchange_u32() を呼び出す。
+
+        // [手順] - 各メモリ順序を指定して cplat_atomic_exchange_u32() を呼び出す。
+        previous_values[index] = cplat_atomic_exchange_u32(&atomic, desired, kAllMemoryOrders[index]);
         current = desired;
     }
 
@@ -99,6 +101,7 @@ TEST(atomicExchangeTest, u32_exchange_returns_previous_value_for_every_memory_or
         // [確認_正常系 回数=5] - 各メモリ順序での cplat_atomic_exchange_u32() の戻り値が expected_previous[index] と一致すること。
         EXPECT_EQ(expected_previous[index], previous_values[index]);
     }
+
     // [確認_正常系] - 最後の交換後の cplat_atomic_load_u32() の戻り値が current と一致すること。(最後に交換した値が格納されたことの確認)
     EXPECT_EQ(current, cplat_atomic_load_u32(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST));
 }
@@ -120,9 +123,9 @@ TEST(atomicExchangeTest, i64_exchange_returns_previous_value_for_every_memory_or
         const int64_t desired = (int64_t)(50000000000LL + (int64_t)index);
 
         expected_previous[index] = current;
-        previous_values[index] = cplat_atomic_exchange_i64(
-            &atomic, desired,
-            kAllMemoryOrders[index]); // [手順] - 各メモリ順序を指定して cplat_atomic_exchange_i64() を呼び出す。
+
+        // [手順] - 各メモリ順序を指定して cplat_atomic_exchange_i64() を呼び出す。
+        previous_values[index] = cplat_atomic_exchange_i64(&atomic, desired, kAllMemoryOrders[index]);
         current = desired;
     }
 
@@ -132,6 +135,7 @@ TEST(atomicExchangeTest, i64_exchange_returns_previous_value_for_every_memory_or
         // [確認_正常系 回数=5] - 各メモリ順序での cplat_atomic_exchange_i64() の戻り値が expected_previous[index] と一致すること。
         EXPECT_EQ(expected_previous[index], previous_values[index]);
     }
+
     // [確認_正常系] - 最後の交換後の cplat_atomic_load_i64() の戻り値が current と一致すること。(最後に交換した値が格納されたことの確認)
     EXPECT_EQ(current, cplat_atomic_load_i64(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST));
 }
@@ -153,9 +157,9 @@ TEST(atomicExchangeTest, u64_exchange_returns_previous_value_for_every_memory_or
         const uint64_t desired = (uint64_t)(60000000000ULL + (uint64_t)index);
 
         expected_previous[index] = current;
-        previous_values[index] = cplat_atomic_exchange_u64(
-            &atomic, desired,
-            kAllMemoryOrders[index]); // [手順] - 各メモリ順序を指定して cplat_atomic_exchange_u64() を呼び出す。
+
+        // [手順] - 各メモリ順序を指定して cplat_atomic_exchange_u64() を呼び出す。
+        previous_values[index] = cplat_atomic_exchange_u64(&atomic, desired, kAllMemoryOrders[index]);
         current = desired;
     }
 
@@ -165,6 +169,7 @@ TEST(atomicExchangeTest, u64_exchange_returns_previous_value_for_every_memory_or
         // [確認_正常系 回数=5] - 各メモリ順序での cplat_atomic_exchange_u64() の戻り値が expected_previous[index] と一致すること。
         EXPECT_EQ(expected_previous[index], previous_values[index]);
     }
+
     // [確認_正常系] - 最後の交換後の cplat_atomic_load_u64() の戻り値が current と一致すること。(最後に交換した値が格納されたことの確認)
     EXPECT_EQ(current, cplat_atomic_load_u64(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST));
 }
@@ -189,9 +194,9 @@ TEST(atomicExchangeTest, ptr_exchange_returns_previous_value_for_every_memory_or
         void *const desired = &markers[index];
 
         expected_previous[index] = current;
-        previous_values[index] = cplat_atomic_exchange_ptr(
-            &atomic, desired,
-            kAllMemoryOrders[index]); // [手順] - 各メモリ順序を指定して cplat_atomic_exchange_ptr() を呼び出す。
+
+        // [手順] - 各メモリ順序を指定して cplat_atomic_exchange_ptr() を呼び出す。
+        previous_values[index] = cplat_atomic_exchange_ptr(&atomic, desired, kAllMemoryOrders[index]);
         current = desired;
     }
 
@@ -201,6 +206,7 @@ TEST(atomicExchangeTest, ptr_exchange_returns_previous_value_for_every_memory_or
         // [確認_正常系 回数=5] - 各メモリ順序での cplat_atomic_exchange_ptr() の戻り値が expected_previous[index] と一致すること。
         EXPECT_EQ(expected_previous[index], previous_values[index]);
     }
+
     // [確認_正常系] - 最後の交換後の cplat_atomic_load_ptr() の戻り値が current と一致すること。(最後に交換した値が格納されたことの確認)
     EXPECT_EQ(current, cplat_atomic_load_ptr(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST));
 }

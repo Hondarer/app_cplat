@@ -153,6 +153,7 @@ TEST_F(ipcServerApiTest, CreateRejectsNullServerOutAndEndpoint)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_out_rc); // [確認_異常系] - 格納先が NULL の場合に引数不正を返すこと。
+
     // [確認_異常系] - エンドポイントが NULL の場合に引数不正を返すこと。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_endpoint_rc);
     EXPECT_EQ(nullptr, server_); // [確認_異常系] - サーバーを返さないこと。
@@ -164,6 +165,7 @@ TEST_F(ipcServerApiTest, CreateRejectsServerUserOutsideSystemScope)
 {
     // Arrange
     cplat_ipc_endpoint ep = make_endpoint("server_user");
+
     // [状態確認] - サーバーのユーザーに、自身のユーザーを設定できること。
     ASSERT_EQ(CPLAT_OK, cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE,
                                                   &ep.server_user, nullptr));
@@ -182,10 +184,12 @@ TEST_F(ipcServerApiTest, CreateChecksAccessPolicyAgainstScope)
 {
     // Arrange
     cplat_account_id group{};
+
     // [状態確認] - グループの識別子を取得できること。
     ASSERT_EQ(CPLAT_OK,
               cplat_account_get_current(CPLAT_ACCOUNT_KIND_GROUP, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &group, nullptr));
     cplat_account_id user{};
+
     // [状態確認] - ユーザーの識別子を取得できること。
     ASSERT_EQ(CPLAT_OK,
               cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &user, nullptr));
@@ -245,8 +249,9 @@ TEST_F(ipcServerApiTest, CreateChecksAccessPolicyAgainstScope)
         {
             // [確認_異常系] - 詳細エラーに EINVAL を記録すること。
             EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain);
-            EXPECT_EQ(static_cast<unsigned long>(EINVAL),
-                      detail.code); // [確認_異常系] - 詳細の値が EINVAL であること。
+
+            // [確認_異常系] - 詳細の値が EINVAL であること。
+            EXPECT_EQ(static_cast<unsigned long>(EINVAL), detail.code);
         }
     }
 }
@@ -259,11 +264,14 @@ TEST_F(ipcServerApiTest, StartRejectsUserDifferentFromServerUser)
     // Arrange
     cplat_ipc_endpoint ep = make_endpoint("server-user");
     ep.scope = CPLAT_IPC_SCOPE_SYSTEM;
+
     // [状態確認] - 自身のユーザーを取得できること。
     ASSERT_EQ(CPLAT_OK, cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE,
                                                   &ep.server_user, nullptr));
+
     // [状態] - サーバーのユーザーに、識別子の最後のバイトだけが自身と異なるユーザーを指定する。
     ep.server_user.value[ep.server_user.size - 1U] ^= 1U;
+
     // [状態確認] - サーバー生成が成功すること。
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_create(&ep, nullptr, &server_, nullptr));
     cplat_error detail{};

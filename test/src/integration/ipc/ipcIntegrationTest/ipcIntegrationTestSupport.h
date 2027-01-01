@@ -31,6 +31,7 @@ inline cplat_timespan span_ms(int64_t milliseconds)
 {
     cplat_timespan value{};
     EXPECT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(milliseconds, &value));
+
     return value;
 }
 

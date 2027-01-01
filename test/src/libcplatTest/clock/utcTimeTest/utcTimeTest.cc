@@ -37,10 +37,13 @@ TEST_F(utcTimeTest, layout_matches_linux_timespec_and_type_is_distinct)
     EXPECT_EQ(8U, offsetof(cplat_utc_time, tv_nsec)); // [確認_正常系] - ナノ秒部の開始位置が8である。
 #if defined(PLATFORM_LINUX)
     EXPECT_EQ(sizeof(struct timespec), sizeof(cplat_utc_time)); // [確認_正常系] - Linux timespecとサイズが一致する。
+
     // [確認_正常系] - Linux timespecとアラインメントが一致する。
     EXPECT_EQ(alignof(struct timespec), alignof(cplat_utc_time));
+
     // [確認_正常系] - 秒部位置が一致する。
     EXPECT_EQ(offsetof(struct timespec, tv_sec), offsetof(cplat_utc_time, tv_sec));
+
     // [確認_正常系] - ナノ秒部位置が一致する。
     EXPECT_EQ(offsetof(struct timespec, tv_nsec), offsetof(cplat_utc_time, tv_nsec));
 #endif
@@ -98,12 +101,14 @@ TEST_F(utcTimeTest, format_rfc3339_truncates_fractional_digits)
     // Pre-Assert
 
     // Act
-    int actual_zero =
-        cplat_utc_time_format_rfc3339(&value, 0, no_fraction, sizeof(no_fraction)); // [手順] - 小数なしで整形する。
-    int actual_milli =
-        cplat_utc_time_format_rfc3339(&value, 3, milli_fraction, sizeof(milli_fraction)); // [手順] - 3桁で整形する。
-    int actual_nano =
-        cplat_utc_time_format_rfc3339(&value, 9, nano_fraction, sizeof(nano_fraction)); // [手順] - 9桁で整形する。
+    // [手順] - 小数なしで整形する。
+    int actual_zero = cplat_utc_time_format_rfc3339(&value, 0, no_fraction, sizeof(no_fraction));
+
+    // [手順] - 3桁で整形する。
+    int actual_milli = cplat_utc_time_format_rfc3339(&value, 3, milli_fraction, sizeof(milli_fraction));
+
+    // [手順] - 9桁で整形する。
+    int actual_nano = cplat_utc_time_format_rfc3339(&value, 9, nano_fraction, sizeof(nano_fraction));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_zero);                              // [確認_正常系] - 小数なし整形に成功する。
@@ -128,12 +133,14 @@ TEST_F(utcTimeTest, format_rfc3339_handles_negative_epoch_and_year_boundaries)
     // Pre-Assert
 
     // Act
-    int actual_before = cplat_utc_time_format_rfc3339(&before_epoch, 9, before_text,
-                                                      sizeof(before_text)); // [手順] - epoch直前を整形する。
-    int actual_first =
-        cplat_utc_time_format_rfc3339(&first_year, 0, first_text, sizeof(first_text)); // [手順] - 年0001を整形する。
-    int actual_out = cplat_utc_time_format_rfc3339(&year_10000, 0, invalid_text,
-                                                   sizeof(invalid_text)); // [手順] - 年10000を整形する。
+    // [手順] - epoch直前を整形する。
+    int actual_before = cplat_utc_time_format_rfc3339(&before_epoch, 9, before_text, sizeof(before_text));
+
+    // [手順] - 年0001を整形する。
+    int actual_first = cplat_utc_time_format_rfc3339(&first_year, 0, first_text, sizeof(first_text));
+
+    // [手順] - 年10000を整形する。
+    int actual_out = cplat_utc_time_format_rfc3339(&year_10000, 0, invalid_text, sizeof(invalid_text));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_before);                          // [確認_正常系] - epoch直前の整形に成功する。
@@ -154,10 +161,11 @@ TEST_F(utcTimeTest, format_rfc3339_keeps_buffer_on_failure)
     // Pre-Assert
 
     // Act
-    int actual_small =
-        cplat_utc_time_format_rfc3339(&value, 0, buffer, sizeof(buffer)); // [手順] - 不足サイズで整形する。
-    int actual_digits =
-        cplat_utc_time_format_rfc3339(&value, 10, buffer, sizeof(buffer)); // [手順] - 無効な桁数で整形する。
+    // [手順] - 不足サイズで整形する。
+    int actual_small = cplat_utc_time_format_rfc3339(&value, 0, buffer, sizeof(buffer));
+
+    // [手順] - 無効な桁数で整形する。
+    int actual_digits = cplat_utc_time_format_rfc3339(&value, 10, buffer, sizeof(buffer));
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_small);  // [確認_異常系] - バッファー不足を返す。
@@ -177,10 +185,11 @@ TEST_F(utcTimeTest, format_rfc3339_rejects_one_byte_short_buffers)
     // Pre-Assert
 
     // Act
-    int actual_zero =
-        cplat_utc_time_format_rfc3339(&value, 0, no_fraction, sizeof(no_fraction)); // [手順] - 小数なしで整形する。
-    int actual_nano =
-        cplat_utc_time_format_rfc3339(&value, 9, nano_fraction, sizeof(nano_fraction)); // [手順] - 9桁で整形する。
+    // [手順] - 小数なしで整形する。
+    int actual_zero = cplat_utc_time_format_rfc3339(&value, 0, no_fraction, sizeof(no_fraction));
+
+    // [手順] - 9桁で整形する。
+    int actual_nano = cplat_utc_time_format_rfc3339(&value, 9, nano_fraction, sizeof(nano_fraction));
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_zero); // [確認_異常系] - 20 バイトでは小数なしの整形を拒否する。
@@ -199,8 +208,8 @@ TEST_F(utcTimeTest, format_rfc3339_succeeds_with_public_buffer_size)
     // Pre-Assert
 
     // Act
-    int actual_nano =
-        cplat_utc_time_format_rfc3339(&value, 9, output, sizeof(output)); // [手順] - 配列の sizeof を渡して整形する。
+    // [手順] - 配列の sizeof を渡して整形する。
+    int actual_nano = cplat_utc_time_format_rfc3339(&value, 9, output, sizeof(output));
 
     // Assert
     // [確認_正常系] - CPLAT_UTC_TIME_RFC3339_TEXT_SIZE が 31 以上であること。(終端込みの最大必要量を満たすことの確認)
@@ -219,8 +228,8 @@ TEST_F(utcTimeTest, format_rejects_unnormalized_nanoseconds_without_mutation)
     // Pre-Assert
 
     // Act
-    int actual_format =
-        cplat_utc_time_format_rfc3339(&value, 3, output, sizeof(output)); // [手順] - 不正値を形式化する。
+    // [手順] - 不正値を形式化する。
+    int actual_format = cplat_utc_time_format_rfc3339(&value, 3, output, sizeof(output));
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_format); // [確認_異常系] - 非正規値を拒否する。
@@ -295,11 +304,11 @@ TEST_F(utcTimeTest, now_rejects_null_output)
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(mock_time, clock_gettime(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - clock_gettime() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - clock_gettime() が呼び出されないこと。
+    EXPECT_CALL(mock_time, clock_gettime(_, _, _, _, _)).Times(0);
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_windows, GetSystemTimePreciseAsFileTime(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - GetSystemTimePreciseAsFileTime() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - GetSystemTimePreciseAsFileTime() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, GetSystemTimePreciseAsFileTime(_, _, _, _)).Times(0);
 #endif
 
     // Act

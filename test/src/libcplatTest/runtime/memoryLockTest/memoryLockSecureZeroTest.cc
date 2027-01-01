@@ -29,6 +29,7 @@ TEST_F(memoryLockSecureZeroTest, clears_whole_range)
             non_zero_count++;
         }
     }
+
     // [確認_正常系] - non_zero_count が 0U であること。(指定範囲に 0 以外のバイトが残らないことの確認)
     EXPECT_EQ(0U, non_zero_count);
 }
@@ -50,6 +51,7 @@ TEST_F(memoryLockSecureZeroTest, does_not_touch_outside_range)
     EXPECT_EQ(0, buf[0]);    // [確認_正常系] - buf[0] が 0 であること。
     EXPECT_EQ(0, buf[7]);    // [確認_正常系] - buf[7] が 0 であること。
     EXPECT_EQ(0xA5, buf[8]); // [確認_正常系] - buf[8] が 0xA5 であること。(指定範囲の直後が保持されることの確認)
+
     // [確認_正常系] - buf[15] が 0xA5 であること。(指定範囲外のバッファー末尾が保持されることの確認)
     EXPECT_EQ(0xA5, buf[15]);
 }
@@ -71,6 +73,7 @@ TEST_F(memoryLockSecureZeroTest, null_or_zero_size_is_noop)
     // Assert
     // [確認_正常系] - buf[0] が 0xA5 であること。(サイズ 0 の指定でバッファーが書き換わらないことの確認)
     EXPECT_EQ(0xA5, buf[0]);
+
     // [確認_正常系] - buf[7] が 0xA5 であること。(サイズ 0 の指定でバッファー末尾が書き換わらないことの確認)
     EXPECT_EQ(0xA5, buf[7]);
 }

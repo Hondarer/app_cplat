@@ -29,6 +29,7 @@ cplat_utc_time make_timestamp(time_t tv_sec, int64_t tv_nsec)
 
     timestamp.tv_sec = tv_sec;
     timestamp.tv_nsec = tv_nsec;
+
     return timestamp;
 }
 
@@ -38,6 +39,7 @@ void create_file(const char *path)
     FILE *stream = cplat_fopen(path, "wb", nullptr);
 
     ASSERT_NE(nullptr, stream); // [状態確認] - cplat_fopen() の戻り値が nullptr 以外であること。
+
     // [状態確認] - "x" を書き出した cplat_fwrite() の戻り値が 1U であること。
     ASSERT_EQ(1U, cplat_fwrite("x", 1U, 1U, stream, nullptr));
     ASSERT_EQ(CPLAT_OK, cplat_fclose(stream, nullptr)); // [状態確認] - cplat_fclose() の戻り値が CPLAT_OK であること。
@@ -54,6 +56,7 @@ class fileTimestampTest : public Test
     {
         (void)cplat_remove(kPath, nullptr);
         (void)cplat_remove(kMissingPath, nullptr);
+
         // [サブ手順参照 名前=fileTimestampTest.create_file]
         create_file(kPath);
     }
@@ -71,6 +74,7 @@ class fileTimestampTest : public Test
     void open_writable(cplat_file *file)
     {
         cplat_file_init(file);
+
         // [状態確認] - cplat_file_open() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_file_open(file, kPath, CPLAT_FILE_OPEN_READ | CPLAT_FILE_OPEN_WRITE, nullptr));
     }
@@ -88,19 +92,20 @@ TEST_F(fileTimestampTest, path_set_then_path_get_round_trips)
     // Pre-Assert
 
     // Act
-    int actual_ret_set = cplat_file_set_path_modified_timestamp(
-        kPath, &expected,
-        nullptr); // [手順] - 日時を指定して cplat_file_set_path_modified_timestamp() を呼び出す。
-    int actual_ret_get = cplat_file_get_path_modified_timestamp(
-        kPath, &actual,
-        nullptr); // [手順] - cplat_file_get_path_modified_timestamp() を呼び出す。
+    // [手順] - 日時を指定して cplat_file_set_path_modified_timestamp() を呼び出す。
+    int actual_ret_set = cplat_file_set_path_modified_timestamp(kPath, &expected, nullptr);
+
+    // [手順] - cplat_file_get_path_modified_timestamp() を呼び出す。
+    int actual_ret_get = cplat_file_get_path_modified_timestamp(kPath, &actual, nullptr);
 
     // Assert
     // [確認_正常系] - cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_set);
+
     // [確認_正常系] - cplat_file_get_path_modified_timestamp() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_get);
     EXPECT_EQ(expected.tv_sec, actual.tv_sec); // [確認_正常系] - actual.tv_sec が expected.tv_sec と一致すること。
+
     // [確認_正常系] - actual.tv_nsec が expected.tv_nsec と一致すること。(サブ秒を保持するファイル システムでナノ秒が保持されることの確認)
     EXPECT_EQ(expected.tv_nsec, actual.tv_nsec);
 }
@@ -121,18 +126,18 @@ TEST_F(fileTimestampTest, handle_set_then_handle_get_round_trips)
     // Pre-Assert
 
     // Act
-    int actual_ret_set = cplat_file_set_modified_timestamp(
-        &file, &expected,
-        nullptr); // [手順] - 日時を指定して cplat_file_set_modified_timestamp() を呼び出す。
-    int actual_ret_get =
-        cplat_file_get_modified_timestamp(&file, &actual,
-                                          nullptr); // [手順] - cplat_file_get_modified_timestamp() を呼び出す。
+    // [手順] - 日時を指定して cplat_file_set_modified_timestamp() を呼び出す。
+    int actual_ret_set = cplat_file_set_modified_timestamp(&file, &expected, nullptr);
+
+    // [手順] - cplat_file_get_modified_timestamp() を呼び出す。
+    int actual_ret_get = cplat_file_get_modified_timestamp(&file, &actual, nullptr);
     int actual_ret_close = cplat_file_close(&file, nullptr); // [手順] - cplat_file_close() を呼び出す。
     ASSERT_EQ(CPLAT_OK, actual_ret_close); // [状態確認] - cplat_file_close() の戻り値が CPLAT_OK であること。
 
     // Assert
     // [確認_正常系] - cplat_file_set_modified_timestamp() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_set);
+
     // [確認_正常系] - cplat_file_get_modified_timestamp() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_get);
     EXPECT_EQ(expected.tv_sec, actual.tv_sec);   // [確認_正常系] - actual.tv_sec が expected.tv_sec と一致すること。
@@ -151,23 +156,25 @@ TEST_F(fileTimestampTest, path_set_is_visible_from_handle_get)
 
     // [状態確認] - cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_file_set_path_modified_timestamp(kPath, &expected, nullptr));
+
     // [サブ手順参照 名前=fileTimestampTest.open_writable]
     open_writable(&file); // [状態] - 設定後にファイルを開く。
 
     // Pre-Assert
 
     // Act
-    int actual_ret_get =
-        cplat_file_get_modified_timestamp(&file, &actual,
-                                          nullptr); // [手順] - cplat_file_get_modified_timestamp() を呼び出す。
+    // [手順] - cplat_file_get_modified_timestamp() を呼び出す。
+    int actual_ret_get = cplat_file_get_modified_timestamp(&file, &actual, nullptr);
     int actual_ret_close = cplat_file_close(&file, nullptr); // [手順] - cplat_file_close() を呼び出す。
     ASSERT_EQ(CPLAT_OK, actual_ret_close); // [状態確認] - cplat_file_close() の戻り値が CPLAT_OK であること。
 
     // Assert
     // [確認_正常系] - cplat_file_get_modified_timestamp() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_get);
+
     // [確認_正常系] - actual.tv_sec が expected.tv_sec と一致すること。(パス版で設定した秒部をハンドル版で取得したことの確認)
     EXPECT_EQ(expected.tv_sec, actual.tv_sec);
+
     // [確認_正常系] - actual.tv_nsec が expected.tv_nsec と一致すること。(パス版で設定したナノ秒部をハンドル版で取得したことの確認)
     EXPECT_EQ(expected.tv_nsec, actual.tv_nsec);
 }
@@ -187,11 +194,12 @@ TEST_F(fileTimestampTest, seconds_agree_with_cplat_stat)
     // Pre-Assert
 
     // Act
-    int actual_ret_stat =
-        cplat_stat(&file_stat, nullptr, kPath); // [手順] - ファイルのパスを指定して cplat_stat() を呼び出す。
+    // [手順] - ファイルのパスを指定して cplat_stat() を呼び出す。
+    int actual_ret_stat = cplat_stat(&file_stat, nullptr, kPath);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_stat); // [確認_正常系] - cplat_stat() の戻り値が CPLAT_OK であること。
+
     // st_mtime が設定した秒部と一致すること。
     // [確認_正常系] - file_stat.st_mtime が expected.tv_sec と一致すること。(設定した最終更新日時の秒部であることの確認)
     EXPECT_EQ(expected.tv_sec, static_cast<time_t>(file_stat.st_mtime));
@@ -211,27 +219,32 @@ TEST_F(fileTimestampTest, past_and_future_timestamps_round_trip)
     // Pre-Assert
 
     // Act
-    int actual_ret_set_past = cplat_file_set_path_modified_timestamp(
-        kPath, &past, nullptr); // [手順] - 過去の日時を指定して cplat_file_set_path_modified_timestamp() を呼び出す。
+    // [手順] - 過去の日時を指定して cplat_file_set_path_modified_timestamp() を呼び出す。
+    int actual_ret_set_past = cplat_file_set_path_modified_timestamp(kPath, &past, nullptr);
+
     // [確認_正常系] - 過去の日時に対する cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_set_past);
-    int actual_ret_get_past = cplat_file_get_path_modified_timestamp(
-        kPath, &actual_past,
-        nullptr); // [手順] - 過去の日時を設定したパスに対して cplat_file_get_path_modified_timestamp() を呼び出す。
-    int actual_ret_set_future = cplat_file_set_path_modified_timestamp(
-        kPath, &future, nullptr); // [手順] - 未来の日時を指定して cplat_file_set_path_modified_timestamp() を呼び出す。
+
+    // [手順] - 過去の日時を設定したパスに対して cplat_file_get_path_modified_timestamp() を呼び出す。
+    int actual_ret_get_past = cplat_file_get_path_modified_timestamp(kPath, &actual_past, nullptr);
+
+    // [手順] - 未来の日時を指定して cplat_file_set_path_modified_timestamp() を呼び出す。
+    int actual_ret_set_future = cplat_file_set_path_modified_timestamp(kPath, &future, nullptr);
+
     // [確認_正常系] - 未来の日時に対する cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_set_future);
-    int actual_ret_get_future = cplat_file_get_path_modified_timestamp(
-        kPath, &actual_future,
-        nullptr); // [手順] - 未来の日時を設定したパスに対して cplat_file_get_path_modified_timestamp() を呼び出す。
+
+    // [手順] - 未来の日時を設定したパスに対して cplat_file_get_path_modified_timestamp() を呼び出す。
+    int actual_ret_get_future = cplat_file_get_path_modified_timestamp(kPath, &actual_future, nullptr);
 
     // Assert
     // [確認_正常系] - 過去の日時に対する cplat_file_get_path_modified_timestamp() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_get_past);
     EXPECT_EQ(past.tv_sec, actual_past.tv_sec); // [確認_正常系] - actual_past.tv_sec が past.tv_sec と一致すること。
+
     // [確認_正常系] - 未来の日時に対する cplat_file_get_path_modified_timestamp() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_get_future);
+
     // [確認_正常系] - actual_future.tv_sec が future.tv_sec と一致すること。
     EXPECT_EQ(future.tv_sec, actual_future.tv_sec);
 }
@@ -253,16 +266,17 @@ TEST_F(fileTimestampTest, set_does_not_change_access_time)
     // Pre-Assert
 
     // Act
-    int actual_ret_set = cplat_file_set_path_modified_timestamp(
-        kPath, &expected,
-        nullptr); // [手順] - 最終更新日時を指定して cplat_file_set_path_modified_timestamp() を呼び出す。
-    int actual_ret_stat_after =
-        cplat_stat(&after, nullptr, kPath);     // [手順] - 設定後のファイルのパスを指定して cplat_stat() を呼び出す。
+    // [手順] - 最終更新日時を指定して cplat_file_set_path_modified_timestamp() を呼び出す。
+    int actual_ret_set = cplat_file_set_path_modified_timestamp(kPath, &expected, nullptr);
+
+    // [手順] - 設定後のファイルのパスを指定して cplat_stat() を呼び出す。
+    int actual_ret_stat_after = cplat_stat(&after, nullptr, kPath);
     ASSERT_EQ(CPLAT_OK, actual_ret_stat_after); // [状態確認] - 設定後の cplat_stat() の戻り値が CPLAT_OK であること。
 
     // Assert
     // [確認_正常系] - cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_set);
+
     // [確認_正常系] - after.st_atime が before.st_atime と一致すること。(最終アクセス日時が変化しないことの確認)
     EXPECT_EQ(before.st_atime, after.st_atime);
 }
@@ -279,6 +293,7 @@ TEST_F(fileTimestampTest, set_on_read_only_handle_is_permission_denied)
 
     cplat_error_clear(&detail);
     cplat_file_init(&file);
+
     // [状態] - 読み取り専用で開く。
     // [状態確認] - cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_file_open(&file, kPath, CPLAT_FILE_OPEN_READ, nullptr));
@@ -286,9 +301,8 @@ TEST_F(fileTimestampTest, set_on_read_only_handle_is_permission_denied)
     // Pre-Assert
 
     // Act
-    int actual_ret_set = cplat_file_set_modified_timestamp(
-        &file, &timestamp,
-        &detail); // [手順] - 最終更新日時を指定して cplat_file_set_modified_timestamp() を呼び出す。
+    // [手順] - 最終更新日時を指定して cplat_file_set_modified_timestamp() を呼び出す。
+    int actual_ret_set = cplat_file_set_modified_timestamp(&file, &timestamp, &detail);
     int actual_ret_close = cplat_file_close(&file, nullptr); // [手順] - cplat_file_close() を呼び出す。
     ASSERT_EQ(CPLAT_OK, actual_ret_close); // [状態確認] - cplat_file_close() の戻り値が CPLAT_OK であること。
 
@@ -296,6 +310,7 @@ TEST_F(fileTimestampTest, set_on_read_only_handle_is_permission_denied)
     // 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     // [確認_異常系] - cplat_file_set_modified_timestamp() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret_set);
+
     // [確認_正常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_ACCESS_DENIED であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_ACCESS_DENIED));
 }
@@ -314,13 +329,13 @@ TEST_F(fileTimestampTest, get_on_missing_path_reports_not_found)
     // Pre-Assert
 
     // Act
-    int actual_ret_get = cplat_file_get_path_modified_timestamp(
-        kMissingPath, &actual,
-        &detail); // [手順] - 存在しないパスを指定して cplat_file_get_path_modified_timestamp() を呼び出す。
+    // [手順] - 存在しないパスを指定して cplat_file_get_path_modified_timestamp() を呼び出す。
+    int actual_ret_get = cplat_file_get_path_modified_timestamp(kMissingPath, &actual, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_get_path_modified_timestamp() の戻り値が CPLAT_OK 以外であること。
     EXPECT_NE(CPLAT_OK, actual_ret_get);
+
     // 詳細エラーの要因が対象なしであること。
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_NOT_FOUND であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_NOT_FOUND));
@@ -340,13 +355,13 @@ TEST_F(fileTimestampTest, set_on_missing_path_reports_not_found)
     // Pre-Assert
 
     // Act
-    int actual_ret_set = cplat_file_set_path_modified_timestamp(
-        kMissingPath, &timestamp,
-        &detail); // [手順] - 存在しないパスを指定して cplat_file_set_path_modified_timestamp() を呼び出す。
+    // [手順] - 存在しないパスを指定して cplat_file_set_path_modified_timestamp() を呼び出す。
+    int actual_ret_set = cplat_file_set_path_modified_timestamp(kMissingPath, &timestamp, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_OK 以外であること。
     EXPECT_NE(CPLAT_OK, actual_ret_set);
+
     // 詳細エラーの要因が対象なしであること。
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_NOT_FOUND であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_NOT_FOUND));
@@ -364,6 +379,7 @@ TEST_F(fileTimestampTest, null_arguments_are_rejected)
     cplat_file open_file;
 
     cplat_file_init(&file); // [状態] - 無効なハンドルを用意する。
+
     // [サブ手順参照 名前=fileTimestampTest.open_writable]
     open_writable(&open_file); // [状態] - 有効なハンドルを用意する。
 
@@ -378,8 +394,10 @@ TEST_F(fileTimestampTest, null_arguments_are_rejected)
     int actual_ret_get_handle_closed = cplat_file_get_modified_timestamp(&file, &actual, nullptr);
     int actual_ret_set_handle = cplat_file_set_modified_timestamp(nullptr, &timestamp, nullptr);
     int actual_ret_get_handle_out = cplat_file_get_modified_timestamp(&open_file, nullptr, nullptr);
+
     // [手順] - 日時に nullptr を指定して cplat_file_set_modified_timestamp() を呼び出す。
     int actual_ret_set_handle_value = cplat_file_set_modified_timestamp(&open_file, nullptr, nullptr);
+
     // 有効なハンドルと NULL の出力引数を組み合わせ、短絡評価の両側を通す。
     int actual_ret_close = cplat_file_close(&open_file, nullptr); // [手順] - cplat_file_close() を呼び出す。
     ASSERT_EQ(CPLAT_OK, actual_ret_close); // [状態確認] - cplat_file_close() の戻り値が CPLAT_OK であること。
@@ -388,20 +406,28 @@ TEST_F(fileTimestampTest, null_arguments_are_rejected)
     // いずれも CPLAT_ERR_INVALID_ARGUMENT を返すこと。
     // [確認_異常系] - パスが nullptr の cplat_file_get_path_modified_timestamp() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_path);
+
     // [確認_異常系] - 出力先が nullptr の cplat_file_get_path_modified_timestamp() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_path_out);
+
     // [確認_異常系] - パスが nullptr の cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_set_path);
+
     // [確認_異常系] - 時刻が nullptr の cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_set_path_value);
+
     // [確認_異常系] - ハンドルが nullptr の cplat_file_get_modified_timestamp() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_handle);
+
     // [確認_異常系] - 無効なハンドルに対する cplat_file_get_modified_timestamp() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_handle_closed);
+
     // [確認_異常系] - ハンドルが nullptr の cplat_file_set_modified_timestamp() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_set_handle);
+
     // [確認_異常系] - 出力先が nullptr の cplat_file_get_modified_timestamp() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_handle_out);
+
     // [確認_異常系] - 時刻が nullptr の cplat_file_set_modified_timestamp() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_set_handle_value);
 }
@@ -414,8 +440,8 @@ TEST_F(fileTimestampTest, null_arguments_are_rejected)
 TEST_F(fileTimestampTest, get_path_reports_name_too_long_when_path_exceeds_long_path_limit)
 {
     // Arrange
-    const std::string long_path(PLATFORM_LONG_PATH_WCHAR_COUNT + 1u,
-                                'a'); // [状態] - PLATFORM_LONG_PATH_WCHAR_COUNT を 1 文字超えるパスを用意する。
+    // [状態] - PLATFORM_LONG_PATH_WCHAR_COUNT を 1 文字超えるパスを用意する。
+    const std::string long_path(PLATFORM_LONG_PATH_WCHAR_COUNT + 1u, 'a');
     cplat_utc_time actual = make_timestamp(0, 0);
     cplat_error detail;
 
@@ -424,13 +450,13 @@ TEST_F(fileTimestampTest, get_path_reports_name_too_long_when_path_exceeds_long_
     // Pre-Assert
 
     // Act
-    int actual_ret_get = cplat_file_get_path_modified_timestamp(
-        long_path.c_str(), &actual,
-        &detail); // [手順] - 長過ぎるパスを指定して cplat_file_get_path_modified_timestamp() を呼び出す。
+    // [手順] - 長過ぎるパスを指定して cplat_file_get_path_modified_timestamp() を呼び出す。
+    int actual_ret_get = cplat_file_get_path_modified_timestamp(long_path.c_str(), &actual, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_get_path_modified_timestamp() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_get);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_NAME_TOO_LONG));
 }
@@ -441,8 +467,8 @@ TEST_F(fileTimestampTest, get_path_reports_name_too_long_when_path_exceeds_long_
 TEST_F(fileTimestampTest, set_path_reports_name_too_long_when_path_exceeds_long_path_limit)
 {
     // Arrange
-    const std::string long_path(PLATFORM_LONG_PATH_WCHAR_COUNT + 1u,
-                                'a'); // [状態] - PLATFORM_LONG_PATH_WCHAR_COUNT を 1 文字超えるパスを用意する。
+    // [状態] - PLATFORM_LONG_PATH_WCHAR_COUNT を 1 文字超えるパスを用意する。
+    const std::string long_path(PLATFORM_LONG_PATH_WCHAR_COUNT + 1u, 'a');
     const cplat_utc_time timestamp = make_timestamp(1000000000, 0);
     cplat_error detail;
 
@@ -451,13 +477,13 @@ TEST_F(fileTimestampTest, set_path_reports_name_too_long_when_path_exceeds_long_
     // Pre-Assert
 
     // Act
-    int actual_ret_set = cplat_file_set_path_modified_timestamp(
-        long_path.c_str(), &timestamp,
-        &detail); // [手順] - 長過ぎるパスを指定して cplat_file_set_path_modified_timestamp() を呼び出す。
+    // [手順] - 長過ぎるパスを指定して cplat_file_set_path_modified_timestamp() を呼び出す。
+    int actual_ret_set = cplat_file_set_path_modified_timestamp(long_path.c_str(), &timestamp, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_set);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_NAME_TOO_LONG));
 }

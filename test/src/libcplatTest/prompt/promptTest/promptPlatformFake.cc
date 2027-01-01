@@ -39,10 +39,12 @@ int next_byte()
 void promptFakeSetInput(const std::string &bytes)
 {
     g_input.clear();
+
     for (char byte : bytes)
     {
         g_input.push_back((int)(unsigned char)byte);
     }
+
     g_pos = 0u;
 }
 
@@ -90,6 +92,7 @@ extern "C"
     {
         (void)p;
         g_enter_raw++;
+
         return g_enter_result;
     }
 
@@ -97,6 +100,7 @@ extern "C"
     {
         (void)p;
         g_leave_raw++;
+
         return g_leave_result;
     }
 
@@ -115,10 +119,12 @@ extern "C"
     int prompt_platform_read_line(prompt_platform_context *p, cplat_line_buffer *line, const size_t max_size)
     {
         (void)p;
+
         if (g_line_canceled != 0)
         {
             return CPLAT_ERR_CANCELED;
         }
+
         return cplat_line_buffer_read(line, stdin, max_size, NULL);
     }
 }

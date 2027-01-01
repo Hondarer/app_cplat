@@ -34,10 +34,12 @@ class filterCompilePatternTest : public Test
 
         std::memset(&diagnostic, 0, sizeof(diagnostic));
         (void)compile_single_line(text, image_, kImageSize, kLineSize, kLineCapacity, &diagnostic, 1U, &invalid_count);
+
         if (invalid_count == 0U)
         {
             return CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE;
         }
+
         return diagnostic.error;
     }
 };
@@ -58,36 +60,43 @@ TEST_F(filterCompilePatternTest, pattern_constants_are_numbered_per_line)
     // Pre-Assert
 
     // Act
-    int actual_ret_compile =
-        compile_single_line("id matches \"^FILTER\" && arg.job_name matches_i \"IMP\"",
-                            image_); // [手順] - 2 つのパターンを含む条件式を指定して compile_single_line() を呼び出す。
+    // [手順] - 2 つのパターンを含む条件式を指定して compile_single_line() を呼び出す。
+    int actual_ret_compile = compile_single_line("id matches \"^FILTER\" && arg.job_name matches_i \"IMP\"", image_);
     ASSERT_EQ(CPLAT_OK, actual_ret_compile); // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
     record = filter_test_record_address(image_, kLineSize, 0U);
     constants = string_catalog_filter_record_constants(record, (uint32_t)kLineSize);
     string_catalog_filter_read_record_header(record, &header);
+
     while (offset < header.constant_size)
     {
         int actual_ret_read = string_catalog_filter_read_constant(constants, header.constant_size, offset, &constant);
+
         // [状態確認] - string_catalog_filter_read_constant() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, actual_ret_read);
+
         if ((constant.header.kind == (uint8_t)STRING_CATALOG_FILTER_CONSTANT_KIND_PATTERN) &&
             (actual_pattern_constants < 4U))
         {
             actual_slots[actual_pattern_constants] = constant.header.slot;
             actual_pattern_constants++;
         }
+
         offset = constant.next_offset;
     }
 
     // Assert
     // [確認_正常系] - cplat_string_catalog_filter_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, cplat_string_catalog_filter_validate(image_, kImageSize));
+
     // [確認_正常系] - header.pattern_count が 2U であること。(2 つのパターンの数を記録したことの確認)
     EXPECT_EQ(2U, header.pattern_count);
+
     // [確認_正常系] - actual_pattern_constants が 2U であること。(パターンの種類の定数が 2 個あることの確認)
     EXPECT_EQ(2U, actual_pattern_constants);
+
     // [確認_正常系] - actual_slots[0] が 0U であること。(1 個目のパターンの番号が 0 であることの確認)
     EXPECT_EQ(0U, actual_slots[0]);
+
     // [確認_正常系] - actual_slots[1] が 1U であること。(2 個目のパターンの番号が 1 であることの確認)
     EXPECT_EQ(1U, actual_slots[1]);
 }
@@ -111,8 +120,10 @@ TEST_F(filterCompilePatternTest, invalid_pattern_is_diagnosed_at_compile)
 
     // Assert
     EXPECT_EQ(1U, invalid_count); // [確認_異常系] - invalid_count が 1U であること。
+
     // [確認_異常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_INVALID_PATTERN であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_INVALID_PATTERN, diagnostic.error);
+
     // [確認_異常系] - diagnostic.column が 21U であること。(パターンの字句の位置が誤りの位置であることの確認)
     EXPECT_EQ(21U, diagnostic.column);
 }
@@ -126,22 +137,28 @@ TEST_F(filterCompilePatternTest, pattern_requires_string_field_and_string_litera
     // Pre-Assert
 
     // Act
-    const cplat_string_catalog_filter_line_error actual_key = compile_error_of(
-        "key matches \"1\""); // [手順] - 文字列キーにパターンを書いた条件式を指定して compile_error_of() を呼び出す。
-    const cplat_string_catalog_filter_line_error actual_category = compile_error_of(
-        "category matches \"1\""); // [手順] - 分類値にパターンを書いた条件式を指定して compile_error_of() を呼び出す。
-    const cplat_string_catalog_filter_line_error actual_number = compile_error_of(
-        "arg.job_name matches 1"); // [手順] - 数値をパターンにした条件式を指定して compile_error_of() を呼び出す。
-    const cplat_string_catalog_filter_line_error actual_null = compile_error_of(
-        "arg.job_name matches null"); // [手順] - null をパターンにした条件式を指定して compile_error_of() を呼び出す。
+    // [手順] - 文字列キーにパターンを書いた条件式を指定して compile_error_of() を呼び出す。
+    const cplat_string_catalog_filter_line_error actual_key = compile_error_of("key matches \"1\"");
+
+    // [手順] - 分類値にパターンを書いた条件式を指定して compile_error_of() を呼び出す。
+    const cplat_string_catalog_filter_line_error actual_category = compile_error_of("category matches \"1\"");
+
+    // [手順] - 数値をパターンにした条件式を指定して compile_error_of() を呼び出す。
+    const cplat_string_catalog_filter_line_error actual_number = compile_error_of("arg.job_name matches 1");
+
+    // [手順] - null をパターンにした条件式を指定して compile_error_of() を呼び出す。
+    const cplat_string_catalog_filter_line_error actual_null = compile_error_of("arg.job_name matches null");
 
     // Assert
     // [確認_異常系] - 文字列キーへ書いた compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH, actual_key);
+
     // [確認_異常系] - 分類値へ書いた compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH, actual_category);
+
     // [確認_異常系] - 数値をパターンにした compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH, actual_number);
+
     // [確認_異常系] - null をパターンにした compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_TYPE_MISMATCH, actual_null);
 }
@@ -165,6 +182,7 @@ TEST_F(filterCompilePatternTest, pattern_count_is_limited_per_line)
     // Assert
     // [確認_正常系] - 上限の 4 個に対する compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, actual_at_limit);
+
     // [確認_異常系] - 5 個に対する compile_error_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_LIMIT_EXCEEDED, actual_over_limit);
 }

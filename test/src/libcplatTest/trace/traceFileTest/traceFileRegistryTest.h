@@ -21,6 +21,7 @@ class traceFileRegistryTest : public Test
     {
         std::error_code error;
         const auto root = std::filesystem::temp_directory_path(error);
+
         if (error)
         {
             return false;
@@ -35,6 +36,7 @@ class traceFileRegistryTest : public Test
         }
 
         temporary_directory = candidate;
+
         return true;
     }
 
@@ -50,11 +52,14 @@ class traceFileRegistryTest : public Test
     {
         testing::Mock::VerifyAndClearExpectations(&mock_cplat);
         test_trace_file_reset_registry(); // [手順] - 残った sink と登録表を解放し、ロックと初回初期化の結果を戻す。
+
         if (!temporary_directory.empty())
         {
             std::error_code error;
+
             // [手順] - 使用した一時ディレクトリを削除する。
             (void)std::filesystem::remove_all(temporary_directory, error);
+
             // [状態確認] - error がエラーを示さないこと。
             EXPECT_FALSE(error) << error.message();
         }

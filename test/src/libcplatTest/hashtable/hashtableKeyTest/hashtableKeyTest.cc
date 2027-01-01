@@ -19,10 +19,12 @@ TEST(hashtableKeyTest, hash_key_handles_string_and_binary)
     size_t hash_str_a = test_hashtable_hash_key(&tbl, str_a, 8); // [手順] - 固定長文字列キー A のハッシュを計算する。
     size_t hash_str_b = test_hashtable_hash_key(&tbl, str_b, 8); // [手順] - 固定長文字列キー B のハッシュを計算する。
     test_key_table_set_key_type(&tbl, CPLAT_HASHTABLE_FIELD_BINARY);
-    size_t hash_bin_short =
-        test_hashtable_hash_key(&tbl, str_a, 3); // [手順] - 有効長 3 のバイナリ キーのハッシュを計算する。
-    size_t hash_bin_long_a =
-        test_hashtable_hash_key(&tbl, str_a, 8); // [手順] - 有効長 8 のバイナリ キー A のハッシュを計算する。
+
+    // [手順] - 有効長 3 のバイナリ キーのハッシュを計算する。
+    size_t hash_bin_short = test_hashtable_hash_key(&tbl, str_a, 3);
+
+    // [手順] - 有効長 8 のバイナリ キー A のハッシュを計算する。
+    size_t hash_bin_long_a = test_hashtable_hash_key(&tbl, str_a, 8);
 
     // Assert
     EXPECT_EQ(hash_str_a, hash_str_b);     // [確認_正常系] - 文字列キーは先頭 NUL までで同じハッシュになること。
@@ -74,8 +76,9 @@ TEST(hashtableKeyTest, key_fits_checks_all_key_types)
     int bin_ng = test_hashtable_key_fits(&tbl, "abcde", 5); // [手順] - 上限を超えるバイナリ キーを判定する。
     test_key_table_set_key_type(&tbl, CPLAT_HASHTABLE_FIELD_VARIABLE_STRING);
     int var_ok = test_hashtable_key_fits(&tbl, "1234567", 0); // [手順] - 収まる可変長文字列キーを判定する。
-    int var_ng =
-        test_hashtable_key_fits(&tbl, "12345678", 0); // [手順] - 終端を含めて収まらない可変長文字列キーを判定する。
+
+    // [手順] - 終端を含めて収まらない可変長文字列キーを判定する。
+    int var_ng = test_hashtable_key_fits(&tbl, "12345678", 0);
     test_key_table_set_key_type(&tbl, CPLAT_HASHTABLE_FIELD_FIXED_STRING);
     int fix_ok = test_hashtable_key_fits(&tbl, "abc", 0);  // [手順] - 終端付きの固定長文字列キーを判定する。
     int fix_ng = test_hashtable_key_fits(&tbl, no_nul, 0); // [手順] - 終端なしの固定長文字列キーを判定する。
@@ -98,18 +101,23 @@ TEST(hashtableKeyTest, field_input_size_and_fixed_string_fits)
     // Pre-Assert
 
     // Act
-    size_t var_sz = test_hashtable_field_input_size(CPLAT_HASHTABLE_FIELD_VARIABLE_STRING, 99,
-                                                    "abcd"); // [手順] - 可変長文字列の入力寸法を取得する。
-    size_t fix_sz = test_hashtable_field_input_size(CPLAT_HASHTABLE_FIELD_FIXED_STRING, 16,
-                                                    "abcd"); // [手順] - 固定長文字列の入力寸法を取得する。
-    size_t bin_sz = test_hashtable_field_input_size(CPLAT_HASHTABLE_FIELD_BINARY, 12,
-                                                    "abcd"); // [手順] - バイナリの入力寸法を取得する。
-    int non_fix = test_hashtable_fixed_string_fits(CPLAT_HASHTABLE_FIELD_BINARY, 4,
-                                                   no_nul); // [手順] - 非固定長文字列で終端検査を呼ぶ。
-    int fix_ok = test_hashtable_fixed_string_fits(CPLAT_HASHTABLE_FIELD_FIXED_STRING, 4,
-                                                  "abc"); // [手順] - 終端付きの固定長文字列を検査する。
-    int fix_ng = test_hashtable_fixed_string_fits(CPLAT_HASHTABLE_FIELD_FIXED_STRING, 4,
-                                                  no_nul); // [手順] - 終端なしの固定長文字列を検査する。
+    // [手順] - 可変長文字列の入力寸法を取得する。
+    size_t var_sz = test_hashtable_field_input_size(CPLAT_HASHTABLE_FIELD_VARIABLE_STRING, 99, "abcd");
+
+    // [手順] - 固定長文字列の入力寸法を取得する。
+    size_t fix_sz = test_hashtable_field_input_size(CPLAT_HASHTABLE_FIELD_FIXED_STRING, 16, "abcd");
+
+    // [手順] - バイナリの入力寸法を取得する。
+    size_t bin_sz = test_hashtable_field_input_size(CPLAT_HASHTABLE_FIELD_BINARY, 12, "abcd");
+
+    // [手順] - 非固定長文字列で終端検査を呼ぶ。
+    int non_fix = test_hashtable_fixed_string_fits(CPLAT_HASHTABLE_FIELD_BINARY, 4, no_nul);
+
+    // [手順] - 終端付きの固定長文字列を検査する。
+    int fix_ok = test_hashtable_fixed_string_fits(CPLAT_HASHTABLE_FIELD_FIXED_STRING, 4, "abc");
+
+    // [手順] - 終端なしの固定長文字列を検査する。
+    int fix_ng = test_hashtable_fixed_string_fits(CPLAT_HASHTABLE_FIELD_FIXED_STRING, 4, no_nul);
 
     // Assert
     EXPECT_EQ(5U, var_sz);  // [確認_正常系] - 可変長文字列の寸法が strlen + 1 であること。

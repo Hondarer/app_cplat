@@ -67,10 +67,12 @@ extern "C"
     {
         (void)user_data;
         g_run_calls.push_back("on_start");
+
         if (g_on_start_action)
         {
             g_on_start_action();
         }
+
         return 0;
     }
 
@@ -78,10 +80,12 @@ extern "C"
     {
         (void)user_data;
         g_run_calls.push_back("on_run");
+
         if (g_on_run_action)
         {
             g_on_run_action();
         }
+
         return 0;
     }
 
@@ -89,10 +93,12 @@ extern "C"
     {
         (void)user_data;
         g_run_calls.push_back("on_stop");
+
         if (g_on_stop_action)
         {
             g_on_stop_action();
         }
+
         return 0;
     }
 
@@ -100,6 +106,7 @@ extern "C"
     {
         (void)user_data;
         g_reload_count++;
+
         if (g_on_reload_action)
         {
             g_on_reload_action();
@@ -125,6 +132,7 @@ cplat_service_definition make_run_def(bool with_reload = false, bool with_event 
     def.on_event = with_event ? run_test_on_event : nullptr;
     def.on_reload = with_reload ? run_test_on_reload : nullptr;
     def.tracer = nullptr;
+
     return def;
 }
 

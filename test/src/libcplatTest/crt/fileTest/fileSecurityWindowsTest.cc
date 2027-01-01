@@ -46,6 +46,7 @@ int dacl_is_protected(const wchar_t *path, DWORD *ace_count_out)
     }
 
     *ace_count_out = (present && dacl != NULL) ? (DWORD)dacl->AceCount : 0U;
+
     return ((control & SE_DACL_PROTECTED) != 0U) ? 1 : 0;
 }
 
@@ -65,6 +66,7 @@ bool create_protected_file(const wchar_t *path)
     attributes.lpSecurityDescriptor = sd;
     const HANDLE handle = CreateFileW(path, GENERIC_WRITE, 0, &attributes, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
     (void)LocalFree(sd);
+
     if (handle == INVALID_HANDLE_VALUE)
     {
         return false;
@@ -121,6 +123,7 @@ TEST_F(fileSecurityWindowsTest, owner_only_creates_with_built_security_and_verif
                 built_attributes = &security->attributes;
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_正常系] - CreateFileW() が、CREATE_NEW を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CreateFileW() から、受け取った属性の位置とアクセスの要求を記録し、実物へ委譲する。
     EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, CREATE_NEW, _, _))
@@ -134,21 +137,22 @@ TEST_F(fileSecurityWindowsTest, owner_only_creates_with_built_security_and_verif
                                                            disposition, flags, template_file);
                 return created_handle;
             });
+
     // [Pre-Assert確認_正常系] - cplat_internal_security_verify_owner_only() が、所有者を確かめない指定 (0) で 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_security_verify_owner_only() から、受け取ったハンドルを記録して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_security_verify_owner_only(_, 0, _))
         .WillOnce(DoAll(SaveArg<0>(&verified_handle), Return(CPLAT_OK)));
 
     // Act
-    int actual_ret =
-        cplat_file_open(&file, kOwnerOnlyPath, kOwnerOnlyFlags,
-                        nullptr); // [手順] - 所有者限定で新しく作成する指定で cplat_file_open() を呼び出す。
+    // [手順] - 所有者限定で新しく作成する指定で cplat_file_open() を呼び出す。
+    int actual_ret = cplat_file_open(&file, kOwnerOnlyPath, kOwnerOnlyFlags, nullptr);
     (void)cplat_file_close(&file, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);      // [確認_正常系] - cplat_file_open() の戻り値が CPLAT_OK であること。
     EXPECT_NE(nullptr, built_attributes); // [確認_正常系] - 属性が組み立てられたこと。
     EXPECT_EQ(built_attributes, passed_attributes); // [確認_正常系] - 作成に、組み立てた属性が渡されること。
+
     // [確認_正常系] - DACL を読み直せるよう、READ_CONTROL を要求すること。
     EXPECT_NE(0U, passed_access & READ_CONTROL);
     EXPECT_NE(INVALID_HANDLE_VALUE, created_handle); // [確認_正常系] - ファイルが作成されること。
@@ -171,12 +175,13 @@ TEST_F(fileSecurityWindowsTest, owner_only_does_not_create_file_when_security_fa
     // [Pre-Assert手順] - cplat_internal_security_init_owner_only_file() から CPLAT_ERR_PERMISSION_DENIED を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_security_init_owner_only_file(_, _, _))
         .WillOnce(Return(CPLAT_ERR_PERMISSION_DENIED));
-    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateFileW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - CreateFileW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, CreateFileW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_file_open(&file, kOwnerOnlyPath, kOwnerOnlyFlags,
-                                     nullptr); // [手順] - 属性を組み立てられない状態で cplat_file_open() を呼び出す。
+    // [手順] - 属性を組み立てられない状態で cplat_file_open() を呼び出す。
+    int actual_ret = cplat_file_open(&file, kOwnerOnlyPath, kOwnerOnlyFlags, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_file_open() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
@@ -205,19 +210,20 @@ TEST_F(fileSecurityWindowsTest, owner_only_deletes_created_file_when_verificatio
                 security->attributes.nLength = (DWORD)sizeof(security->attributes);
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_異常系] - cplat_internal_security_verify_owner_only() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_security_verify_owner_only() から CPLAT_ERR_UNSUPPORTED を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_security_verify_owner_only(_, _, _)).WillOnce(Return(CPLAT_ERR_UNSUPPORTED));
 
     // Act
-    int actual_ret =
-        cplat_file_open(&file, kOwnerOnlyPath, kOwnerOnlyFlags,
-                        nullptr); // [手順] - 作成したファイルを確かめられない状態で cplat_file_open() を呼び出す。
+    // [手順] - 作成したファイルを確かめられない状態で cplat_file_open() を呼び出す。
+    int actual_ret = cplat_file_open(&file, kOwnerOnlyPath, kOwnerOnlyFlags, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_file_open() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, actual_ret);
     EXPECT_EQ(INVALID_HANDLE_VALUE, file.handle); // [確認_異常系] - ファイルが閉じられていること。
+
     // [確認_異常系] - 作成したファイルが残らないこと。
     EXPECT_EQ(INVALID_FILE_ATTRIBUTES, GetFileAttributesW(kOwnerOnlyPathW));
 }
@@ -233,20 +239,23 @@ TEST_F(fileSecurityWindowsTest, copy_security_copies_protected_dacl)
     (void)DeleteFileW(kOwnerOnlyPathW);
     (void)DeleteFileW(kCopyDstPathW);
     cplat_file_init(&file);
+
     // [状態] - 継承しない DACL で引き継ぎ元のファイルを作る。
     ASSERT_TRUE(create_protected_file(kOwnerOnlyPathW)); // [状態確認] - 引き継ぎ元のファイルを作れること。
+
     // [状態] - 継承の DACL で引き継ぎ先のファイルを作る。
     // [状態確認] - cplat_file_open() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_file_open(&file, kCopyDstPath, CPLAT_FILE_OPEN_CREATE | CPLAT_FILE_OPEN_WRITE, nullptr));
     (void)cplat_file_close(&file, nullptr);
+
     // [状態確認] - 引き継ぎ先の DACL が保護されていないこと。
     ASSERT_EQ(0, dacl_is_protected(kCopyDstPathW, &dst_ace_count_before));
 
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_file_copy_security(kOwnerOnlyPath, kCopyDstPath,
-                                              nullptr); // [手順] - cplat_file_copy_security() を呼び出す。
+    // [手順] - cplat_file_copy_security() を呼び出す。
+    int actual_ret = cplat_file_copy_security(kOwnerOnlyPath, kCopyDstPath, nullptr);
     int actual_protected = dacl_is_protected(kCopyDstPathW, &ace_count); // [手順] - 引き継ぎ先の DACL を読む。
 
     // Assert
@@ -265,8 +274,8 @@ TEST_F(fileSecurityWindowsTest, copy_security_reports_missing_source)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_file_copy_security(kOwnerOnlyPath, kCopyDstPath,
-                                              nullptr); // [手順] - cplat_file_copy_security() を呼び出す。
+    // [手順] - cplat_file_copy_security() を呼び出す。
+    int actual_ret = cplat_file_copy_security(kOwnerOnlyPath, kCopyDstPath, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_file_copy_security() の戻り値が CPLAT_ERR_NOT_FOUND であること。

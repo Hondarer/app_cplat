@@ -61,6 +61,7 @@ extern "C"
     {
         (void)user_data;
         g_calls.push_back("on_start");
+
         return g_on_start_rc;
     }
 
@@ -68,10 +69,12 @@ extern "C"
     {
         (void)user_data;
         g_calls.push_back("on_run");
+
         if (g_on_run_action)
         {
             g_on_run_action();
         }
+
         return g_on_run_rc;
     }
 
@@ -79,6 +82,7 @@ extern "C"
     {
         (void)user_data;
         g_calls.push_back("on_stop");
+
         return g_on_stop_rc;
     }
 
@@ -108,6 +112,7 @@ extern "C"
         (void)def;
         (void)options;
         g_calls.push_back("os_install");
+
         return g_os_install_ret;
     }
 
@@ -115,6 +120,7 @@ extern "C"
     {
         (void)def;
         g_calls.push_back("os_uninstall");
+
         return g_os_uninstall_ret;
     }
 
@@ -122,10 +128,12 @@ extern "C"
     {
         (void)def;
         g_calls.push_back("os_run");
+
         if (exit_code_out != nullptr)
         {
             *exit_code_out = g_os_run_exit_code;
         }
+
         return g_os_run_ret;
     }
 
@@ -147,6 +155,7 @@ extern "C"
     void cplat_internal_service_os_notify_status(const char *text)
     {
         g_calls.push_back("notify_status");
+
         if (text != nullptr)
         {
             g_status_texts.push_back(text);
@@ -160,6 +169,7 @@ cplat_service_event_info make_event_info(const cplat_service_event_type type)
 
     std::memset(&info, 0, sizeof(info));
     info.type = type;
+
     return info;
 }
 
@@ -171,6 +181,7 @@ cplat_account_id make_user_id(const uint32_t uid)
     id.kind = CPLAT_ACCOUNT_KIND_USER;
     id.size = 4U;
     std::memcpy(id.value, &uid, sizeof(uid));
+
     return id;
 }
 
@@ -186,6 +197,7 @@ cplat_service_definition make_def()
     def.on_event = test_on_event;
     def.on_reload = test_on_reload;
     def.tracer = nullptr;
+
     return def;
 }
 
@@ -233,27 +245,34 @@ TEST_F(serviceTest, install_validates_arguments)
     // Pre-Assert
 
     // Act
-    int actual_ret_null = cplat_service_install(
-        nullptr, nullptr); // [手順] - def に nullptr を指定して cplat_service_install() を呼び出す。
+    // [手順] - def に nullptr を指定して cplat_service_install() を呼び出す。
+    int actual_ret_null = cplat_service_install(nullptr, nullptr);
     def.name = "bad/name";
-    int actual_ret_slash = cplat_service_install(
-        &def, nullptr); // [手順] - スラッシュを含む名前を指定して cplat_service_install() を呼び出す。
+
+    // [手順] - スラッシュを含む名前を指定して cplat_service_install() を呼び出す。
+    int actual_ret_slash = cplat_service_install(&def, nullptr);
     def.name = "good-name";
-    int actual_ret_newline = cplat_service_install(
-        &def, &opts); // [手順] - 改行を含む run_args を指定して cplat_service_install() を呼び出す。
+
+    // [手順] - 改行を含む run_args を指定して cplat_service_install() を呼び出す。
+    int actual_ret_newline = cplat_service_install(&def, &opts);
     opts.run_args = "--foreground";
-    int actual_ret_ok =
-        cplat_service_install(&def, &opts); // [手順] - 妥当な引数を指定して cplat_service_install() を呼び出す。
+
+    // [手順] - 妥当な引数を指定して cplat_service_install() を呼び出す。
+    int actual_ret_ok = cplat_service_install(&def, &opts);
 
     // Assert
     // [確認_異常系] - def が nullptr の場合の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null);
+
     // [確認_異常系] - スラッシュ入り名前の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_slash);
+
     // [確認_異常系] - 改行入り run_args の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_newline);
+
     // [確認_正常系] - 妥当な引数の cplat_service_install() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_ok);
+
     // [確認_正常系] - g_calls.size() の戻り値が 1U であること。(妥当な 1 回のみ OS フックが呼ばれることの確認)
     EXPECT_EQ(1U, g_calls.size());
 }
@@ -267,20 +286,24 @@ TEST_F(serviceTest, uninstall_validates_and_delegates)
     // Pre-Assert
 
     // Act
-    int actual_ret_null =
-        cplat_service_uninstall(nullptr); // [手順] - def に nullptr を指定して cplat_service_uninstall() を呼び出す。
+    // [手順] - def に nullptr を指定して cplat_service_uninstall() を呼び出す。
+    int actual_ret_null = cplat_service_uninstall(nullptr);
     def.name = "";
-    int actual_ret_empty =
-        cplat_service_uninstall(&def); // [手順] - 空文字名を指定して cplat_service_uninstall() を呼び出す。
+
+    // [手順] - 空文字名を指定して cplat_service_uninstall() を呼び出す。
+    int actual_ret_empty = cplat_service_uninstall(&def);
     def.name = "test-svc";
-    int actual_ret_ok =
-        cplat_service_uninstall(&def); // [手順] - 妥当な定義を指定して cplat_service_uninstall() を呼び出す。
+
+    // [手順] - 妥当な定義を指定して cplat_service_uninstall() を呼び出す。
+    int actual_ret_ok = cplat_service_uninstall(&def);
 
     // Assert
     // [確認_異常系] - def が nullptr の場合の cplat_service_uninstall() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null);
+
     // [確認_異常系] - 空文字名の cplat_service_uninstall() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_empty);
+
     // [確認_正常系] - 妥当な定義の cplat_service_uninstall() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_ok);
 }
@@ -294,15 +317,16 @@ TEST_F(serviceTest, run_console_executes_full_lifecycle)
     int exit_code = -1;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_console_init())
-        .Times(1); // [Pre-Assert確認_正常系] - cplat_console_init() が 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_console_init() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_console_init()).Times(1);
+
     // [Pre-Assert確認_正常系] - cplat_shutdown_request_register() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_shutdown_request_register() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_shutdown_request_register(_, _)).WillOnce(Return(CPLAT_OK));
 
     // Act
-    int actual_ret = cplat_service_run_console(
-        &def, &exit_code); // [手順] - コンソール モードで cplat_service_run_console() を呼び出す。
+    // [手順] - コンソール モードで cplat_service_run_console() を呼び出す。
+    int actual_ret = cplat_service_run_console(&def, &exit_code);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_run_console() の戻り値が CPLAT_OK であること。
@@ -321,20 +345,22 @@ TEST_F(serviceTest, run_console_on_start_failure)
     g_on_start_rc = 7; // [状態] - on_start が失敗 (7) を返すように設定する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_console_init())
-        .Times(1); // [Pre-Assert確認_異常系] - cplat_console_init() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_console_init() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_console_init()).Times(1);
+
     // [Pre-Assert確認_異常系] - cplat_shutdown_request_register() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_shutdown_request_register() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_shutdown_request_register(_, _)).WillOnce(Return(CPLAT_OK));
 
     // Act
-    int actual_ret = cplat_service_run_console(
-        &def, &exit_code); // [手順] - on_start が失敗する状態で cplat_service_run_console() を呼び出す。
+    // [手順] - on_start が失敗する状態で cplat_service_run_console() を呼び出す。
+    int actual_ret = cplat_service_run_console(&def, &exit_code);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_service_run_console() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(7, exit_code); // [確認_異常系] - exit_code が 7 であること。(on_start の戻り値が格納されることの確認)
     ASSERT_EQ(1U, g_calls.size()); // [確認_異常系] - g_calls.size() の戻り値が 1U であること。
+
     // [確認_異常系] - g_calls[0] が "on_start" であること。(後続が呼ばれないことの確認)
     EXPECT_EQ("on_start", g_calls[0]);
 }
@@ -349,22 +375,25 @@ TEST_F(serviceTest, run_console_on_run_failure)
     g_on_run_rc = 2; // [状態] - on_run が失敗 (2) を返すように設定する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_console_init())
-        .Times(1); // [Pre-Assert確認_異常系] - cplat_console_init() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_console_init() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_console_init()).Times(1);
+
     // [Pre-Assert確認_異常系] - cplat_shutdown_request_register() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_shutdown_request_register() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_shutdown_request_register(_, _)).WillOnce(Return(CPLAT_OK));
 
     // Act
-    int actual_ret = cplat_service_run_console(
-        &def, &exit_code); // [手順] - on_run が失敗する状態で cplat_service_run_console() を呼び出す。
+    // [手順] - on_run が失敗する状態で cplat_service_run_console() を呼び出す。
+    int actual_ret = cplat_service_run_console(&def, &exit_code);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_service_run_console() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(2, exit_code);         // [確認_異常系] - exit_code が 2 であること。
     ASSERT_EQ(5U, g_calls.size());   // [確認_異常系] - g_calls.size() の戻り値が 5U であること。
+
     // [確認_異常系] - g_calls[3] が "notify_stopping" であること。(on_run 失敗後も停止開始が通知されることの確認)
     EXPECT_EQ("notify_stopping", g_calls[3]);
+
     // [確認_異常系] - g_calls[4] が "on_stop" であること。(on_run 失敗後も on_stop が呼ばれることの確認)
     EXPECT_EQ("on_stop", g_calls[4]);
 }
@@ -379,19 +408,21 @@ TEST_F(serviceTest, run_console_on_stop_failure)
     g_on_stop_rc = 3; // [状態] - on_stop が失敗 (3) を返すように設定する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_console_init())
-        .Times(1); // [Pre-Assert確認_異常系] - cplat_console_init() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_console_init() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_console_init()).Times(1);
+
     // [Pre-Assert確認_異常系] - cplat_shutdown_request_register() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_shutdown_request_register() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_shutdown_request_register(_, _)).WillOnce(Return(CPLAT_OK));
 
     // Act
-    int actual_ret = cplat_service_run_console(
-        &def, &exit_code); // [手順] - on_stop が失敗する状態で cplat_service_run_console() を呼び出す。
+    // [手順] - on_stop が失敗する状態で cplat_service_run_console() を呼び出す。
+    int actual_ret = cplat_service_run_console(&def, &exit_code);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_異常系] - cplat_service_run_console() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(3, exit_code);         // [確認_異常系] - exit_code が 3 であること。
+
     // [確認_異常系] - g_calls.size() の戻り値が 5U であること。(ライフサイクル全体が実行されることの確認)
     ASSERT_EQ(5U, g_calls.size());
 }
@@ -408,8 +439,10 @@ TEST_F(serviceTest, run_console_fails_when_shutdown_request_register_fails)
     // [Pre-Assert確認_異常系] - cplat_shutdown_request_register() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_shutdown_request_register() から CPLAT_ERR_OUT_OF_MEMORY を返す。
     EXPECT_CALL(mock_cplat, cplat_shutdown_request_register(_, _)).WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY));
-    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - 登録の失敗を示す ERROR トレースが 1 回出力されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から 0 を返す。
     EXPECT_CALL(mock_cplat,
@@ -417,12 +450,13 @@ TEST_F(serviceTest, run_console_fails_when_shutdown_request_register_fails)
         .WillOnce(Return(0));
 
     // Act
-    int actual_ret = cplat_service_run_console(
-        &def, &exit_code); // [手順] - 停止要求登録が失敗する状態で cplat_service_run_console() を呼び出す。
+    // [手順] - 停止要求登録が失敗する状態で cplat_service_run_console() を呼び出す。
+    int actual_ret = cplat_service_run_console(&def, &exit_code);
 
     // Assert
     // [確認_異常系] - cplat_service_run_console() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
+
     // [確認_異常系] - g_calls.empty() の戻り値が true であること。(on_start を呼ばないことの確認)
     EXPECT_TRUE(g_calls.empty());
 }
@@ -437,12 +471,13 @@ TEST_F(serviceTest, run_callbacks_aborts_when_on_start_fails)
     // Pre-Assert
 
     // Act
-    int actual_rc = cplat_internal_service_run_callbacks(
-        &def); // [手順] - on_start が 7 を返す状態で cplat_internal_service_run_callbacks() を呼び出す。
+    // [手順] - on_start が 7 を返す状態で cplat_internal_service_run_callbacks() を呼び出す。
+    int actual_rc = cplat_internal_service_run_callbacks(&def);
 
     // Assert
     EXPECT_EQ(7, actual_rc); // [確認_異常系] - cplat_internal_service_run_callbacks() の戻り値が 7 であること。
     std::vector<std::string> expected = {"on_start"};
+
     // [確認_異常系] - g_calls が expected と一致すること。(on_run と on_stop が呼ばれないことの確認)
     EXPECT_EQ(expected, g_calls);
 }
@@ -457,8 +492,8 @@ TEST_F(serviceTest, run_callbacks_starts_at_on_run_when_on_start_is_null)
     // Pre-Assert
 
     // Act
-    int actual_rc = cplat_internal_service_run_callbacks(
-        &def); // [手順] - on_start が nullptr の定義で cplat_internal_service_run_callbacks() を呼び出す。
+    // [手順] - on_start が nullptr の定義で cplat_internal_service_run_callbacks() を呼び出す。
+    int actual_rc = cplat_internal_service_run_callbacks(&def);
 
     // Assert
     EXPECT_EQ(0, actual_rc); // [確認_正常系] - cplat_internal_service_run_callbacks() の戻り値が 0 であること。
@@ -476,12 +511,13 @@ TEST_F(serviceTest, run_callbacks_notifies_stopping_when_on_stop_is_null)
     // Pre-Assert
 
     // Act
-    int actual_rc = cplat_internal_service_run_callbacks(
-        &def); // [手順] - on_stop が nullptr の定義で cplat_internal_service_run_callbacks() を呼び出す。
+    // [手順] - on_stop が nullptr の定義で cplat_internal_service_run_callbacks() を呼び出す。
+    int actual_rc = cplat_internal_service_run_callbacks(&def);
 
     // Assert
     EXPECT_EQ(0, actual_rc); // [確認_正常系] - cplat_internal_service_run_callbacks() の戻り値が 0 であること。
     std::vector<std::string> expected = {"on_start", "notify_ready", "on_run", "notify_stopping"};
+
     // [確認_正常系] - g_calls が expected と一致すること。(on_stop が呼ばれないことの確認)
     EXPECT_EQ(expected, g_calls);
 }
@@ -497,13 +533,14 @@ TEST_F(serviceTest, run_callbacks_calls_on_stop_and_keeps_on_run_error)
     // Pre-Assert
 
     // Act
-    int actual_rc = cplat_internal_service_run_callbacks(
-        &def); // [手順] - on_run=11、on_stop=22 で cplat_internal_service_run_callbacks() を呼び出す。
+    // [手順] - on_run=11、on_stop=22 で cplat_internal_service_run_callbacks() を呼び出す。
+    int actual_rc = cplat_internal_service_run_callbacks(&def);
 
     // Assert
     // [確認_異常系] - cplat_internal_service_run_callbacks() の戻り値が 11 であること。(on_run の戻り値が採用されることの確認)
     EXPECT_EQ(11, actual_rc);
     std::vector<std::string> expected = {"on_start", "notify_ready", "on_run", "notify_stopping", "on_stop"};
+
     // [確認_正常系] - g_calls が expected と一致すること。(on_stop まで実行されることの確認)
     EXPECT_EQ(expected, g_calls);
 }
@@ -518,14 +555,17 @@ TEST_F(serviceTest, stop_api_before_initialization)
 
     // Act
     cplat_service_request_stop(); // [手順] - 未初期化の状態で cplat_service_request_stop() を呼び出す。
-    int actual_requested =
-        cplat_service_stop_requested(); // [手順] - 未初期化の状態で cplat_service_stop_requested() を呼び出す。
-    int actual_wait = cplat_service_wait_for_stop(cplat_test_timespan_from_milliseconds(
-        10)); // [手順] - 10 を指定して未初期化の状態で cplat_service_wait_for_stop() を呼び出す。
+
+    // [手順] - 未初期化の状態で cplat_service_stop_requested() を呼び出す。
+    int actual_requested = cplat_service_stop_requested();
+
+    // [手順] - 10 を指定して未初期化の状態で cplat_service_wait_for_stop() を呼び出す。
+    int actual_wait = cplat_service_wait_for_stop(cplat_test_timespan_from_milliseconds(10));
 
     // Assert
     // [確認_異常系] - cplat_service_stop_requested() の戻り値が 0 であること。(未初期化のため停止要求が記録されないことの確認)
     EXPECT_EQ(0, actual_requested);
+
     // [確認_異常系] - cplat_service_wait_for_stop() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_wait);
 }
@@ -535,8 +575,10 @@ TEST_F(serviceTest, stop_abstraction_handles_timeout_request_and_progress)
 {
     // Arrange
     uint32_t seen = 0U;
+
     // [状態確認] - 未初期化時の cplat_service_stop_requested() の戻り値が 0 であること。
     EXPECT_EQ(0, cplat_service_stop_requested());
+
     // [状態確認] - 未初期化時の cplat_service_wait_for_stop() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_service_wait_for_stop(cplat_test_timespan_from_milliseconds(0)));
 
@@ -544,14 +586,18 @@ TEST_F(serviceTest, stop_abstraction_handles_timeout_request_and_progress)
 
     // Act
     int actual_init = cplat_internal_service_stop_init(); // [手順] - cplat_internal_service_stop_init() を呼び出す。
-    int actual_neg = cplat_service_wait_for_stop(
-        cplat_test_timespan_from_milliseconds(-1)); // [手順] - -1 を指定して cplat_service_wait_for_stop() を呼び出す。
-    int actual_timeout = cplat_service_wait_for_stop(
-        cplat_test_timespan_zero()); // [手順] - cplat_test_timespan_zero() を指定して cplat_service_wait_for_stop() を呼び出す。
-    int actual_prog1 = cplat_internal_service_on_run_made_progress(
-        &seen); // [手順] - 待機後に 1 回目の cplat_internal_service_on_run_made_progress() を呼び出す。
-    int actual_prog2 = cplat_internal_service_on_run_made_progress(
-        &seen); // [手順] - 続けて 2 回目の cplat_internal_service_on_run_made_progress() を呼び出す。
+
+    // [手順] - -1 を指定して cplat_service_wait_for_stop() を呼び出す。
+    int actual_neg = cplat_service_wait_for_stop(cplat_test_timespan_from_milliseconds(-1));
+
+    // [手順] - cplat_test_timespan_zero() を指定して cplat_service_wait_for_stop() を呼び出す。
+    int actual_timeout = cplat_service_wait_for_stop(cplat_test_timespan_zero());
+
+    // [手順] - 待機後に 1 回目の cplat_internal_service_on_run_made_progress() を呼び出す。
+    int actual_prog1 = cplat_internal_service_on_run_made_progress(&seen);
+
+    // [手順] - 続けて 2 回目の cplat_internal_service_on_run_made_progress() を呼び出す。
+    int actual_prog2 = cplat_internal_service_on_run_made_progress(&seen);
 
     std::thread stopper(
         []()
@@ -559,22 +605,28 @@ TEST_F(serviceTest, stop_abstraction_handles_timeout_request_and_progress)
             cplat_sleep(cplat_test_timespan_from_milliseconds(20));
             cplat_service_request_stop();
         });
-    int actual_forever = cplat_service_wait_for_stop(
-        cplat_test_timespan_infinity()); // [手順] - cplat_test_timespan_infinity() を指定して cplat_service_wait_for_stop() を呼び出す。
+
+    // [手順] - cplat_test_timespan_infinity() を指定して cplat_service_wait_for_stop() を呼び出す。
+    int actual_forever = cplat_service_wait_for_stop(cplat_test_timespan_infinity());
     stopper.join();
     int actual_req = cplat_service_stop_requested(); // [手順] - cplat_service_stop_requested() を呼び出す。
 
     // Assert
     // [確認_正常系] - cplat_internal_service_stop_init() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_init);
+
     // [確認_異常系] - -1 を指定した cplat_service_wait_for_stop() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_neg);
+
     // [確認_正常系] - cplat_test_timespan_zero() を指定した cplat_service_wait_for_stop() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_timeout);
+
     // [確認_正常系] - 1 回目の cplat_internal_service_on_run_made_progress() の戻り値が 1 であること。
     EXPECT_EQ(1, actual_prog1);
+
     // [確認_正常系] - 2 回目の cplat_internal_service_on_run_made_progress() の戻り値が 0 であること。
     EXPECT_EQ(0, actual_prog2);
+
     // [確認_正常系] - cplat_test_timespan_infinity() を指定した cplat_service_wait_for_stop() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_forever);
     EXPECT_EQ(1, actual_req); // [確認_正常系] - cplat_service_stop_requested() の戻り値が 1 であること。
@@ -592,18 +644,21 @@ TEST_F(serviceTest, watchdog_stall_count_increases_only_without_progress_while_m
     // Act
     for (int i = 0; i < 5; i++)
     {
-        count = cplat_internal_service_watchdog_next_stall_count(
-            count, 1, 0); // [手順] - 監視する期間で、進行のない確認を 5 回続ける。
+        // [手順] - 監視する期間で、進行のない確認を 5 回続ける。
+        count = cplat_internal_service_watchdog_next_stall_count(count, 1, 0);
         counts.push_back(count);
     }
-    uint32_t after_progress = cplat_internal_service_watchdog_next_stall_count(
-        3U, 1, 1); // [手順] - 進行のない確認が 3 回続いた後に、進行のある確認を行う。
-    uint32_t outside_monitoring = cplat_internal_service_watchdog_next_stall_count(
-        3U, 0, 0); // [手順] - 進行のない確認が 3 回続いた後に、監視しない期間で確認を行う。
+
+    // [手順] - 進行のない確認が 3 回続いた後に、進行のある確認を行う。
+    uint32_t after_progress = cplat_internal_service_watchdog_next_stall_count(3U, 1, 1);
+
+    // [手順] - 進行のない確認が 3 回続いた後に、監視しない期間で確認を行う。
+    uint32_t outside_monitoring = cplat_internal_service_watchdog_next_stall_count(3U, 0, 0);
 
     // Assert
     // [確認_正常系] - 回数が 1 ずつ増え、期限切れとする 4 回で止まること。
     EXPECT_EQ((std::vector<uint32_t>{1U, 2U, 3U, 4U, 4U}), counts);
+
     // [確認_正常系] - 期限切れとする回数が 4 であること。
     EXPECT_EQ(4U, CPLAT_SERVICE_WATCHDOG_STALL_LIMIT);
     EXPECT_EQ(0U, after_progress);     // [確認_正常系] - 進行があると 0 に戻ること。
@@ -638,8 +693,10 @@ TEST_F(serviceTest, wait_for_stop_returns_error_when_wait_fails)
                                                               (timeout.tv_sec != 10 || timeout.tv_nsec == 0);
                                                    })))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
-    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - 待機の失敗を示す ERROR トレースが 1 回出力されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から 0 を返す。
     EXPECT_CALL(mock_cplat,
@@ -652,6 +709,7 @@ TEST_F(serviceTest, wait_for_stop_returns_error_when_wait_fails)
     // Assert
     // [確認_異常系] - cplat_service_wait_for_stop() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, wait_result);
+
     // [確認_異常系] - cplat_service_stop_requested() の戻り値が 0 であること。(停止要求の状態を変えないことの確認)
     EXPECT_EQ(0, requested);
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_run_console() の戻り値が CPLAT_OK であること。
@@ -713,25 +771,24 @@ TEST_F(serviceTest, dispatch_event_null_safety)
     // Pre-Assert
 
     // Act
-    cplat_internal_service_dispatch_event(
-        nullptr, &info); // [手順] - def に nullptr を指定して cplat_internal_service_dispatch_event() を呼び出す。
+    // [手順] - def に nullptr を指定して cplat_internal_service_dispatch_event() を呼び出す。
+    cplat_internal_service_dispatch_event(nullptr, &info);
 
     // Assert
     // [確認_異常系] - def が nullptr の場合の g_calls.empty() の戻り値が true であること。
     EXPECT_TRUE(g_calls.empty());
 
     // Act_2
-    cplat_internal_service_dispatch_event(
-        &def, nullptr); // [手順] - info に nullptr を指定して cplat_internal_service_dispatch_event() を呼び出す。
+    // [手順] - info に nullptr を指定して cplat_internal_service_dispatch_event() を呼び出す。
+    cplat_internal_service_dispatch_event(&def, nullptr);
 
     // Assert_2
     // [確認_異常系] - info が nullptr の場合の g_calls.empty() の戻り値が true であること。
     EXPECT_TRUE(g_calls.empty());
 
     // Act_3
-    cplat_internal_service_dispatch_event(
-        &def_without_event,
-        &info); // [手順] - on_event が nullptr の定義を指定して cplat_internal_service_dispatch_event() を呼び出す。
+    // [手順] - on_event が nullptr の定義を指定して cplat_internal_service_dispatch_event() を呼び出す。
+    cplat_internal_service_dispatch_event(&def_without_event, &info);
 
     // Assert_3
     // [確認_異常系] - on_event が nullptr の場合の g_calls.empty() の戻り値が true であること。
@@ -745,25 +802,28 @@ TEST_F(serviceTest, dispatch_event_passes_info)
     cplat_service_definition def = make_def();
     cplat_service_event_info info = make_event_info(CPLAT_SERVICE_EVENT_SESSION_LOGON);
     cplat_account_id expected_user = make_user_id(1000U);
-    (void)std::snprintf(info.session_id.text, sizeof(info.session_id.text), "%s",
-                        "42");                    // [状態] - セッション識別子が "42" のイベントを用意する。
+
+    // [状態] - セッション識別子が "42" のイベントを用意する。
+    (void)std::snprintf(info.session_id.text, sizeof(info.session_id.text), "%s", "42");
     info.flags = CPLAT_SERVICE_EVENT_FLAG_REMOTE; // [状態] - リモートのフラグを付ける。
     info.user = expected_user;                    // [状態] - ユーザー (uid 1000) を設定する。
 
     // Pre-Assert
 
     // Act
-    cplat_internal_service_dispatch_event(
-        &def,
-        &info); // [手順] - セッション ログオン イベントを指定して cplat_internal_service_dispatch_event() を呼び出す。
+    // [手順] - セッション ログオン イベントを指定して cplat_internal_service_dispatch_event() を呼び出す。
+    cplat_internal_service_dispatch_event(&def, &info);
 
     // Assert
     ASSERT_EQ(1U, g_events.size()); // [確認_正常系] - g_events.size() の戻り値が 1U であること。
+
     // [確認_正常系] - g_events[0].type が CPLAT_SERVICE_EVENT_SESSION_LOGON であること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOGON, g_events[0].type);
     EXPECT_EQ("42", g_event_session_ids[0]); // [確認_正常系] - g_event_session_ids[0] が "42" であること。
+
     // [確認_正常系] - g_events[0].flags が CPLAT_SERVICE_EVENT_FLAG_REMOTE であること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE, g_events[0].flags);
+
     // [確認_正常系] - g_events[0].user が設定したユーザーと一致すること。
     EXPECT_EQ(0, std::memcmp(&expected_user, &g_events[0].user, sizeof(expected_user)));
 }
@@ -773,22 +833,24 @@ TEST_F(serviceTest, dispatch_event_without_session_id)
 {
     // Arrange
     cplat_service_definition def = make_def();
-    cplat_service_event_info info = make_event_info(
-        CPLAT_SERVICE_EVENT_PRESHUTDOWN); // [状態] - セッション識別子とユーザーを設定しないイベントを用意する。
+
+    // [状態] - セッション識別子とユーザーを設定しないイベントを用意する。
+    cplat_service_event_info info = make_event_info(CPLAT_SERVICE_EVENT_PRESHUTDOWN);
 
     // Pre-Assert
 
     // Act
-    cplat_internal_service_dispatch_event(
-        &def,
-        &info); // [手順] - セッションを伴わないイベントを指定して cplat_internal_service_dispatch_event() を呼び出す。
+    // [手順] - セッションを伴わないイベントを指定して cplat_internal_service_dispatch_event() を呼び出す。
+    cplat_internal_service_dispatch_event(&def, &info);
 
     // Assert
     ASSERT_EQ(1U, g_events.size()); // [確認_正常系] - g_events.size() の戻り値が 1U であること。
+
     // [確認_正常系] - g_events[0].type が CPLAT_SERVICE_EVENT_PRESHUTDOWN であること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_PRESHUTDOWN, g_events[0].type);
     EXPECT_EQ("", g_event_session_ids[0]); // [確認_正常系] - g_event_session_ids[0] が空文字列であること。
     EXPECT_EQ(0U, g_events[0].flags);      // [確認_正常系] - g_events[0].flags が 0U であること。
+
     // [確認_正常系] - g_events[0].user.kind が CPLAT_ACCOUNT_KIND_NONE であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_NONE, g_events[0].user.kind);
 }
@@ -803,16 +865,16 @@ TEST_F(serviceTest, dispatch_reload_null_safety)
     // Pre-Assert
 
     // Act
-    cplat_internal_service_dispatch_reload(
-        nullptr); // [手順] - def に nullptr を指定して cplat_internal_service_dispatch_reload() を呼び出す。
+    // [手順] - def に nullptr を指定して cplat_internal_service_dispatch_reload() を呼び出す。
+    cplat_internal_service_dispatch_reload(nullptr);
 
     // Assert
     // [確認_異常系] - def が nullptr の場合の g_calls.empty() の戻り値が true であること。
     EXPECT_TRUE(g_calls.empty());
 
     // Act_2
-    cplat_internal_service_dispatch_reload(
-        &def_without_reload); // [手順] - on_reload が nullptr の定義を指定して cplat_internal_service_dispatch_reload() を呼び出す。
+    // [手順] - on_reload が nullptr の定義を指定して cplat_internal_service_dispatch_reload() を呼び出す。
+    cplat_internal_service_dispatch_reload(&def_without_reload);
 
     // Assert_2
     // [確認_異常系] - on_reload が nullptr の場合の g_calls.empty() の戻り値が true であること。
@@ -830,21 +892,26 @@ TEST_F(serviceTest, dispatch_event_reload_and_status_text)
 
     // Act
     cplat_service_set_status_text(nullptr); // [手順] - nullptr を指定して cplat_service_set_status_text() を呼び出す。
-    cplat_service_set_status_text(
-        "running cycle 1"); // [手順] - "running cycle 1" を指定して cplat_service_set_status_text() を呼び出す。
-    cplat_internal_service_dispatch_event(
-        &def, &info); // [手順] - OS イベントを指定して cplat_internal_service_dispatch_event() を呼び出す。
+
+    // [手順] - "running cycle 1" を指定して cplat_service_set_status_text() を呼び出す。
+    cplat_service_set_status_text("running cycle 1");
+
+    // [手順] - OS イベントを指定して cplat_internal_service_dispatch_event() を呼び出す。
+    cplat_internal_service_dispatch_event(&def, &info);
     cplat_internal_service_dispatch_reload(&def); // [手順] - cplat_internal_service_dispatch_reload() を呼び出す。
 
     // Assert
     // [確認_正常系] - g_status_texts.size() の戻り値が 1U であること。(非 nullptr の 1 回のみ通知されることの確認)
     ASSERT_EQ(1U, g_status_texts.size());
+
     // [確認_正常系] - g_status_texts[0] が "running cycle 1" であること。
     EXPECT_EQ("running cycle 1", g_status_texts[0]);
     ASSERT_EQ(1U, g_events.size()); // [確認_正常系] - g_events.size() の戻り値が 1U であること。
+
     // [確認_正常系] - g_events[0].type が CPLAT_SERVICE_EVENT_SESSION_LOGON であること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOGON, g_events[0].type);
     std::vector<std::string> expected = {"notify_status", "on_event", "notify_reloading", "on_reload", "notify_ready"};
+
     // [確認_正常系] - g_calls が expected と一致すること。(reloading -> on_reload -> ready の順であることの確認)
     EXPECT_EQ(expected, g_calls);
 }

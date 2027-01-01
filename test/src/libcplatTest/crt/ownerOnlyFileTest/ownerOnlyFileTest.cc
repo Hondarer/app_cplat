@@ -80,13 +80,16 @@ TEST_P(ownerOnlyFileProtectTest, result_is_decided_by_owner_and_mode)
     // [Pre-Assert手順] - fchmod() から、fchmod_errno が 0 なら 0 を返し、それ以外なら errno に設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat, fchmod(_, _, _, kFakeFd, 0600))
         .WillOnce(DoAll(Assign(&errno, GetParam().fchmod_errno), Return((GetParam().fchmod_errno == 0) ? 0 : -1)));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - fstat() が、記述子を指定して 1 回呼び出されること。(fchmod() が失敗した場合も調べることの確認)
     // [Pre-Assert手順] - fstat() から、fstat_errno が 0 なら用意した値を設定して 0 を返し、それ以外なら errno に設定して -1 を返す。
     EXPECT_CALL(mock_sys_stat, fstat(_, _, _, kFakeFd, _))
         .WillOnce(DoAll(SetArgPointee<4>(st), Assign(&errno, GetParam().fstat_errno),
                         Return((GetParam().fstat_errno == 0) ? 0 : -1)));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - close() が呼び出されないこと。
     EXPECT_CALL(mock_unistd, close(_, _, _, _)).Times(0);
+
     // [Pre-Assert確認_正常系 回数=PARAM] - unlink() が呼び出されないこと。
     EXPECT_CALL(mock_unistd, unlink(_, _, _, _)).Times(0);
 

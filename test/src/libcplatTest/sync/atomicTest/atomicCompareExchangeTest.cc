@@ -30,8 +30,9 @@ TEST(atomicCompareExchangeTest, u8_compare_exchange_succeeds_and_updates_value_f
             kAllMemoryOrders
                 [index]); // [手順] - 現在値に一致させた期待値を指定して cplat_atomic_compare_exchange_u8() を呼び出す。
         expected_after[index] = expected;
-        loaded_after[index] = cplat_atomic_load_u8(
-            &atomic, CPLAT_MEMORY_ORDER_SEQ_CST); // [手順] - 交換後の状態で cplat_atomic_load_u8() を呼び出す。
+
+        // [手順] - 交換後の状態で cplat_atomic_load_u8() を呼び出す。
+        loaded_after[index] = cplat_atomic_load_u8(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST);
         current = desired_values[index];
     }
 
@@ -40,8 +41,10 @@ TEST(atomicCompareExchangeTest, u8_compare_exchange_succeeds_and_updates_value_f
     {
         // [確認_正常系] - 各メモリ順序での cplat_atomic_compare_exchange_u8() の戻り値が 0 以外であること。(一致した期待値での交換が成功と判定されたことの確認)
         EXPECT_NE(0, exchanged[index]);
+
         // [確認_正常系] - expected_after[index] が expected_before[index] と一致すること。(成功時に expected が変化しないことの確認)
         EXPECT_EQ(expected_before[index], expected_after[index]);
+
         // [確認_正常系] - 各メモリ順序での交換後の cplat_atomic_load_u8() の戻り値が desired_values[index] と一致すること。(desired が格納されていることの確認)
         EXPECT_EQ(desired_values[index], loaded_after[index]);
     }
@@ -74,9 +77,11 @@ TEST(atomicCompareExchangeTest, u8_compare_exchange_fails_and_reports_current_va
     {
         // [確認_異常系] - 各メモリ順序での cplat_atomic_compare_exchange_u8() の戻り値が 0 であること。(不一致の期待値では交換が失敗と判定されたことの確認)
         EXPECT_EQ(0, exchanged[index]);
+
         // [確認_異常系] - expected_after[index] が 200U であること。(失敗時に expected へ現在値 200 が格納されることの確認)
         EXPECT_EQ(200U, expected_after[index]);
     }
+
     // [確認_異常系] - cplat_atomic_load_u8() の戻り値が 200U であること。(失敗した交換で値が変化しないことの確認)
     EXPECT_EQ(200U, cplat_atomic_load_u8(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST));
 }
@@ -102,13 +107,14 @@ TEST(atomicCompareExchangeTest, i32_compare_exchange_succeeds_and_updates_value_
 
         desired_values[index] = (int32_t)(2000 + (int32_t)index);
         expected_before[index] = expected;
-        exchanged[index] = cplat_atomic_compare_exchange_i32(
-            &atomic, &expected, desired_values[index],
-            kAllMemoryOrders
-                [index]); // [手順] - 現在値に一致させた期待値を指定して cplat_atomic_compare_exchange_i32() を呼び出す。
+
+        // [手順] - 現在値に一致させた期待値を指定して cplat_atomic_compare_exchange_i32() を呼び出す。
+        exchanged[index] =
+            cplat_atomic_compare_exchange_i32(&atomic, &expected, desired_values[index], kAllMemoryOrders[index]);
         expected_after[index] = expected;
-        loaded_after[index] = cplat_atomic_load_i32(
-            &atomic, CPLAT_MEMORY_ORDER_SEQ_CST); // [手順] - 交換後の状態で cplat_atomic_load_i32() を呼び出す。
+
+        // [手順] - 交換後の状態で cplat_atomic_load_i32() を呼び出す。
+        loaded_after[index] = cplat_atomic_load_i32(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST);
         current = desired_values[index];
     }
 
@@ -117,8 +123,10 @@ TEST(atomicCompareExchangeTest, i32_compare_exchange_succeeds_and_updates_value_
     {
         // [確認_正常系] - 各メモリ順序での cplat_atomic_compare_exchange_i32() の戻り値が 0 以外であること。(一致した期待値での交換が成功と判定されたことの確認)
         EXPECT_NE(0, exchanged[index]);
+
         // [確認_正常系] - expected_after[index] が expected_before[index] と一致すること。(成功時に expected が変化しないことの確認)
         EXPECT_EQ(expected_before[index], expected_after[index]);
+
         // [確認_正常系] - 各メモリ順序での交換後の cplat_atomic_load_i32() の戻り値が desired_values[index] と一致すること。(desired が格納されていることの確認)
         EXPECT_EQ(desired_values[index], loaded_after[index]);
     }
@@ -151,9 +159,11 @@ TEST(atomicCompareExchangeTest, i32_compare_exchange_fails_and_reports_current_v
     {
         // [確認_異常系] - 各メモリ順序での cplat_atomic_compare_exchange_i32() の戻り値が 0 であること。(不一致の期待値では交換が失敗と判定されたことの確認)
         EXPECT_EQ(0, exchanged[index]);
+
         // [確認_異常系] - expected_after[index] が 777 であること。(失敗時に expected へ現在値 777 が格納されることの確認)
         EXPECT_EQ(777, expected_after[index]);
     }
+
     // [確認_異常系] - cplat_atomic_load_i32() の戻り値が 777 であること。(失敗した交換で値が変化しないことの確認)
     EXPECT_EQ(777, cplat_atomic_load_i32(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST));
 }
@@ -179,13 +189,14 @@ TEST(atomicCompareExchangeTest, u32_compare_exchange_succeeds_and_updates_value_
 
         desired_values[index] = (uint32_t)(3000U + (uint32_t)index);
         expected_before[index] = expected;
-        exchanged[index] = cplat_atomic_compare_exchange_u32(
-            &atomic, &expected, desired_values[index],
-            kAllMemoryOrders
-                [index]); // [手順] - 現在値に一致させた期待値を指定して cplat_atomic_compare_exchange_u32() を呼び出す。
+
+        // [手順] - 現在値に一致させた期待値を指定して cplat_atomic_compare_exchange_u32() を呼び出す。
+        exchanged[index] =
+            cplat_atomic_compare_exchange_u32(&atomic, &expected, desired_values[index], kAllMemoryOrders[index]);
         expected_after[index] = expected;
-        loaded_after[index] = cplat_atomic_load_u32(
-            &atomic, CPLAT_MEMORY_ORDER_SEQ_CST); // [手順] - 交換後の状態で cplat_atomic_load_u32() を呼び出す。
+
+        // [手順] - 交換後の状態で cplat_atomic_load_u32() を呼び出す。
+        loaded_after[index] = cplat_atomic_load_u32(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST);
         current = desired_values[index];
     }
 
@@ -194,8 +205,10 @@ TEST(atomicCompareExchangeTest, u32_compare_exchange_succeeds_and_updates_value_
     {
         // [確認_正常系] - 各メモリ順序での cplat_atomic_compare_exchange_u32() の戻り値が 0 以外であること。(一致した期待値での交換が成功と判定されたことの確認)
         EXPECT_NE(0, exchanged[index]);
+
         // [確認_正常系] - expected_after[index] が expected_before[index] と一致すること。(成功時に expected が変化しないことの確認)
         EXPECT_EQ(expected_before[index], expected_after[index]);
+
         // [確認_正常系] - 各メモリ順序での交換後の cplat_atomic_load_u32() の戻り値が desired_values[index] と一致すること。(desired が格納されていることの確認)
         EXPECT_EQ(desired_values[index], loaded_after[index]);
     }
@@ -228,9 +241,11 @@ TEST(atomicCompareExchangeTest, u32_compare_exchange_fails_and_reports_current_v
     {
         // [確認_異常系] - 各メモリ順序での cplat_atomic_compare_exchange_u32() の戻り値が 0 であること。(不一致の期待値では交換が失敗と判定されたことの確認)
         EXPECT_EQ(0, exchanged[index]);
+
         // [確認_異常系] - expected_after[index] が 777U であること。(失敗時に expected へ現在値 777 が格納されることの確認)
         EXPECT_EQ(777U, expected_after[index]);
     }
+
     // [確認_異常系] - cplat_atomic_load_u32() の戻り値が 777U であること。(失敗した交換で値が変化しないことの確認)
     EXPECT_EQ(777U, cplat_atomic_load_u32(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST));
 }
@@ -256,13 +271,14 @@ TEST(atomicCompareExchangeTest, i64_compare_exchange_succeeds_and_updates_value_
 
         desired_values[index] = (int64_t)(70000000000LL + (int64_t)index);
         expected_before[index] = expected;
-        exchanged[index] = cplat_atomic_compare_exchange_i64(
-            &atomic, &expected, desired_values[index],
-            kAllMemoryOrders
-                [index]); // [手順] - 現在値に一致させた期待値を指定して cplat_atomic_compare_exchange_i64() を呼び出す。
+
+        // [手順] - 現在値に一致させた期待値を指定して cplat_atomic_compare_exchange_i64() を呼び出す。
+        exchanged[index] =
+            cplat_atomic_compare_exchange_i64(&atomic, &expected, desired_values[index], kAllMemoryOrders[index]);
         expected_after[index] = expected;
-        loaded_after[index] = cplat_atomic_load_i64(
-            &atomic, CPLAT_MEMORY_ORDER_SEQ_CST); // [手順] - 交換後の状態で cplat_atomic_load_i64() を呼び出す。
+
+        // [手順] - 交換後の状態で cplat_atomic_load_i64() を呼び出す。
+        loaded_after[index] = cplat_atomic_load_i64(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST);
         current = desired_values[index];
     }
 
@@ -271,8 +287,10 @@ TEST(atomicCompareExchangeTest, i64_compare_exchange_succeeds_and_updates_value_
     {
         // [確認_正常系] - 各メモリ順序での cplat_atomic_compare_exchange_i64() の戻り値が 0 以外であること。(一致した期待値での交換が成功と判定されたことの確認)
         EXPECT_NE(0, exchanged[index]);
+
         // [確認_正常系] - expected_after[index] が expected_before[index] と一致すること。(成功時に expected が変化しないことの確認)
         EXPECT_EQ(expected_before[index], expected_after[index]);
+
         // [確認_正常系] - 各メモリ順序での交換後の cplat_atomic_load_i64() の戻り値が desired_values[index] と一致すること。(desired が格納されていることの確認)
         EXPECT_EQ(desired_values[index], loaded_after[index]);
     }
@@ -305,9 +323,11 @@ TEST(atomicCompareExchangeTest, i64_compare_exchange_fails_and_reports_current_v
     {
         // [確認_異常系] - 各メモリ順序での cplat_atomic_compare_exchange_i64() の戻り値が 0 であること。(不一致の期待値では交換が失敗と判定されたことの確認)
         EXPECT_EQ(0, exchanged[index]);
+
         // [確認_異常系] - expected_after[index] が 777 であること。(失敗時に expected へ現在値 777 が格納されることの確認)
         EXPECT_EQ(777, expected_after[index]);
     }
+
     // [確認_異常系] - cplat_atomic_load_i64() の戻り値が 777 であること。(失敗した交換で値が変化しないことの確認)
     EXPECT_EQ(777, cplat_atomic_load_i64(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST));
 }
@@ -333,13 +353,14 @@ TEST(atomicCompareExchangeTest, u64_compare_exchange_succeeds_and_updates_value_
 
         desired_values[index] = (uint64_t)(80000000000ULL + (uint64_t)index);
         expected_before[index] = expected;
-        exchanged[index] = cplat_atomic_compare_exchange_u64(
-            &atomic, &expected, desired_values[index],
-            kAllMemoryOrders
-                [index]); // [手順] - 現在値に一致させた期待値を指定して cplat_atomic_compare_exchange_u64() を呼び出す。
+
+        // [手順] - 現在値に一致させた期待値を指定して cplat_atomic_compare_exchange_u64() を呼び出す。
+        exchanged[index] =
+            cplat_atomic_compare_exchange_u64(&atomic, &expected, desired_values[index], kAllMemoryOrders[index]);
         expected_after[index] = expected;
-        loaded_after[index] = cplat_atomic_load_u64(
-            &atomic, CPLAT_MEMORY_ORDER_SEQ_CST); // [手順] - 交換後の状態で cplat_atomic_load_u64() を呼び出す。
+
+        // [手順] - 交換後の状態で cplat_atomic_load_u64() を呼び出す。
+        loaded_after[index] = cplat_atomic_load_u64(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST);
         current = desired_values[index];
     }
 
@@ -348,8 +369,10 @@ TEST(atomicCompareExchangeTest, u64_compare_exchange_succeeds_and_updates_value_
     {
         // [確認_正常系] - 各メモリ順序での cplat_atomic_compare_exchange_u64() の戻り値が 0 以外であること。(一致した期待値での交換が成功と判定されたことの確認)
         EXPECT_NE(0, exchanged[index]);
+
         // [確認_正常系] - expected_after[index] が expected_before[index] と一致すること。(成功時に expected が変化しないことの確認)
         EXPECT_EQ(expected_before[index], expected_after[index]);
+
         // [確認_正常系] - 各メモリ順序での交換後の cplat_atomic_load_u64() の戻り値が desired_values[index] と一致すること。(desired が格納されていることの確認)
         EXPECT_EQ(desired_values[index], loaded_after[index]);
     }
@@ -382,9 +405,11 @@ TEST(atomicCompareExchangeTest, u64_compare_exchange_fails_and_reports_current_v
     {
         // [確認_異常系] - 各メモリ順序での cplat_atomic_compare_exchange_u64() の戻り値が 0 であること。(不一致の期待値では交換が失敗と判定されたことの確認)
         EXPECT_EQ(0, exchanged[index]);
+
         // [確認_異常系] - expected_after[index] が 777U であること。(失敗時に expected へ現在値 777 が格納されることの確認)
         EXPECT_EQ(777U, expected_after[index]);
     }
+
     // [確認_異常系] - cplat_atomic_load_u64() の戻り値が 777U であること。(失敗した交換で値が変化しないことの確認)
     EXPECT_EQ(777U, cplat_atomic_load_u64(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST));
 }
@@ -412,13 +437,14 @@ TEST(atomicCompareExchangeTest, ptr_compare_exchange_succeeds_and_updates_value_
         markers[index] = (int)index;
         desired_values[index] = &markers[index];
         expected_before[index] = expected;
-        exchanged[index] = cplat_atomic_compare_exchange_ptr(
-            &atomic, &expected, desired_values[index],
-            kAllMemoryOrders
-                [index]); // [手順] - 現在値に一致させた期待値を指定して cplat_atomic_compare_exchange_ptr() を呼び出す。
+
+        // [手順] - 現在値に一致させた期待値を指定して cplat_atomic_compare_exchange_ptr() を呼び出す。
+        exchanged[index] =
+            cplat_atomic_compare_exchange_ptr(&atomic, &expected, desired_values[index], kAllMemoryOrders[index]);
         expected_after[index] = expected;
-        loaded_after[index] = cplat_atomic_load_ptr(
-            &atomic, CPLAT_MEMORY_ORDER_SEQ_CST); // [手順] - 交換後の状態で cplat_atomic_load_ptr() を呼び出す。
+
+        // [手順] - 交換後の状態で cplat_atomic_load_ptr() を呼び出す。
+        loaded_after[index] = cplat_atomic_load_ptr(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST);
         current = desired_values[index];
     }
 
@@ -427,8 +453,10 @@ TEST(atomicCompareExchangeTest, ptr_compare_exchange_succeeds_and_updates_value_
     {
         // [確認_正常系] - 各メモリ順序での cplat_atomic_compare_exchange_ptr() の戻り値が 0 以外であること。(一致した期待値での交換が成功と判定されたことの確認)
         EXPECT_NE(0, exchanged[index]);
+
         // [確認_正常系] - expected_after[index] が expected_before[index] と一致すること。(成功時に expected が変化しないことの確認)
         EXPECT_EQ(expected_before[index], expected_after[index]);
+
         // [確認_正常系] - 各メモリ順序での交換後の cplat_atomic_load_ptr() の戻り値が desired_values[index] と一致すること。(desired が格納されていることの確認)
         EXPECT_EQ(desired_values[index], loaded_after[index]);
     }
@@ -440,8 +468,9 @@ TEST(atomicCompareExchangeTest, ptr_compare_exchange_fails_and_reports_current_v
     // Arrange
     int current_marker = 0;
     int other_marker = 0;
-    cplat_atomic_ptr atomic =
-        CPLAT_ATOMIC_INIT(&current_marker); // [状態] - &current_marker で初期化したアトミック変数を用意する。
+
+    // [状態] - &current_marker で初期化したアトミック変数を用意する。
+    cplat_atomic_ptr atomic = CPLAT_ATOMIC_INIT(&current_marker);
     int exchanged[kAllMemoryOrderCount] = {0};
     void *expected_after[kAllMemoryOrderCount] = {nullptr};
 
@@ -464,9 +493,11 @@ TEST(atomicCompareExchangeTest, ptr_compare_exchange_fails_and_reports_current_v
     {
         // [確認_異常系] - 各メモリ順序での cplat_atomic_compare_exchange_ptr() の戻り値が 0 であること。(不一致の期待値では交換が失敗と判定されたことの確認)
         EXPECT_EQ(0, exchanged[index]);
+
         // [確認_異常系] - expected_after[index] が (void *)&current_marker と一致すること。(失敗時に expected へ現在値 &current_marker が格納されることの確認)
         EXPECT_EQ((void *)&current_marker, expected_after[index]);
     }
+
     // [確認_異常系] - cplat_atomic_load_ptr() の戻り値が (void *)&current_marker と一致すること。(失敗した交換で値が変化しないことの確認)
     EXPECT_EQ((void *)&current_marker, cplat_atomic_load_ptr(&atomic, CPLAT_MEMORY_ORDER_SEQ_CST));
 }

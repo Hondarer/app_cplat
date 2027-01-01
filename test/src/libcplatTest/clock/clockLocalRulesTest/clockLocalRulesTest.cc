@@ -28,6 +28,7 @@ TEST_F(clockLocalRulesTest, fallback_overlap_selects_earlier_and_later_utc_candi
     // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 0,
                                                                    CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &earlier));
+
     // [状態] - later に 2026-11-01 01:30:00 の重複時刻の遅い候補を設定する。
     // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(2026, 11, 1, 1, 30, 0, 0,
@@ -64,6 +65,7 @@ TEST_F(clockLocalRulesTest, spring_gap_is_rejected_without_mutating_value)
     set_local_time_test_timezone("EST5EDT,M3.2.0/2,M11.1.0/2");
     cplat_local_time value = {};
     cplat_utc_time utc = {17, 23};
+
     // [状態] - value に 2026-03-08 02:30:00.000000777 の日時を設定する。
     // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2026, 3, 8, 2, 30, 0, 777, &value));
@@ -97,6 +99,7 @@ TEST_F(clockLocalRulesTest, kyiv_1990_overlap_uses_utc_order_when_both_candidate
     // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(1990, 7, 1, 1, 30, 0, 0,
                                                                    CPLAT_LOCAL_TIME_AMBIGUOUS_EARLIER, &earlier));
+
     // [状態] - later に 1990-07-01 01:30:00 の重複時刻の遅い候補を設定する。
     // [状態確認] - cplat_local_time_from_civil_with_ambiguous() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil_with_ambiguous(1990, 7, 1, 1, 30, 0, 0,
@@ -172,6 +175,7 @@ TEST_F(clockLocalRulesTest, missing_colon_zone_file_does_not_fall_back)
     set_local_time_test_timezone(":/definitely/not/a/timezone/file");
     cplat_local_time value = {};
     cplat_utc_time utc = {13, 17};
+
     // [状態] - value に 2024-01-02 03:04:05 の日時を設定する。
     // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 1, 2, 3, 4, 5, 0, &value));
@@ -195,6 +199,7 @@ TEST_F(clockLocalRulesTest, omitted_posix_dst_rules_are_unsupported)
     set_local_time_test_timezone("QQQ3RRR");
     cplat_local_time value = {};
     cplat_utc_time utc = {13, 17};
+
     // [状態] - value に 2024-07-01 12:00:00 の日時を設定する。
     // [状態確認] - cplat_local_time_from_civil() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_time_from_civil(2024, 7, 1, 12, 0, 0, 0, &value));

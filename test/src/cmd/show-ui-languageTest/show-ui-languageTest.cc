@@ -66,8 +66,9 @@ TEST_F(show_ui_languageTest, main_prints_language_tag)
     // [サブ手順参照 名前=show_ui_languageTest.expect_ui_language_tag]
     // [Pre-Assert手順] - cplat_ui_language_get_tag() から、言語タグ "ja-JP" を出力バッファーに設定して CPLAT_OK を返す。
     expect_ui_language_tag(mock_cplat_, "ja-JP"); // 表示言語の取得が 1 回呼び出されること。
-    EXPECT_CALL(mock_stdio_, printf(_, _, _, StrEq("ja-JP\n")))
-        .Times(1); // [Pre-Assert確認_正常系] - printf() が "ja-JP\n" と等しい文字列を指定して 1 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - printf() が "ja-JP\n" と等しい文字列を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_stdio_, printf(_, _, _, StrEq("ja-JP\n"))).Times(1);
 
     // Act
     // [手順] - 引数を指定しない状態で __real_main() を呼び出す。
@@ -88,8 +89,9 @@ TEST_F(show_ui_languageTest, main_prints_empty_line_for_neutral)
     // [サブ手順参照 名前=show_ui_languageTest.expect_ui_language_tag]
     // [Pre-Assert手順] - cplat_ui_language_get_tag() から、ニュートラルを表す空文字列を出力バッファーに設定して CPLAT_OK を返す。
     expect_ui_language_tag(mock_cplat_, ""); // 表示言語の取得が 1 回呼び出されること。
-    EXPECT_CALL(mock_stdio_, printf(_, _, _, StrEq("\n")))
-        .Times(1); // [Pre-Assert確認_正常系] - printf() が "\n" と等しい文字列を指定して 1 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - printf() が "\n" と等しい文字列を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_stdio_, printf(_, _, _, StrEq("\n"))).Times(1);
 
     // Act
     // [手順] - 引数を指定しない状態で __real_main() を呼び出す。
@@ -128,8 +130,8 @@ TEST_F(show_ui_languageTest, main_prints_usage_with_help)
     const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_ui_language_get_tag(_, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_ui_language_get_tag() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_ui_language_get_tag() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat_, cplat_ui_language_get_tag(_, _)).Times(0);
 
     // Act
     // [手順] - --help を指定して __real_main() を呼び出す。
@@ -147,8 +149,8 @@ TEST_F(show_ui_languageTest, main_rejects_unknown_option)
     const int argc = (int)(CPLAT_COUNTOF(argv));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat_, cplat_ui_language_get_tag(_, _))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_ui_language_get_tag() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - cplat_ui_language_get_tag() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat_, cplat_ui_language_get_tag(_, _)).Times(0);
 
     // Act
     // [手順] - 未知のオプションを指定して __real_main() を呼び出す。
@@ -172,12 +174,14 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_help_usage_print_fails)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - 使い方の表示が失敗する状態で --help を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("failed to write stdout."));
 }
@@ -196,12 +200,14 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_help_flush_fails)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - フラッシュが失敗する状態で --help を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("failed to write stdout."));
 }
@@ -220,12 +226,14 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_help_stream_has_error)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - ストリームのエラーがある状態で --help を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("failed to write stdout."));
 }
@@ -241,6 +249,7 @@ TEST_F(show_ui_languageTest, main_returns_failure_when_tag_print_fails)
     // [サブ手順参照 名前=show_ui_languageTest.expect_ui_language_tag]
     // [Pre-Assert手順] - cplat_ui_language_get_tag() から、言語タグ "ja-JP" を出力バッファーに設定して CPLAT_OK を返す。
     expect_ui_language_tag(mock_cplat_, "ja-JP"); // 表示言語の取得が 1 回呼び出されること。
+
     // [Pre-Assert確認_異常系] - printf() が "ja-JP\n" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - printf() から -1 を返す。
     EXPECT_CALL(mock_stdio_, printf(_, _, _, StrEq("ja-JP\n"))).WillOnce(Return(-1));

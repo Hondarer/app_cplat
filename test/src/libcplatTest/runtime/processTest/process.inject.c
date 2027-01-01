@@ -49,6 +49,7 @@ int test_process_build_launch_environment(const cplat_internal_process_launch *l
     struct process_start_report report;
 
     begin_start_report(&report);
+
     return build_launch_environment(launch, overrides, envp_out, &report);
 }
 

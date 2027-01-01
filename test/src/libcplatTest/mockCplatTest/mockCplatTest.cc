@@ -336,6 +336,7 @@ TEST_F(mockCplatTest, every_function_delegates_without_mock)
 
         // Assert
         EXPECT_TRUE(is_default_value); // [確認_正常系] - 実関数の戻り値、または内部の関数の既定の値が返ること。
+
         // [確認_正常系] - 対応する実関数だけが 1 回呼ばれること。
         EXPECT_EQ(expected_real_calls(item, false), real_calls);
     }
@@ -360,6 +361,7 @@ TEST_F(mockCplatTest, every_function_delegates_with_default_action)
 
         // Assert
         EXPECT_TRUE(is_default_value); // [確認_正常系] - 実関数の戻り値、または内部の関数の既定の値が返ること。
+
         // [確認_正常系] - 対応する実関数だけが 1 回呼ばれること。
         EXPECT_EQ(expected_real_calls(item, true), real_calls);
     }
@@ -417,6 +419,7 @@ TEST_F(mockCplatTest, every_function_is_recorded_by_name)
         const std::string expected_start = std::string("  > ") + item.name;
         const std::size_t name_end = expected_start.size();
         EXPECT_EQ(expected_start, actual_output.substr(0, name_end)); // [確認_正常系] - 関数名を記録すること。
+
         // [確認_正常系] - 関数名の直後が、引数の前の空白、または行末であること。
         EXPECT_TRUE(actual_output.substr(name_end, 1) == " " || actual_output.substr(name_end, 1) == "\n");
         EXPECT_EQ(actual_output.size() - 1, actual_output.find('\n')); // [確認_正常系] - 1 行だけを記録すること。
@@ -467,6 +470,7 @@ TEST_F(mockCplatTest, formatted_text_is_passed_and_recorded)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_remove_fmt() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 展開した文字列を記録すること。
     EXPECT_EQ("  > cplat_remove_fmt 0x0, file-7% -> 0\n", actual_output);
 }
@@ -493,6 +497,7 @@ TEST_F(mockCplatTest, abort_at_terminates_after_overridden_action)
 {
     // Arrange
     NiceMock<Mock_cplat> mock;
+
     // [状態] - cplat_abort_at() を、呼び出し元の関数名を標準エラー出力へ出して戻る動作に差し替える。
     ON_CALL(mock, cplat_abort_at(_, _, _, _, _)).WillByDefault(print_override_abort_at);
 

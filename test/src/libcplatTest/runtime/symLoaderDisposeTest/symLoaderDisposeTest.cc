@@ -21,9 +21,11 @@ class symLoaderDisposeTest : public Test
     void plant_usable(cplat_sym_loader_entry *entry, CPLAT_MODULE_HANDLE handle)
     {
         entry->impl = static_cast<cplat_sym_loader_entry_impl *>(cplat_calloc(1u, sizeof(*entry->impl)));
+
         // [状態確認] - 管理構造体を確保する cplat_calloc() の戻り値が nullptr 以外であること。
         ASSERT_NE(nullptr, entry->impl);
         entry->impl->usable = static_cast<cplat_sym_loader_usable *>(cplat_calloc(1u, sizeof(*entry->impl->usable)));
+
         // [状態確認] - 利用側の列を確保する cplat_calloc() の戻り値が nullptr 以外であること。
         ASSERT_NE(nullptr, entry->impl->usable);
 #if defined(PLATFORM_WINDOWS)
@@ -36,8 +38,10 @@ class symLoaderDisposeTest : public Test
         entry->impl->usable[0].lib_name = cplat_strdup("lib");
         entry->impl->usable[0].func_name = cplat_strdup("func");
         entry->impl->usable[0].func_ptr = kFakeFunc;
+
         // [状態確認] - lib を複製する cplat_strdup() の戻り値が nullptr 以外であること。
         ASSERT_NE(nullptr, entry->impl->usable[0].lib_name);
+
         // [状態確認] - func を複製する cplat_strdup() の戻り値が nullptr 以外であること。
         ASSERT_NE(nullptr, entry->impl->usable[0].func_name);
         entry->impl->usable_count = 1u;
@@ -66,12 +70,14 @@ TEST_F(symLoaderDisposeTest, validates_array_before_disposing)
     // Act / Assert
     // [確認_異常系] - NULL 配列を拒否すること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_sym_loader_dispose(nullptr, 1u));
+
     // [確認_異常系] - NULL 要素を拒否すること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_sym_loader_dispose(entries, 2u));
     EXPECT_EQ(lock, entry.lock);                                // [確認_異常系] - 不正な配列ではロックを保持すること。
     EXPECT_EQ(CPLAT_OK, cplat_sym_loader_dispose(nullptr, 0u)); // [確認_正常系] - 0 件の NULL 配列を受け付けること。
     EXPECT_EQ(CPLAT_OK, cplat_sym_loader_dispose(entries, 1u)); // [確認_正常系] - 正しい配列を解放すること。
     EXPECT_EQ(nullptr, entry.lock);                             // [確認_正常系] - ロックが解放されること。
+
     // [確認_正常系] - ロック状態が初期値に戻ること。
     EXPECT_EQ(0, cplat_atomic_load_i32(&entry.lock_state, CPLAT_MEMORY_ORDER_RELAXED));
 }
@@ -82,6 +88,7 @@ TEST_F(symLoaderDisposeTest, releases_handle_and_func_ptr_of_resolved_entry)
     // Arrange
     cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("test_key");
     cplat_sym_loader_entry *entries[] = {&entry};
+
     // [サブ手順参照 名前=symLoaderDisposeTest.plant_usable]
     plant_usable(&entry, kFakeHandle); // [状態] - モジュールを開いた利用側の列を 1 件用意する。
 #if defined(PLATFORM_LINUX)
@@ -97,13 +104,15 @@ TEST_F(symLoaderDisposeTest, releases_handle_and_func_ptr_of_resolved_entry)
     // 解放 API がエントリのハンドルを 1 回閉じること。
 
     // Act
-    cplat_sym_loader_dispose(entries,
-                             1u); // [手順] - 解決済みのエントリ 1 件を指定して cplat_sym_loader_dispose() を呼び出す。
+    // [手順] - 解決済みのエントリ 1 件を指定して cplat_sym_loader_dispose() を呼び出す。
+    cplat_sym_loader_dispose(entries, 1u);
 
     // Assert
     EXPECT_EQ(nullptr, entry.impl); // [確認_正常系] - entry.impl が nullptr であること。
+
     // [確認_正常系] - entry.resolved を読み込んだ cplat_atomic_load_i32() の戻り値が 0 であること。
     EXPECT_EQ(0, cplat_atomic_load_i32(&entry.resolved, CPLAT_MEMORY_ORDER_RELAXED));
+
     // [確認_正常系] - entry.failed を読み込んだ cplat_atomic_load_i32() の戻り値が 0 であること。
     EXPECT_EQ(0, cplat_atomic_load_i32(&entry.failed, CPLAT_MEMORY_ORDER_RELAXED));
 }
@@ -125,8 +134,8 @@ TEST_F(symLoaderDisposeTest, skips_entry_without_handle)
     // ハンドルが無いとき解放 API が呼び出されないこと。
 
     // Act
-    cplat_sym_loader_dispose(
-        entries, 1u); // [手順] - 管理構造体を持たないエントリを指定して cplat_sym_loader_dispose() を呼び出す。
+    // [手順] - 管理構造体を持たないエントリを指定して cplat_sym_loader_dispose() を呼び出す。
+    cplat_sym_loader_dispose(entries, 1u);
 
     // Assert
     EXPECT_EQ(nullptr, entry.impl); // [確認_正常系] - entry.impl が nullptr であること。
@@ -138,6 +147,7 @@ TEST_F(symLoaderDisposeTest, accepts_zero_length)
     // Arrange
     cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("test_key");
     cplat_sym_loader_entry *entries[] = {&entry};
+
     // [サブ手順参照 名前=symLoaderDisposeTest.plant_usable]
     plant_usable(&entry, kFakeHandle); // [状態] - モジュールを開いた利用側の列を 1 件用意する。
     CPLAT_MODULE_HANDLE original_handle = entry.impl->usable[0].handle;
@@ -156,12 +166,14 @@ TEST_F(symLoaderDisposeTest, accepts_zero_length)
 
     // Assert
     ASSERT_NE(nullptr, entry.impl); // [確認_正常系] - entry.impl が nullptr 以外であること。
+
     // [確認_正常系] - 利用側のハンドルが kFakeHandle と一致すること。(要素数 0 ではハンドルが保持されることの確認)
     EXPECT_EQ(original_handle, entry.impl->usable[0].handle);
 
     // Cleanup
 #if defined(PLATFORM_LINUX)
     testing::Mock::VerifyAndClearExpectations(&mock_dlfcn);
+
     // [Pre-Assert確認_正常系] - kFakeHandle を指定して dlclose() が 1 回呼び出されること。
     // [Pre-Assert手順] - dlclose() から 0 を返す。
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, kFakeHandle)).WillOnce(Return(0));
@@ -177,8 +189,10 @@ TEST_F(symLoaderDisposeTest, releases_multiple_entries)
     cplat_sym_loader_entry second = CPLAT_SYM_LOADER_ENTRY_INIT("second");
     cplat_sym_loader_entry *entries[] = {&first, &second};
     CPLAT_MODULE_HANDLE second_handle = reinterpret_cast<CPLAT_MODULE_HANDLE>(static_cast<uintptr_t>(0x53));
+
     // [サブ手順参照 名前=symLoaderDisposeTest.plant_usable]
     plant_usable(&first, kFakeHandle);
+
     // [サブ手順参照 名前=symLoaderDisposeTest.plant_usable]
     plant_usable(&second, second_handle); // [状態] - モジュールを開いたエントリを 2 件用意する。
 #if defined(PLATFORM_LINUX)
@@ -190,6 +204,7 @@ TEST_F(symLoaderDisposeTest, releases_multiple_entries)
     // [Pre-Assert確認_正常系] - dlclose() が kFakeHandle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - dlclose() から 0 を返す。
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, kFakeHandle)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - dlclose() が second_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - dlclose() から 0 を返す。
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, second_handle)).WillOnce(Return(0));
@@ -197,8 +212,8 @@ TEST_F(symLoaderDisposeTest, releases_multiple_entries)
     // 2 件のハンドルがそれぞれ閉じられること。
 
     // Act
-    cplat_sym_loader_dispose(entries,
-                             2u); // [手順] - 解決済みのエントリ 2 件を指定して cplat_sym_loader_dispose() を呼び出す。
+    // [手順] - 解決済みのエントリ 2 件を指定して cplat_sym_loader_dispose() を呼び出す。
+    cplat_sym_loader_dispose(entries, 2u);
 
     // Assert
     EXPECT_EQ(nullptr, first.impl);  // [確認_正常系] - first.impl が nullptr であること。
@@ -215,8 +230,10 @@ TEST_F(symLoaderDisposeTest, retries_only_failed_handles)
     cplat_sym_loader_entry *entries[] = {&first, &second, &first};
     CPLAT_MODULE_HANDLE second_handle = reinterpret_cast<CPLAT_MODULE_HANDLE>(static_cast<uintptr_t>(0x53));
     NiceMock<Mock_dlfcn> mock_dlfcn;
+
     // [サブ手順参照 名前=symLoaderDisposeTest.plant_usable]
     plant_usable(&first, kFakeHandle);
+
     // [サブ手順参照 名前=symLoaderDisposeTest.plant_usable]
     plant_usable(&second, second_handle);
 
@@ -224,6 +241,7 @@ TEST_F(symLoaderDisposeTest, retries_only_failed_handles)
     // [Pre-Assert確認_正常系] - 最初のハンドルの解放が 2 回呼び出されること。
     // [Pre-Assert手順] - 最初は失敗し、再試行では成功する。
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, kFakeHandle)).WillOnce(Return(-1)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - 2 番目のハンドルの解放が 1 回呼び出されること。
     // [Pre-Assert手順] - 解放に成功する。
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, second_handle)).WillOnce(Return(0));
@@ -234,6 +252,7 @@ TEST_F(symLoaderDisposeTest, retries_only_failed_handles)
     EXPECT_EQ(kFakeHandle, first.impl->usable[0].handle); // [確認_異常系] - 失敗したハンドルが残ること。
     EXPECT_EQ(1, first.impl->release_pending);            // [確認_異常系] - 解放待ちになること。
     EXPECT_EQ(nullptr, second.impl);                      // [確認_正常系] - 他のエントリが解放されること。
+
     // [確認_異常系] - 失敗状態になること。
     EXPECT_EQ(1, cplat_atomic_load_i32(&first.failed, CPLAT_MEMORY_ORDER_RELAXED));
     EXPECT_EQ(CPLAT_OK, cplat_sym_loader_dispose(entries, 3u)); // [確認_正常系] - 再試行に成功すること。
@@ -268,6 +287,7 @@ TEST_F(symLoaderDisposeTest, retries_after_configuration_replacement)
     cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("test_key");
     cplat_sym_loader_entry good = CPLAT_SYM_LOADER_ENTRY_INIT("good");
     cplat_sym_loader_entry *entries[] = {&entry, &good};
+
     // [サブ手順参照 名前=symLoaderDisposeTest.plant_pending_close]
     // [状態確認] - 保持状態の再現に致命的な失敗がないこと。
     ASSERT_NO_FATAL_FAILURE(plant_pending_close(entry));
@@ -292,6 +312,7 @@ TEST_F(symLoaderDisposeTest, retries_after_allocation_failure)
     NiceMock<Mock_dlfcn> mock_dlfcn;
     cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("test_key");
     cplat_sym_loader_entry *entries[] = {&entry};
+
     // [サブ手順参照 名前=symLoaderDisposeTest.plant_pending_close]
     // [状態確認] - 保持状態の再現に致命的な失敗がないこと。
     ASSERT_NO_FATAL_FAILURE(plant_pending_close(entry));
@@ -321,6 +342,7 @@ TEST_F(symLoaderDisposeTest, retries_after_missing_symbol)
     NiceMock<Mock_dlfcn> mock_dlfcn;
     cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("test_key");
     cplat_sym_loader_entry *entries[] = {&entry};
+
     // [サブ手順参照 名前=symLoaderDisposeTest.plant_pending_close]
     // [状態確認] - 保持状態の再現に致命的な失敗がないこと。
     ASSERT_NO_FATAL_FAILURE(plant_pending_close(entry));

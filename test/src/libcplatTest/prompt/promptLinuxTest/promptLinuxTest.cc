@@ -33,6 +33,7 @@ static size_t platform_columns(void)
     int cols;
     int rows;
     prompt_platform_get_size(&cols, &rows);
+
     return (size_t)cols;
 }
 
@@ -87,12 +88,15 @@ TEST_F(promptLinuxTest, enter_and_leave_raw_on_terminal)
     // [Pre-Assert手順] - tcgetattr() から、元の端末設定を設定して 0 を返す。
     EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
         .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
+
     // [Pre-Assert確認_正常系] - tcsetattr() が STDIN_FILENO を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - tcsetattr() から 0 を返す。
     EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).Times(2).WillRepeatedly(Return(0));
+
     // [Pre-Assert確認_正常系] - sigemptyset() が 1 回呼び出されること。
     // [Pre-Assert手順] - sigemptyset() から 0 を返す。
     EXPECT_CALL(mock_signal, sigemptyset(_, _, _, _)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - sigaction() が SIGWINCH を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - sigaction() から 0 を返す。
     EXPECT_CALL(mock_signal, sigaction(_, _, _, SIGWINCH, _, _)).Times(2).WillRepeatedly(Return(0));
@@ -106,10 +110,13 @@ TEST_F(promptLinuxTest, enter_and_leave_raw_on_terminal)
     // Assert
     // [確認_正常系] - raw_after_enter が 1 であること。(raw モードが有効になったことの確認)
     EXPECT_EQ(1, raw_after_enter);
+
     // [確認_正常系] - 進入後の test_prompt_sigwinch_installed() の戻り値が 1 であること。(SIGWINCH ハンドラーが登録されたことの確認)
     EXPECT_EQ(1, sigwinch_after_enter);
+
     // [確認_正常系] - 復帰後の handle_.raw_active が 0 であること。(raw モードが無効になったことの確認)
     EXPECT_EQ(0, handle_.raw_active);
+
     // [確認_正常系] - 復帰後の test_prompt_sigwinch_installed() の戻り値が 0 であること。(SIGWINCH ハンドラーが復元されたことの確認)
     EXPECT_EQ(0, test_prompt_sigwinch_installed());
 }
@@ -127,6 +134,7 @@ TEST_F(promptLinuxTest, enter_raw_does_nothing_when_tcsetattr_fails)
     // [Pre-Assert手順] - tcgetattr() から、元の端末設定を設定して 0 を返す。
     EXPECT_CALL(mock_termios, tcgetattr(_, _, _, STDIN_FILENO, _))
         .WillOnce(DoAll(SetArgPointee<4>(original), Return(0)));
+
     // [Pre-Assert確認_異常系] - tcsetattr() が STDIN_FILENO を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - tcsetattr() から -1 を返す。
     EXPECT_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).WillOnce(Return(-1));
@@ -137,6 +145,7 @@ TEST_F(promptLinuxTest, enter_raw_does_nothing_when_tcsetattr_fails)
     // Assert
     // [確認_異常系] - handle_.raw_active が 0 であること。(端末設定を適用できず raw モードへ移行しないことの確認)
     EXPECT_EQ(0, handle_.raw_active);
+
     // [確認_異常系] - test_prompt_sigwinch_installed() の戻り値が 0 であること。(SIGWINCH ハンドラーが登録されないことの確認)
     EXPECT_EQ(0, test_prompt_sigwinch_installed());
 }
@@ -168,14 +177,18 @@ TEST_F(promptLinuxTest, enter_raw_preserves_unrestored_signal_owner)
     // Arrange
     NiceMock<Mock_termios> mock_termios;
     test_prompt_set_sigwinch_installed(1);
+
     // Pre-Assert
     // [Pre-Assert確認_異常系] - tcgetattr() が呼び出されないこと。(復元未完の前ハンドラーがある場合は設定を保存し直さないことの確認)
     EXPECT_CALL(mock_termios, tcgetattr(_, _, _, _, _)).Times(0);
+
     // Act
     int result = prompt_platform_os_enter_raw(&handle_); // [手順] - 別の復元義務が残る状態で取得する。
+
     // Assert
     EXPECT_EQ(-1, result);            // [確認_異常系] - 未復元の状態を上書きしないこと。
     EXPECT_EQ(0, handle_.raw_active); // [確認_異常系] - raw モードを開始しないこと。
+
     // Cleanup
     test_prompt_set_sigwinch_installed(0);
 }
@@ -218,6 +231,7 @@ TEST_F(promptLinuxTest, leave_raw_handles_uninstalled_sigwinch_handler)
     // Assert
     // [確認_正常系] - handle_.raw_active が 0 であること。(raw モードが無効になったことの確認)
     EXPECT_EQ(0, handle_.raw_active);
+
     // [確認_正常系] - test_prompt_sigwinch_installed() の戻り値が 0 であること。(SIGWINCH ハンドラーの未登録状態が維持されたことの確認)
     EXPECT_EQ(0, test_prompt_sigwinch_installed());
 }
@@ -234,9 +248,11 @@ TEST_F(promptLinuxTest, sigwinch_handler_records_pending_resize)
         .WillByDefault(
             DoAll(SetArgPointee<4>(original),
                   Return(0))); // [状態] - tcgetattr() から、元の端末設定を設定して 0 を返すように既定動作を設定する。
-    ON_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _))
-        .WillByDefault(Return(0)); // [状態] - tcsetattr() から 0 を返すように既定動作を設定する。
+
+    // [状態] - tcsetattr() から 0 を返すように既定動作を設定する。
+    ON_CALL(mock_termios, tcsetattr(_, _, _, STDIN_FILENO, _, _)).WillByDefault(Return(0));
     prompt_platform_os_enter_raw(&handle_);
+
     // [状態確認] - test_prompt_sigwinch_installed() の戻り値が 1 であること。
     ASSERT_EQ(1, test_prompt_sigwinch_installed());
 
@@ -276,6 +292,7 @@ TEST_F(promptLinuxTest, read_char_returns_next_byte)
                 fds[0].revents = POLLIN;
                 return 1;
             });
+
     // [Pre-Assert確認_正常系] - poll() 後に read() が STDIN_FILENO、1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - read() から、'A' を書き込んで 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
@@ -311,6 +328,7 @@ TEST_F(promptLinuxTest, read_char_returns_minus1_at_eof)
                 fds[0].revents = POLLIN;
                 return 1;
             });
+
     // [Pre-Assert確認_異常系] - read() が STDIN_FILENO、1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - read() から、EOF を示す 0 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u)).WillOnce(Return(0));
@@ -343,6 +361,7 @@ TEST_F(promptLinuxTest, read_char_reports_resize_on_interrupted_read)
                 fds[0].revents = POLLIN;
                 return 1;
             });
+
     // [Pre-Assert確認_異常系] - read() が STDIN_FILENO、1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - read() から、errno に EINTR を設定して -1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
@@ -360,8 +379,10 @@ TEST_F(promptLinuxTest, read_char_reports_resize_on_interrupted_read)
     // Assert
     // [確認_正常系] - prompt_platform_read_char() の戻り値が -2 であること。(リサイズ通知であることの確認)
     EXPECT_EQ(-2, actual_ret);
+
     // [確認_正常系] - test_prompt_resize_pending() の戻り値が 0 であること。(リサイズ通知が消費されたことの確認)
     EXPECT_EQ(0, test_prompt_resize_pending());
+
     // [確認_正常系] - test_prompt_sigwinch_installed() の戻り値が 0 であること。(ハンドラー登録状態が変化しないことの確認)
     EXPECT_EQ(0, test_prompt_sigwinch_installed());
 }
@@ -387,6 +408,7 @@ TEST_F(promptLinuxTest, read_char_retries_after_interrupt_without_resize)
                 fds[0].revents = POLLIN;
                 return 1;
             });
+
     // [Pre-Assert確認_異常系] - read() が STDIN_FILENO、1 を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - read() から、1 回目は errno に EINTR、2 回目は errno に EIO を設定して -1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
@@ -423,6 +445,7 @@ TEST_F(promptLinuxTest, read_char_nb_returns_next_byte_when_available)
                 fds[0].revents = POLLIN;
                 return 1;
             });
+
     // [Pre-Assert確認_正常系] - read() が STDIN_FILENO、1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - read() から、'B' を書き込んで 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1u))
@@ -467,6 +490,7 @@ TEST_F(promptLinuxTest, columns_use_winsize_and_fallback)
     NiceMock<Mock_ioctl> mock_ioctl;
     struct winsize size = {};
     size.ws_col = 100;
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 出力端末のサイズを 3 回取得すること。
     // [Pre-Assert手順] - 正常値、失敗、幅 0 を返す。
@@ -476,10 +500,12 @@ TEST_F(promptLinuxTest, columns_use_winsize_and_fallback)
         .WillOnce(Return(-1))
         .WillOnce(DoAll([](const char *, int, const char *, int, unsigned long, void *out)
                         { static_cast<struct winsize *>(out)->ws_col = 0; }, Return(0)));
+
     // Act
     size_t columns = platform_columns();  // [手順] - 正常な端末幅を取得する。
     size_t fallback = platform_columns(); // [手順] - 失敗時の端末幅を取得する。
     size_t zero = platform_columns();     // [手順] - 幅 0 の端末幅を取得する。
+
     // Assert
     EXPECT_EQ(100U, columns); // [確認_正常系] - 100 桁を取得すること。
     EXPECT_EQ(80U, fallback); // [確認_異常系] - 失敗時は 80 桁であること。
@@ -504,15 +530,18 @@ TEST_F(promptLinuxTest, cancel_pipe_init_stop_and_dispose_never_closes_stdin)
                 fds[1] = 41;
                 return 0;
             });
+
     // [Pre-Assert確認_正常系] - write() が 41 と 1 を指定して 1 回呼び出されること。(stop で 1 回書き込むことの確認)
     // [Pre-Assert手順] - write() から 1 を返す。
     EXPECT_CALL(mock_unistd, write(_, _, _, 41, _, 1U)).WillOnce(Return(1));
-    EXPECT_CALL(mock_unistd, close(_, _, _, STDIN_FILENO))
-        .Times(
-            0); // [Pre-Assert確認_正常系] - STDIN_FILENO を指定した close() の呼び出しがないこと。(stdin を閉じないことの確認)
+
+    // [Pre-Assert確認_正常系] - STDIN_FILENO を指定した close() の呼び出しがないこと。(stdin を閉じないことの確認)
+    EXPECT_CALL(mock_unistd, close(_, _, _, STDIN_FILENO)).Times(0);
+
     // [Pre-Assert確認_正常系] - close() が 40 を指定して 1 回呼び出されること。(dispose で中止用パイプの 1 本目だけを閉じることの確認)
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(mock_unistd, close(_, _, _, 40)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - close() が 41 を指定して 1 回呼び出されること。(dispose で中止用パイプの 2 本目だけを閉じることの確認)
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(mock_unistd, close(_, _, _, 41)).WillOnce(Return(0));
@@ -528,11 +557,14 @@ TEST_F(promptLinuxTest, cancel_pipe_init_stop_and_dispose_never_closes_stdin)
 
     // Assert
     EXPECT_EQ(0, init_ret); // [確認_正常系] - prompt_platform_init_cancelable() の戻り値が 0 であること。
+
     // [確認_正常系] - 停止要求前の prompt_platform_is_input_canceled() の戻り値が 0 であること。
     EXPECT_EQ(0, before_stop);
     EXPECT_EQ(CPLAT_OK, stop_ret); // [確認_正常系] - prompt_platform_stop_input() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 停止要求後の prompt_platform_is_input_canceled() の戻り値が 1 であること。
     EXPECT_EQ(1, after_stop);
+
     // [確認_正常系] - handle_.cancel_pipe_active が 0 であること。(解放後に中止用パイプが無効になったことの確認)
     EXPECT_EQ(0, handle_.cancel_pipe_active);
 }
@@ -570,6 +602,7 @@ TEST_F(promptLinuxTest, poll_distinguishes_cancel_pipe_hup_and_errors)
                 fds[1].revents = POLLIN;
                 return 1;
             });
+
     // [Pre-Assert確認_正常系] - read() が STDIN_FILENO と 1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - read() から、'Z' を書き込んで 1 を返す。
     EXPECT_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1U))
@@ -583,8 +616,10 @@ TEST_F(promptLinuxTest, poll_distinguishes_cancel_pipe_hup_and_errors)
     // Act / Assert
     // [確認_正常系] - 1 回目の prompt_platform_read_char() の戻り値が 'Z' であること。(POLLIN と POLLHUP が同時にあるときに残りのバイトを読み取ったことの確認)
     EXPECT_EQ('Z', prompt_platform_read_char(&handle_));
+
     // [確認_異常系] - 2 回目の prompt_platform_read_char() の戻り値が PROMPT_PLATFORM_EOF であること。(POLLHUP だけのときに EOF になったことの確認)
     EXPECT_EQ(PROMPT_PLATFORM_EOF, prompt_platform_read_char(&handle_));
+
     // [確認_異常系] - 3 回目の prompt_platform_read_char() の戻り値が PROMPT_PLATFORM_CANCELED であること。(中止用パイプの通知で中止になったことの確認)
     EXPECT_EQ(PROMPT_PLATFORM_CANCELED, prompt_platform_read_char(&handle_));
 }
@@ -609,6 +644,8 @@ TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_limit_exceeded)
                 fds[0].revents = POLLIN;
                 return 1;
             }); // [状態] - poll() から、fds[0].revents に POLLIN を設定して 1 を返すように既定動作を設定する。
+
+    // [状態] - read() から、kStream の次の 1 バイトを書き込んで 1 を返し、kStream の末尾では 0 を返すように既定動作を設定する。
     ON_CALL(mock_unistd, read(_, _, _, STDIN_FILENO, _, 1U))
         .WillByDefault(
             [&pos](const char *, int, const char *, int, void *out, size_t) -> ssize_t
@@ -619,7 +656,7 @@ TEST_F(promptLinuxTest, read_line_matches_crlf_empty_eof_and_limit_exceeded)
                 }
                 *static_cast<unsigned char *>(out) = static_cast<unsigned char>(kStream[pos++]);
                 return 1;
-            }); // [状態] - read() から、kStream の次の 1 バイトを書き込んで 1 を返し、kStream の末尾では 0 を返すように既定動作を設定する。
+            });
 
     PromptTestLine buf(0U);
 
@@ -710,21 +747,26 @@ TEST_F(promptLinuxTest, get_size_validates_dimensions_and_fallbacks)
     // Act
     // [手順] - ioctl() が成功する状態で prompt_platform_get_size() を呼び出す。
     prompt_platform_get_size(&valid_cols, &valid_rows);
+
     // [手順] - ioctl() が失敗する状態で prompt_platform_get_size() を呼び出す。
     prompt_platform_get_size(&fail_cols, &fail_rows);
 
     // Assert
     // [確認_正常系] - valid_cols が 120 であること。(ioctl() 成功時の列数が 120 であることの確認)
     EXPECT_EQ(120, valid_cols);
+
     // [確認_正常系] - valid_rows が 40 であること。(ioctl() 成功時の行数が 40 であることの確認)
     EXPECT_EQ(40, valid_rows);
+
     // [確認_異常系] - fail_cols が 80 であること。(ioctl() 失敗時の既定の列数が 80 であることの確認)
     EXPECT_EQ(80, fail_cols);
+
     // [確認_異常系] - fail_rows が 24 であること。(ioctl() 失敗時の既定の行数が 24 であることの確認)
     EXPECT_EQ(24, fail_rows);
 
     // Pre-Assert_2
     testing::Mock::VerifyAndClearExpectations(&mock_ioctl);
+
     // [Pre-Assert確認_異常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ioctl() から、列数 0・行数 0 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
@@ -738,11 +780,13 @@ TEST_F(promptLinuxTest, get_size_validates_dimensions_and_fallbacks)
     // Assert_2
     // [確認_異常系] - zero_cols が 80 であること。(列数 0 が既定値 80 へ置き換わることの確認)
     EXPECT_EQ(80, zero_cols);
+
     // [確認_異常系] - zero_rows が 24 であること。(行数 0 が既定値 24 へ置き換わることの確認)
     EXPECT_EQ(24, zero_rows);
 
     // Pre-Assert_3
     testing::Mock::VerifyAndClearExpectations(&mock_ioctl);
+
     // [Pre-Assert確認_異常系] - ioctl() が STDOUT_FILENO、TIOCGWINSZ を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ioctl() から、列数 80・行数 0 の端末サイズを設定して 0 を返す。
     EXPECT_CALL(mock_ioctl, ioctl(_, _, _, STDOUT_FILENO, TIOCGWINSZ, _))
@@ -756,6 +800,7 @@ TEST_F(promptLinuxTest, get_size_validates_dimensions_and_fallbacks)
     // Assert_3
     // [確認_異常系] - row_zero_cols が 80 であること。(行数が 0 の ioctl() 結果で既定列数が返ったことの確認)
     EXPECT_EQ(80, row_zero_cols);
+
     // [確認_異常系] - row_zero_rows が 24 であること。(行数が 0 の ioctl() 結果で既定行数が返ったことの確認)
     EXPECT_EQ(24, row_zero_rows);
 }
@@ -767,6 +812,7 @@ TEST_F(promptLinuxTest, stop_input_unblocks_real_pipe_read_line_and_read_char_nb
     int saved_stdin = dup(STDIN_FILENO); // [状態] - 元の標準入力 FD を複製する。
     ASSERT_NE(-1, saved_stdin);          // [状態確認] - dup() の戻り値が -1 以外であること。
     int stdin_pipe[2] = {-1, -1};
+
     // [状態] - 標準入力差し替え用のパイプを生成する。
     // [状態確認] - pipe() の戻り値が 0 であること。
     ASSERT_EQ(0, pipe(stdin_pipe));
@@ -780,10 +826,12 @@ TEST_F(promptLinuxTest, stop_input_unblocks_real_pipe_read_line_and_read_char_nb
     }
 
     prompt_platform_context line_ctx = {};
+
     // [状態] - read_line 用の中止可能状態を初期化する。
     // [状態確認] - prompt_platform_init_cancelable() の戻り値が 0 であること。
     ASSERT_EQ(0, prompt_platform_init_cancelable(&line_ctx));
     static const char kPartial[] = "partial";
+
     // [状態] - パイプへ部分行 "partial" を書き込む。
     // [状態確認] - write() の戻り値が sizeof(kPartial) - 1 と一致すること。
     ASSERT_EQ(static_cast<ssize_t>(sizeof(kPartial) - 1U), write(stdin_pipe[1], kPartial, sizeof(kPartial) - 1U));
@@ -801,6 +849,7 @@ TEST_F(promptLinuxTest, stop_input_unblocks_real_pipe_read_line_and_read_char_nb
             line_stop_ret = prompt_platform_stop_input(&line_ctx);
         });
     PromptTestLine line_out(32U, "dirty");
+
     // [手順] - 別スレッドから中止する状態で prompt_platform_read_line() を呼び出す。
     int line_ret = prompt_platform_read_line(&line_ctx, &line_out, 32U);
     line_stopper.join();
@@ -809,6 +858,7 @@ TEST_F(promptLinuxTest, stop_input_unblocks_real_pipe_read_line_and_read_char_nb
 
     // Assert
     EXPECT_EQ(CPLAT_OK, line_stop_ret); // [確認_正常系] - line_stop_ret が CPLAT_OK であること。
+
     // [確認_正常系] - prompt_platform_read_line() の戻り値が CPLAT_ERR_CANCELED であること。(別スレッド停止で待機解除されたことの確認)
     EXPECT_EQ(CPLAT_ERR_CANCELED, line_ret);
     EXPECT_STREQ("", line_out.data); // [確認_正常系] - line_out.data が "" であること。
@@ -816,10 +866,12 @@ TEST_F(promptLinuxTest, stop_input_unblocks_real_pipe_read_line_and_read_char_nb
     // Arrange_2
     // 2 回目: read_char / read_char_nb 待機中を別スレッドから解除する
     prompt_platform_context nb_ctx = {};
+
     // [状態] - read_char_nb 用の中止可能状態を初期化する。
     // [状態確認] - prompt_platform_init_cancelable() の戻り値が 0 であること。
     ASSERT_EQ(0, prompt_platform_init_cancelable(&nb_ctx));
     const unsigned char prefix = 'a';
+
     // [状態] - パイプへ先頭バイト 'a' を書き込む。
     // [状態確認] - write() の戻り値が 1 であること。
     ASSERT_EQ(static_cast<ssize_t>(1), write(stdin_pipe[1], &prefix, 1U));
@@ -841,12 +893,14 @@ TEST_F(promptLinuxTest, stop_input_unblocks_real_pipe_read_line_and_read_char_nb
     // [確認_正常系] - prompt_platform_read_char() の戻り値が 'a' であること。
     EXPECT_EQ(static_cast<int>('a'), first_ch);
     EXPECT_EQ(CPLAT_OK, nb_stop_ret); // [確認_正常系] - nb_stop_ret が CPLAT_OK であること。
+
     // [確認_正常系] - prompt_platform_read_char_nb() の戻り値が PROMPT_PLATFORM_CANCELED であること。(別スレッド停止で待機解除されたことの確認)
     EXPECT_EQ(PROMPT_PLATFORM_CANCELED, nb_ch);
 
     // Arrange_3
     // dispose 後も標準入力 FD は閉じられていないこと
     unsigned char marker = 'Z';
+
     // [状態] - パイプへ確認用バイト 'Z' を書き込む。
     // [状態確認] - write() の戻り値が 1 であること。
     ASSERT_EQ(static_cast<ssize_t>(1), write(stdin_pipe[1], &marker, 1U));

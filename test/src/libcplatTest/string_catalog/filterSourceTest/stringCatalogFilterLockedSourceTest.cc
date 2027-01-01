@@ -41,10 +41,12 @@ int counting_lock_acquire(void *context)
     counting_lock *lock = static_cast<counting_lock *>(context);
 
     lock->lock_count++;
+
     if ((lock->lock_result == CPLAT_OK) && (lock->on_lock != nullptr))
     {
         lock->on_lock(lock->on_lock_context);
     }
+
     return lock->lock_result;
 }
 
@@ -78,6 +80,7 @@ TEST_F(stringCatalogFilterLockedSourceTest, publish_takes_lock_once_while_writin
 {
     // Arrange
     uint64_t actual_revision = 0U;
+
     // [状態] - 条件をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("category <= 2", image_));
@@ -92,10 +95,13 @@ TEST_F(stringCatalogFilterLockedSourceTest, publish_takes_lock_once_while_writin
     // Assert
     // [確認_正常系] - cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - actual_revision が 0U 以外であること。(版番号を格納したことの確認)
     EXPECT_NE(0U, actual_revision);
+
     // [確認_正常系] - counter_.lock_count が 1 であること。(書き込みの間に排他を 1 回取得したことの確認)
     EXPECT_EQ(1, counter_.lock_count);
+
     // [確認_正常系] - counter_.unlock_count が 1 であること。(取得した排他を解放したことの確認)
     EXPECT_EQ(1, counter_.unlock_count);
 }
@@ -107,6 +113,7 @@ TEST_F(stringCatalogFilterLockedSourceTest, publish_lock_failure_keeps_region)
 {
     // Arrange
     unsigned char expected_source[sizeof(source_)];
+
     // [状態] - 条件をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("category <= 2", image_));
@@ -123,8 +130,10 @@ TEST_F(stringCatalogFilterLockedSourceTest, publish_lock_failure_keeps_region)
     // Assert
     // [確認_異常系] - cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_TIMEOUT であること。(排他の取得の結果コードを返すことの確認)
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
+
     // [確認_異常系] - counter_.unlock_count が 0 であること。(取得できなかった排他は解放しないことの確認)
     EXPECT_EQ(0, counter_.unlock_count);
+
     // [確認_異常系] - memcmp() の戻り値が 0 であること。(領域を変更しないことの確認)
     EXPECT_EQ(0, memcmp(expected_source, source_, sizeof(source_)));
 }
@@ -150,8 +159,10 @@ TEST_F(stringCatalogFilterLockedSourceTest, publish_rejecting_foreign_region_rel
     // Assert
     // [確認_異常系] - 異なる形式の領域へ公開した cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret);
+
     // [確認_異常系] - counter_.lock_count が 1 であること。(ヘッダーの確認のために排他を 1 回取得したことの確認)
     EXPECT_EQ(1, counter_.lock_count);
+
     // [確認_異常系] - counter_.unlock_count が 1 であること。(取得した排他を解放したことの確認)
     EXPECT_EQ(1, counter_.unlock_count);
 }
@@ -163,6 +174,7 @@ TEST_F(stringCatalogFilterLockedSourceTest, publish_rejects_incomplete_lock)
 {
     // Arrange
     cplat_string_catalog_filter_source_lock without_unlock = {counting_lock_acquire, nullptr, &counter_};
+
     // [状態] - 条件をコンパイルする。
     // [状態確認] - compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("category <= 2", image_));
@@ -177,6 +189,7 @@ TEST_F(stringCatalogFilterLockedSourceTest, publish_rejects_incomplete_lock)
     // Assert
     // [確認_異常系] - 解放の関数がない排他で公開した cplat_string_catalog_filter_source_publish() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - counter_.lock_count が 0 であること。(排他を取得しないことの確認)
     EXPECT_EQ(0, counter_.lock_count);
 }

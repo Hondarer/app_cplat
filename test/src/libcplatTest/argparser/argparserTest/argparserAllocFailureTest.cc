@@ -25,6 +25,7 @@ class argparserAllocFailureTest : public Test
     void SetUp() override
     {
         parser_ = cplat_argparser_handle_create(0, nullptr, nullptr); // [状態] - 生成済みの parser を用意する。
+
         // [状態確認] - cplat_argparser_handle_create() の戻り値が (cplat_argparser *)nullptr 以外であること。
         ASSERT_NE(nullptr, parser_);
     }
@@ -48,16 +49,17 @@ TEST_F(argparserAllocFailureTest, register_fails_when_spec_array_expansion_fails
     // Pre-Assert
     /* 名前の複製など他の確保は製品 (prod) の処理へ委譲する。
        gMock は後から宣言した期待値を優先するため、汎用の期待値を先に宣言する */
-    EXPECT_CALL(mock_cplat_, cplat_malloc(_))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - cplat_malloc() が任意の回数呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_malloc() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_cplat_, cplat_malloc(_)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - 登録項目配列の拡張に対する cplat_realloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_realloc() から 1 回目は nullptr を返し、以降 (エラー記録用の確保) は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat_, cplat_realloc(_, _, _)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_argparser_handle_register_option_string(
-        parser_, "-a", "--alpha", "VALUE", "説明", 0u,
-        &storage_); // [手順] - 文字列オプション --alpha を指定して cplat_argparser_handle_register_option_string() を呼び出す。
+    // [手順] - 文字列オプション --alpha を指定して cplat_argparser_handle_register_option_string() を呼び出す。
+    int actual_ret =
+        cplat_argparser_handle_register_option_string(parser_, "-a", "--alpha", "VALUE", "説明", 0u, &storage_);
 
     // Assert
     // [確認_異常系] - cplat_argparser_handle_register_option_string() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -77,9 +79,9 @@ TEST_F(argparserAllocFailureTest, register_fails_when_name_duplication_fails)
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_argparser_handle_register_option_string(
-        parser_, "-a", "--alpha", "VALUE", "説明", 0u,
-        &storage_); // [手順] - 文字列オプション --alpha を指定して cplat_argparser_handle_register_option_string() を呼び出す。
+    // [手順] - 文字列オプション --alpha を指定して cplat_argparser_handle_register_option_string() を呼び出す。
+    int actual_ret =
+        cplat_argparser_handle_register_option_string(parser_, "-a", "--alpha", "VALUE", "説明", 0u, &storage_);
 
     // Assert
     // [確認_異常系] - cplat_argparser_handle_register_option_string() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -99,9 +101,8 @@ TEST_F(argparserAllocFailureTest, positional_register_fails_when_spec_array_expa
     EXPECT_CALL(mock_cplat_, cplat_realloc(_, _, _)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_argparser_handle_register_positional_string(
-        parser_, "input", "説明", 0u,
-        &storage_); // [手順] - 文字列位置引数 input を指定して cplat_argparser_handle_register_positional_string() を呼び出す。
+    // [手順] - 文字列位置引数 input を指定して cplat_argparser_handle_register_positional_string() を呼び出す。
+    int actual_ret = cplat_argparser_handle_register_positional_string(parser_, "input", "説明", 0u, &storage_);
 
     // Assert
     // [確認_異常系] - 配列拡張失敗時の cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -121,9 +122,8 @@ TEST_F(argparserAllocFailureTest, positional_register_fails_when_name_duplicatio
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_argparser_handle_register_positional_string(
-        parser_, "input", nullptr, 0u,
-        &storage_); // [手順] - 文字列位置引数 input を指定して cplat_argparser_handle_register_positional_string() を呼び出す。
+    // [手順] - 文字列位置引数 input を指定して cplat_argparser_handle_register_positional_string() を呼び出す。
+    int actual_ret = cplat_argparser_handle_register_positional_string(parser_, "input", nullptr, 0u, &storage_);
 
     // Assert
     // [確認_異常系] - 名前複製失敗時の cplat_argparser_handle_register_positional_string() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -148,9 +148,8 @@ TEST_F(argparserAllocFailureTest, print_usage_fails_when_buffer_allocation_fails
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret =
-        cplat_argparser_handle_print_usage(parser_,
-                                           stdout); // [手順] - cplat_argparser_handle_print_usage() を呼び出す。
+    // [手順] - cplat_argparser_handle_print_usage() を呼び出す。
+    int actual_ret = cplat_argparser_handle_print_usage(parser_, stdout);
 
     // Assert
     // [確認_異常系] - cplat_argparser_handle_print_usage() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -170,9 +169,9 @@ TEST_F(argparserAllocFailureTest, register_fails_when_short_name_duplication_fai
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_argparser_handle_register_option_string(
-        parser_, "-a", "--alpha", "VALUE", "説明", 0u,
-        &storage_); // [手順] - short_name を含む文字列オプションを指定して cplat_argparser_handle_register_option_string() を呼び出す。
+    // [手順] - short_name を含む文字列オプションを指定して cplat_argparser_handle_register_option_string() を呼び出す。
+    int actual_ret =
+        cplat_argparser_handle_register_option_string(parser_, "-a", "--alpha", "VALUE", "説明", 0u, &storage_);
 
     // Assert
     // [確認_異常系] - short_name の複製に失敗したときの cplat_argparser_handle_register_option_string() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -195,9 +194,9 @@ TEST_F(argparserAllocFailureTest, register_fails_when_long_name_duplication_fail
         .WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_argparser_handle_register_option_string(
-        parser_, "-a", "--alpha", "VALUE", "説明", 0u,
-        &storage_); // [手順] - long_name を含む文字列オプションを指定して cplat_argparser_handle_register_option_string() を呼び出す。
+    // [手順] - long_name を含む文字列オプションを指定して cplat_argparser_handle_register_option_string() を呼び出す。
+    int actual_ret =
+        cplat_argparser_handle_register_option_string(parser_, "-a", "--alpha", "VALUE", "説明", 0u, &storage_);
 
     // Assert
     // [確認_異常系] - long_name の複製に失敗したときの cplat_argparser_handle_register_option_string() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -221,9 +220,9 @@ TEST_F(argparserAllocFailureTest, register_fails_when_value_name_duplication_fai
         .WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_argparser_handle_register_option_string(
-        parser_, "-a", "--alpha", "VALUE", "説明", 0u,
-        &storage_); // [手順] - value_name を含む文字列オプションを指定して cplat_argparser_handle_register_option_string() を呼び出す。
+    // [手順] - value_name を含む文字列オプションを指定して cplat_argparser_handle_register_option_string() を呼び出す。
+    int actual_ret =
+        cplat_argparser_handle_register_option_string(parser_, "-a", "--alpha", "VALUE", "説明", 0u, &storage_);
 
     // Assert
     // [確認_異常系] - value_name の複製に失敗したときの cplat_argparser_handle_register_option_string() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -248,9 +247,9 @@ TEST_F(argparserAllocFailureTest, register_fails_when_description_duplication_fa
         .WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_argparser_handle_register_option_string(
-        parser_, "-a", "--alpha", "VALUE", "説明", 0u,
-        &storage_); // [手順] - description を含む文字列オプションを指定して cplat_argparser_handle_register_option_string() を呼び出す。
+    // [手順] - description を含む文字列オプションを指定して cplat_argparser_handle_register_option_string() を呼び出す。
+    int actual_ret =
+        cplat_argparser_handle_register_option_string(parser_, "-a", "--alpha", "VALUE", "説明", 0u, &storage_);
 
     // Assert
     // [確認_異常系] - description の複製に失敗したときの cplat_argparser_handle_register_option_string() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -271,13 +270,13 @@ TEST_F(argparserAllocFailureTest, register_error_is_not_recorded_when_realloc_fa
     EXPECT_CALL(mock_cplat_, cplat_realloc(_, _, _)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_argparser_handle_register_flag(
-        parser_, nullptr, nullptr, nullptr,
-        &storage); // [手順] - 名前なしの登録を指定して cplat_argparser_handle_register_flag() を呼び出す。
+    // [手順] - 名前なしの登録を指定して cplat_argparser_handle_register_flag() を呼び出す。
+    int actual_ret = cplat_argparser_handle_register_flag(parser_, nullptr, nullptr, nullptr, &storage);
 
     // Assert
     // [確認_異常系] - 登録エラー配列の確保に失敗した後の cplat_argparser_handle_register_flag() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - realloc に失敗したときの cplat_argparser_handle_get_register_error_count() の戻り値が 0 であること。(登録エラーが記録されていないことの確認)
     EXPECT_EQ((size_t)0, cplat_argparser_handle_get_register_error_count(parser_));
 }
@@ -298,9 +297,8 @@ TEST_F(argparserAllocFailureTest, create_fails_when_program_name_duplication_fai
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    cplat_argparser *parser = cplat_argparser_handle_create(
-        0, nullptr,
-        &options); // [手順] - program_name と description を指定して cplat_argparser_handle_create() を呼び出す。
+    // [手順] - program_name と description を指定して cplat_argparser_handle_create() を呼び出す。
+    cplat_argparser *parser = cplat_argparser_handle_create(0, nullptr, &options);
 
     // Assert
     // [確認_異常系] - program_name の複製に失敗したときの cplat_argparser_handle_create() の戻り値が nullptr であること。
@@ -326,9 +324,8 @@ TEST_F(argparserAllocFailureTest, create_fails_when_program_description_duplicat
         .WillRepeatedly(DoDefault());
 
     // Act
-    cplat_argparser *parser = cplat_argparser_handle_create(
-        0, nullptr,
-        &options); // [手順] - program_name と description を指定して cplat_argparser_handle_create() を呼び出す。
+    // [手順] - program_name と description を指定して cplat_argparser_handle_create() を呼び出す。
+    cplat_argparser *parser = cplat_argparser_handle_create(0, nullptr, &options);
 
     // Assert
     // [確認_異常系] - program_description の複製に失敗したときの cplat_argparser_handle_create() の戻り値が nullptr であること。
@@ -349,16 +346,16 @@ TEST_F(argparserAllocFailureTest, create_continues_when_program_name_duplication
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    cplat_argparser *parser = cplat_argparser_handle_create(
-        1, argv, nullptr); // [手順] - ベース名複製が失敗する状態で cplat_argparser_handle_create() を呼び出す。
+    // [手順] - ベース名複製が失敗する状態で cplat_argparser_handle_create() を呼び出す。
+    cplat_argparser *parser = cplat_argparser_handle_create(1, argv, nullptr);
 
     // Assert
     // [確認_正常系] - ベース名の複製に失敗したときの cplat_argparser_handle_create() の戻り値が nullptr 以外であること。(生成が成功したことの確認)
     ASSERT_NE(nullptr, parser);
 
     // Act_2
-    int actual_ret_operation_1 =
-        cplat_argparser_handle_parse(parser); // [手順] - cplat_argparser_handle_parse() を呼び出す。
+    // [手順] - cplat_argparser_handle_parse() を呼び出す。
+    int actual_ret_operation_1 = cplat_argparser_handle_parse(parser);
 
     // Assert_2
     // [確認_正常系] - ベース名の複製に失敗したときの cplat_argparser_handle_parse() の戻り値が CPLAT_OK であること。
@@ -376,13 +373,13 @@ TEST_F(argparserAllocFailureTest, default_reinit_discards_parser_when_descriptio
     // Arrange
     // argparser.c の単体テストでは shutdown.c の登録を使わない (argparserTest と同じ)。本物へ登録すると、
     // 後続のテストが残した既定のパーサーを、プロセス終了時にこのテストの登録が破棄して異常終了するため。
-    ON_CALL(mock_cplat_, cplat_shutdown_register(_, _))
-        .WillByDefault(
-            Return(CPLAT_OK));      // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+    // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat_, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
     test_argparser_reset_default(); // [状態] - 既定のパーサーを初期化前の状態にする。
-    cplat_argparser *created =
-        test_argparser_default_acquire(0, nullptr, nullptr, 0); // [状態] - 既定のパーサーを作る。
-    ASSERT_NE(nullptr, created);                                // [状態確認] - 既定のパーサーが作られたこと。
+
+    // [状態] - 既定のパーサーを作る。
+    cplat_argparser *created = test_argparser_default_acquire(0, nullptr, nullptr, 0);
+    ASSERT_NE(nullptr, created); // [状態確認] - 既定のパーサーが作られたこと。
     cplat_argparser_options options = {};
     options.program_description = "説明"; // [状態] - 説明を持つ生成オプションを用意する。
     char program[] = "argparserAllocFailureTest";
@@ -394,13 +391,15 @@ TEST_F(argparserAllocFailureTest, default_reinit_discards_parser_when_descriptio
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    cplat_argparser *reinitialized = test_argparser_default_acquire(
-        1, argv, &options, 1); // [手順] - 説明の複製が失敗する状態で、再初期化を指定して既定のパーサーを取得する。
-    cplat_argparser *recreated = test_argparser_default_acquire(
-        0, nullptr, nullptr, 0); // [手順] - 続けて、再初期化を指定せずに既定のパーサーを取得する。
+    // [手順] - 説明の複製が失敗する状態で、再初期化を指定して既定のパーサーを取得する。
+    cplat_argparser *reinitialized = test_argparser_default_acquire(1, argv, &options, 1);
+
+    // [手順] - 続けて、再初期化を指定せずに既定のパーサーを取得する。
+    cplat_argparser *recreated = test_argparser_default_acquire(0, nullptr, nullptr, 0);
 
     // Assert
     EXPECT_EQ(nullptr, reinitialized); // [確認_異常系] - 再初期化の取得が nullptr を返すこと。
+
     // [確認_異常系] - 続く取得が nullptr 以外を返すこと。(新しいパーサーが作られることの確認)
     ASSERT_NE(nullptr, recreated);
     char *description = test_argparser_replace_program_description(recreated, nullptr);
@@ -417,9 +416,8 @@ TEST_F(argparserAllocFailureTest, init_returns_out_of_memory_when_default_creati
 {
     // Arrange
     // argparser.c の単体テストでは shutdown.c の登録を使わない (argparserTest と同じ)。
-    ON_CALL(mock_cplat_, cplat_shutdown_register(_, _))
-        .WillByDefault(
-            Return(CPLAT_OK));      // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+    // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat_, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
     test_argparser_reset_default(); // [状態] - 既定のパーサーを初期化前の状態にする。
     char program[] = "argparserAllocFailureTest";
     char *argv[] = {program, nullptr};
@@ -430,8 +428,8 @@ TEST_F(argparserAllocFailureTest, init_returns_out_of_memory_when_default_creati
     EXPECT_CALL(mock_cplat_, cplat_calloc(_, _)).WillRepeatedly(Return(nullptr));
 
     // Act
-    int actual_ret = cplat_argparser_init(
-        1, argv, "説明"); // [手順] - 確保が失敗する状態で、初回の cplat_argparser_init() を呼び出す。
+    // [手順] - 確保が失敗する状態で、初回の cplat_argparser_init() を呼び出す。
+    int actual_ret = cplat_argparser_init(1, argv, "説明");
 
     // Assert
     // [確認_異常系] - cplat_argparser_init() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -449,10 +447,9 @@ TEST_F(argparserAllocFailureTest, init_returns_out_of_memory_when_reinit_duplica
 {
     // Arrange
     // argparser.c の単体テストでは shutdown.c の登録を使わない (argparserTest と同じ)。
-    ON_CALL(mock_cplat_, cplat_shutdown_register(_, _))
-        .WillByDefault(
-            Return(CPLAT_OK));      // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
-    test_argparser_reset_default(); // [状態] - 既定のパーサーを初期化前の状態にする。
+    // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat_, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
+    test_argparser_reset_default();                                 // [状態] - 既定のパーサーを初期化前の状態にする。
     ASSERT_EQ(CPLAT_OK, cplat_argparser_init(0, nullptr, nullptr)); // [状態確認] - 既定のパーサーを初期化できたこと。
     char program[] = "argparserAllocFailureTest";
     char *argv[] = {program, nullptr};
@@ -463,8 +460,8 @@ TEST_F(argparserAllocFailureTest, init_returns_out_of_memory_when_reinit_duplica
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_argparser_init(
-        1, argv, "説明"); // [手順] - 説明の複製が失敗する状態で、2 回目の cplat_argparser_init() を呼び出す。
+    // [手順] - 説明の複製が失敗する状態で、2 回目の cplat_argparser_init() を呼び出す。
+    int actual_ret = cplat_argparser_init(1, argv, "説明");
 
     // Assert
     // [確認_異常系] - cplat_argparser_init() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -482,9 +479,8 @@ TEST_F(argparserAllocFailureTest, init_returns_out_of_memory_when_reinit_duplica
 TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all_lifecycle_paths)
 {
     // Arrange
-    ON_CALL(mock_cplat_, cplat_shutdown_register(_, _))
-        .WillByDefault(
-            Return(CPLAT_OK)); // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+    // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat_, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
     std::vector<void *> custom_ptrs;
     std::vector<void *> freed_ptrs;
 
@@ -494,6 +490,7 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
         ASSERT_NE(nullptr, handle); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
         custom_ptrs.clear();
         freed_ptrs.clear();
+
         // Pre-Assert
         // [Pre-Assert確認_正常系] - cplat_malloc() が任意の回数呼び出されること。
         // [Pre-Assert手順] - cplat_malloc() から、確保したポインターを custom_ptrs に記録し、製品 (prod) の処理の結果を返す。
@@ -505,6 +502,7 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
                     custom_ptrs.push_back(ptr);
                     return ptr;
                 });
+
         // [Pre-Assert確認_正常系] - cplat_free() が任意の回数呼び出されること。
         // [Pre-Assert手順] - cplat_free() から、nullptr 以外のポインターを freed_ptrs に記録し、製品 (prod) の処理へ委譲して戻る。
         EXPECT_CALL(mock_cplat_, cplat_free(_))
@@ -521,16 +519,18 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
         // [確認_正常系] - cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK,
                   cplat_argparser_handle_set_validation_error(handle, CPLAT_ERR_OUT_OF_RANGE, "--id", "bad id"));
+
         // [確認_正常系] - custom_ptrs.size() の戻り値が 2 であること。(対象名と文の 2 件を確保したことの確認)
         ASSERT_EQ(2U, custom_ptrs.size());
         cplat_argparser_handle_dispose(handle);
         testing::Mock::VerifyAndClearExpectations(&mock_cplat_);
-        ON_CALL(mock_cplat_, cplat_shutdown_register(_, _))
-            .WillByDefault(
-                Return(CPLAT_OK)); // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+
+        // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+        ON_CALL(mock_cplat_, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
 
         // [確認_正常系] - 1 件目の確保を freed_ptrs から数えた std::count() の戻り値が 1 であること。(1 回だけ解放されたことの確認)
         EXPECT_EQ(1, std::count(freed_ptrs.begin(), freed_ptrs.end(), custom_ptrs[0]));
+
         // [確認_正常系] - 2 件目の確保を freed_ptrs から数えた std::count() の戻り値が 1 であること。(1 回だけ解放されたことの確認)
         EXPECT_EQ(1, std::count(freed_ptrs.begin(), freed_ptrs.end(), custom_ptrs[1]));
     }
@@ -541,6 +541,7 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
         ASSERT_NE(nullptr, handle); // [状態確認] - cplat_argparser_handle_create() の戻り値が nullptr 以外であること。
         custom_ptrs.clear();
         freed_ptrs.clear();
+
         // Pre-Assert_2
         // [Pre-Assert確認_正常系] - cplat_malloc() が任意の回数呼び出されること。
         // [Pre-Assert手順] - cplat_malloc() から、確保したポインターを custom_ptrs に記録し、製品 (prod) の処理の結果を返す。
@@ -552,6 +553,7 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
                     custom_ptrs.push_back(ptr);
                     return ptr;
                 });
+
         // [Pre-Assert確認_正常系] - cplat_free() が任意の回数呼び出されること。
         // [Pre-Assert手順] - cplat_free() から、nullptr 以外のポインターを freed_ptrs に記録し、製品 (prod) の処理へ委譲して戻る。
         EXPECT_CALL(mock_cplat_, cplat_free(_))
@@ -569,35 +571,43 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
         ASSERT_EQ(CPLAT_OK,
                   cplat_argparser_handle_set_validation_error(handle, CPLAT_ERR_OUT_OF_RANGE, "--a", "msg-a"));
         const char *old_target_ptr = cplat_argparser_handle_get_error_target(handle);
+
         // [確認_正常系] - 自己ターゲットを指定した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_argparser_handle_set_validation_error(handle, CPLAT_ERR_INVALID_INTEGER,
                                                                         old_target_ptr, "msg-b"));
+
         // [確認_正常系] - cplat_argparser_handle_get_error_target() の戻り値が "--a" であること。(別の文で置き換えても対象名を保持することの確認)
         EXPECT_STREQ("--a", cplat_argparser_handle_get_error_target(handle));
+
         // [確認_正常系] - 1 件目の確保を freed_ptrs から数えた std::count() の戻り値が 1 であること。(1 回だけ解放されたことの確認)
         EXPECT_EQ(1, std::count(freed_ptrs.begin(), freed_ptrs.end(), custom_ptrs[0]));
+
         // [確認_正常系] - 2 件目の確保を freed_ptrs から数えた std::count() の戻り値が 1 であること。(1 回だけ解放されたことの確認)
         EXPECT_EQ(1, std::count(freed_ptrs.begin(), freed_ptrs.end(), custom_ptrs[1]));
 
         cplat_argparser_handle_dispose(handle);
+
         // [確認_正常系] - 3 件目の確保を freed_ptrs から数えた std::count() の戻り値が 1 であること。(破棄時に 1 回だけ解放されたことの確認)
         EXPECT_EQ(1, std::count(freed_ptrs.begin(), freed_ptrs.end(), custom_ptrs[2]));
+
         // [確認_正常系] - 4 件目の確保を freed_ptrs から数えた std::count() の戻り値が 1 であること。(破棄時に 1 回だけ解放されたことの確認)
         EXPECT_EQ(1, std::count(freed_ptrs.begin(), freed_ptrs.end(), custom_ptrs[3]));
 
         testing::Mock::VerifyAndClearExpectations(&mock_cplat_);
-        ON_CALL(mock_cplat_, cplat_shutdown_register(_, _))
-            .WillByDefault(
-                Return(CPLAT_OK)); // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+
+        // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
+        ON_CALL(mock_cplat_, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
     }
 
     // 3) 既定パーサーの再初期化で解放されること
     {
         test_argparser_reset_default();
+
         // [状態確認] - cplat_argparser_init() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_argparser_init(0, nullptr, nullptr));
         custom_ptrs.clear();
         freed_ptrs.clear();
+
         // Pre-Assert_3
         // [Pre-Assert確認_正常系] - cplat_malloc() が任意の回数呼び出されること。
         // [Pre-Assert手順] - cplat_malloc() から、確保したポインターを custom_ptrs に記録し、製品 (prod) の処理の結果を返す。
@@ -609,6 +619,7 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
                     custom_ptrs.push_back(ptr);
                     return ptr;
                 });
+
         // [Pre-Assert確認_正常系] - cplat_free() が任意の回数呼び出されること。
         // [Pre-Assert手順] - cplat_free() から、nullptr 以外のポインターを freed_ptrs に記録し、製品 (prod) の処理へ委譲して戻る。
         EXPECT_CALL(mock_cplat_, cplat_free(_))
@@ -621,16 +632,20 @@ TEST_F(argparserAllocFailureTest, validation_error_frees_strings_once_across_all
                     }
                     delegate_real_cplat_free(ptr);
                 });
+
         // [確認_正常系] - cplat_argparser_set_validation_error() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_argparser_set_validation_error(CPLAT_ERR_MISSING_REQUIRED, "--def", "def msg"));
+
         // [確認_正常系] - custom_ptrs.size() の戻り値が 2 であること。(対象名と文の 2 件を確保したことの確認)
         ASSERT_EQ(2U, custom_ptrs.size());
+
         // [確認_正常系] - 再初期化時の cplat_argparser_init() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_argparser_init(0, nullptr, nullptr));
         testing::Mock::VerifyAndClearExpectations(&mock_cplat_);
 
         // [確認_正常系] - 1 件目の確保を freed_ptrs から数えた std::count() の戻り値が 1 であること。(再初期化で 1 回だけ解放されたことの確認)
         EXPECT_EQ(1, std::count(freed_ptrs.begin(), freed_ptrs.end(), custom_ptrs[0]));
+
         // [確認_正常系] - 2 件目の確保を freed_ptrs から数えた std::count() の戻り値が 1 であること。(再初期化で 1 回だけ解放されたことの確認)
         EXPECT_EQ(1, std::count(freed_ptrs.begin(), freed_ptrs.end(), custom_ptrs[1]));
         test_argparser_reset_default();
@@ -651,12 +666,16 @@ TEST_F(argparserAllocFailureTest, validation_error_handles_partial_and_total_str
     // [Pre-Assert手順] - cplat_malloc() から 1 回目は nullptr を返し、2 回目は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(Return(nullptr)).WillOnce(DoDefault());
     int rc_target_fail = cplat_argparser_handle_set_validation_error(parser_, CPLAT_ERR_OUT_OF_RANGE, "--x", "custom");
+
     // [確認_異常系] - 対象名の複製に失敗した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc_target_fail);
+
     // [確認_異常系] - cplat_argparser_handle_get_error() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, cplat_argparser_handle_get_error(parser_));
+
     // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が nullptr であること。
     EXPECT_EQ(nullptr, cplat_argparser_handle_get_error_target(parser_));
+
     // [確認_正常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_error_message(parser_, msg_buf, sizeof(msg_buf)));
     EXPECT_STREQ("custom", msg_buf); // [確認_正常系] - msg_buf が "custom" であること。
@@ -668,12 +687,16 @@ TEST_F(argparserAllocFailureTest, validation_error_handles_partial_and_total_str
     // [Pre-Assert手順] - cplat_malloc() から 1 回目は製品 (prod) の処理へ委譲し、2 回目は nullptr を返す。
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(DoDefault()).WillOnce(Return(nullptr));
     int rc_msg_fail = cplat_argparser_handle_set_validation_error(parser_, CPLAT_ERR_OUT_OF_RANGE, "--y", "custom2");
+
     // [確認_異常系] - 文の複製に失敗した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc_msg_fail);
+
     // [確認_正常系] - cplat_argparser_handle_get_error_target() の戻り値が "--y" であること。
     EXPECT_STREQ("--y", cplat_argparser_handle_get_error_target(parser_));
+
     // [確認_正常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_error_message(parser_, msg_buf, sizeof(msg_buf)));
+
     // [確認_正常系] - msg_buf が "value of '--y' is out of range" であること。(既定文が対象名を使って組み立てられたことの確認)
     EXPECT_STREQ("value of '--y' is out of range", msg_buf);
     testing::Mock::VerifyAndClearExpectations(&mock_cplat_);
@@ -685,12 +708,16 @@ TEST_F(argparserAllocFailureTest, validation_error_handles_partial_and_total_str
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(Return(nullptr)).WillOnce(Return(nullptr));
     int rc_both_fail =
         cplat_argparser_handle_set_validation_error(parser_, CPLAT_ERR_INVALID_INTEGER, "--z", "custom3");
+
     // [確認_異常系] - 両方の複製に失敗した cplat_argparser_handle_set_validation_error() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc_both_fail);
+
     // [確認_異常系] - cplat_argparser_handle_get_error_target() の戻り値が nullptr であること。
     EXPECT_EQ(nullptr, cplat_argparser_handle_get_error_target(parser_));
+
     // [確認_正常系] - cplat_argparser_handle_get_error_message() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, cplat_argparser_handle_get_error_message(parser_, msg_buf, sizeof(msg_buf)));
+
     // [確認_正常系] - msg_buf が "value of '?' must be an integer" であること。(既定文で組み立てられたことの確認)
     EXPECT_STREQ("value of '?' must be an integer", msg_buf);
 }

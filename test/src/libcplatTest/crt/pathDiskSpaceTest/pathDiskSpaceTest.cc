@@ -48,8 +48,10 @@ class pathDiskSpaceTest : public testing::Test
         std::replace(test_name.begin(), test_name.end(), '/', '_');
         work_dir_ = "pathDiskSpaceTest_work_" + test_name;
         (void)std::filesystem::remove_all(work_dir_, ec);
+
         // [状態確認] - カレント ディレクトリに、テストごとの作業用ディレクトリを作成できること。
         ASSERT_TRUE(std::filesystem::create_directory(work_dir_, ec));
+
         // [状態] - 作業用ディレクトリに、内容のあるファイル a.txt を作成する。
         std::ofstream(work_dir_ + "/a.txt", std::ios::binary) << "data";
     }
@@ -70,6 +72,7 @@ class pathDiskSpaceTest : public testing::Test
     {
         EXPECT_EQ(kUntouched.total_size, space.total_size); // [確認_異常系] - total_size が変更されていないこと。
         EXPECT_EQ(kUntouched.free_size, space.free_size);   // [確認_異常系] - free_size が変更されていないこと。
+
         // [確認_異常系] - available_size が変更されていないこと。
         EXPECT_EQ(kUntouched.available_size, space.available_size);
     }
@@ -93,22 +96,29 @@ TEST_F(pathDiskSpaceTest, invalid_arguments_return_invalid_argument)
     // Act
     // [手順] - path に nullptr を渡して cplat_path_get_disk_space() を呼び出す。
     const int null_path_ret = cplat_path_get_disk_space(nullptr, &space, &null_path_detail);
+
     // [手順] - path に空文字列を渡して cplat_path_get_disk_space() を呼び出す。
     const int empty_path_ret = cplat_path_get_disk_space("", &space, &empty_path_detail);
+
     // [手順] - space_out に nullptr を渡して cplat_path_get_disk_space() を呼び出す。
     const int null_space_ret = cplat_path_get_disk_space(work_dir_.c_str(), nullptr, &null_space_detail);
 
     // Assert
     // [確認_異常系] - path が nullptr の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_path_ret);
+
     // [確認_異常系] - path が空文字列の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_path_ret);
+
     // [確認_異常系] - space_out が nullptr の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_space_ret);
+
     // [確認_異常系] - path が nullptr の場合の詳細が EINVAL であること。
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&null_path_detail));
+
     // [確認_異常系] - path が空文字列の場合の詳細が EINVAL であること。
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&empty_path_detail));
+
     // [確認_異常系] - space_out が nullptr の場合の詳細が EINVAL であること。
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&null_space_detail));
     expect_untouched(space); // [サブ手順参照 名前=pathDiskSpaceTest.expect_untouched]
@@ -130,6 +140,7 @@ TEST_F(pathDiskSpaceTest, existing_directory_and_file_return_disk_space)
     // Act
     // [手順] - 作業用ディレクトリを指定して cplat_path_get_disk_space() を呼び出す。
     const int directory_ret = cplat_path_get_disk_space(work_dir_.c_str(), &directory_space, &detail);
+
     // [手順] - ファイル a.txt を指定し、detail_out に nullptr を渡して呼び出す。
     const int file_ret = cplat_path_get_disk_space(file_path.c_str(), &file_space, nullptr);
 
@@ -138,10 +149,13 @@ TEST_F(pathDiskSpaceTest, existing_directory_and_file_return_disk_space)
     EXPECT_EQ(CPLAT_OK, file_ret);             // [確認_正常系] - ファイルの場合の戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, cplat_error_is_set(&detail)); // [確認_正常系] - 成功した場合の詳細が空であること。
     EXPECT_LT(0U, directory_space.total_size); // [確認_正常系] - 全体の容量が 0 より大きいこと。
+
     // [確認_正常系] - 空き容量が、全体の容量以下であること。
     EXPECT_GE(directory_space.total_size, directory_space.free_size);
+
     // [確認_正常系] - 使える空き容量が、空き容量以下であること。
     EXPECT_GE(directory_space.free_size, directory_space.available_size);
+
     // [確認_正常系] - ファイルの場合の全体の容量が、置き場所のディレクトリの場合と同じであること。
     EXPECT_EQ(directory_space.total_size, file_space.total_size);
 }
@@ -162,12 +176,14 @@ TEST_F(pathDiskSpaceTest, missing_path_returns_not_found)
     // Act
     // [手順] - 存在しない missing を指定して呼び出す。
     const int missing_ret = cplat_path_get_disk_space(missing_path.c_str(), &space, &detail);
+
     // [手順] - ファイル a.txt の下の a.txt/child を指定して呼び出す。
     const int below_file_ret = cplat_path_get_disk_space(below_file_path.c_str(), &space, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, missing_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_NE(0, cplat_error_is_set(&detail));   // [確認_異常系] - 詳細に OS のエラーが記録されていること。
+
     // [確認_異常系] - 途中の要素がファイルの場合も、戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, below_file_ret);
     expect_untouched(space); // [サブ手順参照 名前=pathDiskSpaceTest.expect_untouched]
@@ -203,10 +219,13 @@ TEST_F(pathDiskSpaceTest, statvfs_counts_are_multiplied_by_fragment_size)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - total_size が f_blocks と f_frsize の積であること。
     EXPECT_EQ(UINT64_C(20480000000000), space.total_size);
+
     // [確認_正常系] - free_size が f_bfree と f_frsize の積であること。
     EXPECT_EQ(UINT64_C(1228800), space.free_size);
+
     // [確認_正常系] - available_size が f_bavail と f_frsize の積であること。
     EXPECT_EQ(UINT64_C(819200), space.available_size);
 }
@@ -238,6 +257,7 @@ TEST_F(pathDiskSpaceTest, overflowed_size_is_saturated)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);         // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(UINT64_MAX, space.total_size); // [確認_正常系] - total_size が UINT64_MAX であること。
+
     // [確認_正常系] - 収まる最大の free_size が、丸めずに求められること。
     EXPECT_EQ(UINT64_MAX - 4095U, space.free_size);
     EXPECT_EQ(0U, space.available_size); // [確認_正常系] - available_size が 0 であること。
@@ -290,6 +310,7 @@ TEST_F(pathDiskSpaceTest, statvfs_failure_is_reported)
     // Act
     // [手順] - statvfs() が EACCES で失敗する状態で呼び出す。
     const int denied_ret = cplat_path_get_disk_space("disk", &space, &denied_detail);
+
     // [手順] - statvfs() が EIO で失敗する状態で呼び出す。
     const int io_ret = cplat_path_get_disk_space("disk", &space, &io_detail);
 
@@ -346,6 +367,7 @@ TEST_P(pathDiskSpaceWindowsDirectoryTest, directory_accepted_by_os_is_queried)
                 static_cast<WIN32_FILE_ATTRIBUTE_DATA *>(information)->dwFileAttributes = param.attributes;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - GetDiskFreeSpaceExW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetDiskFreeSpaceExW() から、使える空きに 1、全体に 3、空きに 2 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetDiskFreeSpaceExW(_, _, _, _, _, _, _))
@@ -366,6 +388,7 @@ TEST_P(pathDiskSpaceWindowsDirectoryTest, directory_accepted_by_os_is_queried)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 照会したディレクトリが、選んだ組の期待するディレクトリであること。
     EXPECT_EQ(std::wstring(param.expected_directory), queried_directory);
     EXPECT_EQ(3U, space.total_size);     // [確認_正常系] - total_size が全体の容量であること。
@@ -427,6 +450,7 @@ TEST_P(pathDiskSpaceWindowsMissingLocationTest, missing_location_returns_not_fou
                 SetLastError(param.error_code);
                 return FALSE;
             });
+
     // [Pre-Assert確認_異常系 回数=PARAM] - GetDiskFreeSpaceExW() が呼び出されないこと。
     EXPECT_CALL(mock_windows, GetDiskFreeSpaceExW(_, _, _, _, _, _, _)).Times(0);
 
@@ -437,6 +461,7 @@ TEST_P(pathDiskSpaceWindowsMissingLocationTest, missing_location_returns_not_fou
     // Assert
     // [確認_異常系 回数=PARAM] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
+
     // [確認_異常系 回数=PARAM] - 詳細が、選んだ組のエラーであること。
     EXPECT_EQ(static_cast<unsigned long>(param.error_code), cplat_error_get_windows_error(&detail));
     expect_untouched(space); // [サブ手順参照 名前=pathDiskSpaceTest.expect_untouched 回数=PARAM]
@@ -472,6 +497,7 @@ TEST_F(pathDiskSpaceTest, windows_failures_are_reported)
                 return FALSE;
             })
         .WillOnce(DoDefault());
+
     // [Pre-Assert確認_異常系] - GetDiskFreeSpaceExW() が 1 回だけ呼び出されること。
     // [Pre-Assert手順] - GetDiskFreeSpaceExW() から、ERROR_NOT_READY を設定して FALSE を返す。
     EXPECT_CALL(mock_windows, GetDiskFreeSpaceExW(_, _, _, _, _, _, _))
@@ -485,16 +511,20 @@ TEST_F(pathDiskSpaceTest, windows_failures_are_reported)
     // Act
     // [手順] - 属性の取得が失敗する状態で cplat_path_get_disk_space() を呼び出す。
     const int attributes_ret = cplat_path_get_disk_space(work_dir_.c_str(), &space, &attributes_detail);
+
     // [手順] - 空き容量の取得が失敗する状態で cplat_path_get_disk_space() を呼び出す。
     const int query_ret = cplat_path_get_disk_space(work_dir_.c_str(), &space, &query_detail);
 
     // Assert
     // [確認_異常系] - 属性の取得が失敗した場合の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, attributes_ret);
+
     // [確認_異常系] - 属性の取得が失敗した場合の詳細が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), cplat_error_get_windows_error(&attributes_detail));
+
     // [確認_異常系] - 空き容量の取得が失敗した場合の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, query_ret);
+
     // [確認_異常系] - 空き容量の取得が失敗した場合の詳細が ERROR_NOT_READY であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_NOT_READY), cplat_error_get_windows_error(&query_detail));
     expect_untouched(space); // [サブ手順参照 名前=pathDiskSpaceTest.expect_untouched]

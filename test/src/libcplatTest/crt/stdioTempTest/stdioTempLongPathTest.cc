@@ -43,12 +43,14 @@ class TmpEnvGuard
         if (saved_size != 0U)
         {
             std::vector<wchar_t> saved(saved_size, L'\0');
+
             if (GetEnvironmentVariableW(L"TMP", saved.data(), saved_size) + 1U == saved_size)
             {
                 saved_.assign(saved.data());
                 has_saved_ = true;
             }
         }
+
         changed_ = SetEnvironmentVariableW(L"TMP", value.c_str()) != FALSE;
     }
 
@@ -88,18 +90,22 @@ TEST(stdioTempLongPathTest, creates_writes_and_deletes_file_under_long_temp_dir)
     TmpEnvGuard tmp(work.dir());      // [状態] - 環境変数 TMP を作業用のディレクトリへ向ける。
     ASSERT_TRUE(tmp.changed());       // [状態確認] - tmp.changed() が true であること。
     std::wstring resolved_dir;
+
     {
         wchar_t *resolved = nullptr;
+
         // [状態確認] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_internal_get_temp_dir_w(&resolved, nullptr, nullptr));
         resolved_dir = resolved;
         cplat_free(resolved);
     }
+
     if (resolved_dir.find(L"SystemTemp") != std::wstring::npos)
     {
         // SYSTEM アカウントでは GetTempPath2W が TMP を参照せず、SystemTemp を返す。
         GTEST_SKIP() << "the temp directory does not follow TMP (SYSTEM account)";
     }
+
     // [状態確認] - 一時ディレクトリが TMP に設定したディレクトリであること。
     ASSERT_EQ(work.dir() + L"\\", resolved_dir);
     char path[PLATFORM_PATH_UTF8_SIZE] = {};
@@ -115,9 +121,8 @@ TEST(stdioTempLongPathTest, creates_writes_and_deletes_file_under_long_temp_dir)
     // Pre-Assert
 
     // Act
-    FILE *fp =
-        cplat_fopen_temp("ptr", "w+b", path, sizeof(path),
-                         &detail); // [手順] - 長い一時ディレクトリで、モード "w+b" で cplat_fopen_temp() を呼び出す。
+    // [手順] - 長い一時ディレクトリで、モード "w+b" で cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "w+b", path, sizeof(path), &detail);
     if (fp != nullptr)
     {
         written = std::fwrite(data, 1U, sizeof(data) - 1U, fp);  // [手順] - 5 バイトを書き込む。
@@ -125,14 +130,17 @@ TEST(stdioTempLongPathTest, creates_writes_and_deletes_file_under_long_temp_dir)
         read = std::fread(read_back, 1U, sizeof(data) - 1U, fp); // [手順] - 5 バイトを読み戻す。
         close_result = std::fclose(fp);                          // [手順] - ストリームを閉じる。
         removed = cplat_remove(path, &detail); // [手順] - 返されたパスをそのまま cplat_remove() へ渡す。
+
         // [手順] - 削除後のファイルの存在を cplat_access() で確かめる。
         access_after = cplat_access(path, CPLAT_ACCESS_FMT_F_OK, nullptr);
     }
 
     // Assert
     EXPECT_NE(nullptr, fp); // [確認_正常系] - cplat_fopen_temp() の戻り値が nullptr 以外であること。
+
     // [確認_正常系] - path が接頭辞のない、作業用のディレクトリの直下の "ptr" + 16 進 16 文字 + ".tmp" であること。
     EXPECT_TRUE(is_temp_file_path(path, to_utf8_with_slashes(work.dir()), "ptr"));
+
     // [確認_正常系] - path の長さが MAX_PATH 以上であること。
     EXPECT_GE(std::strlen(path), static_cast<size_t>(MAX_PATH));
     EXPECT_EQ(sizeof(data) - 1U, written); // [確認_正常系] - 書き込めたバイト数が 5 であること。

@@ -18,6 +18,7 @@ namespace
 
 // 存在しないプロセス ID とスレッド ID の代わりに、mock で開けない対象として使う ID。
 constexpr uint32_t kTargetId = 4321U;
+
 // mock の OpenProcess() / OpenThread() が返すセンチネル ハンドル。
 HANDLE const kSentinelHandle = reinterpret_cast<HANDLE>(static_cast<intptr_t>(0x1234));
 
@@ -55,28 +56,33 @@ TEST_F(processPriorityWindowsTest, functions_reject_invalid_arguments)
     int actual_ret_class = cplat_process_priority_windows_set_class(
         0U, static_cast<cplat_process_priority_windows_class>(99),
         nullptr); // [手順] - 列挙型にない値 99 を指定して cplat_process_priority_windows_set_class() を呼び出す。
+
+    // [手順] - 列挙型にない値 0 を指定して cplat_process_priority_windows_set_memory_priority() を呼び出す。
     int actual_ret_memory = cplat_process_priority_windows_set_memory_priority(
-        0U, static_cast<cplat_process_priority_windows_memory_priority>(0),
-        nullptr); // [手順] - 列挙型にない値 0 を指定して cplat_process_priority_windows_set_memory_priority() を呼び出す。
-    int actual_ret_boost = cplat_process_priority_windows_set_priority_boost(
-        0U, 2,
-        nullptr); // [手順] - enabled に 2 を指定して cplat_process_priority_windows_set_priority_boost() を呼び出す。
-    int actual_ret_get_class = cplat_process_priority_windows_get_class(
-        0U, nullptr,
-        nullptr); // [手順] - priority_class_out に nullptr を指定して cplat_process_priority_windows_get_class() を呼び出す。
-    int actual_ret_get_thread = cplat_process_priority_windows_get_thread_priority(
-        0U, nullptr,
-        nullptr); // [手順] - thread_priority_out に nullptr を指定して cplat_process_priority_windows_get_thread_priority() を呼び出す。
+        0U, static_cast<cplat_process_priority_windows_memory_priority>(0), nullptr);
+
+    // [手順] - enabled に 2 を指定して cplat_process_priority_windows_set_priority_boost() を呼び出す。
+    int actual_ret_boost = cplat_process_priority_windows_set_priority_boost(0U, 2, nullptr);
+
+    // [手順] - priority_class_out に nullptr を指定して cplat_process_priority_windows_get_class() を呼び出す。
+    int actual_ret_get_class = cplat_process_priority_windows_get_class(0U, nullptr, nullptr);
+
+    // [手順] - thread_priority_out に nullptr を指定して cplat_process_priority_windows_get_thread_priority() を呼び出す。
+    int actual_ret_get_thread = cplat_process_priority_windows_get_thread_priority(0U, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - 値 99 に対する cplat_process_priority_windows_set_class() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_class);
+
     // [確認_異常系] - 値 0 に対する cplat_process_priority_windows_set_memory_priority() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_memory);
+
     // [確認_異常系] - enabled 2 に対する cplat_process_priority_windows_set_priority_boost() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_boost);
+
     // [確認_異常系] - nullptr の priority_class_out に対する cplat_process_priority_windows_get_class() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_class);
+
     // [確認_異常系] - nullptr の thread_priority_out に対する cplat_process_priority_windows_get_thread_priority() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_get_thread);
 }
@@ -95,9 +101,11 @@ TEST_F(processPriorityWindowsTest, set_class_restores_class_when_real_time_is_do
     EXPECT_CALL(mock_windows, GetPriorityClass(_, _, _, _))
         .WillOnce(Return((DWORD)NORMAL_PRIORITY_CLASS))
         .WillOnce(Return((DWORD)HIGH_PRIORITY_CLASS));
+
     // [Pre-Assert確認_異常系] - SetPriorityClass() が REALTIME_PRIORITY_CLASS を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetPriorityClass() から TRUE を返す。
     EXPECT_CALL(mock_windows, SetPriorityClass(_, _, _, _, (DWORD)REALTIME_PRIORITY_CLASS)).WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_異常系] - SetPriorityClass() が NORMAL_PRIORITY_CLASS を指定して 1 回呼び出されること。(元のクラスへ戻すことの確認)
     // [Pre-Assert手順] - SetPriorityClass() から TRUE を返す。
     EXPECT_CALL(mock_windows, SetPriorityClass(_, _, _, _, (DWORD)NORMAL_PRIORITY_CLASS)).WillOnce(Return(TRUE));
@@ -110,6 +118,7 @@ TEST_F(processPriorityWindowsTest, set_class_restores_class_when_real_time_is_do
     // Assert
     // [確認_異常系] - cplat_process_priority_windows_set_class() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+
     // [確認_異常系] - cplat_error_get_windows_error() の戻り値が ERROR_PRIVILEGE_NOT_HELD であること。
     EXPECT_EQ((unsigned long)ERROR_PRIVILEGE_NOT_HELD, cplat_error_get_windows_error(&detail));
 }
@@ -130,9 +139,11 @@ TEST_F(processPriorityWindowsTest, open_failures_map_to_not_found_and_permission
     EXPECT_CALL(mock_windows, OpenProcess(_, _, _, _, _, (DWORD)kTargetId))
         .WillOnce(Return((HANDLE) nullptr))
         .WillOnce(Return((HANDLE) nullptr));
+
     // [Pre-Assert確認_異常系] - OpenThread() が kTargetId を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenThread() から nullptr を返す。
     EXPECT_CALL(mock_windows, OpenThread(_, _, _, _, _, (DWORD)kTargetId)).WillOnce(Return((HANDLE) nullptr));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 3 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から 1 回目は ERROR_INVALID_PARAMETER、2 回目は ERROR_ACCESS_DENIED、3 回目は ERROR_INVALID_PARAMETER を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _))
@@ -141,21 +152,22 @@ TEST_F(processPriorityWindowsTest, open_failures_map_to_not_found_and_permission
         .WillOnce(Return((DWORD)ERROR_INVALID_PARAMETER));
 
     // Act
-    int actual_ret_not_found = cplat_process_priority_windows_get_class(
-        kTargetId, &priority_class,
-        nullptr); // [手順] - kTargetId を指定して cplat_process_priority_windows_get_class() を呼び出す。
+    // [手順] - kTargetId を指定して cplat_process_priority_windows_get_class() を呼び出す。
+    int actual_ret_not_found = cplat_process_priority_windows_get_class(kTargetId, &priority_class, nullptr);
     int actual_ret_denied = cplat_process_priority_windows_set_class(
         kTargetId, CPLAT_PROCESS_PRIORITY_WINDOWS_CLASS_IDLE,
         nullptr); // [手順] - kTargetId と IDLE を指定して cplat_process_priority_windows_set_class() を呼び出す。
-    int actual_ret_thread = cplat_process_priority_windows_get_thread_priority(
-        kTargetId, &thread_priority,
-        nullptr); // [手順] - kTargetId を指定して cplat_process_priority_windows_get_thread_priority() を呼び出す。
+
+    // [手順] - kTargetId を指定して cplat_process_priority_windows_get_thread_priority() を呼び出す。
+    int actual_ret_thread = cplat_process_priority_windows_get_thread_priority(kTargetId, &thread_priority, nullptr);
 
     // Assert
     // [確認_異常系] - ERROR_INVALID_PARAMETER に対する cplat_process_priority_windows_get_class() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_not_found);
+
     // [確認_異常系] - ERROR_ACCESS_DENIED に対する cplat_process_priority_windows_set_class() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret_denied);
+
     // [確認_異常系] - ERROR_INVALID_PARAMETER に対する cplat_process_priority_windows_get_thread_priority() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_thread);
 }
@@ -172,18 +184,19 @@ TEST_F(processPriorityWindowsTest, opened_handle_is_closed)
     // [Pre-Assert手順] - OpenProcess() から kSentinelHandle を返す。
     EXPECT_CALL(mock_windows, OpenProcess(_, _, _, (DWORD)PROCESS_QUERY_LIMITED_INFORMATION, FALSE, (DWORD)kTargetId))
         .WillOnce(Return(kSentinelHandle));
+
     // [Pre-Assert確認_正常系] - GetProcessPriorityBoost() が kSentinelHandle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetProcessPriorityBoost() から、無効を表す TRUE を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetProcessPriorityBoost(_, _, _, kSentinelHandle, _))
         .WillOnce(testing::DoAll(testing::SetArgPointee<4>(TRUE), Return(TRUE)));
+
     // [Pre-Assert確認_正常系] - CloseHandle() が kSentinelHandle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kSentinelHandle)).WillOnce(Return(TRUE));
 
     // Act
-    int actual_ret = cplat_process_priority_windows_get_priority_boost(
-        kTargetId, &enabled,
-        nullptr); // [手順] - kTargetId を指定して cplat_process_priority_windows_get_priority_boost() を呼び出す。
+    // [手順] - kTargetId を指定して cplat_process_priority_windows_get_priority_boost() を呼び出す。
+    int actual_ret = cplat_process_priority_windows_get_priority_boost(kTargetId, &enabled, nullptr);
 
     // Assert
     // [確認_正常系] - cplat_process_priority_windows_get_priority_boost() の戻り値が CPLAT_OK であること。
@@ -205,9 +218,11 @@ TEST_F(processPriorityWindowsTest, background_mode_reports_skipped_for_redundant
     // [Pre-Assert手順] - SetPriorityClass() から FALSE を返す。
     EXPECT_CALL(mock_windows, SetPriorityClass(_, _, _, _, (DWORD)PROCESS_MODE_BACKGROUND_BEGIN))
         .WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - SetPriorityClass() が PROCESS_MODE_BACKGROUND_END を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetPriorityClass() から FALSE を返す。
     EXPECT_CALL(mock_windows, SetPriorityClass(_, _, _, _, (DWORD)PROCESS_MODE_BACKGROUND_END)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 2 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から 1 回目は ERROR_PROCESS_MODE_ALREADY_BACKGROUND、2 回目は ERROR_PROCESS_MODE_NOT_BACKGROUND を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _))
@@ -215,18 +230,22 @@ TEST_F(processPriorityWindowsTest, background_mode_reports_skipped_for_redundant
         .WillOnce(Return((DWORD)ERROR_PROCESS_MODE_NOT_BACKGROUND));
 
     // Act
-    int actual_ret_begin = cplat_process_priority_windows_begin_background_mode(
-        &detail_begin); // [手順] - cplat_process_priority_windows_begin_background_mode() を呼び出す。
-    int actual_ret_end = cplat_process_priority_windows_end_background_mode(
-        &detail_end); // [手順] - cplat_process_priority_windows_end_background_mode() を呼び出す。
+    // [手順] - cplat_process_priority_windows_begin_background_mode() を呼び出す。
+    int actual_ret_begin = cplat_process_priority_windows_begin_background_mode(&detail_begin);
+
+    // [手順] - cplat_process_priority_windows_end_background_mode() を呼び出す。
+    int actual_ret_end = cplat_process_priority_windows_end_background_mode(&detail_end);
 
     // Assert
     // [確認_正常系] - cplat_process_priority_windows_begin_background_mode() の戻り値が CPLAT_SKIPPED であること。
     EXPECT_EQ(CPLAT_SKIPPED, actual_ret_begin);
+
     // [確認_正常系] - detail_begin に対する cplat_error_is_set() の戻り値が 0 であること。(省略時に詳細エラーがクリアされたことの確認)
     EXPECT_EQ(0, cplat_error_is_set(&detail_begin));
+
     // [確認_正常系] - cplat_process_priority_windows_end_background_mode() の戻り値が CPLAT_SKIPPED であること。
     EXPECT_EQ(CPLAT_SKIPPED, actual_ret_end);
+
     // [確認_正常系] - detail_end に対する cplat_error_is_set() の戻り値が 0 であること。(省略時に詳細エラーがクリアされたことの確認)
     EXPECT_EQ(0, cplat_error_is_set(&detail_end));
 }
@@ -245,12 +264,13 @@ TEST_F(processPriorityWindowsTest, get_thread_priority_reports_unknown_value)
     EXPECT_CALL(mock_windows, GetThreadPriority(_, _, _, _)).WillOnce(Return(3));
 
     // Act
-    int actual_ret = cplat_process_priority_windows_get_thread_priority(
-        0U, &thread_priority, nullptr); // [手順] - cplat_process_priority_windows_get_thread_priority() を呼び出す。
+    // [手順] - cplat_process_priority_windows_get_thread_priority() を呼び出す。
+    int actual_ret = cplat_process_priority_windows_get_thread_priority(0U, &thread_priority, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_process_priority_windows_get_thread_priority() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
+
     // [確認_異常系] - thread_priority が CPLAT_PROCESS_PRIORITY_WINDOWS_THREAD_PRIORITY_IDLE であること。(出力引数が変更されないことの確認)
     EXPECT_EQ(CPLAT_PROCESS_PRIORITY_WINDOWS_THREAD_PRIORITY_IDLE, thread_priority);
 }
@@ -261,32 +281,36 @@ TEST_F(processPriorityWindowsTest, own_process_class_round_trip)
 {
     // Arrange
     cplat_process_priority_windows_class original = CPLAT_PROCESS_PRIORITY_WINDOWS_CLASS_NORMAL;
-    cplat_process_priority_windows_class lowered =
-        CPLAT_PROCESS_PRIORITY_WINDOWS_CLASS_NORMAL; // [状態] - 出力引数の格納先を用意する。
+
+    // [状態] - 出力引数の格納先を用意する。
+    cplat_process_priority_windows_class lowered = CPLAT_PROCESS_PRIORITY_WINDOWS_CLASS_NORMAL;
+
     // [状態確認] - 変更前の cplat_process_priority_windows_get_class() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_process_priority_windows_get_class(0U, &original, nullptr));
 
     // Pre-Assert
 
     // Act
-    int actual_ret_set = cplat_process_priority_windows_set_class(
-        0U, CPLAT_PROCESS_PRIORITY_WINDOWS_CLASS_BELOW_NORMAL,
-        nullptr); // [手順] - 自プロセスと BELOW_NORMAL を指定して cplat_process_priority_windows_set_class() を呼び出す。
-    int actual_ret_get = cplat_process_priority_windows_get_class(
-        0U, &lowered, nullptr); // [手順] - 自プロセスを指定して cplat_process_priority_windows_get_class() を呼び出す。
+    // [手順] - 自プロセスと BELOW_NORMAL を指定して cplat_process_priority_windows_set_class() を呼び出す。
+    int actual_ret_set =
+        cplat_process_priority_windows_set_class(0U, CPLAT_PROCESS_PRIORITY_WINDOWS_CLASS_BELOW_NORMAL, nullptr);
+
+    // [手順] - 自プロセスを指定して cplat_process_priority_windows_get_class() を呼び出す。
+    int actual_ret_get = cplat_process_priority_windows_get_class(0U, &lowered, nullptr);
 
     // Assert
     // [確認_正常系] - cplat_process_priority_windows_set_class() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_set);
+
     // [確認_正常系] - cplat_process_priority_windows_get_class() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_get);
+
     // [確認_正常系] - lowered が CPLAT_PROCESS_PRIORITY_WINDOWS_CLASS_BELOW_NORMAL であること。
     EXPECT_EQ(CPLAT_PROCESS_PRIORITY_WINDOWS_CLASS_BELOW_NORMAL, lowered);
 
     // Act_2
-    int actual_ret_restore = cplat_process_priority_windows_set_class(
-        0U, original,
-        nullptr); // [手順] - 変更前のクラスを指定して cplat_process_priority_windows_set_class() を呼び出す。
+    // [手順] - 変更前のクラスを指定して cplat_process_priority_windows_set_class() を呼び出す。
+    int actual_ret_restore = cplat_process_priority_windows_set_class(0U, original, nullptr);
 
     // Assert_2
     // [確認_正常系] - 復元の cplat_process_priority_windows_set_class() の戻り値が CPLAT_OK であること。
@@ -302,22 +326,28 @@ TEST_F(processPriorityWindowsTest, own_process_background_mode_round_trip)
     // Pre-Assert
 
     // Act
-    int actual_ret_begin = cplat_process_priority_windows_begin_background_mode(
-        nullptr); // [手順] - cplat_process_priority_windows_begin_background_mode() を呼び出す。
-    int actual_ret_begin_again = cplat_process_priority_windows_begin_background_mode(
-        nullptr); // [手順] - cplat_process_priority_windows_begin_background_mode() をもう一度呼び出す。
-    int actual_ret_end = cplat_process_priority_windows_end_background_mode(
-        nullptr); // [手順] - cplat_process_priority_windows_end_background_mode() を呼び出す。
-    int actual_ret_end_again = cplat_process_priority_windows_end_background_mode(
-        nullptr); // [手順] - cplat_process_priority_windows_end_background_mode() をもう一度呼び出す。
+    // [手順] - cplat_process_priority_windows_begin_background_mode() を呼び出す。
+    int actual_ret_begin = cplat_process_priority_windows_begin_background_mode(nullptr);
+
+    // [手順] - cplat_process_priority_windows_begin_background_mode() をもう一度呼び出す。
+    int actual_ret_begin_again = cplat_process_priority_windows_begin_background_mode(nullptr);
+
+    // [手順] - cplat_process_priority_windows_end_background_mode() を呼び出す。
+    int actual_ret_end = cplat_process_priority_windows_end_background_mode(nullptr);
+
+    // [手順] - cplat_process_priority_windows_end_background_mode() をもう一度呼び出す。
+    int actual_ret_end_again = cplat_process_priority_windows_end_background_mode(nullptr);
 
     // Assert
     // [確認_正常系] - 1 回目の cplat_process_priority_windows_begin_background_mode() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_begin);
+
     // [確認_正常系] - 2 回目の cplat_process_priority_windows_begin_background_mode() の戻り値が CPLAT_SKIPPED であること。
     EXPECT_EQ(CPLAT_SKIPPED, actual_ret_begin_again);
+
     // [確認_正常系] - 1 回目の cplat_process_priority_windows_end_background_mode() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_end);
+
     // [確認_正常系] - 2 回目の cplat_process_priority_windows_end_background_mode() の戻り値が CPLAT_SKIPPED であること。
     EXPECT_EQ(CPLAT_SKIPPED, actual_ret_end_again);
 }
@@ -332,13 +362,13 @@ TEST_F(processPriorityWindowsTest, worker_thread_priority_round_trip)
     // Pre-Assert
 
     // Act
-    std::thread worker(run_on_worker_thread,
-                       &results); // [手順] - 作業スレッドで run_on_worker_thread() を呼び出す。
+    std::thread worker(run_on_worker_thread, &results); // [手順] - 作業スレッドで run_on_worker_thread() を呼び出す。
     worker.join();
 
     // Assert
     EXPECT_EQ(CPLAT_OK, results.set_lowest);   // [確認_正常系] - results.set_lowest が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, results.get_priority); // [確認_正常系] - results.get_priority が CPLAT_OK であること。
+
     // [確認_正常系] - results.priority が CPLAT_PROCESS_PRIORITY_WINDOWS_THREAD_PRIORITY_LOWEST であること。
     EXPECT_EQ(CPLAT_PROCESS_PRIORITY_WINDOWS_THREAD_PRIORITY_LOWEST, results.priority);
 }

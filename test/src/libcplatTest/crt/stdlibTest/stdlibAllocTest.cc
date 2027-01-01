@@ -57,8 +57,8 @@ TEST_F(stdlibAllocTest, malloc_returns_null_on_failure)
     // Pre-Assert
 
     // Act
-    ptr = cplat_malloc(SIZE_MAX /
-                       2U); // [手順] - 確保できない大きさ (SIZE_MAX / 2) を指定して cplat_malloc() を呼び出す。
+    // [手順] - 確保できない大きさ (SIZE_MAX / 2) を指定して cplat_malloc() を呼び出す。
+    ptr = cplat_malloc(SIZE_MAX / 2U);
 
     // Assert
     EXPECT_EQ(nullptr, ptr); // [確認_異常系] - cplat_malloc() の戻り値が nullptr であること。
@@ -80,6 +80,7 @@ TEST_F(stdlibAllocTest, malloc_zerofill_clears_whole_area)
 
     // Assert
     ASSERT_NE(nullptr, buf); // [確認_正常系] - cplat_malloc_zerofill() の戻り値が nullptr 以外であること。
+
     for (i = 0U; i < 64U; i++)
     {
         if (buf[i] != 0U)
@@ -87,6 +88,7 @@ TEST_F(stdlibAllocTest, malloc_zerofill_clears_whole_area)
             nonzero_count++;
         }
     }
+
     // [確認_正常系] - nonzero_count が 0 であること。(確保した 64 バイトすべてがゼロ初期化されたことの確認)
     EXPECT_EQ(0, nonzero_count);
 
@@ -125,6 +127,7 @@ TEST_F(stdlibAllocTest, calloc_allocates_and_clears)
 
     // Assert
     ASSERT_NE(nullptr, values); // [確認_正常系] - cplat_calloc() の戻り値が nullptr 以外であること。
+
     for (i = 0U; i < 8U; i++)
     {
         if (values[i] != 0)
@@ -132,6 +135,7 @@ TEST_F(stdlibAllocTest, calloc_allocates_and_clears)
             nonzero_count++;
         }
     }
+
     // [確認_正常系] - nonzero_count が 0 であること。(確保した 8 要素すべてがゼロ初期化されたことの確認)
     EXPECT_EQ(0, nonzero_count);
 
@@ -203,8 +207,8 @@ TEST_F(stdlibAllocTest, realloc_preserves_existing_content)
     // Pre-Assert
 
     // Act
-    new_values = (int32_t *)cplat_realloc(
-        values, 16U, sizeof(*new_values)); // [手順] - 要素数 16 への伸長を指定して cplat_realloc() を呼び出す。
+    // [手順] - 要素数 16 への伸長を指定して cplat_realloc() を呼び出す。
+    new_values = (int32_t *)cplat_realloc(values, 16U, sizeof(*new_values));
 
     // Assert
     ASSERT_NE(nullptr, new_values); // [確認_正常系] - cplat_realloc() の戻り値が nullptr 以外であること。
@@ -256,6 +260,7 @@ TEST_F(stdlibAllocTest, realloc_rejects_zero_count_without_free)
 
     // Assert
     EXPECT_EQ(nullptr, ptr); // [確認_異常系] - 要素数 0 を渡した cplat_realloc() の戻り値が nullptr であること。
+
     // [確認_異常系] - values[0] が 55 であること。(元の領域が解放されずに保持されたことの確認)
     EXPECT_EQ(55, values[0]);
 
@@ -285,6 +290,7 @@ TEST_F(stdlibAllocTest, realloc_rejects_size_overflow_without_free)
 
     // Assert
     EXPECT_EQ(nullptr, ptr); // [確認_異常系] - 乗算が回り込む指定の cplat_realloc() の戻り値が nullptr であること。
+
     // [確認_異常系] - values[0] が 66 であること。(元の領域が解放されずに保持されたことの確認)
     EXPECT_EQ(66, values[0]);
 
@@ -303,6 +309,7 @@ TEST_F(stdlibAllocTest, realloc_zerofill_clears_extended_range_only)
 
     values = (int32_t *)cplat_calloc(4U, sizeof(*values)); // [状態] - 4 要素の領域を確保する。
     ASSERT_NE(nullptr, values); // [状態確認] - cplat_calloc() の戻り値が nullptr 以外であること。
+
     for (i = 0U; i < 4U; i++)
     {
         values[i] = 7;
@@ -319,6 +326,7 @@ TEST_F(stdlibAllocTest, realloc_zerofill_clears_extended_range_only)
 
     // Assert
     ASSERT_NE(nullptr, new_values); // [確認_正常系] - cplat_realloc_zerofill() の戻り値が nullptr 以外であること。
+
     for (i = 0U; i < 4U; i++)
     {
         if (new_values[i] != 7)
@@ -326,10 +334,12 @@ TEST_F(stdlibAllocTest, realloc_zerofill_clears_extended_range_only)
             nonzero_count++;
         }
     }
+
     // [確認_正常系] - 旧範囲を調べた nonzero_count が 0 であること。(旧範囲の 4 要素すべてが 7 のまま保持されたことの確認)
     EXPECT_EQ(0, nonzero_count);
 
     nonzero_count = 0;
+
     for (i = 4U; i < 16U; i++)
     {
         if (new_values[i] != 0)
@@ -337,6 +347,7 @@ TEST_F(stdlibAllocTest, realloc_zerofill_clears_extended_range_only)
             nonzero_count++;
         }
     }
+
     // [確認_正常系] - 拡張範囲を調べた nonzero_count が 0 であること。(拡張範囲の 12 要素すべてがゼロ初期化されたことの確認)
     EXPECT_EQ(0, nonzero_count);
 
@@ -386,7 +397,8 @@ TEST_F(stdlibAllocTest, free_accepts_null)
     cplat_free(nullptr); // [手順] - nullptr を指定して cplat_free() を呼び出す。
 
     // Assert
-    SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(nullptr を渡した cplat_free() が異常終了せずに戻ったことの確認)
+    // [確認_正常系] - SUCCEED() に到達すること。(nullptr を渡した cplat_free() が異常終了せずに戻ったことの確認)
+    SUCCEED();
 }
 
 // 確保できない大きさの再確保が元の領域を解放せずに NULL を返すことの確認
@@ -410,6 +422,7 @@ TEST_F(stdlibAllocTest, realloc_returns_null_on_failure_without_free)
 
     // Assert
     EXPECT_EQ(nullptr, ptr); // [確認_異常系] - 確保に失敗した cplat_realloc() の戻り値が nullptr であること。
+
     // [確認_異常系] - values[0] が 77 であること。(元の領域が解放されずに保持されたことの確認)
     EXPECT_EQ(77, values[0]);
 
@@ -440,6 +453,7 @@ TEST_F(stdlibAllocTest, realloc_zerofill_rejects_zero_count_without_free)
     // 要素数 0 を渡した cplat_realloc_zerofill の戻り値が NULL であること。
     // [確認_異常系] - 要素数 0 を渡した cplat_realloc_zerofill() の戻り値が nullptr であること。
     EXPECT_EQ(nullptr, ptr);
+
     // [確認_異常系] - values[0] が 88 であること。(元の領域が解放されずに保持されたことの確認)
     EXPECT_EQ(88, values[0]);
 
@@ -469,6 +483,7 @@ TEST_F(stdlibAllocTest, realloc_zerofill_returns_null_on_failure_without_free)
     // Assert
     // 確保に失敗した cplat_realloc_zerofill の戻り値が NULL であること。
     EXPECT_EQ(nullptr, ptr); // [確認_異常系] - 確保に失敗した cplat_realloc_zerofill() の戻り値が nullptr であること。
+
     // [確認_異常系] - values[0] が 89 であること。(元の領域が解放されずに保持されたことの確認)
     EXPECT_EQ(89, values[0]);
 

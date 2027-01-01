@@ -25,11 +25,14 @@ size_t cplat_internal_prompt_edit_utf8_prev_boundary(const char *buf, size_t pos
     {
         return 0U;
     }
+
     pos--;
+
     while (pos > 0U && utf8_is_continuation((unsigned char)buf[pos]))
     {
         pos--;
     }
+
     return pos;
 }
 
@@ -39,11 +42,14 @@ size_t cplat_internal_prompt_edit_utf8_next_boundary(const char *buf, size_t len
     {
         return len;
     }
+
     pos++;
+
     while (pos < len && utf8_is_continuation((unsigned char)buf[pos]))
     {
         pos++;
     }
+
     return pos;
 }
 
@@ -57,6 +63,7 @@ size_t cplat_internal_prompt_edit_utf8_sanitize_boundary(const char *buf, size_t
     {
         pos--;
     }
+
     return pos;
 }
 
@@ -69,10 +76,12 @@ int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t m
     {
         return -1;
     }
+
     if (required <= *cap)
     {
         return 0;
     }
+
     if (required > max_size)
     {
         return -1;
@@ -86,6 +95,7 @@ int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t m
         {
             next_cap = max_size;
         }
+
         new_cap = next_cap;
     }
 
@@ -95,8 +105,10 @@ int cplat_internal_prompt_edit_ensure_capacity(char **buf, size_t *cap, size_t m
     {
         return -1;
     }
+
     *buf = new_buf;
     *cap = new_cap;
+
     return 0;
 }
 
@@ -112,22 +124,27 @@ void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, si
     {
         resolved_history_max = CPLAT_PROMPT_HISTORY_DEFAULT;
     }
+
     if (resolved_max_bytes == 0U)
     {
         resolved_max_bytes = CPLAT_PROMPT_INPUT_DEFAULT_MAX_SIZE;
     }
+
     if (resolved_max_bytes < 2U)
     {
         resolved_max_bytes = 2U;
     }
+
     if (resolved_initial_capacity == 0U)
     {
         resolved_initial_capacity = initial_capacity_default;
     }
+
     if (resolved_initial_capacity < 2U)
     {
         resolved_initial_capacity = 2U;
     }
+
     if (resolved_initial_capacity > resolved_max_bytes)
     {
         resolved_initial_capacity = resolved_max_bytes;
@@ -137,10 +154,12 @@ void cplat_internal_prompt_edit_resolve_options(size_t requested_history_max, si
     {
         *history_max = resolved_history_max;
     }
+
     if (initial_capacity != NULL)
     {
         *initial_capacity = resolved_initial_capacity;
     }
+
     if (max_size != NULL)
     {
         *max_size = resolved_max_bytes;
@@ -155,6 +174,7 @@ int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, s
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     *len_out = 0U;
 
     if (initial_text == NULL)
@@ -170,6 +190,7 @@ int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, s
         {
             return CPLAT_ERR_INVALID_ARGUMENT;
         }
+
         len++;
     }
 
@@ -179,5 +200,6 @@ int cplat_internal_prompt_edit_validate_initial_text(const char *initial_text, s
     }
 
     *len_out = len;
+
     return CPLAT_OK;
 }

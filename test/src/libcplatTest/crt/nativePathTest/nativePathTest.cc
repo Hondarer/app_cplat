@@ -40,12 +40,14 @@ DWORD fake_get_full_path_name(const char *, const int, const char *, LPCWSTR fil
     const DWORD needed = static_cast<DWORD>(g_full_path.size() + 1U);
 
     g_full_path_input = file_name;
+
     if (buffer_capacity < needed)
     {
         return needed;
     }
 
     std::memcpy(buffer, g_full_path.c_str(), needed * sizeof(wchar_t));
+
     return needed - 1U;
 }
 
@@ -62,6 +64,7 @@ std::wstring take_wpath(wchar_t *wpath)
 {
     std::wstring result = wpath != nullptr ? std::wstring(wpath) : std::wstring();
     cplat_free(wpath);
+
     return result;
 }
 
@@ -85,35 +88,36 @@ TEST(nativePathTest, null_arguments_return_invalid_argument)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
-    wchar_t *wpath =
-        reinterpret_cast<wchar_t *>(static_cast<uintptr_t>(0x1)); // [状態] - wpath を非 NULL の値で初期化する。
+
+    // [状態] - wpath を非 NULL の値で初期化する。
+    wchar_t *wpath = reinterpret_cast<wchar_t *>(static_cast<uintptr_t>(0x1));
     cplat_error detail;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - GetFullPathNameW() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - GetFullPathNameW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int rc_path = cplat_internal_native_path_from_utf8(
-        nullptr, &wpath,
-        &detail); // [手順] - utf8_path に nullptr を渡して cplat_internal_native_path_from_utf8() を呼び出す。
+    // [手順] - utf8_path に nullptr を渡して cplat_internal_native_path_from_utf8() を呼び出す。
+    int rc_path = cplat_internal_native_path_from_utf8(nullptr, &wpath, &detail);
     const bool wpath_cleared = (wpath == nullptr);
-    int rc_out = cplat_internal_native_path_from_utf8(
-        "C:/a", nullptr,
-        &detail); // [手順] - wpath_out に nullptr を渡して cplat_internal_native_path_from_utf8() を呼び出す。
-    int rc_full = cplat_internal_full_path_from_utf8(
-        nullptr, &wpath,
-        nullptr); // [手順] - utf8_path に nullptr を渡して cplat_internal_full_path_from_utf8() を呼び出す。
+
+    // [手順] - wpath_out に nullptr を渡して cplat_internal_native_path_from_utf8() を呼び出す。
+    int rc_out = cplat_internal_native_path_from_utf8("C:/a", nullptr, &detail);
+
+    // [手順] - utf8_path に nullptr を渡して cplat_internal_full_path_from_utf8() を呼び出す。
+    int rc_full = cplat_internal_full_path_from_utf8(nullptr, &wpath, nullptr);
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              rc_path);         // [確認_異常系] - utf8_path が NULL の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    // [確認_異常系] - utf8_path が NULL の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc_path);
     EXPECT_TRUE(wpath_cleared); // [確認_異常系] - wpath が nullptr になること。
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              rc_out); // [確認_異常系] - wpath_out が NULL の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
-    EXPECT_EQ(
-        CPLAT_ERR_INVALID_ARGUMENT,
-        rc_full); // [確認_異常系] - cplat_internal_full_path_from_utf8() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+
+    // [確認_異常系] - wpath_out が NULL の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc_out);
+
+    // [確認_異常系] - cplat_internal_full_path_from_utf8() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, rc_full);
 }
 
 // 不正な UTF-8 を置換せず、GetFullPathNameW を呼ばずに失敗することの確認
@@ -125,13 +129,12 @@ TEST(nativePathTest, invalid_utf8_returns_invalid_encoding)
     cplat_error detail;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - GetFullPathNameW() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - GetFullPathNameW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int rc = cplat_internal_native_path_from_utf8(
-        "C:/\xC3\x28", &wpath,
-        &detail); // [手順] - 不正な UTF-8 を渡して cplat_internal_native_path_from_utf8() を呼び出す。
+    // [手順] - 不正な UTF-8 を渡して cplat_internal_native_path_from_utf8() を呼び出す。
+    int rc = cplat_internal_native_path_from_utf8("C:/\xC3\x28", &wpath, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ENCODING であること。
@@ -146,23 +149,24 @@ TEST(nativePathTest, input_longer_than_long_path_max_returns_name_too_long)
     NiceMock<Mock_windows> mock_windows;
     wchar_t *wpath = nullptr;
     cplat_error detail;
-    const std::string input =
-        "C:/" + std::string(PLATFORM_LONG_PATH_WCHAR_COUNT, 'a'); // [状態] - 終端を含めて上限を超える入力を用意する。
+
+    // [状態] - 終端を含めて上限を超える入力を用意する。
+    const std::string input = "C:/" + std::string(PLATFORM_LONG_PATH_WCHAR_COUNT, 'a');
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - GetFullPathNameW() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - GetFullPathNameW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int rc = cplat_internal_native_path_from_utf8(
-        input.c_str(), &wpath,
-        &detail); // [手順] - 上限を超える入力で cplat_internal_native_path_from_utf8() を呼び出す。
+    // [手順] - 上限を超える入力で cplat_internal_native_path_from_utf8() を呼び出す。
+    int rc = cplat_internal_native_path_from_utf8(input.c_str(), &wpath, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(nullptr, wpath);                 // [確認_異常系] - wpath が nullptr であること。
-    EXPECT_EQ(ENAMETOOLONG,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - detail の errno が ENAMETOOLONG であること。
+
+    // [確認_異常系] - detail の errno が ENAMETOOLONG であること。
+    EXPECT_EQ(ENAMETOOLONG, cplat_error_get_errno(&detail));
 }
 
 // 絶対パスがしきい値未満の場合に、入力を変えずに返すことの確認
@@ -171,25 +175,28 @@ TEST(nativePathTest, absolute_path_below_threshold_returns_input_unchanged)
     // Arrange
     NiceMock<Mock_windows> mock_windows;
     wchar_t *wpath = nullptr;
-    const std::wstring full =
-        make_drive_path(kThreshold - 1U); // [状態] - 絶対パスの長さがしきい値 - 1 文字になるようにする。
+
+    // [状態] - 絶対パスの長さがしきい値 - 1 文字になるようにする。
+    const std::wstring full = make_drive_path(kThreshold - 1U);
     setup_full_path(mock_windows, full);
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _))
-        .Times(testing::AtLeast(1)); // [Pre-Assert確認_正常系] - GetFullPathNameW() が呼び出されること。
+    // [Pre-Assert確認_正常系] - GetFullPathNameW() が呼び出されること。
+    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).Times(testing::AtLeast(1));
 
     // Act
-    int rc = cplat_internal_native_path_from_utf8(
-        "rel/dir/a.txt", &wpath, nullptr); // [手順] - 相対パスで cplat_internal_native_path_from_utf8() を呼び出す。
+    // [手順] - 相対パスで cplat_internal_native_path_from_utf8() を呼び出す。
+    int rc = cplat_internal_native_path_from_utf8("rel/dir/a.txt", &wpath, nullptr);
     const std::wstring actual = take_wpath(wpath);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
-    EXPECT_EQ(std::wstring(L"rel/dir/a.txt"),
-              actual); // [確認_正常系] - 結果が入力のままで、接頭辞も区切りの変更もないこと。
-    EXPECT_EQ(std::wstring(L"rel/dir/a.txt"),
-              g_full_path_input); // [確認_正常系] - GetFullPathNameW() へ入力のパスを渡したこと。
+
+    // [確認_正常系] - 結果が入力のままで、接頭辞も区切りの変更もないこと。
+    EXPECT_EQ(std::wstring(L"rel/dir/a.txt"), actual);
+
+    // [確認_正常系] - GetFullPathNameW() へ入力のパスを渡したこと。
+    EXPECT_EQ(std::wstring(L"rel/dir/a.txt"), g_full_path_input);
 }
 
 // 絶対パスがちょうどしきい値の場合に、ドライブのパスへ \\?\ を前置することの確認
@@ -198,15 +205,16 @@ TEST(nativePathTest, absolute_drive_path_at_threshold_gets_extended_prefix)
     // Arrange
     NiceMock<Mock_windows> mock_windows;
     wchar_t *wpath = nullptr;
-    const std::wstring full =
-        make_drive_path(kThreshold); // [状態] - 絶対パスの長さがちょうどしきい値になるようにする。
+
+    // [状態] - 絶対パスの長さがちょうどしきい値になるようにする。
+    const std::wstring full = make_drive_path(kThreshold);
     setup_full_path(mock_windows, full);
 
     // Pre-Assert
 
     // Act
-    int rc = cplat_internal_native_path_from_utf8(
-        "rel/a.txt", &wpath, nullptr); // [手順] - 相対パスで cplat_internal_native_path_from_utf8() を呼び出す。
+    // [手順] - 相対パスで cplat_internal_native_path_from_utf8() を呼び出す。
+    int rc = cplat_internal_native_path_from_utf8("rel/a.txt", &wpath, nullptr);
     const std::wstring actual = take_wpath(wpath);
 
     // Assert
@@ -226,13 +234,13 @@ TEST(nativePathTest, absolute_unc_path_at_threshold_gets_extended_unc_prefix)
     // Pre-Assert
 
     // Act
-    int rc = cplat_internal_native_path_from_utf8(
-        "//server/share/x", &wpath,
-        nullptr); // [手順] - 共有のパスで cplat_internal_native_path_from_utf8() を呼び出す。
+    // [手順] - 共有のパスで cplat_internal_native_path_from_utf8() を呼び出す。
+    int rc = cplat_internal_native_path_from_utf8("//server/share/x", &wpath, nullptr);
     const std::wstring actual = take_wpath(wpath);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 結果が \\?\UNC\server\share\... の形であること。
     EXPECT_EQ(L"\\\\?\\UNC\\" + full.substr(2U), actual);
 }
@@ -248,30 +256,37 @@ TEST(nativePathTest, extended_and_device_paths_skip_get_full_path_name)
     wchar_t *wpath_mixed = nullptr;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - GetFullPathNameW() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - GetFullPathNameW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int rc_extended = cplat_internal_native_path_from_utf8("\\\\?\\C:\\a\\..\\b", &wpath_extended,
-                                                           nullptr); // [手順] - \\?\ で始まるパスを渡す。
-    int rc_slash =
-        cplat_internal_native_path_from_utf8("//?/C:/a/b", &wpath_slash, nullptr); // [手順] - //?/ で始まるパスを渡す。
-    int rc_device = cplat_internal_native_path_from_utf8("//./pipe/x", &wpath_device,
-                                                         nullptr); // [手順] - //./ で始まるパスを渡す。
-    int rc_mixed = cplat_internal_native_path_from_utf8("/\\?/UNC/server/share/a", &wpath_mixed,
-                                                        nullptr); // [手順] - 区切りが混在し //?/ に当たるパスを渡す。
+    // [手順] - \\?\ で始まるパスを渡す。
+    int rc_extended = cplat_internal_native_path_from_utf8("\\\\?\\C:\\a\\..\\b", &wpath_extended, nullptr);
+
+    // [手順] - //?/ で始まるパスを渡す。
+    int rc_slash = cplat_internal_native_path_from_utf8("//?/C:/a/b", &wpath_slash, nullptr);
+
+    // [手順] - //./ で始まるパスを渡す。
+    int rc_device = cplat_internal_native_path_from_utf8("//./pipe/x", &wpath_device, nullptr);
+
+    // [手順] - 区切りが混在し //?/ に当たるパスを渡す。
+    int rc_mixed = cplat_internal_native_path_from_utf8("/\\?/UNC/server/share/a", &wpath_mixed, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc_extended); // [確認_正常系] - \\?\ のパスの戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, rc_slash);    // [確認_正常系] - //?/ のパスの戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, rc_device);   // [確認_正常系] - //./ のパスの戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, rc_mixed);    // [確認_正常系] - 区切りが混在するパスの戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - \\?\ のパスが絶対化されずにそのまま返ること。
     EXPECT_EQ(std::wstring(L"\\\\?\\C:\\a\\..\\b"), take_wpath(wpath_extended));
+
     // [確認_正常系] - //?/ のパスの区切りが \ へそろうこと。
     EXPECT_EQ(std::wstring(L"\\\\?\\C:\\a\\b"), take_wpath(wpath_slash));
+
     // [確認_正常系] - //./ のパスの区切りが \ へそろうこと。
     EXPECT_EQ(std::wstring(L"\\\\.\\pipe\\x"), take_wpath(wpath_device));
+
     // [確認_正常系] - 混在した区切りが \ へそろうこと。
     EXPECT_EQ(std::wstring(L"\\\\?\\UNC\\server\\share\\a"), take_wpath(wpath_mixed));
 }
@@ -284,8 +299,8 @@ TEST(nativePathTest, empty_path_is_returned_without_get_full_path_name)
     wchar_t *wpath = nullptr;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - GetFullPathNameW() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - GetFullPathNameW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).Times(0);
 
     // Act
     int rc = cplat_internal_native_path_from_utf8("", &wpath, nullptr); // [手順] - 空文字列を渡す。
@@ -307,16 +322,16 @@ TEST(nativePathTest, non_ascii_path_is_converted_to_utf16)
     // Pre-Assert
 
     // Act
-    int rc = cplat_internal_native_path_from_utf8(
-        "work/\xE3\x81\x82", &wpath,
-        nullptr); // [手順] - 非 ASCII を含むパスで cplat_internal_native_path_from_utf8() を呼び出す。
+    // [手順] - 非 ASCII を含むパスで cplat_internal_native_path_from_utf8() を呼び出す。
+    int rc = cplat_internal_native_path_from_utf8("work/\xE3\x81\x82", &wpath, nullptr);
     const std::wstring actual = take_wpath(wpath);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc);                         // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(std::wstring(L"work/\x3042"), actual); // [確認_正常系] - 結果が UTF-16 のパスであること。
-    EXPECT_EQ(std::wstring(L"work/\x3042"),
-              g_full_path_input); // [確認_正常系] - GetFullPathNameW() へ UTF-16 のパスを渡したこと。
+
+    // [確認_正常系] - GetFullPathNameW() へ UTF-16 のパスを渡したこと。
+    EXPECT_EQ(std::wstring(L"work/\x3042"), g_full_path_input);
 }
 
 // GetFullPathNameW が失敗した場合に Win32 エラーを返すことの確認
@@ -337,12 +352,13 @@ TEST(nativePathTest, get_full_path_name_failure_reports_windows_error)
     // Pre-Assert
 
     // Act
-    int rc = cplat_internal_native_path_from_utf8(
-        "rel/a", &wpath, &detail); // [手順] - 相対パスで cplat_internal_native_path_from_utf8() を呼び出す。
+    // [手順] - 相対パスで cplat_internal_native_path_from_utf8() を呼び出す。
+    int rc = cplat_internal_native_path_from_utf8("rel/a", &wpath, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(nullptr, wpath);                  // [確認_異常系] - wpath が nullptr であること。
+
     // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), cplat_error_get_windows_error(&detail));
 }
@@ -363,18 +379,19 @@ TEST(nativePathTest, required_length_over_long_path_max_returns_name_too_long)
             }); // [状態] - 必要な長さとして上限より 1 大きい値を返すようにする。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_malloc(_))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_malloc() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - cplat_malloc() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_malloc(_)).Times(0);
 
     // Act
-    int rc = cplat_internal_native_path_from_utf8(
-        "rel/a", &wpath, &detail); // [手順] - 相対パスで cplat_internal_native_path_from_utf8() を呼び出す。
+    // [手順] - 相対パスで cplat_internal_native_path_from_utf8() を呼び出す。
+    int rc = cplat_internal_native_path_from_utf8("rel/a", &wpath, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(nullptr, wpath);                 // [確認_異常系] - wpath が nullptr であること。
-    EXPECT_EQ(ENAMETOOLONG,
-              cplat_error_get_errno(&detail)); // [確認_異常系] - detail の errno が ENAMETOOLONG であること。
+
+    // [確認_異常系] - detail の errno が ENAMETOOLONG であること。
+    EXPECT_EQ(ENAMETOOLONG, cplat_error_get_errno(&detail));
 }
 
 // 領域の確保に失敗した場合に ENOMEM で失敗することの確認
@@ -386,14 +403,15 @@ TEST(nativePathTest, allocation_failure_returns_out_of_memory)
     wchar_t *wpath = nullptr;
     cplat_error detail;
     setup_full_path(mock_windows, make_drive_path(kThreshold));
-    ON_CALL(mock_cplat, cplat_malloc(_))
-        .WillByDefault(Return(nullptr)); // [状態] - cplat_malloc() が nullptr を返すようにする。
+
+    // [状態] - cplat_malloc() が nullptr を返すようにする。
+    ON_CALL(mock_cplat, cplat_malloc(_)).WillByDefault(Return(nullptr));
 
     // Pre-Assert
 
     // Act
-    int rc = cplat_internal_native_path_from_utf8(
-        "rel/a", &wpath, &detail); // [手順] - 相対パスで cplat_internal_native_path_from_utf8() を呼び出す。
+    // [手順] - 相対パスで cplat_internal_native_path_from_utf8() を呼び出す。
+    int rc = cplat_internal_native_path_from_utf8("rel/a", &wpath, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, rc);            // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -436,8 +454,8 @@ TEST(nativePathTest, get_full_path_name_retries_when_result_grows)
     // Pre-Assert
 
     // Act
-    int rc = cplat_internal_native_path_from_utf8(
-        "rel/a", &wpath, nullptr); // [手順] - 相対パスで cplat_internal_native_path_from_utf8() を呼び出す。
+    // [手順] - 相対パスで cplat_internal_native_path_from_utf8() を呼び出す。
+    int rc = cplat_internal_native_path_from_utf8("rel/a", &wpath, nullptr);
     const std::wstring actual = take_wpath(wpath);
 
     // Assert
@@ -458,8 +476,8 @@ TEST(nativePathTest, full_path_never_gets_extended_prefix)
     // Pre-Assert
 
     // Act
-    int rc = cplat_internal_full_path_from_utf8(
-        "rel/a", &wpath, nullptr); // [手順] - 相対パスで cplat_internal_full_path_from_utf8() を呼び出す。
+    // [手順] - 相対パスで cplat_internal_full_path_from_utf8() を呼び出す。
+    int rc = cplat_internal_full_path_from_utf8("rel/a", &wpath, nullptr);
     const std::wstring actual = take_wpath(wpath);
 
     // Assert
@@ -475,13 +493,12 @@ TEST(nativePathTest, full_path_keeps_extended_input)
     wchar_t *wpath = nullptr;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - GetFullPathNameW() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - GetFullPathNameW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, GetFullPathNameW(_, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int rc = cplat_internal_full_path_from_utf8(
-        "//?/C:/a/b", &wpath,
-        nullptr); // [手順] - //?/ で始まるパスで cplat_internal_full_path_from_utf8() を呼び出す。
+    // [手順] - //?/ で始まるパスで cplat_internal_full_path_from_utf8() を呼び出す。
+    int rc = cplat_internal_full_path_from_utf8("//?/C:/a/b", &wpath, nullptr);
     const std::wstring actual = take_wpath(wpath);
 
     // Assert
@@ -505,20 +522,23 @@ TEST(nativePathTest, native_path_to_utf8_restores_plain_form)
     // Pre-Assert
 
     // Act
-    int rc_drive = cplat_internal_native_path_to_utf8(drive, sizeof(drive), &drive_count,
-                                                      L"\\\\?\\C:\\dir\\a.txt"); // [手順] - ドライブの拡張パスを戻す。
-    int rc_unc = cplat_internal_native_path_to_utf8(unc, sizeof(unc), &unc_count,
-                                                    L"\\\\?\\UNC\\server\\share\\a"); // [手順] - 共有の拡張パスを戻す。
+    // [手順] - ドライブの拡張パスを戻す。
+    int rc_drive = cplat_internal_native_path_to_utf8(drive, sizeof(drive), &drive_count, L"\\\\?\\C:\\dir\\a.txt");
+
+    // [手順] - 共有の拡張パスを戻す。
+    int rc_unc = cplat_internal_native_path_to_utf8(unc, sizeof(unc), &unc_count, L"\\\\?\\UNC\\server\\share\\a");
     int rc_unc_lower =
         cplat_internal_native_path_to_utf8(unc_lower, sizeof(unc_lower), nullptr,
                                            L"\\\\?\\unc\\server\\share"); // [手順] - 小文字の unc の拡張パスを戻す。
-    int rc_device = cplat_internal_native_path_to_utf8(device, sizeof(device), nullptr,
-                                                       L"\\\\.\\pipe\\x"); // [手順] - デバイスのパスを戻す。
-    int rc_volume =
-        cplat_internal_native_path_to_utf8(volume, sizeof(volume), nullptr,
-                                           L"\\\\?\\Volume{1}\\a"); // [手順] - ドライブ以外の拡張パスを戻す。
-    int rc_plain = cplat_internal_native_path_to_utf8(plain, sizeof(plain), nullptr,
-                                                      L"C:\\dir\\a.txt"); // [手順] - 接頭辞のないパスを戻す。
+
+    // [手順] - デバイスのパスを戻す。
+    int rc_device = cplat_internal_native_path_to_utf8(device, sizeof(device), nullptr, L"\\\\.\\pipe\\x");
+
+    // [手順] - ドライブ以外の拡張パスを戻す。
+    int rc_volume = cplat_internal_native_path_to_utf8(volume, sizeof(volume), nullptr, L"\\\\?\\Volume{1}\\a");
+
+    // [手順] - 接頭辞のないパスを戻す。
+    int rc_plain = cplat_internal_native_path_to_utf8(plain, sizeof(plain), nullptr, L"C:\\dir\\a.txt");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc_drive);       // [確認_正常系] - ドライブの戻り値が CPLAT_OK であること。
@@ -548,25 +568,26 @@ TEST(nativePathTest, native_path_to_utf8_reports_buffer_too_small)
     // Pre-Assert
 
     // Act
-    int rc_drive =
-        cplat_internal_native_path_to_utf8(drive, sizeof(drive), nullptr,
-                                           L"\\\\?\\C:\\dir"); // [手順] - 収まらないドライブの拡張パスを戻す。
-    int rc_unc =
-        cplat_internal_native_path_to_utf8(unc, sizeof(unc), nullptr,
-                                           L"\\\\?\\UNC\\server\\share"); // [手順] - 収まらない共有の拡張パスを戻す。
-    int rc_tiny =
-        cplat_internal_native_path_to_utf8(tiny, sizeof(tiny), nullptr,
-                                           L"\\\\?\\UNC\\server"); // [手順] - 出力先が 2 バイトの共有の拡張パスを戻す。
+    // [手順] - 収まらないドライブの拡張パスを戻す。
+    int rc_drive = cplat_internal_native_path_to_utf8(drive, sizeof(drive), nullptr, L"\\\\?\\C:\\dir");
+
+    // [手順] - 収まらない共有の拡張パスを戻す。
+    int rc_unc = cplat_internal_native_path_to_utf8(unc, sizeof(unc), nullptr, L"\\\\?\\UNC\\server\\share");
+
+    // [手順] - 出力先が 2 バイトの共有の拡張パスを戻す。
+    int rc_tiny = cplat_internal_native_path_to_utf8(tiny, sizeof(tiny), nullptr, L"\\\\?\\UNC\\server");
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              rc_drive);       // [確認_異常系] - ドライブの戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    // [確認_異常系] - ドライブの戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc_drive);
     EXPECT_EQ('\0', drive[0]); // [確認_異常系] - ドライブの出力先が空文字列になること。
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              rc_unc);       // [確認_異常系] - 共有の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+
+    // [確認_異常系] - 共有の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc_unc);
     EXPECT_EQ('\0', unc[0]); // [確認_異常系] - 共有の出力先が空文字列になること。
-    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL,
-              rc_tiny);       // [確認_異常系] - 3 バイト未満の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+
+    // [確認_異常系] - 3 バイト未満の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
+    EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc_tiny);
     EXPECT_EQ('\0', tiny[0]); // [確認_異常系] - 3 バイト未満の出力先が空文字列になること。
 }
 

@@ -27,6 +27,7 @@ TEST(benchStdioTest, stdio_close_failure_is_measurement_failure)
     // [Pre-Assert確認_正常系] - cplat_fopen() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fopen() からセンチネルのストリームを返す。
     EXPECT_CALL(mock, cplat_fopen(_, _, _)).WillOnce(Return(stream));
+
     // [Pre-Assert確認_異常系] - センチネルのストリームを指定した cplat_fclose() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fclose() から CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock, cplat_fclose(stream, _)).WillOnce(Return(CPLAT_ERR_UNKNOWN));

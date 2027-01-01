@@ -89,9 +89,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_text_out_is_null)
     cplat_account_id id = make_valid_id(); // [状態] - 有効な識別子を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        nullptr, CPLAT_ACCOUNT_ID_TEXT_SIZE,
-        &id); // [手順] - text_out に nullptr を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - text_out に nullptr を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(nullptr, CPLAT_ACCOUNT_ID_TEXT_SIZE, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -106,8 +105,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_text_size_is_zero)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, 0U, &id); // [手順] - text_size に 0 を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - text_size に 0 を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, 0U, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -121,8 +120,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_id_is_null)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {'x'}; // [状態] - 出力先を、書き換わったことが分かる値で用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, sizeof(text), nullptr); // [手順] - id に nullptr を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - id に nullptr を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, sizeof(text), nullptr);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -139,8 +138,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_kind_is_none)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {'x'}; // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 不正な識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - 不正な識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -157,8 +156,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_size_is_zero)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {'x'}; // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 不正な識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - 不正な識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -175,8 +174,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_size_exceeds_max)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {'x'}; // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 不正な識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - 不正な識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -193,9 +192,8 @@ TEST(accountIdTest, to_string_accepts_nonzero_bytes_after_size)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, sizeof(text),
-        &id); // [手順] - size より後ろに 0 でない値がある識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - size より後ろに 0 でない値がある識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);  // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -209,9 +207,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_null)
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, nullptr,
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - text に nullptr を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - text に nullptr を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, nullptr, CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -226,9 +223,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_empty)
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - text に空文字列を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - text に空文字列を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -242,9 +238,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_id_out_is_null)
     // Arrange
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        nullptr, kValidIdText,
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - id_out に nullptr を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - id_out に nullptr を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(nullptr, kValidIdText, CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -258,9 +253,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_kind_is_none)
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, kValidIdText,
-        CPLAT_ACCOUNT_KIND_NONE); // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, kValidIdText, CPLAT_ACCOUNT_KIND_NONE);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -276,8 +270,8 @@ TEST(accountIdTest, equals_returns_one_when_values_are_same)
     cplat_account_id right = make_valid_id(); // [状態] - 2 つ目の識別子を、1 つ目と同じ値で用意する。
 
     // Act
-    int actual_ret = cplat_account_id_equals(
-        &left, &right); // [手順] - 同じ値の識別子を指定して cplat_account_id_equals() を呼び出す。
+    // [手順] - 同じ値の識別子を指定して cplat_account_id_equals() を呼び出す。
+    int actual_ret = cplat_account_id_equals(&left, &right);
 
     // Assert
     EXPECT_EQ(1, actual_ret); // [確認_正常系] - 戻り値が 1 であること。
@@ -292,8 +286,8 @@ TEST(accountIdTest, equals_returns_zero_when_kind_differs)
     right.kind = CPLAT_ACCOUNT_KIND_GROUP;    // [状態] - 2 つ目の kind だけを GROUP にする。
 
     // Act
-    int actual_ret = cplat_account_id_equals(
-        &left, &right); // [手順] - kind だけが異なる識別子を指定して cplat_account_id_equals() を呼び出す。
+    // [手順] - kind だけが異なる識別子を指定して cplat_account_id_equals() を呼び出す。
+    int actual_ret = cplat_account_id_equals(&left, &right);
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_正常系] - 戻り値が 0 であること。
@@ -308,8 +302,8 @@ TEST(accountIdTest, equals_returns_zero_when_size_differs)
     right.size = left.size - 1U;              // [状態] - 2 つ目の size を 1 小さくする。
 
     // Act
-    int actual_ret = cplat_account_id_equals(
-        &left, &right); // [手順] - size が異なる識別子を指定して cplat_account_id_equals() を呼び出す。
+    // [手順] - size が異なる識別子を指定して cplat_account_id_equals() を呼び出す。
+    int actual_ret = cplat_account_id_equals(&left, &right);
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_正常系] - 戻り値が 0 であること。
@@ -324,8 +318,8 @@ TEST(accountIdTest, equals_returns_zero_when_value_differs)
     right.value[0] ^= 0x01U;                  // [状態] - 2 つ目の value の先頭の 1 bit を反転する。
 
     // Act
-    int actual_ret = cplat_account_id_equals(
-        &left, &right); // [手順] - value が異なる識別子を指定して cplat_account_id_equals() を呼び出す。
+    // [手順] - value が異なる識別子を指定して cplat_account_id_equals() を呼び出す。
+    int actual_ret = cplat_account_id_equals(&left, &right);
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_正常系] - 戻り値が 0 であること。
@@ -340,8 +334,8 @@ TEST(accountIdTest, equals_ignores_bytes_after_size)
     right.value[sizeof(right.value) - 1U] = 0xFFU; // [状態] - 2 つ目の size より後ろの最後の位置へ 0 でない値を置く。
 
     // Act
-    int actual_ret = cplat_account_id_equals(
-        &left, &right); // [手順] - size より後ろだけが異なる識別子を指定して cplat_account_id_equals() を呼び出す。
+    // [手順] - size より後ろだけが異なる識別子を指定して cplat_account_id_equals() を呼び出す。
+    int actual_ret = cplat_account_id_equals(&left, &right);
 
     // Assert
     EXPECT_EQ(1, actual_ret); // [確認_正常系] - 戻り値が 1 であること。
@@ -354,8 +348,8 @@ TEST(accountIdTest, equals_returns_zero_when_left_is_null)
     cplat_account_id right = make_valid_id(); // [状態] - 2 つ目の識別子を、1 つ目と同じ値で用意する。
 
     // Act
-    int actual_ret = cplat_account_id_equals(
-        nullptr, &right); // [手順] - left に nullptr を指定して cplat_account_id_equals() を呼び出す。
+    // [手順] - left に nullptr を指定して cplat_account_id_equals() を呼び出す。
+    int actual_ret = cplat_account_id_equals(nullptr, &right);
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_正常系] - 戻り値が 0 であること。
@@ -368,8 +362,8 @@ TEST(accountIdTest, equals_returns_zero_when_right_is_null)
     cplat_account_id left = make_valid_id(); // [状態] - 1 つ目の識別子を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_equals(
-        &left, nullptr); // [手順] - right に nullptr を指定して cplat_account_id_equals() を呼び出す。
+    // [手順] - right に nullptr を指定して cplat_account_id_equals() を呼び出す。
+    int actual_ret = cplat_account_id_equals(&left, nullptr);
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_正常系] - 戻り値が 0 であること。
@@ -381,8 +375,8 @@ TEST(accountIdTest, equals_returns_zero_when_both_are_null)
     // Arrange
 
     // Act
-    int actual_ret = cplat_account_id_equals(
-        nullptr, nullptr); // [手順] - 両方に nullptr を指定して cplat_account_id_equals() を呼び出す。
+    // [手順] - 両方に nullptr を指定して cplat_account_id_equals() を呼び出す。
+    int actual_ret = cplat_account_id_equals(nullptr, nullptr);
 
     // Assert
     EXPECT_EQ(0, actual_ret); // [確認_正常系] - 戻り値が 0 であること。
@@ -396,14 +390,14 @@ TEST(accountIdTest, internal_from_number_sets_fields)
     const uint32_t kNumber = 0x01020304U;   // [状態] - 数値を用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_from_number(
-        kNumber, CPLAT_ACCOUNT_KIND_GROUP,
-        &id); // [手順] - GROUP を指定して cplat_internal_account_id_from_number() を呼び出す。
+    // [手順] - GROUP を指定して cplat_internal_account_id_from_number() を呼び出す。
+    int actual_ret = cplat_internal_account_id_from_number(kNumber, CPLAT_ACCOUNT_KIND_GROUP, &id);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);              // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_GROUP, id.kind); // [確認_正常系] - kind が GROUP であること。
     EXPECT_EQ(4U, id.size);                       // [確認_正常系] - size が 4 であること。
+
     // [確認_正常系] - value の先頭 4 [byte] が数値のホストのバイト順の値であること。
     EXPECT_EQ(0, std::memcmp(id.value, &kNumber, sizeof(kNumber)));
     EXPECT_EQ(0U, id.value[sizeof(id.value) - 1U]); // [確認_正常系] - value の最後の位置が 0 であること。
@@ -416,9 +410,8 @@ TEST(accountIdTest, internal_from_number_returns_invalid_argument_when_kind_is_n
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_from_number(
-        1U, CPLAT_ACCOUNT_KIND_NONE,
-        &id); // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_internal_account_id_from_number() を呼び出す。
+    // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_internal_account_id_from_number() を呼び出す。
+    int actual_ret = cplat_internal_account_id_from_number(1U, CPLAT_ACCOUNT_KIND_NONE, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -432,9 +425,8 @@ TEST(accountIdTest, internal_from_number_returns_invalid_argument_when_id_out_is
     // Arrange
 
     // Act
-    int actual_ret = cplat_internal_account_id_from_number(
-        1U, CPLAT_ACCOUNT_KIND_USER,
-        nullptr); // [手順] - id_out に nullptr を指定して cplat_internal_account_id_from_number() を呼び出す。
+    // [手順] - id_out に nullptr を指定して cplat_internal_account_id_from_number() を呼び出す。
+    int actual_ret = cplat_internal_account_id_from_number(1U, CPLAT_ACCOUNT_KIND_USER, nullptr);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -449,8 +441,8 @@ TEST(accountIdTest, internal_to_number_returns_number)
     uint32_t number = 0U;                              // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_to_number(
-        &id, &number); // [手順] - cplat_internal_account_id_to_number() を呼び出す。
+    // [手順] - cplat_internal_account_id_to_number() を呼び出す。
+    int actual_ret = cplat_internal_account_id_to_number(&id, &number);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -466,8 +458,8 @@ TEST(accountIdTest, internal_to_number_returns_invalid_argument_when_size_is_not
     uint32_t number = 0xAAAAAAAAU;            // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_to_number(
-        &id, &number); // [手順] - 不正な識別子を指定して cplat_internal_account_id_to_number() を呼び出す。
+    // [手順] - 不正な識別子を指定して cplat_internal_account_id_to_number() を呼び出す。
+    int actual_ret = cplat_internal_account_id_to_number(&id, &number);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -484,8 +476,8 @@ TEST(accountIdTest, internal_to_number_returns_invalid_argument_when_kind_is_non
     uint32_t number = 0xAAAAAAAAU;            // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_to_number(
-        &id, &number); // [手順] - 不正な識別子を指定して cplat_internal_account_id_to_number() を呼び出す。
+    // [手順] - 不正な識別子を指定して cplat_internal_account_id_to_number() を呼び出す。
+    int actual_ret = cplat_internal_account_id_to_number(&id, &number);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -501,14 +493,16 @@ TEST(accountIdTest, internal_to_number_returns_invalid_argument_when_arguments_a
     uint32_t number = 0U;                     // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret_id = cplat_internal_account_id_to_number(
-        nullptr, &number); // [手順] - id に nullptr を指定して cplat_internal_account_id_to_number() を呼び出す。
-    int actual_ret_number = cplat_internal_account_id_to_number(
-        &id, nullptr); // [手順] - number_out に nullptr を指定して cplat_internal_account_id_to_number() を呼び出す。
+    // [手順] - id に nullptr を指定して cplat_internal_account_id_to_number() を呼び出す。
+    int actual_ret_id = cplat_internal_account_id_to_number(nullptr, &number);
+
+    // [手順] - number_out に nullptr を指定して cplat_internal_account_id_to_number() を呼び出す。
+    int actual_ret_number = cplat_internal_account_id_to_number(&id, nullptr);
 
     // Assert
     // [確認_異常系] - id が nullptr の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_id);
+
     // [確認_異常系] - number_out が nullptr の場合の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_number);
 }
@@ -517,14 +511,13 @@ TEST(accountIdTest, internal_to_number_returns_invalid_argument_when_arguments_a
 TEST(accountIdTest, internal_from_sid_bytes_creates_id)
 {
     // Arrange
-    const uint8_t kSid[] = {1U, 1U, 0U,  0U, 0U, 0U,
-                            0U, 5U, 18U, 0U, 0U, 0U}; // [状態] - S-1-5-18 のバイト列を用意する。
-    cplat_account_id id = make_filled_id();           // [状態] - 出力先を、識別できる値で埋めて用意する。
+    // [状態] - S-1-5-18 のバイト列を用意する。
+    const uint8_t kSid[] = {1U, 1U, 0U, 0U, 0U, 0U, 0U, 5U, 18U, 0U, 0U, 0U};
+    cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_from_sid_bytes(
-        kSid, sizeof(kSid), CPLAT_ACCOUNT_KIND_GROUP,
-        &id); // [手順] - GROUP を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    // [手順] - GROUP を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    int actual_ret = cplat_internal_account_id_from_sid_bytes(kSid, sizeof(kSid), CPLAT_ACCOUNT_KIND_GROUP, &id);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                         // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -542,9 +535,8 @@ TEST(accountIdTest, internal_from_sid_bytes_accepts_fifteen_sub_authorities)
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_from_sid_bytes(
-        sid, sizeof(sid), CPLAT_ACCOUNT_KIND_USER,
-        &id); // [手順] - cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    // [手順] - cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    int actual_ret = cplat_internal_account_id_from_sid_bytes(sid, sizeof(sid), CPLAT_ACCOUNT_KIND_USER, &id);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -555,15 +547,14 @@ TEST(accountIdTest, internal_from_sid_bytes_accepts_fifteen_sub_authorities)
 TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_revision_is_two)
 {
     // Arrange
-    uint8_t sid[72] = {1U, 1U, 0U, 0U, 0U,
-                       0U, 0U, 5U, 18U};    // [状態] - S-1-5-18 のバイト列を、余裕のある配列に用意する。
+    // [状態] - S-1-5-18 のバイト列を、余裕のある配列に用意する。
+    uint8_t sid[72] = {1U, 1U, 0U, 0U, 0U, 0U, 0U, 5U, 18U};
     sid[0] = 2U;                            // [状態] - 版を 2 にする。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_from_sid_bytes(
-        sid, 12U, CPLAT_ACCOUNT_KIND_USER,
-        &id); // [手順] - 版が 2 のバイト列を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    // [手順] - 版が 2 のバイト列を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    int actual_ret = cplat_internal_account_id_from_sid_bytes(sid, 12U, CPLAT_ACCOUNT_KIND_USER, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -575,15 +566,14 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_revisi
 TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_sub_authority_count_is_zero)
 {
     // Arrange
-    uint8_t sid[72] = {1U, 1U, 0U, 0U, 0U,
-                       0U, 0U, 5U, 18U};    // [状態] - S-1-5-18 のバイト列を、余裕のある配列に用意する。
+    // [状態] - S-1-5-18 のバイト列を、余裕のある配列に用意する。
+    uint8_t sid[72] = {1U, 1U, 0U, 0U, 0U, 0U, 0U, 5U, 18U};
     sid[1] = 0U;                            // [状態] - 副権限の数を 0 にする。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_from_sid_bytes(
-        sid, 8U, CPLAT_ACCOUNT_KIND_USER,
-        &id); // [手順] - 副権限が 0 個のバイト列を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    // [手順] - 副権限が 0 個のバイト列を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    int actual_ret = cplat_internal_account_id_from_sid_bytes(sid, 8U, CPLAT_ACCOUNT_KIND_USER, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -595,15 +585,14 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_sub_au
 TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_sub_authority_count_is_sixteen)
 {
     // Arrange
-    uint8_t sid[72] = {1U, 1U, 0U, 0U, 0U,
-                       0U, 0U, 5U, 18U};    // [状態] - S-1-5-18 のバイト列を、余裕のある配列に用意する。
+    // [状態] - S-1-5-18 のバイト列を、余裕のある配列に用意する。
+    uint8_t sid[72] = {1U, 1U, 0U, 0U, 0U, 0U, 0U, 5U, 18U};
     sid[1] = 16U;                           // [状態] - 副権限の数を 16 にする。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_from_sid_bytes(
-        sid, 72U, CPLAT_ACCOUNT_KIND_USER,
-        &id); // [手順] - 副権限が 16 個 (長さ 72 [byte]) のバイト列を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    // [手順] - 副権限が 16 個 (長さ 72 [byte]) のバイト列を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    int actual_ret = cplat_internal_account_id_from_sid_bytes(sid, 72U, CPLAT_ACCOUNT_KIND_USER, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -615,14 +604,13 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_sub_au
 TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_size_does_not_match_count)
 {
     // Arrange
-    uint8_t sid[72] = {1U, 1U, 0U, 0U, 0U,
-                       0U, 0U, 5U, 18U};    // [状態] - S-1-5-18 のバイト列を、余裕のある配列に用意する。
+    // [状態] - S-1-5-18 のバイト列を、余裕のある配列に用意する。
+    uint8_t sid[72] = {1U, 1U, 0U, 0U, 0U, 0U, 0U, 5U, 18U};
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_from_sid_bytes(
-        sid, 16U, CPLAT_ACCOUNT_KIND_USER,
-        &id); // [手順] - 副権限が 1 個で長さが 16 [byte] のバイト列を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    // [手順] - 副権限が 1 個で長さが 16 [byte] のバイト列を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    int actual_ret = cplat_internal_account_id_from_sid_bytes(sid, 16U, CPLAT_ACCOUNT_KIND_USER, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -637,9 +625,8 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_sid_is
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_from_sid_bytes(
-        nullptr, 12U, CPLAT_ACCOUNT_KIND_USER,
-        &id); // [手順] - sid に nullptr を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    // [手順] - sid に nullptr を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    int actual_ret = cplat_internal_account_id_from_sid_bytes(nullptr, 12U, CPLAT_ACCOUNT_KIND_USER, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -651,14 +638,13 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_sid_is
 TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_kind_is_none)
 {
     // Arrange
-    uint8_t sid[72] = {1U, 1U, 0U, 0U, 0U,
-                       0U, 0U, 5U, 18U};    // [状態] - S-1-5-18 のバイト列を、余裕のある配列に用意する。
+    // [状態] - S-1-5-18 のバイト列を、余裕のある配列に用意する。
+    uint8_t sid[72] = {1U, 1U, 0U, 0U, 0U, 0U, 0U, 5U, 18U};
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_internal_account_id_from_sid_bytes(
-        sid, 12U, CPLAT_ACCOUNT_KIND_NONE,
-        &id); // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    int actual_ret = cplat_internal_account_id_from_sid_bytes(sid, 12U, CPLAT_ACCOUNT_KIND_NONE, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -670,13 +656,12 @@ TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_kind_i
 TEST(accountIdTest, internal_from_sid_bytes_returns_invalid_argument_when_id_out_is_null)
 {
     // Arrange
-    uint8_t sid[72] = {1U, 1U, 0U, 0U, 0U,
-                       0U, 0U, 5U, 18U}; // [状態] - S-1-5-18 のバイト列を、余裕のある配列に用意する。
+    // [状態] - S-1-5-18 のバイト列を、余裕のある配列に用意する。
+    uint8_t sid[72] = {1U, 1U, 0U, 0U, 0U, 0U, 0U, 5U, 18U};
 
     // Act
-    int actual_ret = cplat_internal_account_id_from_sid_bytes(
-        sid, 12U, CPLAT_ACCOUNT_KIND_USER,
-        nullptr); // [手順] - id_out に nullptr を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    // [手順] - id_out に nullptr を指定して cplat_internal_account_id_from_sid_bytes() を呼び出す。
+    int actual_ret = cplat_internal_account_id_from_sid_bytes(sid, 12U, CPLAT_ACCOUNT_KIND_USER, nullptr);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -693,17 +678,20 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_zero)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 文字列の出力先を用意する。
 
     // Act
-    int actual_ret_parse = cplat_account_id_from_string(
-        &id, "0", CPLAT_ACCOUNT_KIND_USER); // [手順] - "0" を指定して cplat_account_id_from_string() を呼び出す。
-    int actual_ret_format = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - "0" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret_parse = cplat_account_id_from_string(&id, "0", CPLAT_ACCOUNT_KIND_USER);
+
+    // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret_format = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+
     // [確認_正常系] - kind が指定した種別であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(4U, id.size); // [確認_正常系] - size が 4 であること。
+
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("0", text); // [確認_正常系] - text が "0" であること。
@@ -717,17 +705,20 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_1000)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 文字列の出力先を用意する。
 
     // Act
-    int actual_ret_parse = cplat_account_id_from_string(
-        &id, "1000", CPLAT_ACCOUNT_KIND_USER); // [手順] - "1000" を指定して cplat_account_id_from_string() を呼び出す。
-    int actual_ret_format = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - "1000" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret_parse = cplat_account_id_from_string(&id, "1000", CPLAT_ACCOUNT_KIND_USER);
+
+    // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret_format = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+
     // [確認_正常系] - kind が指定した種別であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(4U, id.size); // [確認_正常系] - size が 4 であること。
+
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("1000", text); // [確認_正常系] - text が "1000" であること。
@@ -741,18 +732,20 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_uint32_max)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 文字列の出力先を用意する。
 
     // Act
-    int actual_ret_parse = cplat_account_id_from_string(
-        &id, "4294967295",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "4294967295" を指定して cplat_account_id_from_string() を呼び出す。
-    int actual_ret_format = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - "4294967295" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret_parse = cplat_account_id_from_string(&id, "4294967295", CPLAT_ACCOUNT_KIND_USER);
+
+    // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret_format = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+
     // [確認_正常系] - kind が指定した種別であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(4U, id.size); // [確認_正常系] - size が 4 であること。
+
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("4294967295", text); // [確認_正常系] - text が "4294967295" であること。
@@ -766,18 +759,20 @@ TEST(accountIdTest, from_string_and_to_string_keep_group_kind)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 文字列の出力先を用意する。
 
     // Act
-    int actual_ret_parse = cplat_account_id_from_string(
-        &id, "1000",
-        CPLAT_ACCOUNT_KIND_GROUP); // [手順] - "1000" を指定して cplat_account_id_from_string() を呼び出す。
-    int actual_ret_format = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - "1000" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret_parse = cplat_account_id_from_string(&id, "1000", CPLAT_ACCOUNT_KIND_GROUP);
+
+    // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret_format = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+
     // [確認_正常系] - kind が指定した種別であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_GROUP, id.kind);
     EXPECT_EQ(4U, id.size); // [確認_正常系] - size が 4 であること。
+
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("1000", text); // [確認_正常系] - text が "1000" であること。
@@ -790,8 +785,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_plus_sign
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "+1", CPLAT_ACCOUNT_KIND_USER); // [手順] - "+1" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "+1" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "+1", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -806,8 +801,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_minus_sig
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "-1", CPLAT_ACCOUNT_KIND_USER); // [手順] - "-1" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "-1" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "-1", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -822,8 +817,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_leading_s
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, " 1", CPLAT_ACCOUNT_KIND_USER); // [手順] - " 1" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - " 1" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, " 1", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -838,8 +833,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_trailing_
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "1 ", CPLAT_ACCOUNT_KIND_USER); // [手順] - "1 " を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "1 " を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "1 ", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -854,8 +849,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_letter)
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "1a", CPLAT_ACCOUNT_KIND_USER); // [手順] - "1a" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "1a" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "1a", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -870,8 +865,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_hex_prefi
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "0x10", CPLAT_ACCOUNT_KIND_USER); // [手順] - "0x10" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "0x10" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "0x10", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -886,9 +881,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_has_sid_text)
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "S-1-5-18",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-18" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "S-1-5-18" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "S-1-5-18", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -903,9 +897,8 @@ TEST(accountIdTest, from_string_returns_out_of_range_when_text_exceeds_uint32_ma
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "4294967296",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "4294967296" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "4294967296" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "4294967296", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
@@ -919,9 +912,8 @@ TEST(accountIdTest, from_string_returns_out_of_range_when_text_has_many_digits)
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "99999999999999999999",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "99999999999999999999" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "99999999999999999999" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "99999999999999999999", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
@@ -936,9 +928,8 @@ TEST(accountIdTest, to_string_returns_buffer_too_small_when_size_is_one_short)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {'x'}; // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, 4U,
-        &id); // [手順] - 必要な大きさ (5 [byte]) より 1 小さい 4 を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - 必要な大きさ (5 [byte]) より 1 小さい 4 を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, 4U, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -954,8 +945,8 @@ TEST(accountIdTest, to_string_succeeds_when_size_is_exact)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, 5U, &id); // [手順] - 必要な大きさ (5 [byte]) を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - 必要な大きさ (5 [byte]) を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, 5U, &id);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -971,8 +962,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_size_is_eight)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - size が 8 の識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - size が 8 の識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -989,18 +980,20 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_system_sid)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 文字列の出力先を用意する。
 
     // Act
-    int actual_ret_parse = cplat_account_id_from_string(
-        &id, "S-1-5-18",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-18" を指定して cplat_account_id_from_string() を呼び出す。
-    int actual_ret_format = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - "S-1-5-18" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret_parse = cplat_account_id_from_string(&id, "S-1-5-18", CPLAT_ACCOUNT_KIND_USER);
+
+    // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret_format = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+
     // [確認_正常系] - kind が指定した種別であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(12U, id.size); // [確認_正常系] - size が 12 であること。
+
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("S-1-5-18", text); // [確認_正常系] - text が "S-1-5-18" であること。
@@ -1014,18 +1007,20 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_domain_sid)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 文字列の出力先を用意する。
 
     // Act
-    int actual_ret_parse = cplat_account_id_from_string(
-        &id, "S-1-5-21-1-2-3-1001",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-21-1-2-3-1001" を指定して cplat_account_id_from_string() を呼び出す。
-    int actual_ret_format = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - "S-1-5-21-1-2-3-1001" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret_parse = cplat_account_id_from_string(&id, "S-1-5-21-1-2-3-1001", CPLAT_ACCOUNT_KIND_USER);
+
+    // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret_format = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+
     // [確認_正常系] - kind が指定した種別であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(28U, id.size); // [確認_正常系] - size が 28 であること。
+
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("S-1-5-21-1-2-3-1001", text); // [確認_正常系] - text が "S-1-5-21-1-2-3-1001" であること。
@@ -1039,18 +1034,20 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_authority_2_pow_32)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 文字列の出力先を用意する。
 
     // Act
-    int actual_ret_parse = cplat_account_id_from_string(
-        &id, "S-1-0x100000000-5",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-0x100000000-5" を指定して cplat_account_id_from_string() を呼び出す。
-    int actual_ret_format = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - "S-1-0x100000000-5" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret_parse = cplat_account_id_from_string(&id, "S-1-0x100000000-5", CPLAT_ACCOUNT_KIND_USER);
+
+    // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret_format = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+
     // [確認_正常系] - kind が指定した種別であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(12U, id.size); // [確認_正常系] - size が 12 であること。
+
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("S-1-0x100000000-5", text); // [確認_正常系] - text が "S-1-0x100000000-5" であること。
@@ -1064,18 +1061,20 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_authority_2_pow_40)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 文字列の出力先を用意する。
 
     // Act
-    int actual_ret_parse = cplat_account_id_from_string(
-        &id, "S-1-0x10000000000-5",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-0x10000000000-5" を指定して cplat_account_id_from_string() を呼び出す。
-    int actual_ret_format = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - "S-1-0x10000000000-5" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret_parse = cplat_account_id_from_string(&id, "S-1-0x10000000000-5", CPLAT_ACCOUNT_KIND_USER);
+
+    // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret_format = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+
     // [確認_正常系] - kind が指定した種別であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(12U, id.size); // [確認_正常系] - size が 12 であること。
+
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("S-1-0x10000000000-5", text); // [確認_正常系] - text が "S-1-0x10000000000-5" であること。
@@ -1089,20 +1088,24 @@ TEST(accountIdTest, from_string_and_to_string_round_trip_fifteen_sub_authorities
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 文字列の出力先を用意する。
 
     // Act
-    int actual_ret_parse = cplat_account_id_from_string(
-        &id, "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15" を指定して cplat_account_id_from_string() を呼び出す。
-    int actual_ret_format = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret_parse =
+        cplat_account_id_from_string(&id, "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15", CPLAT_ACCOUNT_KIND_USER);
+
+    // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret_format = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+
     // [確認_正常系] - kind が指定した種別であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_USER, id.kind);
     EXPECT_EQ(68U, id.size); // [確認_正常系] - size が 68 であること。
+
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
+
     // [確認_正常系] - text が "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15" であること。
     EXPECT_STREQ("S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15", text);
 }
@@ -1115,18 +1118,20 @@ TEST(accountIdTest, from_string_and_to_string_keep_group_kind)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 文字列の出力先を用意する。
 
     // Act
-    int actual_ret_parse = cplat_account_id_from_string(
-        &id, "S-1-5-32-544",
-        CPLAT_ACCOUNT_KIND_GROUP); // [手順] - "S-1-5-32-544" を指定して cplat_account_id_from_string() を呼び出す。
-    int actual_ret_format = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - "S-1-5-32-544" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret_parse = cplat_account_id_from_string(&id, "S-1-5-32-544", CPLAT_ACCOUNT_KIND_GROUP);
+
+    // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret_format = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_正常系] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+
     // [確認_正常系] - kind が指定した種別であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_GROUP, id.kind);
     EXPECT_EQ(16U, id.size); // [確認_正常系] - size が 16 であること。
+
     // [確認_正常系] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ("S-1-5-32-544", text); // [確認_正常系] - text が "S-1-5-32-544" であること。
@@ -1139,9 +1144,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_revision_t
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "S-2-5-18",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-2-5-18" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "S-2-5-18" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "S-2-5-18", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1156,9 +1160,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_no_sub_aut
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "S-1-5",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "S-1-5" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "S-1-5", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1173,9 +1176,9 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_sixteen_su
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret =
+        cplat_account_id_from_string(&id, "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15-16", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1190,8 +1193,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_alias)
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "BA", CPLAT_ACCOUNT_KIND_USER); // [手順] - "BA" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "BA" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "BA", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1206,9 +1209,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_negative)
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "S-1--5",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1--5" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "S-1--5" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "S-1--5", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1223,9 +1225,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_trailing_s
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "S-1-5-18 ",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-18 " を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "S-1-5-18 " を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "S-1-5-18 ", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1240,9 +1241,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_leading_sp
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, " S-1-5-18",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - " S-1-5-18" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - " S-1-5-18" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, " S-1-5-18", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1257,9 +1257,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_lower_case
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "s-1-5-18",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "s-1-5-18" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "s-1-5-18" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "s-1-5-18", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1274,9 +1273,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_trailing_h
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "S-1-5-18-",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-18-" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "S-1-5-18-" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "S-1-5-18-", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1291,9 +1289,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_sub_author
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "S-1-5-4294967296",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-5-4294967296" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "S-1-5-4294967296" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "S-1-5-4294967296", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1308,9 +1305,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_authority_
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "S-1-4294967296-5",
-        CPLAT_ACCOUNT_KIND_USER); // [手順] - "S-1-4294967296-5" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "S-1-4294967296-5" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "S-1-4294967296-5", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1325,8 +1321,8 @@ TEST(accountIdTest, from_string_returns_invalid_argument_when_text_is_number)
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
 
     // Act
-    int actual_ret = cplat_account_id_from_string(
-        &id, "1000", CPLAT_ACCOUNT_KIND_USER); // [手順] - "1000" を指定して cplat_account_id_from_string() を呼び出す。
+    // [手順] - "1000" を指定して cplat_account_id_from_string() を呼び出す。
+    int actual_ret = cplat_account_id_from_string(&id, "1000", CPLAT_ACCOUNT_KIND_USER);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1342,9 +1338,8 @@ TEST(accountIdTest, to_string_returns_buffer_too_small_when_size_is_one_short)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {'x'}; // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, 8U,
-        &id); // [手順] - 必要な大きさ (9 [byte]) より 1 小さい 8 を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - 必要な大きさ (9 [byte]) より 1 小さい 8 を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, 8U, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -1360,8 +1355,8 @@ TEST(accountIdTest, to_string_succeeds_when_size_is_exact)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, 9U, &id); // [手順] - 必要な大きさ (9 [byte]) を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - 必要な大きさ (9 [byte]) を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, 9U, &id);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -1376,8 +1371,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_size_is_four)
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, sizeof(text), &id); // [手順] - size が 4 の識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - size が 4 の識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1393,9 +1388,8 @@ TEST(accountIdTest, to_string_returns_invalid_argument_when_sub_authority_count_
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0}; // [状態] - 出力先を用意する。
 
     // Act
-    int actual_ret = cplat_account_id_to_string(
-        text, sizeof(text),
-        &id); // [手順] - 副権限の数と size が合わない識別子を指定して cplat_account_id_to_string() を呼び出す。
+    // [手順] - 副権限の数と size が合わない識別子を指定して cplat_account_id_to_string() を呼び出す。
+    int actual_ret = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1413,6 +1407,7 @@ void PrintTo(const AuthorityTextParam &, std::ostream *);
 void PrintTo(const AuthorityTextParam &p, std::ostream *os)
 {
     *os << "name: \"" << p.name << "\", text: \"" << p.text << "\", expected: ";
+
     if (p.expected != nullptr)
     {
         *os << "\"" << p.expected << "\"";
@@ -1437,12 +1432,14 @@ TEST_P(accountIdAuthorityTextTest, from_string_reads_hex_authority)
     // Act
     // [手順] - 文字列を指定して cplat_account_id_from_string() を呼び出す。
     const int actual_ret_parse = cplat_account_id_from_string(&id, GetParam().text, CPLAT_ACCOUNT_KIND_USER);
+
     // [手順] - 得た識別子を指定して cplat_account_id_to_string() を呼び出す。
     const int actual_ret_format = cplat_account_id_to_string(text, sizeof(text), &id);
 
     // Assert
     // [確認_正常系 回数=PARAM] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_parse);
+
     // [確認_正常系 回数=PARAM] - cplat_account_id_to_string() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_format);
     EXPECT_STREQ(GetParam().expected, text); // [確認_正常系 回数=PARAM] - text が、正規の書式の文字列であること。
@@ -1505,10 +1502,12 @@ void PrintTo(const AuthorityBytesParam &, std::ostream *);
 void PrintTo(const AuthorityBytesParam &p, std::ostream *os)
 {
     *os << "name: \"" << p.name << "\", authority: {";
+
     for (size_t i = 0U; i < sizeof(p.authority.Value); i++)
     {
         *os << (i == 0U ? "" : ", ") << static_cast<int>(p.authority.Value[i]);
     }
+
     *os << "}, expected: \"" << p.expected << "\"";
 }
 
@@ -1527,6 +1526,7 @@ TEST_P(accountIdOsSidTextTest, to_string_matches_os_text)
     const char *reference = "grammar";
     cplat_account_id id = {};
     char text[CPLAT_ACCOUNT_ID_TEXT_SIZE] = {0};
+
     // [状態] - 副権限が 5 の SID のバイト列を用意する。
     const uint8_t bytes[] = {1U,
                              1U,
@@ -1540,10 +1540,12 @@ TEST_P(accountIdOsSidTextTest, to_string_matches_os_text)
                              0U,
                              0U,
                              0U};
+
     // [状態] - SID のバイト列から識別子を作る。
     // [状態確認] - cplat_internal_account_id_from_sid_bytes() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_internal_account_id_from_sid_bytes(bytes, sizeof(bytes), CPLAT_ACCOUNT_KIND_USER, &id));
     (void)strcpy_s(expected, GetParam().expected); // [状態] - 定めた書式の文字列を期待値とする。
+
     // [状態] - OS が SID を文字列にできる場合は、OS の出力を期待値とする。
     if (AllocateAndInitializeSid(&authority, 1U, 5U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, &sid) &&
         ConvertSidToStringSidW(sid, &os_text))
@@ -1553,6 +1555,7 @@ TEST_P(accountIdOsSidTextTest, to_string_matches_os_text)
                                          static_cast<int>(sizeof(expected)), nullptr, nullptr));
         reference = "os";
     }
+
     std::cout << "sid_reference: " << reference << std::endl; // [状態] - 比較に使った期待値の種類を結果に記録する。
 
     // Act
@@ -1565,6 +1568,7 @@ TEST_P(accountIdOsSidTextTest, to_string_matches_os_text)
 
     // Cleanup
     (void)LocalFree(os_text);
+
     if (sid != nullptr)
     {
         (void)FreeSid(sid);

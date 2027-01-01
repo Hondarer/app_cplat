@@ -61,8 +61,10 @@ class stdioTempTest : public testing::Test
     {
         // [状態] - cplat_getenv() から、TMPDIR として空文字列を書き込んで CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat_, cplat_getenv(StrEq("TMPDIR"), _, _, _, _)).WillByDefault(getenv_empty_tmpdir);
+
         // [状態] - close() から 0 を返すように既定動作を設定する。
         ON_CALL(mock_unistd_, close(_, _, _, _)).WillByDefault(Return(0));
+
         // [状態] - unlink() から 0 を返すように既定動作を設定する。
         ON_CALL(mock_unistd_, unlink(_, _, _, _)).WillByDefault(Return(0));
     }
@@ -91,13 +93,14 @@ TEST_F(stdioTempTest, opens_writable_file_and_reports_path)
     EXPECT_CALL(mock_unistd_, mkostemp(_, _, _, path, O_CLOEXEC))
         .WillOnce([](const char *, int, const char *, char *tmpl, int)
                   { return resolve_mkostemp(tmpl, "/tmp/ptrAAAAAA"); });
+
     // [Pre-Assert確認_正常系] - fdopen() が kFakeFd、"wb" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fdopen() から、センチネル ストリームを返す。
     EXPECT_CALL(mock_stdio_, fdopen(_, _, _, kFakeFd, StrEq("wb"))).WillOnce(Return(kStream));
 
     // Act
-    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path),
-                                nullptr); // [手順] - prefix "ptr"、モード "wb" で cplat_fopen_temp() を呼び出す。
+    // [手順] - prefix "ptr"、モード "wb" で cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path), nullptr);
 
     // Assert
     EXPECT_EQ(kStream, fp);               // [確認_正常系] - cplat_fopen_temp() の戻り値が kStream であること。
@@ -122,21 +125,24 @@ TEST_F(stdioTempTest, uses_tmpdir_when_getenv_returns_a_path)
                 buffer[buffer_size - 1u] = '\0';
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_正常系] - mkostemp() が path、O_CLOEXEC を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - mkostemp() から、パスを "/var/tmp/ptrAAAAAA" に書き換えてセンチネル記述子 7 を返す。
     EXPECT_CALL(mock_unistd_, mkostemp(_, _, _, path, O_CLOEXEC))
         .WillOnce([](const char *, int, const char *, char *tmpl, int)
                   { return resolve_mkostemp(tmpl, "/var/tmp/ptrAAAAAA"); });
+
     // [Pre-Assert確認_正常系] - fdopen() が kFakeFd、"wb" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fdopen() から、センチネル ストリームを返す。
     EXPECT_CALL(mock_stdio_, fdopen(_, _, _, kFakeFd, StrEq("wb"))).WillOnce(Return(kStream));
 
     // Act
-    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path),
-                                nullptr); // [手順] - TMPDIR が "/var/tmp" の状態で cplat_fopen_temp() を呼び出す。
+    // [手順] - TMPDIR が "/var/tmp" の状態で cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path), nullptr);
 
     // Assert
     EXPECT_EQ(kStream, fp); // [確認_正常系] - cplat_fopen_temp() の戻り値が kStream であること。
+
     // [確認_正常系] - path が "/var/tmp/ptrAAAAAA" であること。(TMPDIR 配下のパスであることの確認)
     EXPECT_STREQ("/var/tmp/ptrAAAAAA", path);
 }
@@ -163,19 +169,23 @@ TEST_F(stdioTempTest, returns_unique_paths_for_repeated_calls)
                   { return resolve_mkostemp(tmpl, "/tmp/ptrCCCCCC"); })
         .WillOnce([](const char *, int, const char *, char *tmpl, int)
                   { return resolve_mkostemp(tmpl, "/tmp/ptrDDDDDD"); });
+
     // [Pre-Assert確認_正常系] - fdopen() が kFakeFd、"wb" と等しい文字列を指定して 4 回呼び出されること。
     // [Pre-Assert手順] - fdopen() から、センチネル ストリームを返す。
     EXPECT_CALL(mock_stdio_, fdopen(_, _, _, kFakeFd, StrEq("wb"))).Times(4).WillRepeatedly(Return(kStream));
 
     // Act
-    FILE *fp1 = cplat_fopen_temp("ptr", "wb", path1, sizeof(path1),
-                                 nullptr); // [手順] - 1 回目の cplat_fopen_temp() を呼び出す。
-    FILE *fp2 = cplat_fopen_temp("ptr", "wb", path2, sizeof(path2),
-                                 nullptr); // [手順] - 2 回目の cplat_fopen_temp() を呼び出す。
-    FILE *fp3 = cplat_fopen_temp("ptr", "wb", path3, sizeof(path3),
-                                 nullptr); // [手順] - 3 回目の cplat_fopen_temp() を呼び出す。
-    FILE *fp4 = cplat_fopen_temp("ptr", "wb", path4, sizeof(path4),
-                                 nullptr); // [手順] - 4 回目の cplat_fopen_temp() を呼び出す。
+    // [手順] - 1 回目の cplat_fopen_temp() を呼び出す。
+    FILE *fp1 = cplat_fopen_temp("ptr", "wb", path1, sizeof(path1), nullptr);
+
+    // [手順] - 2 回目の cplat_fopen_temp() を呼び出す。
+    FILE *fp2 = cplat_fopen_temp("ptr", "wb", path2, sizeof(path2), nullptr);
+
+    // [手順] - 3 回目の cplat_fopen_temp() を呼び出す。
+    FILE *fp3 = cplat_fopen_temp("ptr", "wb", path3, sizeof(path3), nullptr);
+
+    // [手順] - 4 回目の cplat_fopen_temp() を呼び出す。
+    FILE *fp4 = cplat_fopen_temp("ptr", "wb", path4, sizeof(path4), nullptr);
 
     // Assert
     EXPECT_EQ(kStream, fp1); // [確認_正常系] - 1 回目の cplat_fopen_temp() の戻り値が kStream であること。
@@ -201,16 +211,18 @@ TEST_F(stdioTempTest, prefix_is_part_of_basename)
     EXPECT_CALL(mock_unistd_, mkostemp(_, _, _, path, O_CLOEXEC))
         .WillOnce([](const char *, int, const char *, char *tmpl, int)
                   { return resolve_mkostemp(tmpl, "/tmp/abcAAAAAA"); });
+
     // [Pre-Assert確認_正常系] - fdopen() が kFakeFd、"wb" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fdopen() から、センチネル ストリームを返す。
     EXPECT_CALL(mock_stdio_, fdopen(_, _, _, kFakeFd, StrEq("wb"))).WillOnce(Return(kStream));
 
     // Act
-    FILE *fp = cplat_fopen_temp("abc", "wb", path, sizeof(path),
-                                nullptr); // [手順] - prefix "abc" で cplat_fopen_temp() を呼び出す。
+    // [手順] - prefix "abc" で cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("abc", "wb", path, sizeof(path), nullptr);
 
     // Assert
     EXPECT_EQ(kStream, fp); // [確認_正常系] - cplat_fopen_temp() の戻り値が kStream であること。
+
     // [確認_正常系] - path が "/tmp/abcAAAAAA" であること。(basename に prefix "abc" が含まれることの確認)
     EXPECT_STREQ("/tmp/abcAAAAAA", path);
 }
@@ -228,16 +240,18 @@ TEST_F(stdioTempTest, null_prefix_is_accepted)
     EXPECT_CALL(mock_unistd_, mkostemp(_, _, _, path, O_CLOEXEC))
         .WillOnce([](const char *, int, const char *, char *tmpl, int)
                   { return resolve_mkostemp(tmpl, "/tmp/cu_AAAAAA"); });
+
     // [Pre-Assert確認_正常系] - fdopen() が kFakeFd、"wb" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fdopen() から、センチネル ストリームを返す。
     EXPECT_CALL(mock_stdio_, fdopen(_, _, _, kFakeFd, StrEq("wb"))).WillOnce(Return(kStream));
 
     // Act
-    FILE *fp = cplat_fopen_temp(nullptr, "wb", path, sizeof(path),
-                                nullptr); // [手順] - prefix に nullptr を渡して cplat_fopen_temp() を呼び出す。
+    // [手順] - prefix に nullptr を渡して cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp(nullptr, "wb", path, sizeof(path), nullptr);
 
     // Assert
     EXPECT_EQ(kStream, fp); // [確認_正常系] - prefix が nullptr の cplat_fopen_temp() の戻り値が kStream であること。
+
     // [確認_正常系] - path が "/tmp/cu_AAAAAA" であること。(既定の prefix "cu_" を含むことの確認)
     EXPECT_STREQ("/tmp/cu_AAAAAA", path);
 }
@@ -255,17 +269,19 @@ TEST_F(stdioTempTest, prefix_longer_than_three_chars_is_truncated)
     EXPECT_CALL(mock_unistd_, mkostemp(_, _, _, path, O_CLOEXEC))
         .WillOnce([](const char *, int, const char *, char *tmpl, int)
                   { return resolve_mkostemp(tmpl, "/tmp/abcAAAAAA"); });
+
     // [Pre-Assert確認_正常系] - fdopen() が kFakeFd、"wb" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fdopen() から、センチネル ストリームを返す。
     EXPECT_CALL(mock_stdio_, fdopen(_, _, _, kFakeFd, StrEq("wb"))).WillOnce(Return(kStream));
 
     // Act
-    FILE *fp = cplat_fopen_temp("abcd", "wb", path, sizeof(path),
-                                nullptr); // [手順] - 4 文字の prefix "abcd" で cplat_fopen_temp() を呼び出す。
+    // [手順] - 4 文字の prefix "abcd" で cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("abcd", "wb", path, sizeof(path), nullptr);
 
     // Assert
     // [確認_正常系] - 4 文字以上の prefix でも cplat_fopen_temp() の戻り値が kStream であること。
     EXPECT_EQ(kStream, fp);
+
     // [確認_正常系] - path が "/tmp/abcAAAAAA" であること。(prefix が先頭 3 文字 "abc" に切り詰められたことの確認)
     EXPECT_STREQ("/tmp/abcAAAAAA", path);
 }
@@ -288,16 +304,18 @@ TEST_F(stdioTempTest, empty_prefix_uses_default_prefix)
                 template_path = tmpl;
                 return resolve_mkostemp(tmpl, "/tmp/cu_AAAAAA");
             });
+
     // [Pre-Assert確認_正常系] - fdopen() が kFakeFd、"wb" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fdopen() から、センチネル ストリームを返す。
     EXPECT_CALL(mock_stdio_, fdopen(_, _, _, kFakeFd, StrEq("wb"))).WillOnce(Return(kStream));
 
     // Act
-    FILE *fp = cplat_fopen_temp("", "wb", path, sizeof(path),
-                                nullptr); // [手順] - prefix に空文字列を渡して cplat_fopen_temp() を呼び出す。
+    // [手順] - prefix に空文字列を渡して cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("", "wb", path, sizeof(path), nullptr);
 
     // Assert
     EXPECT_EQ(kStream, fp); // [確認_正常系] - cplat_fopen_temp() の戻り値が kStream であること。
+
     // [確認_正常系] - テンプレートが "/tmp/cu_XXXXXX" であること。(既定の prefix "cu_" を使うことの確認)
     EXPECT_EQ("/tmp/cu_XXXXXX", template_path);
 }
@@ -321,6 +339,7 @@ TEST_F(stdioTempTest, utf8_prefix_is_truncated_at_char_boundary)
                 template_paths.push_back(tmpl);
                 return kFakeFd;
             });
+
     // [Pre-Assert確認_正常系] - fdopen() が kFakeFd、"wb" と等しい文字列を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - fdopen() から、センチネル ストリームを返す。
     EXPECT_CALL(mock_stdio_, fdopen(_, _, _, kFakeFd, StrEq("wb"))).Times(2).WillRepeatedly(Return(kStream));
@@ -329,6 +348,7 @@ TEST_F(stdioTempTest, utf8_prefix_is_truncated_at_char_boundary)
     // [手順] - 3 [byte] の文字 4 つの prefix "あいうえ" で cplat_fopen_temp() を呼び出す。
     FILE *fp_kana =
         cplat_fopen_temp("\xE3\x81\x82\xE3\x81\x84\xE3\x81\x86\xE3\x81\x88", "wb", path, sizeof(path), nullptr);
+
     // [手順] - 1、2、4 [byte] の文字が混在する prefix "a\u00E9\U0001D11Eb" で cplat_fopen_temp() を呼び出す。
     FILE *fp_mixed = cplat_fopen_temp("a\xC3\xA9\xF0\x9D\x84\x9E"
                                       "b",
@@ -338,8 +358,10 @@ TEST_F(stdioTempTest, utf8_prefix_is_truncated_at_char_boundary)
     EXPECT_EQ(kStream, fp_kana);  // [確認_正常系] - "あいうえ" の cplat_fopen_temp() の戻り値が kStream であること。
     EXPECT_EQ(kStream, fp_mixed); // [確認_正常系] - 混在の cplat_fopen_temp() の戻り値が kStream であること。
     ASSERT_EQ(2U, template_paths.size()); // [確認_正常系] - テンプレートが 2 件記録されていること。
+
     // [確認_正常系] - 1 件目のテンプレートが "/tmp/あいうXXXXXX" であること。(文字の途中で切らないことの確認)
     EXPECT_EQ("/tmp/\xE3\x81\x82\xE3\x81\x84\xE3\x81\x86XXXXXX", template_paths[0]);
+
     // [確認_正常系] - 2 件目のテンプレートが "/tmp/a\u00E9\U0001D11EXXXXXX" であること。(4 [byte] の文字を 1 文字と数えることの確認)
     EXPECT_EQ("/tmp/a\xC3\xA9\xF0\x9D\x84\x9EXXXXXX", template_paths[1]);
 }
@@ -355,36 +377,46 @@ TEST_F(stdioTempTest, invalid_utf8_prefix_returns_invalid_encoding)
     cplat_error detail_tail;            // [状態] - 4 文字目が不正な prefix の詳細エラーの受け取り先を用意する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_unistd_, mkostemp(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - mkostemp() が呼び出されないこと。
-    EXPECT_CALL(mock_stdio_, fdopen(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - fdopen() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - mkostemp() が呼び出されないこと。
+    EXPECT_CALL(mock_unistd_, mkostemp(_, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - fdopen() が呼び出されないこと。
+    EXPECT_CALL(mock_stdio_, fdopen(_, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - 後続バイトだけが 4 つ並ぶ prefix で cplat_fopen_temp() を呼び出す。
     FILE *fp_cont = cplat_fopen_temp("\x80\x80\x80\x80", "wb", path, sizeof(path), &detail_cont);
+
     // [手順] - 後続バイトが足りない 3 [byte] の文字の後に "abc" が続く prefix で cplat_fopen_temp() を呼び出す。
     FILE *fp_short = cplat_fopen_temp("\xE3\x81"
                                       "abc",
                                       "wb", path, sizeof(path), &detail_short);
+
     // [手順] - 先頭 3 文字 "abc" の後に、後続バイトのない 2 [byte] の先頭バイトが続く prefix で cplat_fopen_temp() を呼び出す。
     FILE *fp_tail = cplat_fopen_temp("abc\xC3", "wb", path, sizeof(path), &detail_tail);
 
     // Assert
     EXPECT_EQ(nullptr, fp_cont); // [確認_異常系] - 後続バイトだけの prefix の戻り値が nullptr であること。
+
     // [確認_異常系] - 後続バイトだけの prefix の detail の errno が EILSEQ であること。
     EXPECT_EQ(EILSEQ, cplat_error_get_errno(&detail_cont));
+
     // [確認_異常系] - 後続バイトだけの prefix の detail の結果コードが CPLAT_ERR_INVALID_ENCODING であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, cplat_error_to_result(&detail_cont));
     EXPECT_EQ(nullptr, fp_short); // [確認_異常系] - 後続バイトが足りない prefix の戻り値が nullptr であること。
+
     // [確認_異常系] - 後続バイトが足りない prefix の detail の errno が EILSEQ であること。
     EXPECT_EQ(EILSEQ, cplat_error_get_errno(&detail_short));
+
     // [確認_異常系] - 後続バイトが足りない prefix の detail の結果コードが CPLAT_ERR_INVALID_ENCODING であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, cplat_error_to_result(&detail_short));
+
     // [確認_異常系] - 4 文字目が不正な prefix の戻り値が nullptr であること。(切り詰める前の全体を検査することの確認)
     EXPECT_EQ(nullptr, fp_tail);
+
     // [確認_異常系] - 4 文字目が不正な prefix の detail の errno が EILSEQ であること。
     EXPECT_EQ(EILSEQ, cplat_error_get_errno(&detail_tail));
+
     // [確認_異常系] - 4 文字目が不正な prefix の detail の結果コードが CPLAT_ERR_INVALID_ENCODING であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, cplat_error_to_result(&detail_tail));
 }
@@ -402,15 +434,18 @@ TEST_F(stdioTempTest, null_modes_returns_einval)
     // Pre-Assert
 
     // Act
-    FILE *fp = cplat_fopen_temp("ptr", nullptr, path, sizeof(path),
-                                &err); // [手順] - modes に nullptr を渡して cplat_fopen_temp() を呼び出す。
-    cplat_error_get_last(
-        &last_error); // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
+    // [手順] - modes に nullptr を渡して cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", nullptr, path, sizeof(path), &err);
+
+    // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
+    cplat_error_get_last(&last_error);
 
     // Assert
     EXPECT_EQ((FILE *)nullptr, fp); // [確認_異常系] - cplat_fopen_temp() の戻り値が nullptr であること。
+
     // [確認_異常系] - CPLAT_CAUSE_INVALID_ARGUMENT に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
+
     // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(TLS に詳細エラーが記録されたことの確認)
     EXPECT_EQ(1, cplat_error_is_set(&last_error));
 }
@@ -425,11 +460,12 @@ TEST_F(stdioTempTest, null_path_out_returns_einval)
     // Pre-Assert
 
     // Act
-    FILE *fp = cplat_fopen_temp("ptr", "wb", nullptr, 0u,
-                                &err); // [手順] - path_out に nullptr を渡して cplat_fopen_temp() を呼び出す。
+    // [手順] - path_out に nullptr を渡して cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "wb", nullptr, 0u, &err);
 
     // Assert
     EXPECT_EQ((FILE *)nullptr, fp); // [確認_異常系] - cplat_fopen_temp() の戻り値が nullptr であること。
+
     // [確認_異常系] - CPLAT_CAUSE_INVALID_ARGUMENT に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
@@ -445,11 +481,12 @@ TEST_F(stdioTempTest, zero_path_size_returns_einval)
     // Pre-Assert
 
     // Act
-    FILE *fp = cplat_fopen_temp("ptr", "wb", path, 0u,
-                                &err); // [手順] - path_size に 0 を渡して cplat_fopen_temp() を呼び出す。
+    // [手順] - path_size に 0 を渡して cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "wb", path, 0u, &err);
 
     // Assert
     EXPECT_EQ((FILE *)nullptr, fp); // [確認_異常系] - cplat_fopen_temp() の戻り値が nullptr であること。
+
     // [確認_異常系] - CPLAT_CAUSE_INVALID_ARGUMENT に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
@@ -467,11 +504,12 @@ TEST_F(stdioTempTest, path_size_too_small_returns_enametoolong)
     // Pre-Assert
 
     // Act
-    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path),
-                                &err); // [手順] - path_size に 4 を渡して cplat_fopen_temp() を呼び出す。
+    // [手順] - path_size に 4 を渡して cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path), &err);
 
     // Assert
     EXPECT_EQ((FILE *)nullptr, fp); // [確認_異常系] - cplat_fopen_temp() の戻り値が nullptr であること。
+
     // [確認_異常系] - CPLAT_CAUSE_NAME_TOO_LONG に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
 }
@@ -490,11 +528,12 @@ TEST_F(stdioTempTest, tmpdir_buffer_too_small_returns_enametoolong)
     EXPECT_CALL(mock_cplat_, cplat_getenv(StrEq("TMPDIR"), _, _, _, _)).WillOnce(Return(CPLAT_ERR_BUFFER_TOO_SMALL));
 
     // Act
-    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path),
-                                &err); // [手順] - バッファー不足を返す TMPDIR の状態で cplat_fopen_temp() を呼び出す。
+    // [手順] - バッファー不足を返す TMPDIR の状態で cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path), &err);
 
     // Assert
     EXPECT_EQ((FILE *)nullptr, fp); // [確認_異常系] - cplat_fopen_temp() の戻り値が nullptr であること。
+
     // [確認_異常系] - CPLAT_CAUSE_NAME_TOO_LONG に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
 }
@@ -519,11 +558,12 @@ TEST_F(stdioTempTest, mkostemp_failure_reports_errno)
             });
 
     // Act
-    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path),
-                                &err); // [手順] - mkostemp() が失敗する状態で cplat_fopen_temp() を呼び出す。
+    // [手順] - mkostemp() が失敗する状態で cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path), &err);
 
     // Assert
     EXPECT_EQ((FILE *)nullptr, fp); // [確認_異常系] - cplat_fopen_temp() の戻り値が nullptr であること。
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が ENOENT であること。
     EXPECT_EQ(ENOENT, cplat_error_get_errno(&err));
 }
@@ -542,6 +582,7 @@ TEST_F(stdioTempTest, invalid_modes_reports_fdopen_error)
     EXPECT_CALL(mock_unistd_, mkostemp(_, _, _, path, O_CLOEXEC))
         .WillOnce([](const char *, int, const char *, char *tmpl, int)
                   { return resolve_mkostemp(tmpl, "/tmp/ptrAAAAAA"); });
+
     // [Pre-Assert確認_異常系] - fdopen() が kFakeFd、"q" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fdopen() から、errno に EINVAL を設定して nullptr を返す。
     EXPECT_CALL(mock_stdio_, fdopen(_, _, _, kFakeFd, StrEq("q")))
@@ -551,19 +592,22 @@ TEST_F(stdioTempTest, invalid_modes_reports_fdopen_error)
                 errno = EINVAL;
                 return static_cast<FILE *>(nullptr);
             });
+
     // [Pre-Assert確認_異常系] - fdopen() の失敗後に close() が kFakeFd を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(mock_unistd_, close(_, _, _, kFakeFd)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - fdopen() の失敗後に unlink() が "/tmp/ptrAAAAAA" と等しい文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - unlink() から 0 を返す。
     EXPECT_CALL(mock_unistd_, unlink(_, _, _, StrEq("/tmp/ptrAAAAAA"))).WillOnce(Return(0));
 
     // Act
-    FILE *fp = cplat_fopen_temp("ptr", "q", path, sizeof(path),
-                                &err); // [手順] - 不正なモードを指定して cplat_fopen_temp() を呼び出す。
+    // [手順] - 不正なモードを指定して cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "q", path, sizeof(path), &err);
 
     // Assert
     EXPECT_EQ((FILE *)nullptr, fp); // [確認_異常系] - cplat_fopen_temp() の戻り値が nullptr であること。
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&err));
 }
@@ -582,11 +626,12 @@ TEST_F(stdioTempTest, path_formatting_failure_returns_enametoolong)
     EXPECT_CALL(mock_cplat_, cplat_snprintf(_, _, _)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
-    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path),
-                                &err); // [手順] - パス整形が失敗する状態で cplat_fopen_temp() を呼び出す。
+    // [手順] - パス整形が失敗する状態で cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path), &err);
 
     // Assert
     EXPECT_EQ((FILE *)nullptr, fp); // [確認_異常系] - cplat_fopen_temp() の戻り値が nullptr であること。
+
     // [確認_異常系] - CPLAT_CAUSE_NAME_TOO_LONG に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
 }
@@ -607,10 +652,12 @@ DWORD WINAPI stdio_temp_resolver_failing(DWORD, LPWSTR)
 DWORD WINAPI stdio_temp_resolver_from_global(DWORD buffer_capacity, LPWSTR buffer)
 {
     const DWORD len = static_cast<DWORD>(g_temp_dir.size());
+
     if (buffer != nullptr && buffer_capacity > len)
     {
         std::memcpy(buffer, g_temp_dir.c_str(), (g_temp_dir.size() + 1U) * sizeof(wchar_t));
     }
+
     return len;
 }
 
@@ -622,20 +669,22 @@ TEST_F(stdioTempTest, internal_temp_dir_failure_returns_null)
     // Arrange
     char path[PLATFORM_PATH_UTF8_SIZE] = {};
     cplat_error detail;
-    cplat_internal_temp_dir_set_resolver_for_test(
-        stdio_temp_resolver_failing); // [状態] - 一時ディレクトリの取得が ERROR_ACCESS_DENIED で失敗するように差し替える。
+
+    // [状態] - 一時ディレクトリの取得が ERROR_ACCESS_DENIED で失敗するように差し替える。
+    cplat_internal_temp_dir_set_resolver_for_test(stdio_temp_resolver_failing);
 
     // Pre-Assert
 
     // Act
-    FILE *fp =
-        cplat_fopen_temp("ptr", "wb", path, sizeof(path),
-                         &detail); // [手順] - 一時ディレクトリの取得が失敗する状態で cplat_fopen_temp() を呼び出す。
+    // [手順] - 一時ディレクトリの取得が失敗する状態で cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path), &detail);
 
     // Assert
     EXPECT_EQ(nullptr, fp); // [確認_異常系] - cplat_fopen_temp() の戻り値が nullptr であること。
+
     // [確認_異常系] - detail のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&detail));
+
     // [確認_異常系] - detail の Win32 エラーが ERROR_ACCESS_DENIED であること。
     EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED, cplat_error_get_windows_error(&detail));
 
@@ -659,8 +708,8 @@ TEST_F(stdioTempTest, reports_path_with_default_prefix_under_temp_dir)
     // Pre-Assert
 
     // Act
-    FILE *fp = cplat_fopen_temp(nullptr, "wb", path, sizeof(path),
-                                nullptr); // [手順] - prefix に nullptr を渡して cplat_fopen_temp() を呼び出す。
+    // [手順] - prefix に nullptr を渡して cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp(nullptr, "wb", path, sizeof(path), nullptr);
     if (fp != nullptr)
     {
         close_result = std::fclose(fp);                                   // [手順] - ストリームを閉じる。
@@ -669,6 +718,7 @@ TEST_F(stdioTempTest, reports_path_with_default_prefix_under_temp_dir)
 
     // Assert
     EXPECT_NE(nullptr, fp); // [確認_正常系] - cplat_fopen_temp() の戻り値が nullptr 以外であること。
+
     // [確認_正常系] - path が、区切りを '/' にした作業用のディレクトリの直下の "cu_" + 16 進 16 文字 + ".tmp" であること。
     EXPECT_TRUE(is_temp_file_path(path, to_utf8_with_slashes(work.dir()), "cu_"));
     EXPECT_EQ(0, close_result); // [確認_正常系] - fclose() の戻り値が 0 であること。
@@ -702,26 +752,31 @@ TEST_F(stdioTempTest, utf8_prefix_is_converted_and_truncated_to_three_chars)
     if (kana_fp != nullptr)
     {
         kana_close = std::fclose(kana_fp); // [手順] - ストリームを閉じる。
+
         // [手順] - 作成されたファイルを削除する。
         kana_deleted = DeleteFileW(utf8_path_to_backslash_wide(kana_path).c_str());
     }
+
     // [手順] - サロゲート ペアで表す文字 U+1D11E を 4 つ並べた prefix で cplat_fopen_temp() を呼び出す。
     FILE *clef_fp = cplat_fopen_temp("\xF0\x9D\x84\x9E\xF0\x9D\x84\x9E\xF0\x9D\x84\x9E\xF0\x9D\x84\x9E", "wb",
                                      clef_path, sizeof(clef_path), nullptr);
     if (clef_fp != nullptr)
     {
         clef_close = std::fclose(clef_fp); // [手順] - ストリームを閉じる。
+
         // [手順] - 作成されたファイルを削除する。
         clef_deleted = DeleteFileW(utf8_path_to_backslash_wide(clef_path).c_str());
     }
 
     // Assert
     EXPECT_NE(nullptr, kana_fp); // [確認_正常系] - "あいうえ" の cplat_fopen_temp() の戻り値が nullptr 以外であること。
+
     // [確認_正常系] - kana_path が、作業用のディレクトリの直下の "あいう" + 16 進 16 文字 + ".tmp" であること。
     EXPECT_TRUE(is_temp_file_path(kana_path, to_utf8_with_slashes(work.dir()), "\xE3\x81\x82\xE3\x81\x84\xE3\x81\x86"));
     EXPECT_EQ(0, kana_close);       // [確認_正常系] - 1 つ目の fclose() の戻り値が 0 であること。
     EXPECT_NE(FALSE, kana_deleted); // [確認_正常系] - 1 つ目のファイルを削除できたこと。
     EXPECT_NE(nullptr, clef_fp);    // [確認_正常系] - U+1D11E の cplat_fopen_temp() の戻り値が nullptr 以外であること。
+
     // [確認_正常系] - clef_path が、U+1D11E を 3 つ並べた接頭辞 + 16 進 16 文字 + ".tmp" であること。
     EXPECT_TRUE(is_temp_file_path(clef_path, to_utf8_with_slashes(work.dir()),
                                   "\xF0\x9D\x84\x9E\xF0\x9D\x84\x9E\xF0\x9D\x84\x9E"));
@@ -746,12 +801,13 @@ TEST_F(stdioTempTest, invalid_utf8_prefix_returns_invalid_encoding)
     // Pre-Assert
 
     // Act
-    FILE *fp = cplat_fopen_temp("\xC3\x28", "wb", path, sizeof(path),
-                                &detail); // [手順] - 不正な UTF-8 の prefix で cplat_fopen_temp() を呼び出す。
+    // [手順] - 不正な UTF-8 の prefix で cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("\xC3\x28", "wb", path, sizeof(path), &detail);
 
     // Assert
     EXPECT_EQ(nullptr, fp); // [確認_異常系] - cplat_fopen_temp() の戻り値が nullptr であること。
     EXPECT_EQ(EILSEQ, cplat_error_get_errno(&detail)); // [確認_異常系] - detail の errno が EILSEQ であること。
+
     // [確認_異常系] - detail の結果コードが CPLAT_ERR_INVALID_ENCODING であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, cplat_error_to_result(&detail));
     EXPECT_TRUE(work.is_empty()); // [確認_異常系] - 一時ファイルが作成されていないこと。
@@ -774,11 +830,12 @@ TEST_F(stdioTempTest, small_path_out_deletes_created_file)
     // Pre-Assert
 
     // Act
-    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path),
-                                &detail); // [手順] - 8 バイトの path_out で cplat_fopen_temp() を呼び出す。
+    // [手順] - 8 バイトの path_out で cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path), &detail);
 
     // Assert
     EXPECT_EQ(nullptr, fp); // [確認_異常系] - cplat_fopen_temp() の戻り値が nullptr であること。
+
     // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(detail に詳細が記録されたことの確認)
     EXPECT_EQ(1, cplat_error_is_set(&detail));
     EXPECT_TRUE(work.is_empty()); // [確認_異常系] - 作成された一時ファイルが削除されていること。
@@ -811,8 +868,8 @@ TEST_F(stdioTempTest, wfsopen_failure_deletes_created_file)
             });
 
     // Act
-    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path),
-                                &detail); // [手順] - _wfsopen() が失敗する状態で cplat_fopen_temp() を呼び出す。
+    // [手順] - _wfsopen() が失敗する状態で cplat_fopen_temp() を呼び出す。
+    FILE *fp = cplat_fopen_temp("ptr", "wb", path, sizeof(path), &detail);
 
     // Assert
     EXPECT_EQ(nullptr, fp); // [確認_異常系] - cplat_fopen_temp() の戻り値が nullptr であること。

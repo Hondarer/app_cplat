@@ -64,6 +64,7 @@ inline int compile_lines(const char *const *texts, std::size_t count, void *imag
     std::size_t local_invalid_count = 0U;
 
     std::memset(rows, 0, sizeof(rows));
+
     for (std::size_t index = 0; index < count; index++)
     {
         const std::size_t text_len = std::strlen(texts[index]);

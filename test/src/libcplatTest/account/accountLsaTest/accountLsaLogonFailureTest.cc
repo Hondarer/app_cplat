@@ -74,25 +74,29 @@ TEST_P(accountLsaLogonFailureTest, logon_maps_lsa_logon_user_failure)
     // [Pre-Assert手順] - LsaLogonUser() から失敗の NTSTATUS を返す。
     EXPECT_CALL(mock_ntsecapi, LsaLogonUser(_, _, _, _, _, _, _, _, _, _, _, _, _, _, _))
         .WillOnce(Return(static_cast<NTSTATUS>(0xC000006DL)));
+
     // [Pre-Assert確認_異常系] - LsaNtStatusToWinError() が 1 回呼び出されること。
     // [Pre-Assert手順] - LsaNtStatusToWinError() からパラメーターの値を返す。
     EXPECT_CALL(mock_ntsecapi, LsaNtStatusToWinError(_, _, _, _)).WillOnce(Return(static_cast<ULONG>(param.win_error)));
+
     // [Pre-Assert確認_異常系] - LsaDeregisterLogonProcess() が 1 回呼び出されること。
     EXPECT_CALL(mock_ntsecapi, LsaDeregisterLogonProcess(_, _, _, Eq(kLsaHandle))).Times(1);
+
     // [Pre-Assert確認_異常系] - プロファイルがないため、LsaFreeReturnBuffer() が呼び出されないこと。
     EXPECT_CALL(mock_ntsecapi, LsaFreeReturnBuffer(_, _, _, _)).Times(0);
 
     // Act
-    int actual_ret =
-        cplat_internal_account_lsa_logon_s4u(&id, nullptr, &handle,
-                                             &detail); // [手順] - cplat_internal_account_lsa_logon_s4u() を呼び出す。
+    // [手順] - cplat_internal_account_lsa_logon_s4u() を呼び出す。
+    int actual_ret = cplat_internal_account_lsa_logon_s4u(&id, nullptr, &handle, &detail);
 
     // Assert
     EXPECT_EQ(expected_ret, actual_ret); // [確認_異常系] - 戻り値が期待する結果コードであること。
     EXPECT_EQ(nullptr, handle);          // [確認_異常系] - handle_out に NULL が格納されること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
     EXPECT_EQ(expected_ret, detail.result); // [確認_異常系] - 詳細の結果コードが戻り値と等しいこと。
+
     // [確認_異常系] - 詳細の値がパラメーターの値であること。
     EXPECT_EQ(static_cast<unsigned long>(param.win_error), detail.code);
 }

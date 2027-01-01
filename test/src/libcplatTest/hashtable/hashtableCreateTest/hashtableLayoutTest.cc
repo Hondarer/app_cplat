@@ -49,14 +49,14 @@ TEST_F(hashtableLayoutTest, required_size_rejects_zero_capacity)
     size_t mgmt_size = 0;
     size_t data_size = 0;
 
-    fill_config(&config, 0, 8, 8, 5,
-                CPLAT_HASHTABLE_KEY_STRING); // [状態] - capacity 0 の設定を用意する (create と同じ基準で拒否される)。
+    // [状態] - capacity 0 の設定を用意する (create と同じ基準で拒否される)。
+    fill_config(&config, 0, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);
 
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_hashtable_required_size(
-        &config, &mgmt_size, &data_size); // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    int actual_ret = cplat_hashtable_required_size(&config, &mgmt_size, &data_size);
 
     // Assert
     // [確認_異常系] - capacity 0 に対する cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。(create と同じ基準で拒否されたことの確認)
@@ -101,14 +101,15 @@ TEST_F(hashtableLayoutTest, create_internal_alloc_rejects_combined_size_overflow
 
     fill_config(&config, 1, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);
     (void)cplat_hashtable_required_size(&config, &mgmt_size, &data_size); // [状態] - 管理領域サイズを求めておく。
+
     // [状態] - 内部確保の mgmt_size + data_size 加算が破綻する value_size を用意する (capacity 1 なので data_size 単体はあふれない)。
     fill_config(&config, 1, 8, SIZE_MAX - mgmt_size + 1, 5, CPLAT_HASHTABLE_KEY_STRING);
 
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                            &ht); // [手順] - 内部確保を指定して cplat_hashtable_create() を呼び出す。
+    // [手順] - 内部確保を指定して cplat_hashtable_create() を呼び出す。
+    int actual_ret = cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
 
     // Assert
     // [確認_異常系] - 管理領域とデータ領域の合計サイズがオーバーフローするときの cplat_hashtable_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -141,10 +142,13 @@ TEST_F(hashtableLayoutTest, required_size_table_scope_is_smaller_than_record_sco
     // Assert
     // [確認_正常系] - SCOPE_TABLE に対する cplat_hashtable_required_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_table);
+
     // [確認_正常系] - SCOPE_RECORD に対する cplat_hashtable_required_size() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_record);
+
     // [確認_正常系] - table_mgmt が record_mgmt より小さいこと。(SCOPE_TABLE の管理領域が厳密に小さいことの確認)
     EXPECT_LT(table_mgmt, record_mgmt);
+
     // [確認_正常系] - record_data が table_data と一致すること。(データ領域サイズは粒度で変わらないことの確認)
     EXPECT_EQ(table_data, record_data);
 }
@@ -178,8 +182,10 @@ TEST_F(hashtableLayoutTest, rejects_invalid_value_align)
     // Assert
     // [確認_異常系] - 2 の冪でない境界に対する cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_not_power_of_two);
+
     // [確認_異常系] - 上限を超える境界に対する cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_too_large);
+
     // [確認_異常系] - 境界を指定した可変長値に対する cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_variable_value);
 }
@@ -212,6 +218,7 @@ TEST_F(hashtableLayoutTest, create_rejects_external_data_buffer_misaligned_for_v
     // Assert
     // [確認_異常系] - 境界を満たさないデータ領域を渡した cplat_hashtable_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - ht が nullptr であること。(失敗時にハンドルが nullptr のままであることの確認)
     EXPECT_EQ(nullptr, ht);
 }

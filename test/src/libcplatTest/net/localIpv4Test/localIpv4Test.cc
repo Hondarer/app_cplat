@@ -90,6 +90,7 @@ struct InterfaceList
         // [Pre-Assert確認_正常系] - getifaddrs() が 1 回呼ばれること。
         // [Pre-Assert手順] - getifaddrs() から指定した一覧を返す。
         EXPECT_CALL(mock, getifaddrs(_, _, _, _)).WillOnce(DoAll(SetArgPointee<3>(&items[0]), Return(0)));
+
         // [Pre-Assert確認_正常系] - freeifaddrs() に一覧の先頭が渡ること。
         // [Pre-Assert手順] - freeifaddrs() からテスト用の一覧を解放せずに戻る。
         EXPECT_CALL(mock, freeifaddrs(_, _, _, &items[0])).WillOnce(Return());
@@ -146,6 +147,7 @@ struct MtuInterfaces
         for (size_t i = 0; i < specs.size(); ++i)
         {
             std::vector<sockaddr *> addresses;
+
             for (uint32_t address : specs[i].addresses)
             {
                 ipv4.push_back({});
@@ -166,6 +168,7 @@ struct MtuInterfaces
             adapters[i].Luid.Value = i + 1;
             adapters[i].Mtu = specs[i].mtu;
             adapters[i].Next = i + 1 < specs.size() ? &adapters[i + 1] : nullptr;
+
             for (size_t j = addresses.size(); j > 0; --j)
             {
                 items.push_back({});
@@ -182,6 +185,7 @@ struct MtuInterfaces
                 item.ifa_flags = ((specs[i].flags & kUp) != 0U ? static_cast<unsigned>(IFF_UP) : 0U) |
                                  ((specs[i].flags & kLoopback) != 0U ? static_cast<unsigned>(IFF_LOOPBACK) : 0U);
                 items.push_back(item);
+
                 if (items.size() > 1)
                 {
                     std::prev(items.end(), 2)->ifa_next = &items.back();
@@ -209,6 +213,7 @@ struct MtuInterfaces
         // [Pre-Assert確認_正常系] - getifaddrs() が 1 回呼び出されること。
         // [Pre-Assert手順] - getifaddrs() から用意した一覧を返す。
         EXPECT_CALL(mock, getifaddrs(_, _, _, _)).WillOnce(DoAll(SetArgPointee<3>(&items.front()), Return(0)));
+
         // [Pre-Assert確認_正常系] - freeifaddrs() が一覧の先頭を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - freeifaddrs() からテスト用の一覧を解放せずに戻る。
         EXPECT_CALL(mock, freeifaddrs(_, _, _, &items.front())).WillOnce(Return());
@@ -237,6 +242,7 @@ struct MtuInterfaces
         // [Pre-Assert確認_正常系] - socket() が AF_INET を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - socket() から kFakeFd を返す。
         EXPECT_CALL(mock_socket, socket(_, _, _, AF_INET, _, _)).WillOnce(Return(kFakeFd));
+
         // [Pre-Assert確認_正常系] - close() が kFakeFd を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - close() から 0 を返す。
         EXPECT_CALL(mock_unistd, close(_, _, _, kFakeFd)).WillOnce(Return(0));
@@ -246,6 +252,7 @@ struct MtuInterfaces
     int answerMtu(void *arg) const
     {
         auto *request = static_cast<ifreq *>(arg);
+
         for (const InterfaceSpec &spec : specs)
         {
             if (std::strcmp(spec.name, request->ifr_name) == 0)
@@ -256,6 +263,7 @@ struct MtuInterfaces
         }
 
         errno = ENODEV;
+
         return -1;
     }
 #endif
@@ -265,6 +273,7 @@ struct MtuInterfaces
     {
 #ifdef _WIN32
         expectList(); // [サブ手順参照 名前=MtuInterfaces.expectList]
+
         // [Pre-Assert確認_正常系] - GetIpInterfaceEntry() が AF_INET を指定して任意の回数呼び出されること。
         // [Pre-Assert手順] - GetIpInterfaceEntry() から、LUID が一致するインターフェイスの MTU を返す。
         EXPECT_CALL(mock, GetIpInterfaceEntry(_, _, _, Pointee(Field(&MIB_IPINTERFACE_ROW::Family, AF_INET))))
@@ -272,6 +281,7 @@ struct MtuInterfaces
 #else
         expectList();   // [サブ手順参照 名前=MtuInterfaces.expectList]
         expectSocket(); // [サブ手順参照 名前=MtuInterfaces.expectSocket]
+
         // [Pre-Assert確認_正常系] - ioctl() が kFakeFd、SIOCGIFMTU を指定して任意の回数呼び出されること。
         // [Pre-Assert手順] - ioctl() から、名前が一致するインターフェイスの MTU を返す。
         EXPECT_CALL(mock_ioctl, ioctl(_, _, _, kFakeFd, SIOCGIFMTU, NotNull()))
@@ -291,6 +301,7 @@ TEST(localIpv4Test, empty)
 
 #ifdef _WIN32
     Mock_iphlpapi mock;
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - GetAdaptersAddresses() に AF_INET が渡ること。
     // [Pre-Assert手順] - GetAdaptersAddresses() から ERROR_NO_DATA を返す。
@@ -298,10 +309,12 @@ TEST(localIpv4Test, empty)
         .WillOnce(Return(ERROR_NO_DATA));
 #else
     Mock_ifaddrs mock;
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getifaddrs() が 1 回呼ばれること。
     // [Pre-Assert手順] - getifaddrs() から指定した一覧を返す。
     EXPECT_CALL(mock, getifaddrs(_, _, _, _)).WillOnce(DoAll(SetArgPointee<3>(nullptr), Return(0)));
+
     // [Pre-Assert確認_正常系] - freeifaddrs() が呼ばれないこと。
     EXPECT_CALL(mock, freeifaddrs(_, _, _, _)).Times(0);
 #endif
@@ -341,8 +354,9 @@ TEST(localIpv4Test, loopback_only)
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - ループバックだけの一覧に対応する結果が返ること。
     EXPECT_EQ(1U, count);        // [確認_正常系] - 全件数が 1 であること。
-    EXPECT_EQ(list.loopback.sin_addr.s_addr,
-              output[0]);     // [確認_正常系] - 1 番目の要素がネットワーク バイト オーダーのアドレスと一致すること。
+
+    // [確認_正常系] - 1 番目の要素がネットワーク バイト オーダーのアドレスと一致すること。
+    EXPECT_EQ(list.loopback.sin_addr.s_addr, output[0]);
     EXPECT_EQ(0U, output[1]); // [確認_正常系] - 2 番目の要素が変更されないこと。
 }
 
@@ -354,6 +368,7 @@ TEST(localIpv4Test, filters_interfaces)
     size_t count = SIZE_MAX;
     uint32_t output[2] = {0, 0};
     InterfaceList list;
+
     // Pre-Assert
     list.expectEnumeration(); // [サブ手順参照 名前=InterfaceList.expectEnumeration]
 
@@ -364,10 +379,12 @@ TEST(localIpv4Test, filters_interfaces)
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 稼働状態とアドレス種別が異なる一覧に対応する結果が返ること。
     EXPECT_EQ(2U, count);        // [確認_正常系] - 全件数が 2 であること。
-    EXPECT_EQ(list.loopback.sin_addr.s_addr,
-              output[0]); // [確認_正常系] - 1 番目の要素がネットワーク バイト オーダーのアドレスと一致すること。
-    EXPECT_EQ(list.second.sin_addr.s_addr,
-              output[1]); // [確認_正常系] - 2 番目の要素がネットワーク バイト オーダーのアドレスと一致すること。
+
+    // [確認_正常系] - 1 番目の要素がネットワーク バイト オーダーのアドレスと一致すること。
+    EXPECT_EQ(list.loopback.sin_addr.s_addr, output[0]);
+
+    // [確認_正常系] - 2 番目の要素がネットワーク バイト オーダーのアドレスと一致すること。
+    EXPECT_EQ(list.second.sin_addr.s_addr, output[1]);
 }
 
 // 容量が 1 の配列の確認
@@ -378,6 +395,7 @@ TEST(localIpv4Test, partial)
     size_t count = SIZE_MAX;
     uint32_t output[2] = {0, 0};
     InterfaceList list;
+
     // Pre-Assert
     list.expectEnumeration(); // [サブ手順参照 名前=InterfaceList.expectEnumeration]
 
@@ -388,8 +406,9 @@ TEST(localIpv4Test, partial)
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, result); // [確認_異常系] - 容量が 1 の配列に対応する結果が返ること。
     EXPECT_EQ(2U, count);                          // [確認_正常系] - 全件数が 2 であること。
-    EXPECT_EQ(list.loopback.sin_addr.s_addr,
-              output[0]);     // [確認_正常系] - 1 番目の要素がネットワーク バイト オーダーのアドレスと一致すること。
+
+    // [確認_正常系] - 1 番目の要素がネットワーク バイト オーダーのアドレスと一致すること。
+    EXPECT_EQ(list.loopback.sin_addr.s_addr, output[0]);
     EXPECT_EQ(0U, output[1]); // [確認_正常系] - 2 番目の要素が変更されないこと。
 }
 
@@ -401,6 +420,7 @@ TEST(localIpv4Test, zero_capacity)
     size_t count = SIZE_MAX;
     uint32_t output[2] = {0, 0};
     InterfaceList list;
+
     // Pre-Assert
     list.expectEnumeration(); // [サブ手順参照 名前=InterfaceList.expectEnumeration]
 
@@ -423,6 +443,7 @@ TEST(localIpv4Test, count_only)
     size_t count = SIZE_MAX;
 
     InterfaceList list;
+
     // Pre-Assert
     list.expectEnumeration(); // [サブ手順参照 名前=InterfaceList.expectEnumeration]
 
@@ -444,6 +465,7 @@ TEST(localIpv4Test, os_failure)
 
 #ifdef _WIN32
     Mock_iphlpapi mock;
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - GetAdaptersAddresses() に AF_INET が渡ること。
     // [Pre-Assert手順] - GetAdaptersAddresses() から ERROR_ACCESS_DENIED を返す。
@@ -451,10 +473,12 @@ TEST(localIpv4Test, os_failure)
         .WillOnce(Return(ERROR_ACCESS_DENIED));
 #else
     Mock_ifaddrs mock;
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - getifaddrs() が 1 回呼ばれること。
     // [Pre-Assert手順] - getifaddrs() から権限不足を返す。
     EXPECT_CALL(mock, getifaddrs(_, _, _, _)).WillOnce(SetErrnoAndReturn(EACCES, -1));
+
     // [Pre-Assert確認_正常系] - freeifaddrs() が呼ばれないこと。
     EXPECT_CALL(mock, freeifaddrs(_, _, _, _)).Times(0);
 #endif
@@ -477,6 +501,7 @@ TEST(localIpv4Test, adapter_overflow)
 
     #ifdef _WIN32
     Mock_iphlpapi mock;
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - GetAdaptersAddresses() に AF_INET が渡ること。
     // [Pre-Assert手順] - GetAdaptersAddresses() から ERROR_BUFFER_OVERFLOW を返す。
@@ -503,6 +528,7 @@ TEST(localIpv4Test, invalid_arguments)
     // Act
     // [手順] - 出力配列を省いて容量を指定し、cplat_net_local_ipv4_addresses() を呼び出す。
     int no_array = cplat_net_local_ipv4_addresses(nullptr, 1, &count);
+
     // [手順] - 件数の格納先を省いて cplat_net_local_ipv4_addresses() を呼び出す。
     int no_count = cplat_net_local_ipv4_addresses(nullptr, 0, nullptr);
 
@@ -533,6 +559,7 @@ TEST(localIpv4Test, mtu_specified_address)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 9000 であること。
     EXPECT_EQ(9000U, mtu);
 }
@@ -555,6 +582,7 @@ TEST(localIpv4Test, mtu_secondary_address)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 9000 であること。
     EXPECT_EQ(9000U, mtu);
 }
@@ -581,6 +609,7 @@ TEST(localIpv4Test, mtu_loopback_address)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が kLoopbackMtu であること。
     EXPECT_EQ(kLoopbackMtu, mtu);
 }
@@ -607,6 +636,7 @@ TEST(localIpv4Test, mtu_any_smallest)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 1400 であること。(停止中の 576 を含めないことの確認)
     EXPECT_EQ(1400U, mtu);
 }
@@ -629,6 +659,7 @@ TEST(localIpv4Test, mtu_any_excludes_loopback)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 1500 であること。(ループバックの 1000 を含めないことの確認)
     EXPECT_EQ(1500U, mtu);
 }
@@ -651,6 +682,7 @@ TEST(localIpv4Test, mtu_any_excludes_ipv6_only)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 1500 であること。(IPv6 だけのインターフェイスの 1280 を含めないことの確認)
     EXPECT_EQ(1500U, mtu);
 }
@@ -673,6 +705,7 @@ TEST(localIpv4Test, mtu_any_loopback_only)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }
@@ -698,6 +731,7 @@ TEST(localIpv4Test, mtu_same_address)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 1450 であること。(ほかのアドレスの 1400 を含めないことの確認)
     EXPECT_EQ(1450U, mtu);
 }
@@ -724,6 +758,7 @@ TEST(localIpv4Test, mtu_not_found)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }
@@ -750,6 +785,7 @@ TEST(localIpv4Test, mtu_interface_down)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }
@@ -776,11 +812,14 @@ TEST(localIpv4Test, mtu_empty)
     // [Pre-Assert確認_異常系] - getifaddrs() が 1 回呼び出されること。
     // [Pre-Assert手順] - getifaddrs() から空の一覧を返す。
     EXPECT_CALL(mock, getifaddrs(_, _, _, _)).WillOnce(DoAll(SetArgPointee<3>(nullptr), Return(0)));
+
     // [Pre-Assert確認_異常系] - freeifaddrs() が呼び出されないこと。
     EXPECT_CALL(mock, freeifaddrs(_, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - socket() が AF_INET を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - socket() から kFakeFd を返す。
     EXPECT_CALL(mock_socket, socket(_, _, _, AF_INET, _, _)).WillOnce(Return(kFakeFd));
+
     // [Pre-Assert確認_異常系] - close() が kFakeFd を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(mock_unistd, close(_, _, _, kFakeFd)).WillOnce(Return(0));
@@ -793,6 +832,7 @@ TEST(localIpv4Test, mtu_empty)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }
@@ -817,6 +857,7 @@ TEST(localIpv4Test, mtu_os_failure)
     // [Pre-Assert確認_異常系] - getifaddrs() が 1 回呼び出されること。
     // [Pre-Assert手順] - getifaddrs() から権限不足を返す。
     EXPECT_CALL(mock, getifaddrs(_, _, _, _)).WillOnce(SetErrnoAndReturn(EACCES, -1));
+
     // [Pre-Assert確認_異常系] - freeifaddrs() が呼び出されないこと。
     EXPECT_CALL(mock, freeifaddrs(_, _, _, _)).Times(0);
 #endif
@@ -828,6 +869,7 @@ TEST(localIpv4Test, mtu_os_failure)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }
@@ -868,6 +910,7 @@ TEST(localIpv4Test, mtu_any_unlimited)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が UINT32_MAX であること。
     EXPECT_EQ(UINT32_MAX, mtu);
 }
@@ -890,6 +933,7 @@ TEST(localIpv4Test, mtu_any_mixed_unlimited)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 1500 であること。
     EXPECT_EQ(1500U, mtu);
 }
@@ -914,6 +958,7 @@ TEST(localIpv4Test, mtu_adapter_overflow)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }
@@ -937,6 +982,7 @@ TEST(localIpv4Test, mtu_interface_smaller_than_adapter)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 1400 であること。(アダプターの 1500 を採らないことの確認)
     EXPECT_EQ(1400U, mtu);
 }
@@ -960,6 +1006,7 @@ TEST(localIpv4Test, mtu_interface_larger_than_adapter)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 1500 であること。(アダプターの 1400 を採らないことの確認)
     EXPECT_EQ(1500U, mtu);
 }
@@ -983,6 +1030,7 @@ TEST(localIpv4Test, mtu_loopback_differs_from_adapter)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が kLoopbackMtu であること。
     EXPECT_EQ(kLoopbackMtu, mtu);
 }
@@ -1007,6 +1055,7 @@ TEST(localIpv4Test, mtu_any_smallest_differs_from_adapter)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 1300 であること。
     EXPECT_EQ(1300U, mtu);
 }
@@ -1023,6 +1072,7 @@ TEST(localIpv4Test, mtu_any_queries_only_targets)
 
     // Pre-Assert
     interfaces.expectList(); // [サブ手順参照 名前=MtuInterfaces.expectList]
+
     // [Pre-Assert確認_正常系] - GetIpInterfaceEntry() が AF_INET と eth1 の LUID を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetIpInterfaceEntry() から、eth1 の MTU を返す。
     EXPECT_CALL(
@@ -1039,6 +1089,7 @@ TEST(localIpv4Test, mtu_any_queries_only_targets)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 1500 であること。
     EXPECT_EQ(1500U, mtu);
 }
@@ -1053,6 +1104,7 @@ TEST(localIpv4Test, mtu_query_failure)
 
     // Pre-Assert
     interfaces.expectList(); // [サブ手順参照 名前=MtuInterfaces.expectList]
+
     // [Pre-Assert確認_異常系] - GetIpInterfaceEntry() が AF_INET を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetIpInterfaceEntry() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(interfaces.mock, GetIpInterfaceEntry(_, _, _, Pointee(Field(&MIB_IPINTERFACE_ROW::Family, AF_INET))))
@@ -1065,6 +1117,7 @@ TEST(localIpv4Test, mtu_query_failure)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }
@@ -1079,6 +1132,7 @@ TEST(localIpv4Test, mtu_interface_removed)
 
     // Pre-Assert
     interfaces.expectList(); // [サブ手順参照 名前=MtuInterfaces.expectList]
+
     // [Pre-Assert確認_正常系] - GetIpInterfaceEntry() が AF_INET を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - GetIpInterfaceEntry() から、1 回目は ERROR_NOT_FOUND、2 回目は eth1 の MTU を返す。
     EXPECT_CALL(interfaces.mock, GetIpInterfaceEntry(_, _, _, Pointee(Field(&MIB_IPINTERFACE_ROW::Family, AF_INET))))
@@ -1092,6 +1146,7 @@ TEST(localIpv4Test, mtu_interface_removed)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 1500 であること。(残ったインターフェイスの値を採ることの確認)
     EXPECT_EQ(1500U, mtu);
 }
@@ -1106,6 +1161,7 @@ TEST(localIpv4Test, mtu_all_interfaces_removed)
 
     // Pre-Assert
     interfaces.expectList(); // [サブ手順参照 名前=MtuInterfaces.expectList]
+
     // [Pre-Assert確認_異常系] - GetIpInterfaceEntry() が AF_INET を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetIpInterfaceEntry() から ERROR_NOT_FOUND を返す。
     EXPECT_CALL(interfaces.mock, GetIpInterfaceEntry(_, _, _, Pointee(Field(&MIB_IPINTERFACE_ROW::Family, AF_INET))))
@@ -1118,6 +1174,7 @@ TEST(localIpv4Test, mtu_all_interfaces_removed)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }
@@ -1134,9 +1191,11 @@ TEST(localIpv4Test, mtu_socket_failure)
 
     // Pre-Assert
     interfaces.expectList(); // [サブ手順参照 名前=MtuInterfaces.expectList]
+
     // [Pre-Assert確認_異常系] - socket() が 1 回呼び出されること。
     // [Pre-Assert手順] - socket() から権限不足を返す。
     EXPECT_CALL(interfaces.mock_socket, socket(_, _, _, _, _, _)).WillOnce(SetErrnoAndReturn(EACCES, -1));
+
     // [Pre-Assert確認_異常系] - close() が呼び出されないこと。
     EXPECT_CALL(interfaces.mock_unistd, close(_, _, _, _)).Times(0);
 
@@ -1147,6 +1206,7 @@ TEST(localIpv4Test, mtu_socket_failure)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }
@@ -1162,6 +1222,7 @@ TEST(localIpv4Test, mtu_ioctl_failure)
     // Pre-Assert
     interfaces.expectList();   // [サブ手順参照 名前=MtuInterfaces.expectList]
     interfaces.expectSocket(); // [サブ手順参照 名前=MtuInterfaces.expectSocket]
+
     // [Pre-Assert確認_異常系] - ioctl() が kFakeFd、SIOCGIFMTU を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ioctl() から権限不足を返す。
     EXPECT_CALL(interfaces.mock_ioctl, ioctl(_, _, _, kFakeFd, SIOCGIFMTU, NotNull()))
@@ -1174,6 +1235,7 @@ TEST(localIpv4Test, mtu_ioctl_failure)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }
@@ -1189,6 +1251,7 @@ TEST(localIpv4Test, mtu_interface_removed)
     // Pre-Assert
     interfaces.expectList();   // [サブ手順参照 名前=MtuInterfaces.expectList]
     interfaces.expectSocket(); // [サブ手順参照 名前=MtuInterfaces.expectSocket]
+
     // [Pre-Assert確認_正常系] - ioctl() が kFakeFd、SIOCGIFMTU を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - ioctl() から、1 回目は ENODEV の失敗、2 回目は eth1 の MTU を返す。
     EXPECT_CALL(interfaces.mock_ioctl, ioctl(_, _, _, kFakeFd, SIOCGIFMTU, NotNull()))
@@ -1202,6 +1265,7 @@ TEST(localIpv4Test, mtu_interface_removed)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 1500 であること。(残ったインターフェイスの値を採ることの確認)
     EXPECT_EQ(1500U, mtu);
 }
@@ -1217,6 +1281,7 @@ TEST(localIpv4Test, mtu_all_interfaces_removed)
     // Pre-Assert
     interfaces.expectList();   // [サブ手順参照 名前=MtuInterfaces.expectList]
     interfaces.expectSocket(); // [サブ手順参照 名前=MtuInterfaces.expectSocket]
+
     // [Pre-Assert確認_異常系] - ioctl() が kFakeFd、SIOCGIFMTU を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ioctl() から ENODEV の失敗を返す。
     EXPECT_CALL(interfaces.mock_ioctl, ioctl(_, _, _, kFakeFd, SIOCGIFMTU, NotNull()))
@@ -1229,6 +1294,7 @@ TEST(localIpv4Test, mtu_all_interfaces_removed)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }
@@ -1244,6 +1310,7 @@ TEST(localIpv4Test, mtu_name_too_long)
     // Pre-Assert
     interfaces.expectList();   // [サブ手順参照 名前=MtuInterfaces.expectList]
     interfaces.expectSocket(); // [サブ手順参照 名前=MtuInterfaces.expectSocket]
+
     // [Pre-Assert確認_異常系] - ioctl() が呼び出されないこと。
     EXPECT_CALL(interfaces.mock_ioctl, ioctl(_, _, _, _, _, _)).Times(0);
 
@@ -1254,6 +1321,7 @@ TEST(localIpv4Test, mtu_name_too_long)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }
@@ -1276,6 +1344,7 @@ TEST(localIpv4Test, mtu_name_longest)
     // Assert
     // [確認_正常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_正常系] - mtu が 1500 であること。
     EXPECT_EQ(1500U, mtu);
 }
@@ -1298,6 +1367,7 @@ TEST(localIpv4Test, mtu_negative)
     // Assert
     // [確認_異常系] - cplat_net_local_ipv4_mtu() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret);
+
     // [確認_異常系] - mtu が kInitialMtu であること。(出力が変更されないことの確認)
     EXPECT_EQ(kInitialMtu, mtu);
 }

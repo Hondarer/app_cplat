@@ -206,15 +206,16 @@ TEST_F(abortTest, register_rejects_invalid_inputs)
     EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr));
 
     // Act
-    int null_result = cplat_abort_register(
-        nullptr, nullptr); // [手順] - コールバックに nullptr を指定して cplat_abort_register() を呼び出す。
-    int oom_result = cplat_abort_register(
-        print_id_callback,
-        nullptr); // [手順] - メモリ確保が失敗する状態でコールバックを指定して cplat_abort_register() を呼び出す。
+    // [手順] - コールバックに nullptr を指定して cplat_abort_register() を呼び出す。
+    int null_result = cplat_abort_register(nullptr, nullptr);
+
+    // [手順] - メモリ確保が失敗する状態でコールバックを指定して cplat_abort_register() を呼び出す。
+    int oom_result = cplat_abort_register(print_id_callback, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_abort_register() が nullptr コールバックを拒否すること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_result);
+
     // [確認_異常系] - cplat_abort_register() がメモリ不足を通知すること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, oom_result);
 }

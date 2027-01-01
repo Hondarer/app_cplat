@@ -34,6 +34,7 @@ void format_worker(void *raw_arg)
     int ret;
 
     args->ok = 1;
+
     while (args->stop_flag->load() == 0)
     {
         matched = -1;
@@ -87,9 +88,11 @@ TEST_F(stringCatalogFilterSlotConcurrencyTest, concurrent_apply_does_not_break_c
     // [状態] - JOB_RECEIVED (key=2) に一致するイメージをコンパイルする。
     // [状態確認] - "key == 2" をコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("key == 2", image_key2));
+
     // [状態] - JOB_PROGRESS (key=3) に一致するイメージをコンパイルする。
     // [状態確認] - "key == 3" をコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("key == 3", image_key3));
+
     for (std::size_t index = 0; index < 4U; index++)
     {
         args[index].slot = slot_;
@@ -106,15 +109,19 @@ TEST_F(stringCatalogFilterSlotConcurrencyTest, concurrent_apply_does_not_break_c
         int actual_ret_create = cplat_thread_create(&threads[index], format_worker, &args[index]);
         ASSERT_EQ(CPLAT_OK, actual_ret_create); // [状態確認] - cplat_thread_create() の戻り値が CPLAT_OK であること。
     }
+
     for (iteration = 0; iteration < 200; iteration++)
     {
         // [手順] - 2 種類のイメージを交互に指定して 200 回 cplat_string_catalog_filter_slot_apply() を呼び出す。
         int actual_ret_apply = cplat_string_catalog_filter_slot_apply(
             slot_, ((iteration % 2) == 0) ? image_key2 : image_key3, kImageSize, nullptr, 0U, nullptr);
+
         // [確認_正常系 回数=200] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, actual_ret_apply);
     }
+
     stop_flag = 1; // [手順] - ワーカー スレッドへ終了を通知する。
+
     for (std::size_t index = 0; index < 4U; index++)
     {
         // [手順] - 各スレッドの終了を待機するために cplat_thread_join() を呼び出す。

@@ -27,6 +27,7 @@ static int call_vstat_fmt(cplat_file_stat_t *stat_out, cplat_error *detail_out, 
     va_start(args, format);
     result = cplat_vstat_fmt(stat_out, detail_out, format, args);
     va_end(args);
+
     return result;
 }
 
@@ -38,6 +39,7 @@ static int call_vmkdir_fmt(cplat_error *detail_out, const char *format, ...)
     va_start(args, format);
     result = cplat_vmkdir_fmt(detail_out, format, args);
     va_end(args);
+
     return result;
 }
 
@@ -51,6 +53,7 @@ TEST(sysStatPathConversionTest, sys_stat_path_apis_report_invalid_encoding_and_e
     cplat_file_stat_t stat_out = {};
     cplat_error details[8] = {};
     int results[8] = {};
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 8 個の公開 API が不正パスを 1 回ずつ変換すること。
     // [Pre-Assert手順] - cplat_utf8_to_wstr_alloc() から CPLAT_ERR_INVALID_ENCODING を返す。
@@ -65,28 +68,38 @@ TEST(sysStatPathConversionTest, sys_stat_path_apis_report_invalid_encoding_and_e
                 }
                 return CPLAT_ERR_INVALID_ENCODING;
             });
-    EXPECT_CALL(mock_sys_stat, wstat64(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき _wstat64() が呼び出されないこと。
-    EXPECT_CALL(mock_direct, wmkdir(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき _wmkdir() が呼び出されないこと。
-    EXPECT_CALL(mock_direct, wrmdir(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき _wrmdir() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき _wstat64() が呼び出されないこと。
+    EXPECT_CALL(mock_sys_stat, wstat64(_, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき _wmkdir() が呼び出されないこと。
+    EXPECT_CALL(mock_direct, wmkdir(_, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき _wrmdir() が呼び出されないこと。
+    EXPECT_CALL(mock_direct, wrmdir(_, _, _, _)).Times(0);
 
     // Act
     // [手順] - 不正な UTF-8 パスで cplat_stat() を呼び出す。
     results[0] = cplat_stat(&stat_out, &details[0], invalid_path);
+
     // [手順] - 不正な UTF-8 パスで cplat_stat_fmt() を呼び出す。
     results[1] = cplat_stat_fmt(&stat_out, &details[1], "%s", invalid_path);
+
     // [手順] - 不正な UTF-8 パスで cplat_vstat_fmt() を呼び出す。
     results[2] = call_vstat_fmt(&stat_out, &details[2], "%s", invalid_path);
+
     // [手順] - 不正な UTF-8 パスで cplat_rmdir() を呼び出す。
     results[3] = cplat_rmdir(invalid_path, &details[3]);
+
     // [手順] - 不正な UTF-8 パスで cplat_mkdir() を呼び出す。
     results[4] = cplat_mkdir(invalid_path, &details[4]);
+
     // [手順] - 不正な UTF-8 パスで cplat_mkdir_fmt() を呼び出す。
     results[5] = cplat_mkdir_fmt(&details[5], "%s", invalid_path);
+
     // [手順] - 不正な UTF-8 パスで cplat_vmkdir_fmt() を呼び出す。
     results[6] = call_vmkdir_fmt(&details[6], "%s", invalid_path);
+
     // [手順] - 不正な UTF-8 パスで cplat_makedirs() を呼び出す。
     results[7] = cplat_makedirs(invalid_path, &details[7]);
 
@@ -95,11 +108,14 @@ TEST(sysStatPathConversionTest, sys_stat_path_apis_report_invalid_encoding_and_e
     {
         // [確認_異常系] - 8 個の対象関数が CPLAT_ERR_INVALID_ENCODING を返すこと。
         EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, results[index]);
+
         // [確認_異常系] - 詳細エラーの結果コードが CPLAT_ERR_INVALID_ENCODING であること。
         EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, cplat_error_to_result(&details[index]));
+
         // [確認_異常系] - 詳細エラーの domain が errno であること。
         EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, cplat_error_get_domain(&details[index]));
         EXPECT_EQ(EILSEQ, cplat_error_get_errno(&details[index])); // [確認_異常系] - 詳細 errno が EILSEQ であること。
+
         // [確認_異常系] - 詳細エラーの要因が CPLAT_CAUSE_OTHER であること。
         EXPECT_EQ(CPLAT_CAUSE_OTHER, cplat_error_get_cause(&details[index]));
     }
@@ -128,19 +144,22 @@ TEST(sysStatPathConversionTest, makedirs_intermediate_invalid_encoding_skips_os_
                 }
                 return CPLAT_ERR_INVALID_ENCODING;
             });
-    EXPECT_CALL(mock_sys_stat, wstat64(_, _, _, _, _))
-        .Times(0);                                         // [Pre-Assert確認_異常系] - wstat64() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - wstat64() が呼び出されないこと。
+    EXPECT_CALL(mock_sys_stat, wstat64(_, _, _, _, _)).Times(0);
     EXPECT_CALL(mock_direct, wmkdir(_, _, _, _)).Times(0); // [Pre-Assert確認_異常系] - wmkdir() が呼び出されないこと。
 
     // Act
-    int rc = cplat_makedirs(
-        invalid_nested, &detail); // [手順] - 中間階層に不正な UTF-8 を含むパスを指定して cplat_makedirs() を呼び出す。
+    // [手順] - 中間階層に不正な UTF-8 を含むパスを指定して cplat_makedirs() を呼び出す。
+    int rc = cplat_makedirs(invalid_nested, &detail);
 
     // Assert
     // [確認_異常系] - cplat_makedirs() の戻り値が CPLAT_ERR_INVALID_ENCODING であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, rc);
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EILSEQ であること。
     EXPECT_EQ(EILSEQ, cplat_error_get_errno(&detail));
+
     // [確認_異常系] - cplat_error_get_cause() の戻り値が CPLAT_CAUSE_OTHER であること。
     EXPECT_EQ(CPLAT_CAUSE_OTHER, cplat_error_get_cause(&detail));
 }

@@ -53,14 +53,17 @@ TEST(hashtableArenaTest, store_and_release_cover_variable_fixed_and_binary)
     EXPECT_EQ(1, find_k0); // [確認_正常系] - キー 0 の空き領域が見つかること。
     EXPECT_EQ(1, find_k1); // [確認_正常系] - キー 1 の空き領域が見つかること。
     EXPECT_EQ(1, find_k2); // [確認_正常系] - キー 2 の空き領域が見つかること。
-    EXPECT_EQ(
-        1U, test_arena_key_free_count(&var_tbl)); // [確認_正常系] - 全キー解放後に空きブロックが 1 個に結合されること。
+
+    // [確認_正常系] - 全キー解放後に空きブロックが 1 個に結合されること。
+    EXPECT_EQ(1U, test_arena_key_free_count(&var_tbl));
     EXPECT_EQ(0U, test_arena_key_storage_used(&var_tbl)); // [確認_正常系] - 全キー解放後に使用量が 0 になること。
     EXPECT_EQ(1, find_v0);                                // [確認_正常系] - 値 0 の空き領域が見つかること。
-    EXPECT_EQ(
-        1U, test_arena_value_free_count(&var_tbl)); // [確認_正常系] - 全値解放後に空きブロックが 1 個に結合されること。
-    EXPECT_EQ(1, fix_fk);                           // [確認_正常系] - 固定長キーで常に 1 を返すこと。
-    EXPECT_EQ(1, fix_fv);                           // [確認_正常系] - 固定長値で常に 1 を返すこと。
+
+    // [確認_正常系] - 全値解放後に空きブロックが 1 個に結合されること。
+    EXPECT_EQ(1U, test_arena_value_free_count(&var_tbl));
+    EXPECT_EQ(1, fix_fk); // [確認_正常系] - 固定長キーで常に 1 を返すこと。
+    EXPECT_EQ(1, fix_fv); // [確認_正常系] - 固定長値で常に 1 を返すこと。
+
     // [確認_正常系] - バイナリ キー解放後に有効長が 0 になること。
     EXPECT_EQ(0U, test_arena_entry_key_size(&bin_tbl, 0));
 }
@@ -91,17 +94,21 @@ TEST(hashtableArenaTest, compact_replace_and_validate_branches)
     // 解放して左右の隣接ブロックを作り、置き換えの結合探索を通す。
     test_arena_release_key(&tbl, 0); // [手順] - 先頭ブロックを解放して空きを作る。
     test_arena_release_key(&tbl, 2); // [手順] - 末尾側ブロックを解放して空きを作る。
-    int rep_fit =
-        test_arena_key_find_free(&tbl, 1, 1, "1234567890", &rep_off); // [手順] - 隣接結合で収まる置き換えを検索する。
-    int rep_full = test_arena_key_find_free(&tbl, 1, 1, "1234567890123456789012345",
-                                            &off3); // [手順] - 収まらない置き換えを検索する。
+
+    // [手順] - 隣接結合で収まる置き換えを検索する。
+    int rep_fit = test_arena_key_find_free(&tbl, 1, 1, "1234567890", &rep_off);
+
+    // [手順] - 収まらない置き換えを検索する。
+    int rep_full = test_arena_key_find_free(&tbl, 1, 1, "1234567890123456789012345", &off3);
+
     // 非隣接の空きブロックがある状態で置き換え検索し、非隣接判定 (0 返却) を通す。
     int rep_non_adj = test_arena_key_find_free(&tbl, 0, 0, "ab", &off3);
     test_arena_key_store(&tbl, 0, "ab", 0, off3);
     test_arena_key_store(&tbl, 3, "xy", 0, 15);
     test_arena_release_key(&tbl, 0);
-    int rep_gap =
-        test_arena_key_find_free(&tbl, 3, 1, "12345", &off3); // [手順] - 非隣接空きを含む状態で置き換えを検索する。
+
+    // [手順] - 非隣接空きを含む状態で置き換えを検索する。
+    int rep_gap = test_arena_key_find_free(&tbl, 3, 1, "12345", &off3);
     (void)rep_non_adj;
     (void)rep_gap;
     test_arena_release_key(&tbl, 3);
@@ -144,30 +151,32 @@ TEST(hashtableArenaTest, validate_detects_corrupt_free_lists_and_overlaps)
     // Pre-Assert
 
     // Act & Assert
-    EXPECT_EQ(-1, test_arena_validate_free_list_case(
-                      TEST_ARENA_CAP + 2U, nullptr, nullptr, 32, 0,
-                      TEST_ARENA_CAP)); // [確認_異常系] - free_count が上限超過で -1 を返すこと。
+    // [確認_異常系] - free_count が上限超過で -1 を返すこと。
+    EXPECT_EQ(-1, test_arena_validate_free_list_case(TEST_ARENA_CAP + 2U, nullptr, nullptr, 32, 0, TEST_ARENA_CAP));
+
     // [確認_異常系] - 大きさが 0 の空きブロックで -1 を返すこと。
     EXPECT_EQ(-1, test_arena_validate_free_list_case(1, zero_off, zero_sz, 32, 32, TEST_ARENA_CAP));
+
     // [確認_異常系] - オフセットが領域外で -1 を返すこと。
     EXPECT_EQ(-1, test_arena_validate_free_list_case(1, oob_off, oob_sz, 32, 28, TEST_ARENA_CAP));
+
     // [確認_異常系] - オフセットと大きさの和が領域外で -1 を返すこと。
     EXPECT_EQ(-1, test_arena_validate_free_list_case(1, ovf_off, ovf_sz, 32, 16, TEST_ARENA_CAP));
-    EXPECT_EQ(-1, test_arena_validate_free_list_case(
-                      2, adj_off, adj_sz, 32, 16,
-                      TEST_ARENA_CAP)); // [確認_異常系] - 未結合の隣接空きブロックで -1 を返すこと。
-    EXPECT_EQ(-1,
-              test_arena_validate_free_list_case(1, zero_off, mismatch_sz, 32, 16,
-                                                 TEST_ARENA_CAP)); // [確認_異常系] - 空き合計の不一致で -1 を返すこと。
-    EXPECT_EQ(0,
-              test_arena_validate_used_block_case(2, gap_off, gap_sz, 32, 8,
-                                                  12)); // [確認_正常系] - 重なりのない使用中ブロックで 0 を返すこと。
-    EXPECT_EQ(-1,
-              test_arena_validate_used_block_case(2, gap_off, gap_sz, 32, 4,
-                                                  8)); // [確認_異常系] - 直前の空きブロックとの重なりで -1 を返すこと。
-    EXPECT_EQ(-1,
-              test_arena_validate_used_block_case(2, gap_off, gap_sz, 32, 16,
-                                                  8)); // [確認_異常系] - 直後の空きブロックとの重なりで -1 を返すこと。
+
+    // [確認_異常系] - 未結合の隣接空きブロックで -1 を返すこと。
+    EXPECT_EQ(-1, test_arena_validate_free_list_case(2, adj_off, adj_sz, 32, 16, TEST_ARENA_CAP));
+
+    // [確認_異常系] - 空き合計の不一致で -1 を返すこと。
+    EXPECT_EQ(-1, test_arena_validate_free_list_case(1, zero_off, mismatch_sz, 32, 16, TEST_ARENA_CAP));
+
+    // [確認_正常系] - 重なりのない使用中ブロックで 0 を返すこと。
+    EXPECT_EQ(0, test_arena_validate_used_block_case(2, gap_off, gap_sz, 32, 8, 12));
+
+    // [確認_異常系] - 直前の空きブロックとの重なりで -1 を返すこと。
+    EXPECT_EQ(-1, test_arena_validate_used_block_case(2, gap_off, gap_sz, 32, 4, 8));
+
+    // [確認_異常系] - 直後の空きブロックとの重なりで -1 を返すこと。
+    EXPECT_EQ(-1, test_arena_validate_used_block_case(2, gap_off, gap_sz, 32, 16, 8));
 }
 
 // 途中分割の取得と、前後結合、末尾満杯の圧縮を通すことの確認
@@ -214,20 +223,22 @@ TEST(hashtableArenaTest, value_replace_places_by_first_fit_and_requests_growth)
     // Pre-Assert
 
     // Act
-    int ret_same = test_arena_value_replace(&tbl, 0, "bbbb", &growth_same,
-                                            &min_same); // [手順] - 同じ長さの値へ置き換える。
+    // [手順] - 同じ長さの値へ置き換える。
+    int ret_same = test_arena_value_replace(&tbl, 0, "bbbb", &growth_same, &min_same);
     uint64_t offset_same = test_arena_value_offset(&tbl, 0);
     uint64_t used_same = test_arena_value_storage_used(&tbl);
-    int ret_full = test_arena_value_replace(&tbl, 0, "1234567890123456", &growth_full,
-                                            &min_full); // [手順] - 収まらない 17 バイトの値へ置き換える。
+
+    // [手順] - 収まらない 17 バイトの値へ置き換える。
+    int ret_full = test_arena_value_replace(&tbl, 0, "1234567890123456", &growth_full, &min_full);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, ret_same); // [確認_正常系] - 同じ長さの置き換えが CPLAT_OK を返すこと。
     EXPECT_EQ(0U, offset_same);    // [確認_正常系] - 同じ長さの置き換えで、手前の空きの先頭へ配置されること。
     EXPECT_EQ(5U, used_same);      // [確認_正常系] - 同じ長さの置き換えで使用量が変わらないこと。
     EXPECT_EQ(0, growth_same);     // [確認_正常系] - 収まる置き換えが拡張を要求しないこと。
-    EXPECT_EQ(CPLAT_ERR_STORAGE_FULL,
-              ret_full);       // [確認_異常系] - 収まらない置き換えが CPLAT_ERR_STORAGE_FULL を返すこと。
+
+    // [確認_異常系] - 収まらない置き換えが CPLAT_ERR_STORAGE_FULL を返すこと。
+    EXPECT_EQ(CPLAT_ERR_STORAGE_FULL, ret_full);
     EXPECT_EQ(1, growth_full); // [確認_異常系] - 収まらない置き換えが値のストレージの拡張を要求すること。
     EXPECT_EQ(22U, min_full);  // [確認_異常系] - 要求する容量が、使用量 5 と新しい長さ 17 の合計であること。
     EXPECT_EQ(0U, test_arena_value_offset(&tbl, 0)); // [確認_異常系] - 収まらない置き換えで値の位置が変わらないこと。
@@ -251,6 +262,7 @@ TEST(hashtableArenaTest, value_replace_matches_find_release_and_store)
                           16, 24);
     test_arena_table_init(&expected, CPLAT_HASHTABLE_FIELD_VARIABLE_STRING, CPLAT_HASHTABLE_FIELD_VARIABLE_STRING, 8, 8,
                           16, 24);
+
     for (size_t rec = 0; rec < TEST_ARENA_CAP; rec++)
     {
         test_arena_value_store(&actual, rec, "aaa", rec * 4U);
@@ -279,6 +291,7 @@ TEST(hashtableArenaTest, value_replace_matches_find_release_and_store)
             test_arena_value_store(&expected, rec, value.c_str(), offset);
             expected_ret = CPLAT_OK;
         }
+
         // [手順] - もう一方の表の値を、同じ値へ hashtable_value_replace() で置き換える。
         int actual_ret = test_arena_value_replace(&actual, rec, value.c_str(), &growth, &minimum);
 
@@ -286,6 +299,7 @@ TEST(hashtableArenaTest, value_replace_matches_find_release_and_store)
         {
             mismatches++;
         }
+
         if (expected_ret != CPLAT_OK)
         {
             full++;

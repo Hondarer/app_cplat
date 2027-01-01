@@ -18,6 +18,7 @@ cplat_utc_time make_timestamp(time_t tv_sec, int64_t tv_nsec)
 
     timestamp.tv_sec = tv_sec;
     timestamp.tv_nsec = tv_nsec;
+
     return timestamp;
 }
 
@@ -41,6 +42,7 @@ class sysStatTimestampTest : public Test
     void SetUp() override
     {
         (void)cplat_remove(kPath, nullptr);
+
         // [サブ手順参照 名前=sysStatTimestampTest.create_file]
         create_file(kPath);
     }
@@ -74,11 +76,12 @@ TEST_F(sysStatTimestampTest, seconds_agree_with_set_modified_timestamp)
     // Pre-Assert
 
     // Act
-    int actual_ret_stat =
-        cplat_stat(&file_stat, nullptr, kPath); // [手順] - ファイルのパスを指定して cplat_stat() を呼び出す。
+    // [手順] - ファイルのパスを指定して cplat_stat() を呼び出す。
+    int actual_ret_stat = cplat_stat(&file_stat, nullptr, kPath);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_stat); // [確認_正常系] - cplat_stat() の戻り値が CPLAT_OK であること。
+
     // st_mtime が設定した秒部と一致すること。
     // [確認_正常系] - file_stat.st_mtime が expected.tv_sec と一致すること。
     EXPECT_EQ(expected.tv_sec, static_cast<time_t>(file_stat.st_mtime));

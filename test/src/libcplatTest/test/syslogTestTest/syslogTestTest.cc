@@ -25,6 +25,7 @@ TEST(syslogTestTest, rejects_invalid_fd_without_writing)
         .WillOnce(Return(const_cast<char *>(invalid[2])))
         .WillOnce(Return(const_cast<char *>(invalid[3])))
         .WillOnce(Return(const_cast<char *>(invalid[4])));
+
     // [Pre-Assert確認_異常系] - 不正または範囲外の FD を write() へ渡さないこと。
     EXPECT_CALL(mock_unistd, write(_, _, _, _, _, _)).Times(0);
 
@@ -54,6 +55,7 @@ TEST(syslogTestTest, writes_to_valid_fd)
     // [Pre-Assert確認_正常系] - FD の環境変数を 1 回取得すること。
     // [Pre-Assert手順] - FD 42 を返す。
     EXPECT_CALL(mock_stdlib, getenv(_, _, _, StrEq("SYSLOG_TEST_FD"))).WillOnce(Return(const_cast<char *>("42")));
+
     // [Pre-Assert確認_正常系] - FD 42 へ 1 バイト書き込むこと。
     // [Pre-Assert手順] - 1 バイトの送信成功を返す。
     EXPECT_CALL(mock_unistd, write(_, _, _, 42, text, 1)).WillOnce(Return(1));

@@ -38,6 +38,7 @@ TEST_P(pinnedPromptCompletionWidthTest, clips_at_right_edge)
     PromptTestLine output(16U);
     std::string written;
     cplat_pinned_prompt_completion_set(screen, pinned_completion, &calls);
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 描画バイト列を出力すること。
     // [Pre-Assert手順] - 出力を記録する。
@@ -49,14 +50,18 @@ TEST_P(pinnedPromptCompletionWidthTest, clips_at_right_edge)
                 written += '|';
                 return count;
             });
+
     // Act
     // [手順] - 日本語のプロンプトでパラメーターの端末幅の入力を読む。
     int result = cplat_pinned_prompt_readline(screen, &output, "\033[32m\xE3\x81\x82> \033[0m");
+
     // Assert
     EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - 入力が成功すること。
     EXPECT_STREQ("s", output.data); // [確認_正常系] - 表示した候補を Enter で含めないこと。
+
     // [確認_正常系] - 残り 1 桁の場合だけ候補の先頭 1 文字を描くこと。
     EXPECT_EQ(GetParam() == 7U, written.find("r|") != std::string::npos);
+
     // Cleanup
     cplat_pinned_prompt_dispose(screen);
 }

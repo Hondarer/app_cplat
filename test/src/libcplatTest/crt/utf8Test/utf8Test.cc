@@ -51,16 +51,15 @@ TEST_F(utf8Test, trimmed_length_handles_utf8_boundaries_and_invalid_sequences)
     // Act
     for (size_t i = 0U; i < case_count; i++)
     {
-        actual_lengths[i] = cplat_internal_utf8_trimmed_len(
-            cases[i].text,
-            cases[i]
-                .len); // [手順] - 各テスト ケースの文字列と長さを指定して cplat_internal_utf8_trimmed_len() を呼び出す。
+        // [手順] - 各テスト ケースの文字列と長さを指定して cplat_internal_utf8_trimmed_len() を呼び出す。
+        actual_lengths[i] = cplat_internal_utf8_trimmed_len(cases[i].text, cases[i].len);
     }
 
     // Assert
     for (size_t i = 0U; i < case_count; i++)
     {
         SCOPED_TRACE(cases[i].name);
+
         // [確認_正常系 回数=22] - cplat_internal_utf8_trimmed_len() の戻り値が各ケースの期待長さと一致すること。
         EXPECT_EQ(cases[i].expected, actual_lengths[i]);
     }
@@ -77,6 +76,7 @@ TEST_F(utf8Test, is_valid_accepts_well_formed_boundaries)
         size_t len;
     };
 
+    // [状態] - 空、NUL、Table 3-7 の各範囲の境界のコード ポイント、F1-F3 の先頭バイト、混在、文字の境界で止まる長さのテスト ケース表を用意する。
     const Utf8ValidCase cases[] = {
         {"empty", "", 0U},
         {"nul_byte", "\x00", 1U},
@@ -93,7 +93,7 @@ TEST_F(utf8Test, is_valid_accepts_well_formed_boundaries)
         {"ufffff_lead_f3", "\xF3\xBF\xBF\xBF", 4U},
         {"mixed_1_to_4_bytes", "a\xC3\xA9\xE3\x81\x82\xF0\x9F\x98\x80", 10U},
         {"len_stops_at_char_boundary", "a\xE3\x81\x82", 1U},
-    }; // [状態] - 空、NUL、Table 3-7 の各範囲の境界のコード ポイント、F1-F3 の先頭バイト、混在、文字の境界で止まる長さのテスト ケース表を用意する。
+    };
 
     constexpr size_t case_count = CPLAT_COUNTOF(cases);
     int actual_results[case_count] = {};
@@ -111,6 +111,7 @@ TEST_F(utf8Test, is_valid_accepts_well_formed_boundaries)
     for (size_t i = 0U; i < case_count; i++)
     {
         SCOPED_TRACE(cases[i].name);
+
         // [確認_正常系 回数=15] - cplat_internal_utf8_is_valid() の戻り値が 1 であること。
         EXPECT_EQ(1, actual_results[i]);
     }
@@ -172,6 +173,7 @@ TEST_F(utf8Test, is_valid_rejects_ill_formed_sequences)
     for (size_t i = 0U; i < case_count; i++)
     {
         SCOPED_TRACE(cases[i].name);
+
         // [確認_異常系 回数=26] - cplat_internal_utf8_is_valid() の戻り値が 0 であること。
         EXPECT_EQ(0, actual_results[i]);
     }

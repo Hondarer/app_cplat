@@ -17,8 +17,8 @@ TEST_F(pathNameDirnameTest, returns_parent_of_nested_path)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr,
-                                        "a/b/c"); // [手順] - cplat_path_dirname() を呼び出す。
+    // [手順] - cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr, "a/b/c");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_dirname() の戻り値が CPLAT_OK であること。
@@ -34,8 +34,8 @@ TEST_F(pathNameDirnameTest, returns_dot_when_no_separator)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr,
-                                        "c"); // [手順] - cplat_path_dirname() を呼び出す。
+    // [手順] - cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr, "c");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_dirname() の戻り値が CPLAT_OK であること。
@@ -51,8 +51,8 @@ TEST_F(pathNameDirnameTest, returns_root_for_root_path)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr,
-                                        "/"); // [手順] - cplat_path_dirname() を呼び出す。
+    // [手順] - cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr, "/");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_dirname() の戻り値が CPLAT_OK であること。
@@ -68,8 +68,8 @@ TEST_F(pathNameDirnameTest, returns_root_for_top_level_path)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr,
-                                        "/name"); // [手順] - cplat_path_dirname() を呼び出す。
+    // [手順] - cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr, "/name");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_dirname() の戻り値が CPLAT_OK であること。
@@ -85,8 +85,8 @@ TEST_F(pathNameDirnameTest, strips_trailing_separator_before_computing_parent)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr,
-                                        "a/b/"); // [手順] - cplat_path_dirname() を呼び出す。
+    // [手順] - cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr, "a/b/");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_dirname() の戻り値が CPLAT_OK であること。
@@ -102,8 +102,8 @@ TEST_F(pathNameDirnameTest, normalizes_backslash_separator_in_output)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr,
-                                        "a\\b\\c"); // [手順] - cplat_path_dirname() を呼び出す。
+    // [手順] - cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr, "a\\b\\c");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_path_dirname() の戻り値が CPLAT_OK であること。
@@ -120,16 +120,18 @@ TEST_F(pathNameDirnameTest, returns_einval_for_null_path_out)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(nullptr, 16, &err,
-                                        "a/b"); // [手順] - cplat_path_dirname() を呼び出す。
-    cplat_error_get_last(
-        &last_error); // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
+    int actual_ret = cplat_path_dirname(nullptr, 16, &err, "a/b"); // [手順] - cplat_path_dirname() を呼び出す。
+
+    // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
+    cplat_error_get_last(&last_error);
 
     // Assert
     // [確認_異常系] - cplat_path_dirname() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
+
     // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(TLS に詳細エラーが記録されたことの確認)
     EXPECT_EQ(1, cplat_error_is_set(&last_error));
 }
@@ -144,12 +146,12 @@ TEST_F(pathNameDirnameTest, returns_einval_for_zero_path_size)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(actual, 0u, &err,
-                                        "a/b"); // [手順] - cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, 0u, &err, "a/b"); // [手順] - cplat_path_dirname() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_path_dirname() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
@@ -164,13 +166,13 @@ TEST_F(pathNameDirnameTest, returns_einval_for_null_path)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_path_dirname(actual, sizeof(actual), &err,
-                           nullptr); // [手順] - path に nullptr を指定して cplat_path_dirname() を呼び出す。
+    // [手順] - path に nullptr を指定して cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, sizeof(actual), &err, nullptr);
 
     // Assert
     // [確認_異常系] - path が nullptr の cplat_path_dirname() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
@@ -185,12 +187,12 @@ TEST_F(pathNameDirnameTest, returns_einval_for_empty_path)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(actual, sizeof(actual), &err,
-                                        ""); // [手順] - cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, sizeof(actual), &err, ""); // [手順] - cplat_path_dirname() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_path_dirname() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
@@ -205,12 +207,13 @@ TEST_F(pathNameDirnameTest, returns_enametoolong_when_buffer_too_small)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(actual, sizeof(actual), &err,
-                                        "ab/c"); // [手順] - cplat_path_dirname() を呼び出す。
+    // [手順] - cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, sizeof(actual), &err, "ab/c");
 
     // Assert
     // [確認_異常系] - cplat_path_dirname() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
 }
@@ -225,13 +228,14 @@ TEST_F(pathNameDirnameTest, returns_enametoolong_when_dot_does_not_fit)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(actual, sizeof(actual), &err,
-                                        "c"); // [手順] - cplat_path_dirname() を呼び出す。
+    // [手順] - cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, sizeof(actual), &err, "c");
 
     // Assert
     // [確認_異常系] - cplat_path_dirname() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_STREQ("", actual); // [確認_異常系] - actual が "" であること。
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
 }
@@ -246,13 +250,14 @@ TEST_F(pathNameDirnameTest, returns_enametoolong_when_root_does_not_fit)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(actual, sizeof(actual), &err,
-                                        "/name"); // [手順] - cplat_path_dirname() を呼び出す。
+    // [手順] - cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, sizeof(actual), &err, "/name");
 
     // Assert
     // [確認_異常系] - cplat_path_dirname() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_STREQ("", actual); // [確認_異常系] - actual が "" であること。
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
 }
@@ -266,8 +271,8 @@ TEST_F(pathNameDirnameTest, allows_null_detail_out)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr,
-                                        "a/b"); // [手順] - cplat_path_dirname() を呼び出す。
+    // [手順] - cplat_path_dirname() を呼び出す。
+    int actual_ret = cplat_path_dirname(actual, sizeof(actual), nullptr, "a/b");
 
     // Assert
     // [確認_異常系] - detail_out が nullptr の cplat_path_dirname() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。

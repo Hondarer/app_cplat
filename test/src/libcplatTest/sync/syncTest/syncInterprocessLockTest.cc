@@ -33,9 +33,11 @@ TEST(syncInterprocessLockTest, descriptor_round_trip_reopens_same_lock)
     EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(path), O_RDWR | O_CREAT | O_CLOEXEC, 0666))
         .WillOnce(Return(kFakeFd))
         .WillOnce(Return(kFakeFd2));
+
     // [Pre-Assert確認_正常系] - flock() が kFakeFd、LOCK_EX | LOCK_NB を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - flock() から 0 を返す。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_EX | LOCK_NB)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - flock() が kFakeFd2、LOCK_EX | LOCK_NB を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - flock() から、errno に EWOULDBLOCK を設定して -1 を返す。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd2, LOCK_EX | LOCK_NB))
@@ -45,23 +47,31 @@ TEST(syncInterprocessLockTest, descriptor_round_trip_reopens_same_lock)
     // Act
     // [手順] - path を指定して cplat_interprocess_lock_open() を呼び出す。
     int open_result = cplat_interprocess_lock_open(path, 0U, &lock);
+
     // [手順] - descriptor のバッファーを指定して cplat_interprocess_lock_export_descriptor() を呼び出す。
     int export_result = cplat_interprocess_lock_export_descriptor(lock, descriptor, &descriptor_size);
+
     // [手順] - descriptor を指定して cplat_interprocess_lock_import_descriptor() を呼び出す。
     int import_result = cplat_interprocess_lock_import_descriptor(descriptor, descriptor_size, &restored);
+
     // [手順] - 元ハンドルと cplat_test_timespan_zero() を指定して cplat_interprocess_lock_lock() を呼び出す。
     int first_lock = cplat_interprocess_lock_lock(lock, cplat_test_timespan_zero());
+
     // [手順] - 復元ハンドルを指定して cplat_interprocess_lock_lock() を呼び出す。
     int second_try = cplat_interprocess_lock_lock(restored, cplat_test_timespan_zero());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, open_result); // [確認_正常系] - cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - cplat_interprocess_lock_export_descriptor() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, export_result);
+
     // [確認_正常系] - cplat_interprocess_lock_import_descriptor() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, import_result);
+
     // [確認_正常系] - 元ハンドルに対する cplat_interprocess_lock_lock() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, first_lock);
+
     // [確認_正常系] - 復元ハンドルに対する cplat_interprocess_lock_lock() の戻り値が CPLAT_ERR_BUSY であること。(同一のロック インスタンスを参照することの確認)
     EXPECT_EQ(CPLAT_ERR_BUSY, second_try);
 
@@ -70,9 +80,11 @@ TEST(syncInterprocessLockTest, descriptor_round_trip_reopens_same_lock)
     // [Pre-Assert確認_正常系] - flock() が kFakeFd、LOCK_UN を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - flock() から 0 を返す。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_UN)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - close() が kFakeFd を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(os.unistd, close(_, _, _, kFakeFd)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - close() が kFakeFd2 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(os.unistd, close(_, _, _, kFakeFd2)).WillOnce(Return(0));
@@ -112,16 +124,20 @@ TEST(syncInterprocessLockTest, rejects_rwlock_descriptor)
     // Act
     // [手順] - path を指定して cplat_interprocess_rwlock_open() を呼び出す。
     int open_result = cplat_interprocess_rwlock_open(path, 0U, &rwlock);
+
     // [手順] - rwlock と descriptor のバッファーを指定して cplat_interprocess_rwlock_export_descriptor() を呼び出す。
     int export_result = cplat_interprocess_rwlock_export_descriptor(rwlock, descriptor, &descriptor_size);
+
     // [手順] - rwlock の descriptor を指定して cplat_interprocess_lock_import_descriptor() を呼び出す。
     int import_result = cplat_interprocess_lock_import_descriptor(descriptor, descriptor_size, &lock);
 
     // Assert
     // [確認_正常系] - cplat_interprocess_rwlock_open() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, open_result);
+
     // [確認_正常系] - cplat_interprocess_rwlock_export_descriptor() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, export_result);
+
     // [確認_異常系] - 種別の異なる descriptor に対する cplat_interprocess_lock_import_descriptor() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, import_result);
     EXPECT_EQ(nullptr, lock); // [確認_異常系] - lock が nullptr であること。
@@ -155,9 +171,11 @@ TEST(syncInterprocessLockTest, second_handle_observes_exclusive_lock)
     EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(path), O_RDWR | O_CREAT | O_CLOEXEC, 0666))
         .WillOnce(Return(kFakeFd))
         .WillOnce(Return(kFakeFd2));
+
     // [Pre-Assert確認_正常系] - flock() が kFakeFd、LOCK_EX | LOCK_NB を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - flock() から 0 を返す。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_EX | LOCK_NB)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - flock() が kFakeFd2、LOCK_EX | LOCK_NB を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - flock() から、errno に EWOULDBLOCK を設定して -1 を返す。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd2, LOCK_EX | LOCK_NB))
@@ -166,20 +184,26 @@ TEST(syncInterprocessLockTest, second_handle_observes_exclusive_lock)
     // Act
     // [手順] - 1 つ目として path を指定して cplat_interprocess_lock_open() を呼び出す。
     int open_result = cplat_interprocess_lock_open(path, 0U, &lock);
+
     // [手順] - 同一識別子 path と 2 つ目の格納先を指定して cplat_interprocess_lock_open() を呼び出す。
     int other_open = cplat_interprocess_lock_open(path, 0U, &other);
+
     // [手順] - 1 つ目のハンドルと cplat_test_timespan_zero() を指定して cplat_interprocess_lock_lock() を呼び出す。
     int lock_result = cplat_interprocess_lock_lock(lock, cplat_test_timespan_zero());
+
     // [手順] - 2 つ目のハンドルを指定して cplat_interprocess_lock_lock() を呼び出す。
     int other_try = cplat_interprocess_lock_lock(other, cplat_test_timespan_zero());
 
     // Assert
     // [確認_正常系] - 1 つ目の cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, open_result);
+
     // [確認_正常系] - 2 つ目の cplat_interprocess_lock_open() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, other_open);
+
     // [確認_正常系] - 1 つ目のハンドルに対する cplat_interprocess_lock_lock() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, lock_result);
+
     // [確認_正常系] - 2 つ目のハンドルに対する cplat_interprocess_lock_lock() の戻り値が CPLAT_ERR_BUSY であること。
     EXPECT_EQ(CPLAT_ERR_BUSY, other_try);
 
@@ -187,9 +211,11 @@ TEST(syncInterprocessLockTest, second_handle_observes_exclusive_lock)
     // [Pre-Assert確認_正常系] - flock() が kFakeFd、LOCK_UN を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - flock() から 0 を返す。
     EXPECT_CALL(os.sys_file, flock(_, _, _, kFakeFd, LOCK_UN)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - close() が kFakeFd を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(os.unistd, close(_, _, _, kFakeFd)).WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - close() が kFakeFd2 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(os.unistd, close(_, _, _, kFakeFd2)).WillOnce(Return(0));
@@ -261,6 +287,7 @@ TEST(syncInterprocessLockTest, import_descriptor_propagates_out_of_memory)
 {
     // Arrange
     testing::NiceMock<Mock_cplat> mock_cplat;
+
     // [状態] - stub_cplat 形式のディスクリプターを用意する。
     unsigned char descriptor[8] = {1U, 1U, 0U, 4U, 'l', 'o', 'c', 'k'};
     cplat_interprocess_lock *lock = nullptr;

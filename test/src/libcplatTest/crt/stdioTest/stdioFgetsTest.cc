@@ -54,8 +54,8 @@ TEST_F(stdioFgetsTest, reads_line_terminated_by_lf)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_fgets(buf, sizeof(buf), stream, nullptr); // [手順] - 1 行目を読み取る条件で cplat_fgets() を呼び出す。
+    // [手順] - 1 行目を読み取る条件で cplat_fgets() を呼び出す。
+    int actual_ret = cplat_fgets(buf, sizeof(buf), stream, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_fgets() の戻り値が CPLAT_OK であること。
@@ -74,8 +74,8 @@ TEST_F(stdioFgetsTest, strips_crlf)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_fgets(buf, sizeof(buf), stream,
-                                 nullptr); // [手順] - CRLF で終わる行を読み取る条件で cplat_fgets() を呼び出す。
+    // [手順] - CRLF で終わる行を読み取る条件で cplat_fgets() を呼び出す。
+    int actual_ret = cplat_fgets(buf, sizeof(buf), stream, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_fgets() の戻り値が CPLAT_OK であること。
@@ -94,8 +94,8 @@ TEST_F(stdioFgetsTest, reads_last_line_without_newline)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_fgets(buf, sizeof(buf), stream,
-                                 nullptr); // [手順] - 改行のない最終行を読み取る条件で cplat_fgets() を呼び出す。
+    // [手順] - 改行のない最終行を読み取る条件で cplat_fgets() を呼び出す。
+    int actual_ret = cplat_fgets(buf, sizeof(buf), stream, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_fgets() の戻り値が CPLAT_OK であること。
@@ -114,8 +114,8 @@ TEST_F(stdioFgetsTest, reads_empty_line)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_fgets(buf, sizeof(buf), stream,
-                                 nullptr); // [手順] - 空行である 1 行目を読み取る条件で cplat_fgets() を呼び出す。
+    // [手順] - 空行である 1 行目を読み取る条件で cplat_fgets() を呼び出す。
+    int actual_ret = cplat_fgets(buf, sizeof(buf), stream, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_fgets() の戻り値が CPLAT_OK であること。
@@ -134,13 +134,15 @@ TEST_F(stdioFgetsTest, returns_eof_at_end_of_stream)
     // Pre-Assert
 
     // Act
-    int first_ret = cplat_fgets(buf, sizeof(buf), stream,
-                                nullptr); // [手順] - 1 回目に唯一の行を読み取る条件で cplat_fgets() を呼び出す。
-    int second_ret =
-        cplat_fgets(buf, sizeof(buf), stream, nullptr); // [手順] - 2 回目を行末尾の状態で cplat_fgets() を呼び出す。
+    // [手順] - 1 回目に唯一の行を読み取る条件で cplat_fgets() を呼び出す。
+    int first_ret = cplat_fgets(buf, sizeof(buf), stream, nullptr);
+
+    // [手順] - 2 回目を行末尾の状態で cplat_fgets() を呼び出す。
+    int second_ret = cplat_fgets(buf, sizeof(buf), stream, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, first_ret); // [確認_正常系] - 1 回目の cplat_fgets() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 2 回目の cplat_fgets() の戻り値が CPLAT_ERR_EOF であること。
     EXPECT_EQ(CPLAT_ERR_EOF, second_ret);
 }
@@ -157,9 +159,8 @@ TEST_F(stdioFgetsTest, returns_buffer_too_small_for_long_line)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_fgets(buf, sizeof(buf), stream,
-                    nullptr); // [手順] - 4 バイトのバッファーで 8 文字の行を読み取る条件で cplat_fgets() を呼び出す。
+    // [手順] - 4 バイトのバッファーで 8 文字の行を読み取る条件で cplat_fgets() を呼び出す。
+    int actual_ret = cplat_fgets(buf, sizeof(buf), stream, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_fgets() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -179,11 +180,11 @@ TEST_F(stdioFgetsTest, reads_next_line_after_buffer_too_small)
     // Pre-Assert
 
     // Act
-    int first_ret =
-        cplat_fgets(buf, sizeof(buf), stream,
-                    nullptr); // [手順] - 1 回目に先頭 4 文字分を読み取らせる条件で cplat_fgets() を呼び出す。
-    int second_ret = cplat_fgets(buf, sizeof(buf), stream,
-                                 nullptr); // [手順] - 2 回目に次の行を読み取る条件で cplat_fgets() を呼び出す。
+    // [手順] - 1 回目に先頭 4 文字分を読み取らせる条件で cplat_fgets() を呼び出す。
+    int first_ret = cplat_fgets(buf, sizeof(buf), stream, nullptr);
+
+    // [手順] - 2 回目に次の行を読み取る条件で cplat_fgets() を呼び出す。
+    int second_ret = cplat_fgets(buf, sizeof(buf), stream, nullptr);
 
     // Assert
     // [確認_異常系] - 1 回目の cplat_fgets() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -204,9 +205,8 @@ TEST_F(stdioFgetsTest, buffer_size_one_returns_buffer_too_small)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_fgets(buf, sizeof(buf), stream,
-                    nullptr); // [手順] - 終端の 1 バイトしか置けないバッファーを指定して cplat_fgets() を呼び出す。
+    // [手順] - 終端の 1 バイトしか置けないバッファーを指定して cplat_fgets() を呼び出す。
+    int actual_ret = cplat_fgets(buf, sizeof(buf), stream, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_fgets() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -230,12 +230,13 @@ TEST_F(stdioFgetsTest, null_dest_returns_invalid_argument)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_fgets(nullptr, 16u, stream, &detail); // [手順] - 格納先に nullptr を渡して cplat_fgets() を呼び出す。
+    // [手順] - 格納先に nullptr を渡して cplat_fgets() を呼び出す。
+    int actual_ret = cplat_fgets(nullptr, 16u, stream, &detail);
 
     // Assert
     // [確認_異常系] - cplat_fgets() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
@@ -250,8 +251,8 @@ TEST_F(stdioFgetsTest, null_stream_returns_invalid_argument)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_fgets(buf, sizeof(buf), nullptr,
-                                 nullptr); // [手順] - ストリームに nullptr を渡して cplat_fgets() を呼び出す。
+    // [手順] - ストリームに nullptr を渡して cplat_fgets() を呼び出す。
+    int actual_ret = cplat_fgets(buf, sizeof(buf), nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_fgets() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -263,9 +264,10 @@ TEST_F(stdioFgetsTest, null_stream_returns_invalid_argument)
 TEST_F(stdioFgetsTest, clears_detail_on_success)
 {
     // Arrange
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_NOT_FOUND,
-                          ENOENT}; // [状態] - 詳細エラーへあらかじめ ENOENT を設定する。
+    // [状態] - 詳細エラーへあらかじめ ENOENT を設定する。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_NOT_FOUND, ENOENT};
     char buf[16];
+
     // [状態確認] - 呼び出し前の cplat_error_is_set() の戻り値が 0 以外であること。
     ASSERT_NE(0, cplat_error_is_set(&detail));
 
@@ -274,11 +276,12 @@ TEST_F(stdioFgetsTest, clears_detail_on_success)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_fgets(buf, sizeof(buf), stream, &detail); // [手順] - 詳細エラー出力を指定して cplat_fgets() を呼び出す。
+    // [手順] - 詳細エラー出力を指定して cplat_fgets() を呼び出す。
+    int actual_ret = cplat_fgets(buf, sizeof(buf), stream, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_fgets() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 呼び出し後の cplat_error_is_set() の戻り値が 0 であること。(成功時に詳細エラーがクリアされたことの確認)
     EXPECT_EQ(0, cplat_error_is_set(&detail));
 }
@@ -549,6 +552,7 @@ TEST_F(stdioLineBufferTest, preserves_storage_on_reallocation_failure)
 {
     // Arrange
     Prepare("x\nab\n"); // [サブ手順参照 名前=stdioFgetsTest.Prepare]
+
     // [状態] - 先頭行を読み、2 バイトの領域を確保する。
     // [状態確認] - 先頭行を取得できたこと。
     ASSERT_EQ(CPLAT_OK, cplat_line_buffer_read(&line, stream, 2, nullptr));
@@ -575,6 +579,7 @@ TEST_F(stdioLineBufferTest, clears_output_on_stream_error)
     // Arrange
     using testing::_;
     Prepare("x\n"); // [サブ手順参照 名前=stdioFgetsTest.Prepare]
+
     // [状態] - 先頭行を読み、2 バイトの領域を確保する。
     // [状態確認] - 先頭行を取得できたこと。
     ASSERT_EQ(CPLAT_OK, cplat_line_buffer_read(&line, stream, 2, nullptr));
@@ -602,6 +607,7 @@ TEST_F(stdioLineBufferTest, rejects_invalid_arguments)
 {
     // Arrange
     Prepare("x\n"); // [サブ手順参照 名前=stdioFgetsTest.Prepare]
+
     // [状態] - 先頭行を読み、2 バイトの領域を確保する。
     // [状態確認] - 先頭行を取得できたこと。
     ASSERT_EQ(CPLAT_OK, cplat_line_buffer_read(&line, stream, 2, nullptr));

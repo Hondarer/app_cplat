@@ -57,6 +57,7 @@ cplat_timespan span_ms(int64_t milliseconds)
 {
     cplat_timespan value{};
     EXPECT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(milliseconds, &value));
+
     return value;
 }
 
@@ -261,6 +262,7 @@ class FakeServer
         if (ok)
         {
             cplat_ipc_internal_frame_decode_header(raw, &request);
+
             // 要求の本体は使わないため、固定長の領域へ読み捨てる。
             // std::vector で受けると、GCC 14 が誤って -Wfree-nonheap-object を出す。
             uint8_t discard[256];
@@ -561,6 +563,7 @@ TEST_F(ipcClientTest, CallReportsResponseLargerThanBuffer)
     // Assert
     // [確認_異常系] - cplat_ipc_call() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc);
+
     // [確認_異常系] - response_len が sizeof(request) と一致すること。(必要な長さを通知したことの確認)
     EXPECT_EQ(sizeof(request), response_len);
 
@@ -816,8 +819,8 @@ TEST_F(ipcClientTest, ClientOpenReportsDeadlineOverflow)
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_calloc_caller(_, _, StrEq("cplat_ipc_client_open"), _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_calloc() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_calloc() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_calloc_caller(_, _, StrEq("cplat_ipc_client_open"), _, _)).Times(0);
 
     // Act
     // [手順] - 秒部が INT64_MAX の待機時間を指定して、cplat_ipc_client_open() を呼び出す。
@@ -840,8 +843,8 @@ TEST_F(ipcClientTest, ClientOpenReleasesClientWhenResolveFails)
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_free_caller(_, _, StrEq("cplat_ipc_client_open"), _))
-        .Times(1); // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_free() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_free() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_free_caller(_, _, StrEq("cplat_ipc_client_open"), _)).Times(1);
 
     // Act
     // [手順] - cplat_ipc_client_open() を呼び出す。
@@ -870,8 +873,8 @@ TEST_F(ipcClientTest, ClientOpenReturnsCurrentUserFailureOfResolve)
     EXPECT_CALL(mock_cplat, cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, _, _))
         .WillOnce(Return(CPLAT_ERR_UNKNOWN));
 
-    EXPECT_CALL(mock_cplat, cplat_free_caller(_, _, StrEq("cplat_ipc_client_open"), _))
-        .Times(1); // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_free() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_free() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_free_caller(_, _, StrEq("cplat_ipc_client_open"), _)).Times(1);
 
     // Act
     // [手順] - cplat_ipc_client_open() を呼び出す。
@@ -893,8 +896,8 @@ TEST_F(ipcClientTest, ClientOpenReleasesClientWhenConnectFails)
     NiceMock<Mock_cplat> mock_cplat;
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_free_caller(_, _, StrEq("cplat_ipc_client_open"), _))
-        .Times(1); // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_free() が 1 回呼び出されること。
+    // [Pre-Assert確認_異常系] - cplat_ipc_client_open() の中の cplat_free() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_free_caller(_, _, StrEq("cplat_ipc_client_open"), _)).Times(1);
 
     // Act
     // [手順] - cplat_ipc_client_open() を呼び出す。
@@ -1078,8 +1081,10 @@ TEST_F(ipcClientTest, CallDoesNotSendToUnverifiedServer)
     NiceMock<Mock_cplat> mock_cplat;
     override_peer_account(mock_cplat, script.as_override());
     cplat_ipc_server_options options{};
+
     // [状態] - 最大接続数を、拒否する回数と同じにする。
     options.max_connections = static_cast<uint32_t>(answers.size());
+
     // [状態] - io_timeout を、要求を繰り返す上限の 10 秒より長い 60 秒にする。(io_timeout の経過で枠が空いた場合と区別するため)
     options.io_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
     options.io_timeout.value = span_ms(60000);
@@ -1118,8 +1123,8 @@ TEST_F(ipcClientTest, CallDoesNotSendToUnverifiedServer)
         EXPECT_EQ(answers[i].expected_rc, rcs[i]) << "answers[" << i << "]";
     }
 
-    EXPECT_EQ(CPLAT_OK,
-              verified_rc); // [確認_正常系] - 拒否した接続を閉じ、確かめられる相手への呼び出しが成功すること。
+    // [確認_正常系] - 拒否した接続を閉じ、確かめられる相手への呼び出しが成功すること。
+    EXPECT_EQ(CPLAT_OK, verified_rc);
     EXPECT_EQ(1, g_handler_calls.load()); // [確認_異常系] - 処理側へ届く要求が、確かめられた後の 1 つだけであること。
 }
 
@@ -1233,8 +1238,8 @@ TEST_F(ipcClientTest, ClientCallClosesConnectionAfterTimeout)
     cplat_ipc_client_close(client); // [手順] - 接続を閉じた状態のクライアントを閉じる。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_TIMEOUT,
-              rc); // [確認_異常系] - cplat_ipc_client_call() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    // [確認_異常系] - cplat_ipc_client_call() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, rc);
 }
 
 // 持続接続を閉じる関数が、nullptr と、操作テーブルと排他を持たないクライアントを受け付けることを確認する。
@@ -1249,8 +1254,8 @@ TEST_F(ipcClientTest, ClientCloseAcceptsNullAndUnopenedClient)
     ASSERT_NE(nullptr, unopened); // [状態確認] - unopened が nullptr 以外であること。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_free_caller(_, _, StrEq("cplat_ipc_client_close"), _))
-        .Times(1); // [Pre-Assert確認_正常系] - cplat_ipc_client_close() の中の cplat_free() が 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - cplat_ipc_client_close() の中の cplat_free() が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_free_caller(_, _, StrEq("cplat_ipc_client_close"), _)).Times(1);
 
     // Act
     cplat_ipc_client_close(nullptr);  // [手順] - nullptr を指定して、cplat_ipc_client_close() を呼び出す。

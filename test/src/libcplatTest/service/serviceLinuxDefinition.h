@@ -15,6 +15,7 @@ extern "C"
     {
         (void)user_data;
         g_on_start_called++;
+
         return 0;
     }
 
@@ -22,6 +23,7 @@ extern "C"
     {
         (void)user_data;
         g_on_run_called++;
+
         return 0;
     }
 
@@ -43,6 +45,7 @@ cplat_service_definition make_def(bool with_reload = true)
     def.on_event = nullptr;
     def.on_reload = with_reload ? dummy_on_reload : nullptr;
     def.tracer = nullptr;
+
     return def;
 }
 

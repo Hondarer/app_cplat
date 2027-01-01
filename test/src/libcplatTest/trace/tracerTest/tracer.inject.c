@@ -58,6 +58,7 @@ int test_trace_registry_append_null(void)
 
     s_trace_registry.items[s_trace_registry.count] = NULL;
     s_trace_registry.count++;
+
     return CPLAT_OK;
 }
 

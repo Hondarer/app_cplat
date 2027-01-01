@@ -25,6 +25,7 @@ void fill_config(cplat_hashtable_config *config, size_t capacity, unsigned char 
 void fill_value(std::vector<unsigned char> *buf, const char *text)
 {
     buf->assign(buf->size(), 0);
+
     if (text != nullptr)
     {
         std::memcpy(buf->data(), text, std::strlen(text));
@@ -42,6 +43,7 @@ size_t hash_string_mod(const char *key, size_t capacity)
     {
         hash = ((hash << 5) + hash) + static_cast<uint64_t>(c);
     }
+
     return static_cast<size_t>(hash) % capacity;
 }
 
@@ -58,6 +60,7 @@ const char *find_colliding_key(const char *base, size_t capacity)
             return candidates[i];
         }
     }
+
     return nullptr;
 }
 
@@ -87,27 +90,32 @@ TEST_F(hashtableUpsertTest, inserts_then_updates_the_same_key)
 
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
-    int actual_ret_first = cplat_hashtable_upsert(
-        ht, "a", value.data(),
-        &inserted_first); // [手順] - 未登録のキーを指定して cplat_hashtable_upsert() を呼び出す。
+
+    // [手順] - 未登録のキーを指定して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_first = cplat_hashtable_upsert(ht, "a", value.data(), &inserted_first);
     fill_value(&value, "v2");
-    int actual_ret_second =
-        cplat_hashtable_upsert(ht, "a", value.data(),
-                               &inserted_second); // [手順] - 同じキーを指定して cplat_hashtable_upsert() を呼び出す。
+
+    // [手順] - 同じキーを指定して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_second = cplat_hashtable_upsert(ht, "a", value.data(), &inserted_second);
     int actual_ret_read = cplat_hashtable_find_value_copy(ht, "a", read_back.data(), read_back.size(), &required);
     int actual_ret_count = cplat_hashtable_count(ht, &in_use);
 
     // Assert
     // [確認_正常系] - 未登録のキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_first);
+
     // [確認_正常系] - inserted_first が 1 であること。(未登録のキーは新規追加として報告されたことの確認)
     EXPECT_EQ(1, inserted_first);
+
     // [確認_正常系] - 登録済みのキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_second);
+
     // [確認_正常系] - inserted_second が 0 であること。(登録済みのキーは既存更新として報告されたことの確認)
     EXPECT_EQ(0, inserted_second);
+
     // [確認_正常系] - cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_read);
+
     // [確認_正常系] - read_back.data() の戻り値が "v2" であること。(値が更新されたことの確認)
     EXPECT_STREQ("v2", reinterpret_cast<const char *>(read_back.data()));
     EXPECT_EQ(CPLAT_OK, actual_ret_count); // [確認_正常系] - cplat_hashtable_count() の戻り値が CPLAT_OK であること。
@@ -130,14 +138,17 @@ TEST_F(hashtableUpsertTest, accepts_null_inserted_out)
 
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
-    int actual_ret_insert = cplat_hashtable_upsert(
-        ht, "a", value.data(), nullptr); // [手順] - 格納先を省略して cplat_hashtable_upsert() を呼び出す。
-    int actual_ret_update = cplat_hashtable_upsert(
-        ht, "a", value.data(), nullptr); // [手順] - 格納先を省略して cplat_hashtable_upsert() を呼び出す。
+
+    // [手順] - 格納先を省略して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_insert = cplat_hashtable_upsert(ht, "a", value.data(), nullptr);
+
+    // [手順] - 格納先を省略して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_update = cplat_hashtable_upsert(ht, "a", value.data(), nullptr);
 
     // Assert
     // [確認_正常系] - 格納先に nullptr を渡した新規追加の cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_insert);
+
     // [確認_正常系] - 格納先に nullptr を渡した既存更新の cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_update);
 
@@ -165,21 +176,26 @@ TEST_F(hashtableUpsertTest, revives_deleted_key_with_the_given_value)
     (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     (void)cplat_hashtable_delete(ht, "a"); // [手順] - キーを指定して cplat_hashtable_delete() を呼び出す。
     fill_value(&value, "v2");
-    int actual_ret_upsert = cplat_hashtable_upsert(
-        ht, "a", value.data(), &inserted); // [手順] - 削除済みのキーを指定して cplat_hashtable_upsert() を呼び出す。
+
+    // [手順] - 削除済みのキーを指定して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_upsert = cplat_hashtable_upsert(ht, "a", value.data(), &inserted);
     int actual_ret_status = cplat_hashtable_get_status(ht, 1, &status);
     int actual_ret_read = cplat_hashtable_find_value_copy(ht, "a", read_back.data(), read_back.size(), &required);
 
     // Assert
     // [確認_正常系] - 削除済みのキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_upsert);
+
     // [確認_正常系] - inserted が 1 であること。(削除済みからの復活は新規追加として報告されたことの確認)
     EXPECT_EQ(1, inserted);
+
     // [確認_正常系] - cplat_hashtable_get_status() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_status);
     EXPECT_EQ(1, status); // [確認_正常系] - status が 1 であること。(レコードが使用中に戻ったことの確認)
+
     // [確認_正常系] - cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_read);
+
     // [確認_正常系] - read_back.data() の戻り値が "v2" であること。(削除前の値ではなく渡した値で復活したことの確認)
     EXPECT_STREQ("v2", reinterpret_cast<const char *>(read_back.data()));
 
@@ -203,16 +219,17 @@ TEST_F(hashtableUpsertTest, reports_limit_exceeded_when_table_is_full)
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
     (void)cplat_hashtable_upsert(ht, "a", value.data(), nullptr);
     (void)cplat_hashtable_upsert(ht, "b", value.data(), nullptr);
-    int actual_ret_full = cplat_hashtable_upsert(
-        ht, "c", value.data(),
-        &inserted); // [手順] - 満杯の状態で新しいキーを指定して cplat_hashtable_upsert() を呼び出す。
-    int actual_ret_existing = cplat_hashtable_upsert(
-        ht, "a", value.data(),
-        &inserted); // [手順] - 満杯の状態で登録済みのキーを指定して cplat_hashtable_upsert() を呼び出す。
+
+    // [手順] - 満杯の状態で新しいキーを指定して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_full = cplat_hashtable_upsert(ht, "c", value.data(), &inserted);
+
+    // [手順] - 満杯の状態で登録済みのキーを指定して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_existing = cplat_hashtable_upsert(ht, "a", value.data(), &inserted);
 
     // Assert
     // [確認_異常系] - 満杯での新規追加に対する cplat_hashtable_upsert() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
     EXPECT_EQ(CPLAT_ERR_LIMIT_EXCEEDED, actual_ret_full);
+
     // [確認_正常系] - 満杯での登録済みのキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_existing);
     EXPECT_EQ(0, inserted); // [確認_正常系] - inserted が 0 であること。(既存更新として報告されたことの確認)
@@ -238,17 +255,20 @@ TEST_F(hashtableUpsertTest, guards_reject_invalid_arguments)
     int actual_ret_null_ht = cplat_hashtable_upsert(nullptr, "a", value.data(), &inserted);
     int actual_ret_null_key = cplat_hashtable_upsert(ht, nullptr, value.data(), &inserted);
     int actual_ret_null_value = cplat_hashtable_upsert(ht, "a", nullptr, &inserted);
-    int actual_ret_long_key = cplat_hashtable_upsert(
-        ht, "0123456789", value.data(),
-        &inserted); // [手順] - key_size に収まらないキーを指定して cplat_hashtable_upsert() を呼び出す。
+
+    // [手順] - key_size に収まらないキーを指定して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_long_key = cplat_hashtable_upsert(ht, "0123456789", value.data(), &inserted);
 
     // Assert
     // [確認_異常系] - ht に nullptr を渡した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_ht);
+
     // [確認_異常系] - キーに nullptr を渡した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_key);
+
     // [確認_異常系] - 値に nullptr を渡した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null_value);
+
     // [確認_異常系] - key_size に収まらないキーを渡した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_OUT_OF_RANGE であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_RANGE, actual_ret_long_key);
 
@@ -279,21 +299,23 @@ TEST_F(hashtableUpsertTest, updates_key_that_is_not_at_chain_head)
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
     (void)cplat_hashtable_upsert(ht, "a", value.data(), nullptr);
-    (void)cplat_hashtable_upsert(
-        ht, peer, value.data(),
-        nullptr); // [手順] - 同一バケットの別キーを指定して cplat_hashtable_upsert() を呼び出す。
+
+    // [手順] - 同一バケットの別キーを指定して cplat_hashtable_upsert() を呼び出す。
+    (void)cplat_hashtable_upsert(ht, peer, value.data(), nullptr);
     fill_value(&value, "v3");
-    int actual_ret_upsert = cplat_hashtable_upsert(
-        ht, "a", value.data(),
-        &inserted); // [手順] - チェーン先頭ではないキーを指定して cplat_hashtable_upsert() を呼び出す。
+
+    // [手順] - チェーン先頭ではないキーを指定して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_upsert = cplat_hashtable_upsert(ht, "a", value.data(), &inserted);
     int actual_ret_read = cplat_hashtable_find_value_copy(ht, "a", read_back.data(), read_back.size(), &required);
 
     // Assert
     // [確認_正常系] - チェーン先頭でないキーに対する cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_upsert);
     EXPECT_EQ(0, inserted); // [確認_正常系] - inserted が 0 であること。(既存更新として報告されたことの確認)
+
     // [確認_正常系] - cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_read);
+
     // [確認_正常系] - read_back.data() の戻り値が "v3" であること。(値が更新されたことの確認)
     EXPECT_STREQ("v3", reinterpret_cast<const char *>(read_back.data()));
 
@@ -320,15 +342,17 @@ TEST_F(hashtableUpsertTest, reports_storage_full_when_variable_value_does_not_fi
 
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
-    int actual_ret_insert = cplat_hashtable_upsert(
-        ht, "a", "short", &inserted); // [手順] - 収まる値を指定して cplat_hashtable_upsert() を呼び出す。
-    int actual_ret_update = cplat_hashtable_upsert(
-        ht, "a", "far too long for the storage",
-        &inserted); // [手順] - 収まらない値で同じキーを指定して cplat_hashtable_upsert() を呼び出す。
+
+    // [手順] - 収まる値を指定して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_insert = cplat_hashtable_upsert(ht, "a", "short", &inserted);
+
+    // [手順] - 収まらない値で同じキーを指定して cplat_hashtable_upsert() を呼び出す。
+    int actual_ret_update = cplat_hashtable_upsert(ht, "a", "far too long for the storage", &inserted);
 
     // Assert
     // [確認_正常系] - 収まる値で追加した cplat_hashtable_upsert() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_insert);
+
     // [確認_異常系] - 収まらない値で更新した cplat_hashtable_upsert() の戻り値が CPLAT_ERR_STORAGE_FULL であること。
     EXPECT_EQ(CPLAT_ERR_STORAGE_FULL, actual_ret_update);
 

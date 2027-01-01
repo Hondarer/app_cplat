@@ -39,6 +39,7 @@ static void collect_callback(const cplat_etw_event *event, void *context)
 {
     EventCollector *collector = static_cast<EventCollector *>(context);
     std::lock_guard<std::mutex> lock(collector->mtx);
+
     // [状態確認] - event が nullptr 以外であること。
     ASSERT_NE(nullptr, event);
     EventCollector::EventRecord record;
@@ -46,18 +47,22 @@ static void collect_callback(const cplat_etw_event *event, void *context)
     record.process_id = event->process_id;
     record.has_service = (event->service != nullptr);
     record.timestamp_100ns = event->timestamp_100ns;
+
     if (event->event_name != nullptr)
     {
         record.event_name = event->event_name;
     }
+
     if (event->service != nullptr)
     {
         record.service = event->service;
     }
+
     if (event->message != nullptr)
     {
         record.message = event->message;
     }
+
     collector->events.push_back(record);
 }
     // [サブ手順終了]

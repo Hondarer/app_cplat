@@ -21,6 +21,7 @@ class promptAllocFailureTest : public Test
         promptFakeReset();
         prompt_ = cplat_prompt_create(nullptr);
         ASSERT_NE(nullptr, prompt_); // [状態確認] - cplat_prompt_create() の戻り値が nullptr 以外であること。
+
         /* 端末に接続していない実行環境でも対話パスを通すため、TTY 状態を直接立てる */
         prompt_->is_tty = 1;
     }
@@ -91,12 +92,13 @@ TEST_F(promptAllocFailureTest, readline_falls_back_when_context_expansion_fails)
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
 
     // Act
-    int actual_ret = cplat_prompt_readline_at(prompt_, &buf, ">> ", "promptAllocFailureTest.cc",
-                                              1); // [手順] - cplat_prompt_readline_at() を呼び出す。
+    // [手順] - cplat_prompt_readline_at() を呼び出す。
+    int actual_ret = cplat_prompt_readline_at(prompt_, &buf, ">> ", "promptAllocFailureTest.cc", 1);
 
     // Assert
     // [確認_異常系] - cplat_prompt_readline_at() の戻り値が CPLAT_ERR_EOF であること。(コンテキストを取得できず cplat_line_buffer_read へフォールバックし、標準入力が EOF であることの確認)
     EXPECT_EQ(CPLAT_ERR_EOF, actual_ret);
+
     // [確認_異常系] - promptFakeEnterRawCount() の戻り値が 0 であること。(raw モードへ移行しないことの確認)
     EXPECT_EQ(0, promptFakeEnterRawCount());
 }
@@ -118,12 +120,13 @@ TEST_F(promptAllocFailureTest, readline_falls_back_when_saved_line_allocation_fa
     EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr));
 
     // Act
-    int actual_ret = cplat_prompt_readline_at(prompt_, &buf, ">> ", "promptAllocFailureTest.cc",
-                                              2); // [手順] - cplat_prompt_readline_at() を呼び出す。
+    // [手順] - cplat_prompt_readline_at() を呼び出す。
+    int actual_ret = cplat_prompt_readline_at(prompt_, &buf, ">> ", "promptAllocFailureTest.cc", 2);
 
     // Assert
     // [確認_異常系] - cplat_prompt_readline_at() の戻り値が CPLAT_ERR_EOF であること。(コンテキストを取得できず cplat_line_buffer_read へフォールバックし、標準入力が EOF であることの確認)
     EXPECT_EQ(CPLAT_ERR_EOF, actual_ret);
+
     // [確認_異常系] - promptFakeEnterRawCount() の戻り値が 0 であること。(raw モードへ移行しないことの確認)
     EXPECT_EQ(0, promptFakeEnterRawCount());
 }
@@ -138,6 +141,7 @@ TEST_F(promptAllocFailureTest, readline_succeeds_when_history_entry_allocation_f
     PromptTestLine buf(32U); // [状態] - 出力バッファーを用意する。
 
     promptFakeSetInput("abc\r");
+
     /* 1 回目はコンテキスト生成時の退避バッファー、2 回目が履歴エントリの確保になる */
 
     // Pre-Assert
@@ -146,9 +150,8 @@ TEST_F(promptAllocFailureTest, readline_succeeds_when_history_entry_allocation_f
     EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(DoDefault()).WillOnce(Return(nullptr));
 
     // Act
-    int actual_ret =
-        cplat_prompt_readline_at(prompt_, &buf, ">> ", "promptAllocFailureTest.cc",
-                                 3); // [手順] - "abc" と Enter を入力した状態で cplat_prompt_readline_at() を呼び出す。
+    // [手順] - "abc" と Enter を入力した状態で cplat_prompt_readline_at() を呼び出す。
+    int actual_ret = cplat_prompt_readline_at(prompt_, &buf, ">> ", "promptAllocFailureTest.cc", 3);
 
     // Assert
     // [確認_正常系] - cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。(履歴へ残せなくても行の確定が成功することの確認)
@@ -170,17 +173,16 @@ TEST_F(promptAllocFailureTest, readline_fmt_continues_with_empty_prompt_when_all
     // Pre-Assert
     /* 書式バッファー以外の確保 (コンテキストの退避バッファーなど) は製品 (prod) の処理へ委譲する。
        gMock は後から宣言した期待値を優先するため、汎用の期待値を先に宣言する */
-    EXPECT_CALL(mock_cplat, cplat_malloc(_))
-        .Times(
-            AnyNumber()); // [Pre-Assert確認_正常系] - 書式バッファー以外の cplat_malloc() が任意の回数呼び出されること。
+    // [Pre-Assert確認_正常系] - 書式バッファー以外の cplat_malloc() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_malloc(_)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - cplat_malloc() が 256 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_malloc() から nullptr を返す。
     EXPECT_CALL(mock_cplat, cplat_malloc(256u)).WillOnce(Return(nullptr));
 
     // Act
-    int actual_ret = cplat_prompt_readline_fmt_at(
-        prompt_, &buf, "promptAllocFailureTest.cc", 4, "[%d] ",
-        7); // [手順] - 書式付きプロンプトを指定して cplat_prompt_readline_fmt_at() を呼び出す。
+    // [手順] - 書式付きプロンプトを指定して cplat_prompt_readline_fmt_at() を呼び出す。
+    int actual_ret = cplat_prompt_readline_fmt_at(prompt_, &buf, "promptAllocFailureTest.cc", 4, "[%d] ", 7);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
@@ -199,6 +201,7 @@ TEST_F(promptAllocFailureTest, readline_fmt_uses_empty_prompt_when_reallocation_
     /* 同じ呼び出し位置で 1 度読み取り、コンテキストと書式バッファーを確保済みにする。
        これにより Act 中の realloc は書式バッファーの拡張だけになる */
     promptFakeSetInput("x\r");
+
     // [状態] - 同じ呼び出し位置でコンテキストと書式バッファーを確保する。
     // [状態確認] - cplat_prompt_readline_fmt_at() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_prompt_readline_fmt_at(prompt_, &buf, "promptAllocFailureTest.cc", 5, "%s", "short"));
@@ -235,6 +238,7 @@ TEST_F(promptAllocFailureTest, readline_with_initial_reports_out_of_memory_when_
     /* 同じ呼び出し位置で 1 度読み取り、コンテキストを確保済みにする。
        これにより Act 中の realloc は初期値のための編集バッファーの拡張だけになる */
     promptFakeSetInput("x\r");
+
     // [状態] - 同じ呼び出し位置でコンテキストを確保する。
     // [状態確認] - cplat_prompt_readline_at() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_prompt_readline_at(prompt_, &buf, ">> ", "promptAllocFailureTest.cc", 6));
@@ -256,6 +260,7 @@ TEST_F(promptAllocFailureTest, readline_with_initial_reports_out_of_memory_when_
     // [確認_異常系] - cplat_prompt_readline_with_initial_at() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret);
     EXPECT_STREQ("", buf.data); // [確認_異常系] - buf が "" であること。
+
     // [確認_異常系] - promptFakeLeaveRawCount() の戻り値が leave_raw_count_before + 1 と一致すること。(raw モードを解除して戻ることの確認)
     EXPECT_EQ(leave_raw_count_before + 1, promptFakeLeaveRawCount());
 }
@@ -279,16 +284,20 @@ TEST_F(promptAllocFailureTest, completion_allocation_failure_keeps_input)
     int add_result = CPLAT_OK;
     cplat_prompt_completion_set(prompt_, allocation_completion, &add_result);
     promptFakeSetInput("s\t\r");
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 履歴コンテキストの領域を 1 回確保すること。
     // [Pre-Assert手順] - 実際のメモリ確保へ委譲する。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, 4U, sizeof(prompt_history_context))).WillOnce(delegate_real_cplat_realloc);
+
     // [Pre-Assert確認_異常系] - 候補の領域を 1 回拡張すること。
     // [Pre-Assert手順] - メモリ不足を返す。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, 1U)).WillOnce(Return(nullptr));
+
     // Act
     // [手順] - 候補の確保に失敗する入力を読み取る。
     int result = cplat_prompt_readline_at(prompt_, &output, "", "allocation", 1);
+
     // Assert
     EXPECT_EQ(CPLAT_OK, result);                    // [確認_正常系] - 入力を継続できること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, add_result); // [確認_異常系] - 候補の追加がメモリ不足を返すこと。
@@ -309,6 +318,7 @@ TEST_F(promptAllocFailureTest, confirmed_line_growth_failure_preserves_allocatio
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_realloc() が nullptr、sizeof(prompt_history_context) を指定して 1 回呼び出されること。(履歴コンテキストを確保することの確認)
     EXPECT_CALL(mock_cplat, cplat_realloc(nullptr, _, sizeof(prompt_history_context))).Times(1);
+
     // [Pre-Assert確認_異常系] - 確定した行の領域を 1 回広げようとすること。
     // [Pre-Assert手順] - 元の領域を保持したまま確保に失敗させる。
     EXPECT_CALL(mock_cplat, cplat_realloc(original, _, 1U)).WillOnce(Return(nullptr));

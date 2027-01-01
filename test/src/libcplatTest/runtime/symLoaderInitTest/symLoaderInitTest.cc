@@ -61,15 +61,19 @@ class symLoaderInitTest : public Test
         // [Pre-Assert手順] - cplat_fopen() から設定ファイルを開くハンドルを返す。
         // [Pre-Assert確認_正常系] - cplat_fopen() が path と "rb" を指定して 1 回呼び出されること。
         EXPECT_CALL(mock_cplat_, cplat_fopen(StrEq(path), StrEq("rb"), _)).WillOnce(Return(file_));
+
         // [Pre-Assert手順] - cplat_fseek() から 0 (指定位置への移動に成功) を返す。
         // [Pre-Assert確認_正常系] - cplat_fseek() が file_、0、SEEK_END を指定して 1 回呼び出されること。
         EXPECT_CALL(mock_cplat_, cplat_fseek(file_, 0, SEEK_END)).WillOnce(Return(0));
+
         // [Pre-Assert手順] - cplat_ftell() から設定本文のバイト数を返す。
         // [Pre-Assert確認_正常系] - cplat_ftell() が file_ を指定して 1 回呼び出されること。
         EXPECT_CALL(mock_cplat_, cplat_ftell(file_)).WillOnce(Return(static_cast<int64_t>(size)));
+
         // [Pre-Assert手順] - cplat_fseek() から 0 (指定位置への移動に成功) を返す。
         // [Pre-Assert確認_正常系] - cplat_fseek() が file_、0、SEEK_SET を指定して 1 回呼び出されること。
         EXPECT_CALL(mock_cplat_, cplat_fseek(file_, 0, SEEK_SET)).WillOnce(Return(0));
+
         // [Pre-Assert手順] - cplat_fread() から、設定本文を出力バッファーへコピーして読取バイト数を返す。
         // [Pre-Assert確認_正常系] - cplat_fread() が 1u、size、file_ を指定して 1 回呼び出されること。
         EXPECT_CALL(mock_cplat_, cplat_fread(_, 1u, size, file_, _))
@@ -79,6 +83,7 @@ class symLoaderInitTest : public Test
                     std::memcpy(buffer, content, size);
                     return size;
                 });
+
         // [Pre-Assert手順] - cplat_fclose() から 0 (設定ファイルのクローズに成功) を返す。
         // [Pre-Assert確認_正常系] - cplat_fclose() が file_、nullptr を指定して 1 回呼び出されること。
         EXPECT_CALL(mock_cplat_, cplat_fclose(file_, nullptr)).WillOnce(Return(0));
@@ -111,11 +116,14 @@ TEST_F(symLoaderInitTest, validates_array_before_reading)
 
     // Pre-Assert
     EXPECT_CALL(mock_cplat_, cplat_fopen(_, _, _)).Times(0); // [Pre-Assert確認_正常系] - 設定ファイルを開かないこと。
+
     // Act / Assert
     // [確認_異常系] - NULL 配列を拒否すること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_sym_loader_init(nullptr, 1u, "config.json"));
+
     // [確認_異常系] - NULL 要素を拒否すること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, cplat_sym_loader_init(entries, 2u, "config.json"));
+
     // [確認_正常系] - 0 件と NULL パスでは設定を省略すること。
     EXPECT_EQ(CPLAT_SKIPPED, cplat_sym_loader_init(nullptr, 0u, nullptr));
     EXPECT_EQ(nullptr, entry.impl); // [確認_異常系] - エントリを変更しないこと。
@@ -131,12 +139,15 @@ TEST_F(symLoaderInitTest, distinguishes_missing_file_from_unknown_open_failure)
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_missing_file]
     expect_missing_file("missing.json");
+
     // [Pre-Assert確認_正常系] - 詳細不明のファイルを開こうとすること。
     // [Pre-Assert手順] - cplat_fopen() は詳細を設定せず nullptr を返す。
     EXPECT_CALL(mock_cplat_, cplat_fopen(StrEq("unknown.json"), StrEq("rb"), _)).WillOnce(Return(nullptr));
+
     // Act / Assert
     // [確認_正常系] - 存在しない設定を省略すること。
     EXPECT_EQ(CPLAT_SKIPPED, cplat_sym_loader_init(entries, 1u, "missing.json"));
+
     // [確認_異常系] - 詳細不明の失敗を通知すること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, cplat_sym_loader_init(entries, 1u, "unknown.json"));
     EXPECT_EQ(nullptr, entry.impl); // [確認_異常系] - エントリを変更しないこと。
@@ -155,14 +166,18 @@ TEST_F(symLoaderInitTest, continues_after_entry_allocation_failure)
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
     expect_config_read("partial.json", json);
-    EXPECT_CALL(mock_cplat_, cplat_strdup(_))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - cplat_strdup() が任意の回数呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_strdup() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_cplat_, cplat_strdup(_)).Times(AnyNumber());
+
     // [Pre-Assert確認_正常系] - 失敗対象の名前を複製しようとすること。
     // [Pre-Assert手順] - 名前の確保を失敗させる。
     EXPECT_CALL(mock_cplat_, cplat_strdup(StrEq("bad_lib"))).WillOnce(Return(nullptr));
+
     // Act / Assert
     // [確認_異常系] - 一部の失敗を通知すること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, cplat_sym_loader_init(entries, 2u, "partial.json"));
+
     // [確認_異常系] - 失敗したエントリが失敗状態になること。
     EXPECT_EQ(1, cplat_atomic_load_i32(&bad.failed, CPLAT_MEMORY_ORDER_RELAXED));
     EXPECT_STREQ("good_lib", pending_lib(good));                // [確認_正常系] - 他のライブラリ名を適用すること。
@@ -182,19 +197,23 @@ TEST_F(symLoaderInitTest, does_not_reload_old_path_after_path_allocation_failure
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
     expect_config_read("old.json", json);
+
     // Act / Assert
     EXPECT_EQ(CPLAT_OK, cplat_sym_loader_init(entries, 1u, "old.json")); // [確認_正常系] - 最初の設定を適用すること。
 
     // Pre-Assert_2
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
     expect_config_read("changed.json", json);
-    EXPECT_CALL(mock_cplat_, cplat_strdup(_))
-        .Times(AnyNumber()); // [Pre-Assert確認_正常系] - cplat_strdup() が任意の回数呼び出されること。
+
+    // [Pre-Assert確認_正常系] - cplat_strdup() が任意の回数呼び出されること。
+    EXPECT_CALL(mock_cplat_, cplat_strdup(_)).Times(AnyNumber());
+
     // [Pre-Assert確認_正常系] - 新しい設定パスの複製を試みること。
     // [Pre-Assert手順] - 新しいパスの確保を失敗させる。
     EXPECT_CALL(mock_cplat_, cplat_strdup(StrEq("changed.json")))
         .Times(testing::AtLeast(1))
         .WillRepeatedly(Return(nullptr));
+
     // Act_2 / Assert_2
     // [確認_異常系] - パスの確保失敗を通知すること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, cplat_sym_loader_init(entries, 1u, "changed.json"));
@@ -227,15 +246,18 @@ TEST_F(symLoaderInitTest, retains_handle_when_replacing_configuration_fails)
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
     expect_config_read("replace.json", json);
+
     // [Pre-Assert確認_正常系] - 同じハンドルの解放を 1 回試みること。
     // [Pre-Assert手順] - 解放を失敗させる。
     EXPECT_CALL(mock_dlfcn, dlclose(_, _, _, handle)).WillOnce(Return(-1));
+
     // Act / Assert
     // [確認_異常系] - 入れ替え時の解放失敗を通知すること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, cplat_sym_loader_init(entries, 2u, "replace.json"));
     EXPECT_EQ(handle, bad.impl->usable[0].handle); // [確認_異常系] - 失敗したハンドルを保持すること。
     EXPECT_EQ(1, bad.impl->release_pending);       // [確認_異常系] - 解放待ちになること。
     EXPECT_STREQ("good_lib", pending_lib(good));   // [確認_正常系] - 他の設定を適用すること。
+
     // [確認_異常系] - 解放待ちの間は初期化を拒否すること。
     EXPECT_EQ(CPLAT_ERR_BUSY, cplat_sym_loader_init(entries, 2u, nullptr));
 
@@ -259,8 +281,9 @@ TEST_F(symLoaderInitTest, applies_json_with_comments)
                        "  },\n"
                        "}\n";
     cplat_sym_loader_entry entry = CPLAT_SYM_LOADER_ENTRY_INIT("sample_func");
-    cplat_sym_loader_entry *entries[] = {
-        &entry}; // [状態] - コメントと末尾カンマを含む JSONC と sample_func エントリを用意する。
+
+    // [状態] - コメントと末尾カンマを含む JSONC と sample_func エントリを用意する。
+    cplat_sym_loader_entry *entries[] = {&entry};
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
@@ -269,12 +292,12 @@ TEST_F(symLoaderInitTest, applies_json_with_comments)
                        json); // コメントと末尾カンマを含む JSONC の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "with_comments.json"); // [手順] - コメントと末尾カンマを含む JSONC 設定を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - コメントと末尾カンマを含む JSONC 設定を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "with_comments.json");
 
     // Assert
     EXPECT_STREQ("liboverride", pending_lib(entry)); // [確認_正常系] - entry.lib_name が "liboverride" であること。
+
     // [確認_正常系] - entry.func_name が "override_func" であること。
     EXPECT_STREQ("override_func", pending_func(entry));
 }
@@ -294,11 +317,12 @@ TEST_F(symLoaderInitTest, applies_matching_func_key)
                        json); // 一致キー JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(entries, 1u,
-                          "apply_matching.json"); // [手順] - JSON 設定を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - JSON 設定を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "apply_matching.json");
 
     // Assert
     EXPECT_STREQ("liboverride", pending_lib(entry)); // [確認_正常系] - entry.lib_name が "liboverride" であること。
+
     // [確認_正常系] - entry.func_name が "override_func" であること。
     EXPECT_STREQ("override_func", pending_func(entry));
 }
@@ -318,9 +342,8 @@ TEST_F(symLoaderInitTest, applies_explicit_default)
                        json); // 明示的既定値 JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "explicit_default.json"); // [手順] - 明示的既定値の JSON を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 明示的既定値の JSON を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "explicit_default.json");
 
     // Assert
     EXPECT_STREQ("default", pending_lib(entry));  // [確認_正常系] - entry.lib_name が "default" であること。
@@ -340,11 +363,12 @@ TEST_F(symLoaderInitTest, ignores_missing_file)
     expect_missing_file("missing.json"); // 存在しない設定の fopen が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(entries, 1u,
-                          "missing.json"); // [手順] - 存在しないパスを指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 存在しないパスを指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "missing.json");
 
     // Assert
     EXPECT_STREQ("", pending_lib(entry)); // [確認_正常系] - entry.lib_name が "" であること。(空のままであることの確認)
+
     // [確認_正常系] - entry.func_name が "" であること。(空のままであることの確認)
     EXPECT_STREQ("", pending_func(entry));
 }
@@ -363,11 +387,12 @@ TEST_F(symLoaderInitTest, ignores_invalid_json)
     expect_config_read("invalid.json", json); // 不正 JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(entries, 1u,
-                          "invalid.json"); // [手順] - 不正 JSON を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 不正 JSON を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "invalid.json");
 
     // Assert
     EXPECT_STREQ("", pending_lib(entry)); // [確認_正常系] - entry.lib_name が "" であること。(空のままであることの確認)
+
     // [確認_正常系] - entry.func_name が "" であること。(空のままであることの確認)
     EXPECT_STREQ("", pending_func(entry));
 }
@@ -386,11 +411,12 @@ TEST_F(symLoaderInitTest, ignores_non_object_root)
     expect_config_read("array_root.json", json); // 配列ルート JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u, "array_root.json"); // [手順] - 配列ルートの JSON を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 配列ルートの JSON を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "array_root.json");
 
     // Assert
     EXPECT_STREQ("", pending_lib(entry)); // [確認_正常系] - entry.lib_name が "" であること。(空のままであることの確認)
+
     // [確認_正常系] - entry.func_name が "" であること。(空のままであることの確認)
     EXPECT_STREQ("", pending_func(entry));
 }
@@ -410,12 +436,12 @@ TEST_F(symLoaderInitTest, ignores_missing_required_fields)
                        json); // 必須フィールド欠落 JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "missing_fields.json"); // [手順] - 必須フィールド欠落の JSON を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 必須フィールド欠落の JSON を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "missing_fields.json");
 
     // Assert
     EXPECT_STREQ("", pending_lib(entry)); // [確認_正常系] - entry.lib_name が "" であること。(空のままであることの確認)
+
     // [確認_正常系] - entry.func_name が "" であること。(空のままであることの確認)
     EXPECT_STREQ("", pending_func(entry));
 }
@@ -435,11 +461,12 @@ TEST_F(symLoaderInitTest, ignores_unknown_func_key_and_applies_known)
     expect_config_read("partial.json", json); // 複数キー JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(entries, 1u,
-                          "partial.json"); // [手順] - 複数キーの JSON を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 複数キーの JSON を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "partial.json");
 
     // Assert
     EXPECT_STREQ("liboverride", pending_lib(entry)); // [確認_正常系] - entry.lib_name が "liboverride" であること。
+
     // [確認_正常系] - entry.func_name が "override_func" であること。
     EXPECT_STREQ("override_func", pending_func(entry));
 }
@@ -460,13 +487,13 @@ TEST_F(symLoaderInitTest, stores_name_longer_than_configured_limit)
                        json.c_str()); // 名称長超過 JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "name_too_long.json"); // [手順] - 名称長超過の JSON を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 名称長超過の JSON を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "name_too_long.json");
 
     // Assert
     // [確認_正常系] - pending の lib が上限を超えた設定文字列と一致すること。
     EXPECT_STREQ(long_name.c_str(), pending_lib(entry));
+
     // [確認_正常系] - pending の func が "override_func" であること。
     EXPECT_STREQ("override_func", pending_func(entry));
     ASSERT_NE(nullptr, entry.impl);           // [確認_正常系] - entry.impl が nullptr 以外であること。
@@ -489,8 +516,8 @@ TEST_F(symLoaderInitTest, applies_multiple_entries)
     expect_config_read("multi.json", json); // 複数エントリ JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(
-        entries, 2u, "multi.json"); // [手順] - 複数エントリ向け JSON を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 複数エントリ向け JSON を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 2u, "multi.json");
 
     // Assert
     EXPECT_STREQ("liba", pending_lib(entry_a)); // [確認_正常系] - entry_a.lib_name が "liba" であること。
@@ -512,23 +539,22 @@ TEST_F(symLoaderInitTest, ignores_document_when_cjson_parse_fails)
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read 区分=異常系]
     // [Pre-Assert手順] - cplat_fread() から、正常な JSON 本文をコピーして読取バイト数を返す。
     expect_config_read("injected_parse_failure.json", json); // 正常な JSON の読取が呼び出されること。
+
     // [Pre-Assert確認_異常系] - cjson_app_cJSON_ParseJSONCWithLength() が json と等しい文字列、std::strlen() の戻り値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cjson_app_cJSON_ParseJSONCWithLength() から nullptr を返す。
     EXPECT_CALL(mock_cjson, cjson_app_cJSON_ParseJSONCWithLength(_, _, _, StrEq(json), std::strlen(json)))
         .WillOnce(Return(nullptr));
-    EXPECT_CALL(
-        mock_cjson,
-        cjson_app_cJSON_Delete(
-            _, _, _,
-            nullptr)); // [Pre-Assert確認_異常系] - cjson_app_cJSON_Delete() が nullptr を指定して 1 回呼び出されること。
+
+    // [Pre-Assert確認_異常系] - cjson_app_cJSON_Delete() が nullptr を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_cjson, cjson_app_cJSON_Delete(_, _, _, nullptr));
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "injected_parse_failure.json"); // [手順] - cjson_app_cJSON_ParseJSONCWithLength() が失敗する状態で cplat_sym_loader_init() を呼び出す。
+    // [手順] - cjson_app_cJSON_ParseJSONCWithLength() が失敗する状態で cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "injected_parse_failure.json");
 
     // Assert
     EXPECT_STREQ("", pending_lib(entry)); // [確認_異常系] - entry.lib_name が "" であること。(空のままであることの確認)
+
     // [確認_異常系] - entry.func_name が "" であること。(空のままであることの確認)
     EXPECT_STREQ("", pending_func(entry));
 }
@@ -546,18 +572,19 @@ TEST_F(symLoaderInitTest, ignores_entry_when_cjson_string_value_is_null)
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read 区分=異常系]
     // [Pre-Assert手順] - cplat_fread() から、正常な JSON 本文をコピーして読取バイト数を返す。
     expect_config_read("injected_string_failure.json", json); // 正常な JSON の読取が呼び出されること。
+
     // [Pre-Assert確認_異常系] - cjson_app_cJSON_GetStringValue() が 2 回呼び出されること。
     // [Pre-Assert手順] - cjson_app_cJSON_GetStringValue() から 1 回目は nullptr (lib の文字列値の取得失敗) を返し、以降は cJSON の処理へ委譲する。
     EXPECT_CALL(mock_cjson, cjson_app_cJSON_GetStringValue(_, _, _, _)).WillOnce(Return(nullptr)).WillOnce(DoDefault());
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "injected_string_failure.json"); // [手順] - cjson_app_cJSON_GetStringValue() が lib の文字列値の取得に失敗する状態で cplat_sym_loader_init() を呼び出す。
+    // [手順] - cjson_app_cJSON_GetStringValue() が lib の文字列値の取得に失敗する状態で cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "injected_string_failure.json");
 
     // Assert
     // [確認_異常系] - entry.lib_name が "" であること。(文字列取得失敗時に空のままであることの確認)
     EXPECT_STREQ("", pending_lib(entry));
+
     // [確認_異常系] - entry.func_name が "" であること。(文字列取得失敗時に空のままであることの確認)
     EXPECT_STREQ("", pending_func(entry));
 }
@@ -572,14 +599,16 @@ TEST_F(symLoaderInitTest, ignores_null_or_empty_config_path)
     // Pre-Assert
 
     // Act
-    cplat_sym_loader_init(entries, 1u,
-                          nullptr); // [手順] - 設定パスに nullptr を指定して cplat_sym_loader_init() を呼び出す。
-    cplat_sym_loader_init(entries, 1u,
-                          ""); // [手順] - 空文字列の設定パスを指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 設定パスに nullptr を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, nullptr);
+
+    // [手順] - 空文字列の設定パスを指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "");
 
     // Assert
     // [確認_正常系] - entry.lib_name が "" であること。(nullptr または空文字列の設定パスで未設定のままであることの確認)
     EXPECT_STREQ("", pending_lib(entry));
+
     // [確認_正常系] - entry.func_name が "" であること。(nullptr または空文字列の設定パスで未設定のままであることの確認)
     EXPECT_STREQ("", pending_func(entry));
 }
@@ -596,17 +625,18 @@ TEST_F(symLoaderInitTest, closes_file_when_seek_or_size_operation_fails)
     // [Pre-Assert確認_異常系] - cplat_fopen() が "seek_error" と等しい文字列、"rb" と等しい文字列、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fopen() から seek_error 用の擬似 FILE を返す。
     EXPECT_CALL(mock_cplat_, cplat_fopen(StrEq("seek_error"), StrEq("rb"), _)).WillOnce(Return(file));
+
     // [Pre-Assert確認_異常系] - cplat_fseek() が file、0、SEEK_END を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fseek() から -1 (末尾への移動に失敗) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fseek(file, 0, SEEK_END)).WillOnce(Return(-1));
+
     // [Pre-Assert確認_異常系] - cplat_fclose() が file、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fclose() から 0 (seek 失敗後のクローズに成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fclose(file, nullptr)).WillOnce(Return(0));
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "seek_error"); // [手順] - 末尾への seek が失敗するファイルを指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 末尾への seek が失敗するファイルを指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "seek_error");
 
     // Assert
     // [確認_異常系] - entry.lib_name が "" であること。(seek 失敗時に未設定のままであることの確認)
@@ -621,19 +651,22 @@ TEST_F(symLoaderInitTest, closes_file_when_seek_or_size_operation_fails)
     // [Pre-Assert確認_異常系] - cplat_fopen() が "size_error" と等しい文字列、"rb" と等しい文字列、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fopen() から size_error 用の擬似 FILE を返す。
     EXPECT_CALL(mock_cplat_, cplat_fopen(StrEq("size_error"), StrEq("rb"), _)).WillOnce(Return(file));
+
     // [Pre-Assert確認_異常系] - cplat_fseek() が file、0、SEEK_END を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fseek() から 0 (サイズ確認の末尾への移動に成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fseek(file, 0, SEEK_END)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - cplat_ftell() が file を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_ftell() から 0 を返す。
     EXPECT_CALL(mock_cplat_, cplat_ftell(file)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - cplat_fclose() が file、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fclose() から 0 (サイズ不正後のクローズに成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fclose(file, nullptr)).WillOnce(Return(0));
 
     // Act_2
-    cplat_sym_loader_init(
-        entries, 1u, "size_error"); // [手順] - サイズが 0 のファイルを指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - サイズが 0 のファイルを指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "size_error");
 
     // Assert_2
     // [確認_異常系] - entry.func_name が "" であること。(サイズ不正時に未設定のままであることの確認)
@@ -652,23 +685,26 @@ TEST_F(symLoaderInitTest, releases_resources_when_read_setup_fails)
     // [Pre-Assert確認_異常系] - cplat_fopen() が "reset_error" と等しい文字列、"rb" と等しい文字列、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fopen() から reset_error 用の擬似 FILE を返す。
     EXPECT_CALL(mock_cplat_, cplat_fopen(StrEq("reset_error"), StrEq("rb"), _)).WillOnce(Return(file));
+
     // [Pre-Assert確認_異常系] - cplat_fseek() が file、0、SEEK_END を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fseek() から 0 (末尾への移動に成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fseek(file, 0, SEEK_END)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - cplat_ftell() が file を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_ftell() から 4 を返す。
     EXPECT_CALL(mock_cplat_, cplat_ftell(file)).WillOnce(Return(4));
+
     // [Pre-Assert確認_異常系] - cplat_fseek() が file、0、SEEK_SET を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fseek() から -1 (読み込み開始位置への移動に失敗) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fseek(file, 0, SEEK_SET)).WillOnce(Return(-1));
+
     // [Pre-Assert確認_異常系] - cplat_fclose() が file、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fclose() から 0 (reset 失敗後のクローズに成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fclose(file, nullptr)).WillOnce(Return(0));
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "reset_error"); // [手順] - 読み込み開始位置への seek が失敗するファイルを指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 読み込み開始位置への seek が失敗するファイルを指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "reset_error");
 
     // Assert
     // [確認_異常系] - entry.lib_name が "" であること。(読み込み開始位置の seek 失敗時に未設定のままであることの確認)
@@ -683,26 +719,30 @@ TEST_F(symLoaderInitTest, releases_resources_when_read_setup_fails)
     // [Pre-Assert確認_異常系] - cplat_fopen() が "alloc_error" と等しい文字列、"rb" と等しい文字列、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fopen() から alloc_error 用の擬似 FILE を返す。
     EXPECT_CALL(mock_cplat_, cplat_fopen(StrEq("alloc_error"), StrEq("rb"), _)).WillOnce(Return(file));
+
     // [Pre-Assert確認_異常系] - cplat_fseek() が file、0、SEEK_END を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fseek() から 0 (末尾への移動に成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fseek(file, 0, SEEK_END)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - cplat_ftell() が file を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_ftell() から 4 を返す。
     EXPECT_CALL(mock_cplat_, cplat_ftell(file)).WillOnce(Return(4));
+
     // [Pre-Assert確認_異常系] - cplat_fseek() が file、0、SEEK_SET を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fseek() から 0 (先頭への移動に成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fseek(file, 0, SEEK_SET)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - cplat_malloc() が 5u を指定して 1 回以上呼び出されること。
     // [Pre-Assert手順] - cplat_malloc() から 1 回目は nullptr を返し、以降は製品 (prod) の処理へ委譲する。
     EXPECT_CALL(mock_cplat_, cplat_malloc(5u)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
+
     // [Pre-Assert確認_異常系] - cplat_fclose() が file、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fclose() から 0 (確保失敗後のクローズに成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fclose(file, nullptr)).WillOnce(Return(0));
 
     // Act_2
-    cplat_sym_loader_init(
-        entries, 1u,
-        "alloc_error"); // [手順] - 設定バッファーの確保が失敗するファイルを指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 設定バッファーの確保が失敗するファイルを指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "alloc_error");
 
     // Assert_2
     // [確認_異常系] - entry.func_name が "" であること。(確保失敗時に未設定のままであることの確認)
@@ -717,28 +757,33 @@ TEST_F(symLoaderInitTest, releases_resources_when_read_setup_fails)
     // [Pre-Assert確認_異常系] - cplat_fopen() が "read_error" と等しい文字列、"rb" と等しい文字列、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fopen() から read_error 用の擬似 FILE を返す。
     EXPECT_CALL(mock_cplat_, cplat_fopen(StrEq("read_error"), StrEq("rb"), _)).WillOnce(Return(file));
+
     // [Pre-Assert確認_異常系] - cplat_fseek() が file、0、SEEK_END を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fseek() から 0 (末尾への移動に成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fseek(file, 0, SEEK_END)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - cplat_ftell() が file を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_ftell() から 4 を返す。
     EXPECT_CALL(mock_cplat_, cplat_ftell(file)).WillOnce(Return(4));
+
     // [Pre-Assert確認_異常系] - cplat_fseek() が file、0、SEEK_SET を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fseek() から 0 (先頭への移動に成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fseek(file, 0, SEEK_SET)).WillOnce(Return(0));
-    EXPECT_CALL(mock_cplat_, cplat_malloc(5u))
-        .Times(AtLeast(1)); // [Pre-Assert確認_異常系] - cplat_malloc() が 5u を指定して 1 回以上呼び出されること。
+
+    // [Pre-Assert確認_異常系] - cplat_malloc() が 5u を指定して 1 回以上呼び出されること。
+    EXPECT_CALL(mock_cplat_, cplat_malloc(5u)).Times(AtLeast(1));
+
     // [Pre-Assert確認_異常系] - cplat_fread() が 1u、4u、file、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fread() から 3 を返す。
     EXPECT_CALL(mock_cplat_, cplat_fread(_, 1u, 4u, file, _)).WillOnce(Return(3u));
+
     // [Pre-Assert確認_異常系] - cplat_fclose() が file、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fclose() から 0 (読み込み不足後のクローズに成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fclose(file, nullptr)).WillOnce(Return(0));
 
     // Act_3
-    cplat_sym_loader_init(
-        entries, 1u,
-        "read_error"); // [手順] - 設定内容の読み込みが短くなるファイルを指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 設定内容の読み込みが短くなるファイルを指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "read_error");
 
     // Assert_3
     // [確認_異常系] - entry.lib_name が "" であること。(読み込み不足時に未設定のままであることの確認)
@@ -762,13 +807,13 @@ TEST_F(symLoaderInitTest, ignores_invalid_json_entries)
                        json); // 不正エントリ JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "invalid_entries.json"); // [手順] - 不正な JSON エントリを含む設定を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 不正な JSON エントリを含む設定を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "invalid_entries.json");
 
     // Assert
     // [確認_異常系] - entry.lib_name が "" であること。(不正な JSON エントリが反映されないことの確認)
     EXPECT_STREQ("", pending_lib(entry));
+
     // [確認_異常系] - entry.func_name が "" であること。(不正な JSON エントリが反映されないことの確認)
     EXPECT_STREQ("", pending_func(entry));
 }
@@ -777,8 +822,8 @@ TEST_F(symLoaderInitTest, ignores_invalid_json_entries)
 TEST_F(symLoaderInitTest, ignores_matching_entry_when_object_array_is_null)
 {
     // Arrange
-    const char *json =
-        "{\"sample_func\":{\"lib\":\"liboverride\",\"func\":\"override_func\"}}"; // [状態] - 一致する設定を含む JSON を用意する。
+    // [状態] - 一致する設定を含む JSON を用意する。
+    const char *json = "{\"sample_func\":{\"lib\":\"liboverride\",\"func\":\"override_func\"}}";
 
     // Pre-Assert
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read]
@@ -786,9 +831,8 @@ TEST_F(symLoaderInitTest, ignores_matching_entry_when_object_array_is_null)
     expect_config_read("null_array.json", json); // 一致設定 JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(
-        nullptr, 0u,
-        "null_array.json"); // [手順] - エントリ配列に nullptr を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - エントリ配列に nullptr を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(nullptr, 0u, "null_array.json");
 
     // Assert
     SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(nullptr 配列の設定読み込みが異常終了しないことの確認)
@@ -810,9 +854,8 @@ TEST_F(symLoaderInitTest, skips_entry_with_null_key)
                        json); // 一致設定 JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "null_cache_entries.json"); // [手順] - キーが nullptr のエントリを指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - キーが nullptr のエントリを指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "null_cache_entries.json");
 
     // Assert
     EXPECT_STREQ("", pending_lib(entry)); // [確認_正常系] - キーが nullptr のエントリへ設定が反映されないこと。
@@ -830,20 +873,22 @@ TEST_F(symLoaderInitTest, ignores_config_file_larger_than_limit)
     // [Pre-Assert確認_異常系] - cplat_fopen() が "large_file" と等しい文字列、"rb" と等しい文字列、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fopen() から large_file 用の擬似 FILE を返す。
     EXPECT_CALL(mock_cplat_, cplat_fopen(StrEq("large_file"), StrEq("rb"), _)).WillOnce(Return(file));
+
     // [Pre-Assert確認_異常系] - cplat_fseek() が file、0、SEEK_END を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fseek() から 0 (末尾への移動に成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fseek(file, 0, SEEK_END)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系] - cplat_ftell() が file を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_ftell() から上限を 1 バイト超えるサイズを返す。
     EXPECT_CALL(mock_cplat_, cplat_ftell(file)).WillOnce(Return(1024 * 1024 + 1));
+
     // [Pre-Assert確認_異常系] - cplat_fclose() が file、nullptr を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_fclose() から 0 (上限超過後のクローズに成功) を返す。
     EXPECT_CALL(mock_cplat_, cplat_fclose(file, nullptr)).WillOnce(Return(0));
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "large_file"); // [手順] - 上限を 1 バイト超える設定ファイルを指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 上限を 1 バイト超える設定ファイルを指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "large_file");
 
     // Assert
     // [確認_異常系] - entry.lib_name が "" であること。(上限超過の設定が反映されないことの確認)
@@ -869,6 +914,7 @@ TEST_F(symLoaderInitTest, ignores_invalid_function_values)
     // [サブ手順参照 名前=symLoaderInitTest.expect_config_read 区分=異常系]
     expect_config_read("null_func.json",
                        valid_json); // func 取得失敗用 JSON の読取が呼び出されること。
+
     // [Pre-Assert手順] - cplat_fread() から、正常な JSON 本文をコピーして読取バイト数を返す。
     // [Pre-Assert確認_異常系] - cjson_app_cJSON_GetStringValue() が 2 回以上呼び出されること。
     // [Pre-Assert手順] - cjson_app_cJSON_GetStringValue() から 1 回目は cJSON の処理へ委譲し、2 回目は nullptr (func の文字列取得失敗) を返し、以降は cJSON の処理へ委譲する。
@@ -878,9 +924,8 @@ TEST_F(symLoaderInitTest, ignores_invalid_function_values)
         .WillRepeatedly(DoDefault());
 
     // Act
-    cplat_sym_loader_init(
-        null_entries, 1u,
-        "null_func.json"); // [手順] - cjson_app_cJSON_GetStringValue() が func の文字列取得に失敗する状態で cplat_sym_loader_init() を呼び出す。
+    // [手順] - cjson_app_cJSON_GetStringValue() が func の文字列取得に失敗する状態で cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(null_entries, 1u, "null_func.json");
 
     // Assert
     // [確認_異常系] - null_entry.func_name が "" であること。(nullptr の func が反映されないことの確認)
@@ -899,16 +944,18 @@ TEST_F(symLoaderInitTest, ignores_invalid_function_values)
                        boundary_json.c_str()); // 空または上限超過 func の JSON 読取が呼び出されること。
 
     // Act_2
-    cplat_sym_loader_init(
-        boundary_entries, 2u,
-        "invalid_func_values.json"); // [手順] - 空または上限超過の func を含む設定を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 空または上限超過の func を含む設定を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(boundary_entries, 2u, "invalid_func_values.json");
 
     // Assert_2
     ASSERT_NE(nullptr, empty_entry.impl); // [確認_正常系] - empty_entry.impl が nullptr 以外であること。
+
     // [確認_正常系] - empty_entry.impl->pending_count が 1u であること。
     EXPECT_EQ(1u, empty_entry.impl->pending_count);
+
     // [確認_正常系] - pending の func が "" であること。(空の func を保持することの確認)
     EXPECT_STREQ("", pending_func(empty_entry));
+
     // [確認_正常系] - pending の func が上限を超えた設定文字列と一致すること。
     EXPECT_STREQ(long_func.c_str(), pending_func(long_entry));
 }
@@ -927,8 +974,8 @@ TEST_F(symLoaderInitTest, stores_array_targets_in_write_order)
     expect_config_read("array_targets.json", json); // 配列設定の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(entries, 1u,
-                          "array_targets.json"); // [手順] - 配列の設定を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 配列の設定を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "array_targets.json");
 
     // Assert
     ASSERT_NE(nullptr, entry.impl);           // [確認_正常系] - entry.impl が nullptr 以外であること。
@@ -955,9 +1002,8 @@ TEST_F(symLoaderInitTest, stores_duplicate_keys_before_resolve)
     expect_config_read("duplicate_keys.json", json); // 重複キー JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "duplicate_keys.json"); // [手順] - 重複キーの JSON を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 重複キーの JSON を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "duplicate_keys.json");
 
     // Assert
     ASSERT_NE(nullptr, entry.impl);                  // [確認_正常系] - entry.impl が nullptr 以外であること。
@@ -965,14 +1011,19 @@ TEST_F(symLoaderInitTest, stores_duplicate_keys_before_resolve)
     EXPECT_STREQ("libthird", pending_lib(entry));    // [確認_正常系] - pending の lib が "libthird" であること。
     EXPECT_STREQ("third_calc", pending_func(entry)); // [確認_正常系] - pending の func が "third_calc" であること。
     EXPECT_EQ(2u, entry.impl->duplicate_count);      // [確認_正常系] - entry.impl->duplicate_count が 2u であること。
+
     // [確認_正常系] - 1 件目の捨てた lib が "libfirst" であること。
     EXPECT_STREQ("libfirst", entry.impl->duplicates[0].lib_name);
+
     // [確認_正常系] - 1 件目の捨てた func が "first_calc" であること。
     EXPECT_STREQ("first_calc", entry.impl->duplicates[0].func_name);
+
     // [確認_正常系] - 1 件目の reason が CPLAT_SYM_LOADER_REJECT_DUPLICATE_KEY であること。
     EXPECT_EQ(CPLAT_SYM_LOADER_REJECT_DUPLICATE_KEY, entry.impl->duplicates[0].reason);
+
     // [確認_正常系] - 2 件目の捨てた lib が "libsecond" であること。
     EXPECT_STREQ("libsecond", entry.impl->duplicates[1].lib_name);
+
     // [確認_正常系] - 2 件目の reason が CPLAT_SYM_LOADER_REJECT_DUPLICATE_KEY であること。
     EXPECT_EQ(CPLAT_SYM_LOADER_REJECT_DUPLICATE_KEY, entry.impl->duplicates[1].reason);
 }
@@ -991,9 +1042,8 @@ TEST_F(symLoaderInitTest, keeps_adopted_targets_when_later_duplicate_is_not_obje
     expect_config_read("duplicate_number.json", json); // 数値の重複キー JSON の読取が呼び出されること。
 
     // Act
-    cplat_sym_loader_init(
-        entries, 1u,
-        "duplicate_number.json"); // [手順] - 数値の重複キーを含む JSON を指定して cplat_sym_loader_init() を呼び出す。
+    // [手順] - 数値の重複キーを含む JSON を指定して cplat_sym_loader_init() を呼び出す。
+    cplat_sym_loader_init(entries, 1u, "duplicate_number.json");
 
     // Assert
     EXPECT_STREQ("liba", pending_lib(entry));   // [確認_正常系] - pending の lib が "liba" であること。

@@ -15,6 +15,7 @@ static size_t platform_columns(void)
     int cols;
     int rows;
     prompt_platform_get_size(&cols, &rows);
+
     return (size_t)cols;
 }
 
@@ -39,6 +40,7 @@ TEST_F(promptWindowsTest, enter_raw_does_nothing_for_non_terminal)
     // [Pre-Assert確認_正常系] - GetStdHandle() が STD_INPUT_HANDLE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() からダミー ハンドルを返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE)).WillOnce(Return(dummy_handle));
+
     // [Pre-Assert確認_異常系] - GetConsoleMode() が dummy_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetConsoleMode() から FALSE を返す。
     EXPECT_CALL(mock_windows, GetConsoleMode(_, _, _, dummy_handle, _)).WillOnce(Return(FALSE));
@@ -61,8 +63,9 @@ TEST_F(promptWindowsTest, enter_raw_does_nothing_when_stdin_handle_invalid)
     // [Pre-Assert確認_異常系] - GetStdHandle() が STD_INPUT_HANDLE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() から INVALID_HANDLE_VALUE を返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE)).WillOnce(Return(INVALID_HANDLE_VALUE));
-    EXPECT_CALL(mock_windows, GetConsoleMode(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - GetConsoleMode() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - GetConsoleMode() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, GetConsoleMode(_, _, _, _, _)).Times(0);
 
     // Act
     prompt_platform_os_enter_raw(&handle_); // [手順] - prompt_platform_os_enter_raw() を呼び出す。
@@ -85,10 +88,12 @@ TEST_F(promptWindowsTest, enter_raw_succeeds_and_changes_mode)
     // [Pre-Assert確認_正常系] - GetStdHandle() が STD_INPUT_HANDLE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() からダミー ハンドルを返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE)).WillOnce(Return(dummy_handle));
+
     // [Pre-Assert確認_正常系] - GetConsoleMode() が dummy_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetConsoleMode() から、元のコンソール モードを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetConsoleMode(_, _, _, dummy_handle, _))
         .WillOnce(DoAll(SetArgPointee<4>(orig_mode), Return(TRUE)));
+
     // [Pre-Assert確認_正常系] - SetConsoleMode() が dummy_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetConsoleMode() から TRUE を返す。
     EXPECT_CALL(mock_windows, SetConsoleMode(_, _, _, dummy_handle, _))
@@ -100,8 +105,10 @@ TEST_F(promptWindowsTest, enter_raw_succeeds_and_changes_mode)
     // Assert
     // [確認_正常系] - handle_.raw_active が 1 であること。(raw モードが有効になったことの確認)
     EXPECT_EQ(1, handle_.raw_active);
+
     // [確認_正常系] - captured_mode & ENABLE_VIRTUAL_TERMINAL_INPUT が 0 以外であること。(仮想端末入力が有効化されたことの確認)
     EXPECT_NE(0U, captured_mode & (DWORD)ENABLE_VIRTUAL_TERMINAL_INPUT);
+
     // [確認_正常系] - captured_mode & (ENABLE_ECHO_INPUT | ENABLE_LINE_INPUT | ENABLE_PROCESSED_INPUT) が 0 であること。(エコー・行入力・Ctrl+C シグナル化が無効化されたことの確認)
     EXPECT_EQ(0U, captured_mode & (DWORD)(ENABLE_ECHO_INPUT | ENABLE_LINE_INPUT | ENABLE_PROCESSED_INPUT));
 }
@@ -118,10 +125,12 @@ TEST_F(promptWindowsTest, enter_raw_does_nothing_when_set_console_mode_fails)
     // [Pre-Assert確認_正常系] - GetStdHandle() が STD_INPUT_HANDLE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetStdHandle() からダミー ハンドルを返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_INPUT_HANDLE)).WillOnce(Return(dummy_handle));
+
     // [Pre-Assert確認_正常系] - GetConsoleMode() が dummy_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - GetConsoleMode() から、元のコンソール モードを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, GetConsoleMode(_, _, _, dummy_handle, _))
         .WillOnce(DoAll(SetArgPointee<4>(orig_mode), Return(TRUE)));
+
     // [Pre-Assert確認_異常系] - SetConsoleMode() が dummy_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - SetConsoleMode() から FALSE を返す。
     EXPECT_CALL(mock_windows, SetConsoleMode(_, _, _, dummy_handle, _)).WillOnce(Return(FALSE));
@@ -178,8 +187,9 @@ TEST_F(promptWindowsTest, leave_raw_restores_mode)
     DWORD captured_mode = 0;
     handle_.raw_active = 1;
     handle_.stdin_handle = dummy_handle;
-    handle_.orig_in_mode =
-        ENABLE_PROCESSED_INPUT; // [状態] - raw モード中で、復元対象のモードを保持している状態にする。
+
+    // [状態] - raw モード中で、復元対象のモードを保持している状態にする。
+    handle_.orig_in_mode = ENABLE_PROCESSED_INPUT;
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - SetConsoleMode() が dummy_handle を指定して 1 回呼び出されること。
@@ -193,6 +203,7 @@ TEST_F(promptWindowsTest, leave_raw_restores_mode)
     // Assert
     // [確認_正常系] - handle_.raw_active が 0 であること。(raw モードが無効になったことの確認)
     EXPECT_EQ(0, handle_.raw_active);
+
     // [確認_正常系] - captured_mode が handle_.orig_in_mode と一致すること。
     EXPECT_EQ(handle_.orig_in_mode, captured_mode);
 }
@@ -214,6 +225,7 @@ TEST_F(promptWindowsTest, read_char_returns_next_byte)
     // [Pre-Assert確認_正常系] - WaitForSingleObject() が dummy_handle、100 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, dummy_handle, 100U)).WillOnce(Return(WAIT_OBJECT_0));
+
     // [Pre-Assert確認_正常系] - ReadConsoleW() が dummy_handle、1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ReadConsoleW() から、出力バッファーへ 'A' を書き込み、読み取りバイト数に 1 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, dummy_handle, _, 1U, _, _))
@@ -245,6 +257,7 @@ TEST_F(promptWindowsTest, read_char_returns_minus1_at_eof)
     // [Pre-Assert確認_正常系] - WaitForSingleObject() が dummy_handle、100 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, dummy_handle, 100U)).WillOnce(Return(WAIT_OBJECT_0));
+
     // [Pre-Assert確認_異常系] - ReadConsoleW() が dummy_handle、1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ReadConsoleW() から、読み取りバイト数に 0 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, dummy_handle, _, 1U, _, _))
@@ -270,8 +283,9 @@ TEST_F(promptWindowsTest, read_char_returns_minus2_on_timeout)
     // [Pre-Assert確認_正常系] - WaitForSingleObject() が dummy_handle、100 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_TIMEOUT を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, dummy_handle, 100U)).WillOnce(Return(WAIT_TIMEOUT));
-    EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - ReadConsoleW() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - ReadConsoleW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     int actual_ret = prompt_platform_read_char(&handle_); // [手順] - prompt_platform_read_char() を呼び出す。
@@ -293,8 +307,9 @@ TEST_F(promptWindowsTest, read_char_reports_wait_error)
     // [Pre-Assert確認_異常系] - WaitForSingleObject() が dummy_handle、100 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForSingleObject() から、WAIT_TIMEOUT でも WAIT_OBJECT_0 でもない WAIT_FAILED を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, dummy_handle, 100U)).WillOnce(Return(WAIT_FAILED));
-    EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - ReadConsoleW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - ReadConsoleW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     int actual_ret = prompt_platform_read_char(&handle_); // [手順] - prompt_platform_read_char() を呼び出す。
@@ -321,9 +336,11 @@ TEST_F(promptWindowsTest, read_char_nb_returns_next_byte_when_available)
     // [Pre-Assert確認_正常系] - WaitForSingleObject() が dummy_handle、50 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, dummy_handle, 50U)).WillOnce(Return(WAIT_OBJECT_0));
+
     // [Pre-Assert確認_正常系] - WaitForSingleObject() が dummy_handle、100 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, dummy_handle, 100U)).WillOnce(Return(WAIT_OBJECT_0));
+
     // [Pre-Assert確認_正常系] - ReadConsoleW() が dummy_handle、1 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ReadConsoleW() から、出力バッファーへ 'B' を書き込み、読み取りバイト数に 1 を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, dummy_handle, _, 1U, _, _))
@@ -355,11 +372,12 @@ TEST_F(promptWindowsTest, read_char_nb_reports_timeout)
     // [Pre-Assert確認_異常系] - WaitForSingleObject() が dummy_handle、50 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_TIMEOUT を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, dummy_handle, 50U)).WillOnce(Return(WAIT_TIMEOUT));
-    EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, dummy_handle, 100U))
-        .Times(
-            0); // [Pre-Assert確認_異常系] - dummy_handle、100 を指定した WaitForSingleObject() の呼び出しがないこと。
-    EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - ReadConsoleW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - dummy_handle、100 を指定した WaitForSingleObject() の呼び出しがないこと。
+    EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, dummy_handle, 100U)).Times(0);
+
+    // [Pre-Assert確認_異常系] - ReadConsoleW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     int actual_ret = prompt_platform_read_char_nb(&handle_); // [手順] - prompt_platform_read_char_nb() を呼び出す。
@@ -377,10 +395,12 @@ TEST_F(promptWindowsTest, columns_use_console_window_and_fallback)
     CONSOLE_SCREEN_BUFFER_INFO info = {};
     info.srWindow.Left = 10;
     info.srWindow.Right = 109;
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 出力ハンドルを取得すること。
     // [Pre-Assert手順] - GetStdHandle() から (HANDLE)0x1234 を返す。
     EXPECT_CALL(mock_windows, GetStdHandle(_, _, _, STD_OUTPUT_HANDLE)).WillRepeatedly(Return((HANDLE)0x1234));
+
     // [Pre-Assert確認_正常系] - サイズ取得を 3 回行うこと。
     // [Pre-Assert手順] - 正常値、失敗、逆順の座標を返す。
     EXPECT_CALL(mock_windows, GetConsoleScreenBufferInfo(_, _, _, _, _))
@@ -393,10 +413,12 @@ TEST_F(promptWindowsTest, columns_use_console_window_and_fallback)
                 out->srWindow.Right = 1;
                 return TRUE;
             });
+
     // Act
     size_t columns = platform_columns();  // [手順] - 正常な端末幅を取得する。
     size_t fallback = platform_columns(); // [手順] - 取得失敗時の幅を取得する。
     size_t invalid = platform_columns();  // [手順] - 逆順の座標で幅を取得する。
+
     // Assert
     EXPECT_EQ(100U, columns); // [確認_正常系] - ウィンドウ幅が 100 桁であること。
     EXPECT_EQ(80U, fallback); // [確認_異常系] - 取得失敗時は 80 桁であること。
@@ -411,10 +433,12 @@ TEST_F(promptWindowsTest, reads_surrogate_pair_and_drains_utf8)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - UTF-16 の入力ごとに 1 回だけ待機すること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, _, 100U)).Times(2).WillRepeatedly(Return(WAIT_OBJECT_0));
+
     // [Pre-Assert確認_正常系] - ReadConsoleW() が 2 回呼び出されること。
     // [Pre-Assert手順] - サロゲートペアを返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, 1U, _, _))
@@ -432,11 +456,13 @@ TEST_F(promptWindowsTest, reads_surrogate_pair_and_drains_utf8)
                 *read = 1U;
                 return TRUE;
             });
+
     // Act
     int first = prompt_platform_read_char(&handle_);     // [手順] - UTF-8 の先頭を読む。
     int second = prompt_platform_read_char_nb(&handle_); // [手順] - バッファー内の続きを読む。
     int third = prompt_platform_read_char(&handle_);     // [手順] - 3 バイト目を読む。
     int fourth = prompt_platform_read_char(&handle_);    // [手順] - 4 バイト目を読む。
+
     // Assert
     EXPECT_EQ(0xF0, first);  // [確認_正常系] - 先頭を取得すること。
     EXPECT_EQ(0x9F, second); // [確認_正常系] - 2 バイト目を取得すること。
@@ -450,6 +476,7 @@ TEST_F(promptWindowsTest, preserves_high_surrogate_across_timeout)
 {
     // Arrange
     NiceMock<Mock_windows> mock_windows;
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 2 コード単位の間でタイムアウトを受け付けること。
     // [Pre-Assert手順] - WaitForSingleObject() から 1 回目は WAIT_OBJECT_0、2 回目は WAIT_TIMEOUT、3 回目は WAIT_OBJECT_0 を返す。
@@ -457,6 +484,7 @@ TEST_F(promptWindowsTest, preserves_high_surrogate_across_timeout)
         .WillOnce(Return(WAIT_OBJECT_0))
         .WillOnce(Return(WAIT_TIMEOUT))
         .WillOnce(Return(WAIT_OBJECT_0));
+
     // [Pre-Assert確認_正常系] - ReadConsoleW() が 2 回呼び出されること。
     // [Pre-Assert手順] - 上位・下位サロゲートを返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, 1U, _, _))
@@ -474,13 +502,17 @@ TEST_F(promptWindowsTest, preserves_high_surrogate_across_timeout)
                 *n = 1U;
                 return TRUE;
             });
+
     // Act 1
     int timeout = prompt_platform_read_char(&handle_); // [手順] - 上位サロゲートの後でタイムアウトする。
+
     // Assert 1
     EXPECT_EQ(-2, timeout);                                   // [確認_正常系] - タイムアウトを返すこと。
     EXPECT_EQ(0xD83DU, handle_.windows_input.high_surrogate); // [確認_正常系] - 上位サロゲートを保持すること。
+
     // Act 2
     int first = prompt_platform_read_char(&handle_); // [手順] - 続く下位サロゲートを受け取る。
+
     // Assert 2
     EXPECT_EQ(0xF0, first);                   // [確認_正常系] - 完成した UTF-8 の先頭を返すこと。
     EXPECT_EQ(4U, handle_.windows_input.len); // [確認_正常系] - 4 バイトへ変換すること。
@@ -494,13 +526,17 @@ TEST_F(promptWindowsTest, drains_deferred_unit_before_waiting)
     cplat_internal_prompt_edit_utf16_feed(&handle_.windows_input, 0xD800U);
     cplat_internal_prompt_edit_utf16_feed(&handle_.windows_input, 0x41U);
     handle_.windows_input.offset = handle_.windows_input.len;
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 保留中の入力を待機せず処理すること。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_正常系] - 保留中の入力より先にコンソールを読まないこと。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, _, _, _)).Times(0);
+
     // Act
     int actual = prompt_platform_read_char_nb(&handle_); // [手順] - 保留したコード単位を読む。
+
     // Assert
     EXPECT_EQ('A', actual);                                // [確認_正常系] - 後続文字を失わないこと。
     EXPECT_EQ(0U, handle_.windows_input.has_pending_unit); // [確認_正常系] - 保留状態を解除すること。
@@ -571,13 +607,16 @@ TEST_F(promptWindowsTest, stop_input_cancels_active_thread_waits_for_completion_
     // 入力区間に入る前は CancelSynchronousIo を呼ばずに完了すること (他の出力 I/O を誤って止めない)
     // [確認_正常系] - 入力区間に入る前の prompt_platform_stop_input() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, prompt_platform_stop_input(&handle_));
+
     // [確認_正常系] - g_cancel_attempts.load() の戻り値が 0 であること。(CancelSynchronousIo を呼ばないことの確認)
     EXPECT_EQ(0, g_cancel_attempts.load());
+
     // [確認_正常系] - 入力区間に入る前の prompt_platform_is_input_canceled() の戻り値が 1 であること。
     EXPECT_EQ(1, prompt_platform_is_input_canceled(&handle_));
 
     // 新規ハンドルで入力区間在籍中の ERROR_NOT_FOUND 再試行 -> TRUE -> end_sync_input で完了通知
     prompt_platform_context active_ctx = {};
+
     // [状態確認] - prompt_platform_init_cancelable() の戻り値が 0 であること。
     ASSERT_EQ(0, prompt_platform_init_cancelable(&active_ctx));
     NiceMock<Mock_windows> mock_windows;
@@ -588,6 +627,7 @@ TEST_F(promptWindowsTest, stop_input_cancels_active_thread_waits_for_completion_
     // [Pre-Assert手順] - DuplicateHandle() から、出力引数に dup_handle を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, THREAD_TERMINATE, FALSE, 0U))
         .WillOnce(DoAll(SetArgPointee<6>(dup_handle), Return(TRUE)));
+
     // [Pre-Assert確認_正常系] - CloseHandle() が dup_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, dup_handle)).WillOnce(Return(TRUE));
@@ -616,9 +656,11 @@ TEST_F(promptWindowsTest, stop_input_cancels_active_thread_waits_for_completion_
     EXPECT_TRUE(reached);                 // [確認_正常系] - reached が true であること。
     EXPECT_EQ(1, end_canceled);           // [確認_正常系] - end_canceled が 1 であること。
     EXPECT_EQ(CPLAT_OK, stop_ret.load()); // [確認_正常系] - stop_ret.load() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - g_cancel_target.load() の戻り値が dup_handle と一致すること。
     EXPECT_EQ(dup_handle, g_cancel_target.load());
     EXPECT_EQ(1, g_not_found_returns.load()); // [確認_正常系] - g_not_found_returns.load() の戻り値が 1 であること。
+
     // [確認_正常系] - g_cancel_true_returns.load() の戻り値が 1 以上であること。
     EXPECT_GE(g_cancel_true_returns.load(), 1);
     EXPECT_GE(g_cancel_attempts.load(), 2); // [確認_正常系] - g_cancel_attempts.load() の戻り値が 2 以上であること。
@@ -634,6 +676,7 @@ TEST_F(promptWindowsTest, stop_input_retries_cancel_when_input_stays_active_afte
 
     // Arrange
     prompt_platform_context retry_ctx = {};
+
     // [状態確認] - prompt_platform_init_cancelable() の戻り値が 0 であること。
     ASSERT_EQ(0, prompt_platform_init_cancelable(&retry_ctx));
     g_cancel_attempts.store(0);
@@ -650,6 +693,7 @@ TEST_F(promptWindowsTest, stop_input_retries_cancel_when_input_stays_active_afte
     // [Pre-Assert手順] - DuplicateHandle() から、出力引数に dup_handle を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, THREAD_TERMINATE, FALSE, 0U))
         .WillOnce(DoAll(SetArgPointee<6>(dup_handle), Return(TRUE)));
+
     // [Pre-Assert確認_正常系] - CloseHandle() が dup_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, dup_handle)).WillOnce(Return(TRUE));
@@ -678,8 +722,10 @@ TEST_F(promptWindowsTest, stop_input_retries_cancel_when_input_stays_active_afte
     EXPECT_TRUE(reached);                 // [確認_正常系] - reached が true であること。
     EXPECT_EQ(1, end_canceled);           // [確認_正常系] - end_canceled が 1 であること。
     EXPECT_EQ(CPLAT_OK, stop_ret.load()); // [確認_正常系] - stop_ret.load() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - g_cancel_target.load() の戻り値が dup_handle と一致すること。
     EXPECT_EQ(dup_handle, g_cancel_target.load());
+
     // [確認_正常系] - g_cancel_true_returns.load() の戻り値が 2 以上であること。
     EXPECT_GE(g_cancel_true_returns.load(), 2);
 
@@ -694,6 +740,7 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_line_completi
     // Arrange
     NiceMock<Mock_cplat> mock_cplat;
     NiceMock<Mock_windows> mock_windows;
+
     // [状態確認] - prompt_platform_init_cancelable() の戻り値が 0 であること。
     ASSERT_EQ(0, prompt_platform_init_cancelable(&handle_));
     g_cancel_attempts.store(0);
@@ -708,6 +755,7 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_line_completi
     // [Pre-Assert手順] - DuplicateHandle() から、出力引数に dup_handle を設定して TRUE を返す。
     EXPECT_CALL(mock_windows, DuplicateHandle(_, _, _, _, _, _, _, THREAD_TERMINATE, FALSE, 0U))
         .WillOnce(DoAll(SetArgPointee<6>(dup_handle), Return(TRUE)));
+
     // [Pre-Assert確認_正常系] - CloseHandle() が dup_handle を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, dup_handle)).WillOnce(Return(TRUE));
@@ -723,6 +771,7 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_line_completi
 
     bool saw_canceled = false;
     PromptTestLine buf(32U, "stale");
+
     // [Pre-Assert確認_正常系] - cplat_line_buffer_read() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_line_buffer_read() から、dst に "ok" を書き込んで CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_line_buffer_read(_, _, _, _))
@@ -749,6 +798,7 @@ TEST_F(promptWindowsTest, read_line_prioritizes_cancel_over_normal_line_completi
     // [確認_異常系] - saw_canceled が true であること。(読み取り中に中止要求が通知されたことの確認)
     EXPECT_TRUE(saw_canceled);
     EXPECT_EQ(CPLAT_OK, stop_ret.load()); // [確認_正常系] - stop_ret.load() の戻り値が CPLAT_OK であること。
+
     // [確認_異常系] - prompt_platform_read_line() の戻り値が CPLAT_ERR_CANCELED であること。
     EXPECT_EQ(CPLAT_ERR_CANCELED, read_ret);
     EXPECT_STREQ("", buf.data); // [確認_異常系] - buf が "" であること。
@@ -772,6 +822,7 @@ TEST_F(promptWindowsTest, get_size_validates_dimensions_and_invalid_handle)
         .WillOnce(Return(out_handle))
         .WillOnce(Return(out_handle))
         .WillOnce(Return(INVALID_HANDLE_VALUE));
+
     // [Pre-Assert確認_正常系] - GetConsoleScreenBufferInfo() が out_handle を指定して 3 回呼び出されること。
     // [Pre-Assert手順] - 120x40、FALSE、80x0 の順に返す。
     EXPECT_CALL(mock_windows, GetConsoleScreenBufferInfo(_, _, _, out_handle, _))
@@ -829,6 +880,7 @@ TEST_F(promptWindowsTest, preserves_deferred_character_from_readconsole)
     // [Pre-Assert確認_正常系] - 2 コード単位だけを待機すること。
     // [Pre-Assert手順] - WaitForSingleObject() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForSingleObject(_, _, _, _, 100U)).Times(2).WillRepeatedly(Return(WAIT_OBJECT_0));
+
     // [Pre-Assert確認_正常系] - ReadConsoleW() が 2 回呼び出されること。
     // [Pre-Assert手順] - 不正な上位サロゲートと 'A' を返す。
     EXPECT_CALL(mock_windows, ReadConsoleW(_, _, _, _, _, 1U, _, _))
@@ -868,6 +920,7 @@ extern "C" int cplat_internal_line_buffer_read(cplat_line_buffer *line, FILE *st
 {
     EXPECT_EQ(0, strip_bom);
     EXPECT_EQ(0, count_line);
+
     return cplat_line_buffer_read(line, stream, max_size, detail);
 }
 #endif

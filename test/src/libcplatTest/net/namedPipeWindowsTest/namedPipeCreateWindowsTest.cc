@@ -38,8 +38,9 @@ TEST_P(namedPipeCreateWindowsTest, create_uses_fixed_values)
     HANDLE pipe = nullptr;           // [状態] - ハンドルの格納先を用意する。
     const SECURITY_ATTRIBUTES *built = nullptr;
     const SECURITY_ATTRIBUTES *used = nullptr;
-    const cplat_account_id account =
-        make_peer_id(CPLAT_ACCOUNT_KIND_GROUP); // [状態] - 接続を許すアカウントを用意する。
+
+    // [状態] - 接続を許すアカウントを用意する。
+    const cplat_account_id account = make_peer_id(CPLAT_ACCOUNT_KIND_GROUP);
     const cplat_account_id *const allowed_client = (GetParam().has_allowed_client != 0) ? &account : nullptr;
 
     // [状態] - cplat_internal_security_init_owner_only_pipe() を、渡された属性の場所を記録して CPLAT_OK を返すように設定する。
@@ -55,6 +56,7 @@ TEST_P(namedPipeCreateWindowsTest, create_uses_fixed_values)
     // [Pre-Assert確認_正常系 回数=PARAM] - cplat_internal_security_init_owner_only_pipe() が、所有者限定の指定の場合だけ、接続を許すアカウントを指定して 1 回呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_internal_security_init_owner_only_pipe(_, allowed_client, _))
         .Times(GetParam().owner_only);
+
     // [Pre-Assert確認_正常系 回数=PARAM] - CreateNamedPipeU() が、指定に応じたオープン モードと、定めた値を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CreateNamedPipeU() から、渡された属性を記録して偽のハンドルを返す。
     EXPECT_CALL(mock_cplat,
@@ -75,6 +77,7 @@ TEST_P(namedPipeCreateWindowsTest, create_uses_fixed_values)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系 回数=PARAM] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(kPipe, pipe);          // [確認_正常系 回数=PARAM] - 作成したハンドルを格納すること。
+
     // [確認_正常系 回数=PARAM] - 所有者限定の指定の場合だけ、属性を渡すこと。
     EXPECT_EQ(GetParam().owner_only != 0, used != nullptr);
     EXPECT_EQ(built, used); // [確認_正常系 回数=PARAM] - 渡した属性が、組み立てた属性であること。
@@ -119,6 +122,7 @@ TEST_P(namedPipeCreateErrorWindowsTest, create_reports_os_failure)
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     HANDLE pipe = kPeerToken;            // [状態] - ハンドルの格納先を、書き換わったことが分かる値にする。
     cplat_error detail = {};
+
     // [状態] - cplat_internal_security_init_owner_only_pipe() から CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_internal_security_init_owner_only_pipe(_, _, _)).WillByDefault(Return(CPLAT_OK));
 
@@ -126,6 +130,7 @@ TEST_P(namedPipeCreateErrorWindowsTest, create_reports_os_failure)
     // [Pre-Assert確認_異常系 回数=PARAM] - CreateNamedPipeU() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateNamedPipeU() から INVALID_HANDLE_VALUE を返す。
     EXPECT_CALL(mock_cplat, CreateNamedPipeU(_, _, _, _, _, _, _, _)).WillOnce(Return(INVALID_HANDLE_VALUE));
+
     // [Pre-Assert確認_異常系 回数=PARAM] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から、指定のエラー コードを返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(GetParam().last_error));
@@ -136,6 +141,7 @@ TEST_P(namedPipeCreateErrorWindowsTest, create_reports_os_failure)
 
     // Assert
     EXPECT_EQ(GetParam().expected, actual_ret); // [確認_異常系 回数=PARAM] - 戻り値が、期待する結果コードであること。
+
     // [確認_異常系 回数=PARAM] - 詳細の値が、OS のエラー コードであること。
     EXPECT_EQ(static_cast<unsigned long>(GetParam().last_error), detail.code);
     EXPECT_EQ(kPeerToken, pipe); // [確認_異常系 回数=PARAM] - ハンドルの格納先が書き換えられていないこと。
@@ -168,8 +174,9 @@ TEST(namedPipeCreateFailureWindowsTest, create_does_not_create_pipe_when_securit
     // [Pre-Assert手順] - cplat_internal_security_init_owner_only_pipe() から CPLAT_ERR_PERMISSION_DENIED を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_security_init_owner_only_pipe(_, _, _))
         .WillOnce(Return(CPLAT_ERR_PERMISSION_DENIED));
-    EXPECT_CALL(mock_cplat, CreateNamedPipeU(_, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateNamedPipeU() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - CreateNamedPipeU() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, CreateNamedPipeU(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - CPLAT_NAMED_PIPE_OWNER_ONLY を指定して cplat_named_pipe_create() を呼び出す。
@@ -205,6 +212,7 @@ void PrintTo(const PipeCreateArgumentParam &, std::ostream *);
 void PrintTo(const PipeCreateArgumentParam &p, std::ostream *os)
 {
     *os << "name: \"" << p.name << "\", pipe_name: ";
+
     if (p.pipe_name != nullptr)
     {
         *os << "\"" << p.pipe_name << "\"";
@@ -213,6 +221,7 @@ void PrintTo(const PipeCreateArgumentParam &p, std::ostream *os)
     {
         *os << "NULL";
     }
+
     *os << ", flags: " << p.flags << ", allowed_client: " << (p.allowed_client == nullptr ? "NULL" : "not NULL")
         << ", null_output: " << p.null_output;
 }
@@ -229,11 +238,11 @@ TEST_P(namedPipeCreateArgumentWindowsTest, create_rejects_invalid_arguments)
     HANDLE pipe = kPeerToken;        // [状態] - ハンドルの格納先を、書き換わったことが分かる値にする。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_internal_security_init_owner_only_pipe(_, _, _))
-        .Times(
-            0); // [Pre-Assert確認_異常系 回数=PARAM] - cplat_internal_security_init_owner_only_pipe() が呼び出されないこと。
-    EXPECT_CALL(mock_cplat, CreateNamedPipeU(_, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系 回数=PARAM] - CreateNamedPipeU() が呼び出されないこと。
+    // [Pre-Assert確認_異常系 回数=PARAM] - cplat_internal_security_init_owner_only_pipe() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_internal_security_init_owner_only_pipe(_, _, _)).Times(0);
+
+    // [Pre-Assert確認_異常系 回数=PARAM] - CreateNamedPipeU() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, CreateNamedPipeU(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - 不正な引数を指定して cplat_named_pipe_create() を呼び出す。

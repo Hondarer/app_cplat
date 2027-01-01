@@ -49,6 +49,7 @@ bool copy_current_user_sid(std::vector<BYTE> &sid_out)
     std::vector<BYTE> buffer(needed);
     const BOOL ok = GetTokenInformation(token, TokenUser, buffer.data(), needed, &needed);
     CloseHandle(token);
+
     if (!ok)
     {
         return false;
@@ -56,6 +57,7 @@ bool copy_current_user_sid(std::vector<BYTE> &sid_out)
 
     const PSID sid = reinterpret_cast<TOKEN_USER *>(buffer.data())->User.Sid;
     sid_out.resize(GetLengthSid(sid));
+
     return CopySid(static_cast<DWORD>(sid_out.size()), sid_out.data(), sid) != FALSE;
 }
 
@@ -113,13 +115,16 @@ TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorSystemAndAdminis
     ASSERT_TRUE(copy_current_user_sid(user_sid)); // [状態確認] - 呼び出しプロセスのユーザーの SID を取得できること。
     BYTE system_sid[SECURITY_MAX_SID_SIZE];
     DWORD system_sid_size = sizeof(system_sid);
+
     // [状態確認] - LocalSystem の SID を作れること。
     ASSERT_TRUE(CreateWellKnownSid(WinLocalSystemSid, NULL, system_sid, &system_sid_size));
     BYTE administrators_sid[SECURITY_MAX_SID_SIZE];
     DWORD administrators_sid_size = sizeof(administrators_sid);
+
     // [状態確認] - Administrators の SID を作れること。
     ASSERT_TRUE(CreateWellKnownSid(WinBuiltinAdministratorsSid, NULL, administrators_sid, &administrators_sid_size));
     wchar_t wide_name[kResolvedAddrWcharCount];
+
     // [状態確認] - パイプ名を UTF-16 に変換できること。
     ASSERT_GT(MultiByteToWideChar(CP_UTF8, 0, resolved_.address, -1, wide_name, kResolvedAddrWcharCount), 0);
     const HANDLE pipe = CreateFileW(wide_name, GENERIC_READ, 0U, NULL, OPEN_EXISTING, 0U, NULL);
@@ -138,9 +143,11 @@ TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorSystemAndAdminis
     int user_count = 0;
     int system_count = 0;
     int administrators_count = 0;
+
     if ((get_rc == ERROR_SUCCESS) && (dacl != NULL))
     {
         ace_count = static_cast<int>(dacl->AceCount);
+
         for (DWORD i = 0U; i < dacl->AceCount; ++i)
         {
             LPVOID ace = NULL;
@@ -170,6 +177,7 @@ TEST_F(ipcTransportPipeProtectionTest, PipeDaclAllowsOnlyCreatorSystemAndAdminis
     // Assert
     EXPECT_EQ(static_cast<DWORD>(ERROR_SUCCESS), get_rc); // [確認_正常系] - パイプのセキュリティ情報を取得できること。
     EXPECT_EQ(3, ace_count);                              // [確認_正常系] - DACL の ACE が 3 つだけであること。
+
     // [確認_正常系] - 3 つの ACE が、どれも継承に関わらない、すべての権限の許可であること。
     EXPECT_EQ(3, full_access_count);
     EXPECT_EQ(1, user_count);                  // [確認_正常系] - 呼び出しプロセスのユーザーの SID を許可すること。
@@ -187,14 +195,17 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAreCreatedByOwnerOnlyFunction
 {
     // Arrange
     cplat_timespan wait_span{};
+
     // [状態] - 待機時間として 10000 ミリ秒を用意する。
     // [状態確認] - cplat_timespan_from_milliseconds() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(10000, &wait_span));
     cplat_timespan connect_span{};
+
     // [状態] - 接続の待ち時間として 10000 ミリ秒を用意する。
     // [状態確認] - cplat_timespan_from_milliseconds() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(10000, &connect_span));
     cplat_deadline connect_deadline{};
+
     // [状態] - 接続の期限を用意する。
     // [状態確認] - cplat_deadline_from_timespan() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&connect_span, &connect_deadline));
@@ -225,6 +236,7 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAreCreatedByOwnerOnlyFunction
     // Act
     const int listen_rc = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
     const int reactor_rc = ops_->reactor_create(listener_, 8U, &reactor_, nullptr);
+
     // リアクターは最初のインスタンスで受け付けを始め、接続を受け付けた後に次のインスタンスを作る。
     cplat_ipc_internal_transport_conn *client = nullptr;
     const int connect_rc = ops_->client_connect(&resolved_, connect_deadline, &client, nullptr);
@@ -248,8 +260,10 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAreCreatedByOwnerOnlyFunction
     EXPECT_NE(nullptr, accepted_);   // [確認_正常系] - 接続を受け付け、次の受け付けのインスタンスを作ること。
     std::lock_guard<std::mutex> lock(flags_mutex);
     ASSERT_GE(create_flags.size(), 2U); // [確認_正常系] - 最初のインスタンスと、受け付けのインスタンスを作ること。
+
     // [確認_正常系] - 最初のインスタンスに、所有者限定と最初のインスタンスの指定を付けること。
     EXPECT_EQ(CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE, create_flags[0]);
+
     for (size_t i = 1U; i < create_flags.size(); ++i)
     {
         // [確認_正常系] - 2 つ目以降のインスタンスに、所有者限定だけを指定すること。
@@ -263,6 +277,7 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAllowClientsOfPolicy)
 {
     // Arrange
     cplat_account_id users_group{};
+
     // [状態確認] - BUILTIN\Users の識別子を作れること。
     ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&users_group, "S-1-5-32-545", CPLAT_ACCOUNT_KIND_GROUP));
     cplat_ipc_access_policy policies[3]{};
@@ -272,12 +287,14 @@ TEST_F(ipcTransportPipeProtectionTest, AllInstancesAllowClientsOfPolicy)
     policies[2].mode = CPLAT_IPC_ACCESS_AUTHENTICATED_USERS; // [状態] - 3 つ目は、全ユーザーに許す。
     const std::string expected[3] = {"", "S-1-5-32-545", "S-1-5-11"};
     cplat_timespan span{};
+
     // [状態確認] - 待ち時間として 10000 ミリ秒を用意できること。
     ASSERT_EQ(CPLAT_OK, cplat_timespan_from_milliseconds(10000, &span));
 
     for (size_t i = 0U; i < 3U; ++i)
     {
         cplat_deadline deadline{};
+
         // [状態確認] - 期限を用意できること。
         ASSERT_EQ(CPLAT_OK, cplat_deadline_from_timespan(&span, &deadline));
         NiceMock<Mock_cplat> mock_cplat;

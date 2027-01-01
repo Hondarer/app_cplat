@@ -81,6 +81,7 @@ int test_arena_value_replace(test_arena_table *tbl, size_t rec, const void *valu
     ret = hashtable_value_replace(tbl->ht, rec, value, &growth);
     *growth_requested_out = (growth.pressure == HASHTABLE_GROWTH_VALUE_STORAGE);
     *value_storage_min_out = growth.value_storage_min;
+
     return ret;
 }
 
@@ -157,6 +158,7 @@ int test_arena_validate_keys(const test_arena_table *tbl)
     struct hashtable_arena arena;
 
     hashtable_key_arena(tbl->ht, &arena);
+
     return hashtable_arena_validate(&arena, tbl->ht->hdr->key_storage_used, TEST_ARENA_CAP);
 }
 
@@ -165,6 +167,7 @@ int test_arena_validate_values(const test_arena_table *tbl)
     struct hashtable_arena arena;
 
     hashtable_value_arena(tbl->ht, &arena);
+
     return hashtable_arena_validate(&arena, tbl->ht->hdr->value_storage_used, TEST_ARENA_CAP);
 }
 
@@ -199,6 +202,7 @@ int test_arena_validate_free_list_case(uint64_t free_count, const uint64_t *offs
 
     memset(free_list, 0, sizeof(free_list));
     memset(storage, 0, sizeof(storage));
+
     if (offsets != NULL && sizes != NULL)
     {
         for (i = 0; i < (size_t)free_count && i < (TEST_ARENA_CAP + 2U); i++)
@@ -212,6 +216,7 @@ int test_arena_validate_free_list_case(uint64_t free_count, const uint64_t *offs
     arena.free_list = free_list;
     arena.free_count = &count;
     arena.storage_size = storage_size;
+
     return hashtable_arena_validate(&arena, used, capacity);
 }
 
@@ -226,6 +231,7 @@ int test_arena_validate_used_block_case(uint64_t free_count, const uint64_t *off
 
     memset(free_list, 0, sizeof(free_list));
     memset(storage, 0, sizeof(storage));
+
     for (i = 0; i < (size_t)free_count && i < (TEST_ARENA_CAP + 2U); i++)
     {
         free_list[i].offset = offsets[i];
@@ -236,5 +242,6 @@ int test_arena_validate_used_block_case(uint64_t free_count, const uint64_t *off
     arena.free_list = free_list;
     arena.free_count = &count;
     arena.storage_size = storage_size;
+
     return hashtable_arena_validate_used_block(&arena, offset, size);
 }

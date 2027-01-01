@@ -36,10 +36,12 @@ DWORD WINAPI fake_get_temp_path2_success(DWORD buffer_capacity, LPWSTR buffer)
     const DWORD needed = (DWORD)(CPLAT_COUNTOF(kSystemTemp) - 1U);
 
     ++g_fake_temp_path2_calls;
+
     if (buffer != nullptr && buffer_capacity > needed)
     {
         std::memcpy(buffer, kSystemTemp, sizeof(kSystemTemp));
     }
+
     return needed;
 }
 
@@ -52,6 +54,7 @@ DWORD WINAPI fake_get_temp_path2_default_system_temp(DWORD buffer_capacity, LPWS
     {
         std::memcpy(buffer, kDefaultSystemTemp, sizeof(kDefaultSystemTemp));
     }
+
     return needed;
 }
 } // namespace
@@ -92,17 +95,18 @@ TEST_F(tempDirTest, uses_resolved_get_temp_path2w_without_calling_get_temp_pathw
     // [Pre-Assert確認_正常系] - GetModuleHandleW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetModuleHandleW() から fake_kernel32 を返す。
     EXPECT_CALL(mock_windows_, GetModuleHandleW(_, _, _, _)).WillOnce(Return(fake_kernel32));
+
     // [Pre-Assert確認_正常系] - fake_kernel32 と "GetTempPath2W" と等しい文字列を指定した GetProcAddress() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetProcAddress() から fake_get_temp_path2_success のアドレスを返す。
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, testing::StrEq("GetTempPath2W")))
         .WillOnce(Return(reinterpret_cast<FARPROC>(fake_get_temp_path2_success)));
-    EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - GetTempPath2W 解決時は GetTempPathW() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - GetTempPath2W 解決時は GetTempPathW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, _, _)).Times(0);
 
     // Act
-    int rc = cplat_internal_get_temp_dir_w(
-        &dir, &wchar_len,
-        &detail); // [手順] - GetTempPath2W を解決できる状態で cplat_internal_get_temp_dir_w() を呼び出す。
+    // [手順] - GetTempPath2W を解決できる状態で cplat_internal_get_temp_dir_w() を呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc);                                      // [確認_正常系] - 戻り値が CPLAT_OK であること。
@@ -130,10 +134,12 @@ TEST_F(tempDirTest, falls_back_to_get_temp_pathw_when_get_proc_address_returns_n
     // [Pre-Assert確認_正常系] - GetModuleHandleW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetModuleHandleW() から fake_kernel32 を返す。
     EXPECT_CALL(mock_windows_, GetModuleHandleW(_, _, _, _)).WillOnce(Return(fake_kernel32));
+
     // [Pre-Assert確認_正常系] - fake_kernel32 と "GetTempPath2W" と等しい文字列を指定した GetProcAddress() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, testing::StrEq("GetTempPath2W")))
         .WillOnce(Return(nullptr));
+
     // [Pre-Assert確認_正常系] - kInitialWcharCount を指定した GetTempPathW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetTempPathW() から、バッファーへフォールバック先のパスを書き込んで、その長さを返す。
     EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _))
@@ -150,13 +156,14 @@ TEST_F(tempDirTest, falls_back_to_get_temp_pathw_when_get_proc_address_returns_n
             });
 
     // Act
-    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len,
-                                           &detail); // [手順] - GetProcAddress() が NULL を返す状態で呼び出す。
+    // [手順] - GetProcAddress() が NULL を返す状態で呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc);                                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     ASSERT_NE(nullptr, dir);                                       // [確認_正常系] - dir が nullptr 以外であること。
     EXPECT_STREQ(L"C:\\Users\\test\\AppData\\Local\\Temp\\", dir); // [確認_正常系] - フォールバック結果が返ること。
+
     // [確認_正常系] - 長さが一致すること。
     EXPECT_EQ(std::wcslen(L"C:\\Users\\test\\AppData\\Local\\Temp\\"), wchar_len);
 
@@ -205,12 +212,15 @@ TEST_F(tempDirTest, returns_windows_error_when_api_returns_zero)
     // [Pre-Assert確認_異常系] - GetModuleHandleW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetModuleHandleW() から fake_kernel32 を返す。
     EXPECT_CALL(mock_windows_, GetModuleHandleW(_, _, _, _)).WillOnce(Return(fake_kernel32));
+
     // [Pre-Assert確認_異常系] - fake_kernel32 を指定した GetProcAddress() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, _)).WillOnce(Return(nullptr));
+
     // [Pre-Assert確認_異常系] - kInitialWcharCount を指定した GetTempPathW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetTempPathW() から 0 を返す。
     EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _)).WillOnce(Return(0U));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(ERROR_ACCESS_DENIED));
@@ -222,8 +232,10 @@ TEST_F(tempDirTest, returns_windows_error_when_api_returns_zero)
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(nullptr, dir);                    // [確認_異常系] - 失敗時は dir_out に NULL が格納されること。
     EXPECT_EQ(0U, wchar_len);                   // [確認_異常系] - wchar_len_out が 0 であること。
+
     // [確認_異常系] - domain が Win32 であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&detail));
+
     // [確認_異常系] - 詳細が保持されること。
     EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED, cplat_error_get_windows_error(&detail));
 }
@@ -243,9 +255,11 @@ TEST_F(tempDirTest, succeeds_at_capacity_minus_one)
     // [Pre-Assert確認_正常系] - GetModuleHandleW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetModuleHandleW() から fake_kernel32 を返す。
     EXPECT_CALL(mock_windows_, GetModuleHandleW(_, _, _, _)).WillOnce(Return(fake_kernel32));
+
     // [Pre-Assert確認_正常系] - fake_kernel32 を指定した GetProcAddress() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, _)).WillOnce(Return(nullptr));
+
     // [Pre-Assert確認_正常系] - kInitialWcharCount を指定した GetTempPathW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetTempPathW() から、バッファーへ容量 - 1 の長さのパスを書き込んで、その長さを返す。
     EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _))
@@ -293,14 +307,18 @@ TEST_F(tempDirTest, reallocates_when_return_equals_or_exceeds_capacity)
     // [Pre-Assert確認_正常系] - GetModuleHandleW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetModuleHandleW() から fake_kernel32 を返す。
     EXPECT_CALL(mock_windows_, GetModuleHandleW(_, _, _, _)).WillOnce(Return(fake_kernel32));
+
     // [Pre-Assert確認_正常系] - fake_kernel32 を指定した GetProcAddress() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, _)).WillOnce(Return(nullptr));
+
     {
         testing::InSequence seq;
+
         // [Pre-Assert確認_正常系] - kInitialWcharCount を指定した GetTempPathW() が 1 回呼び出されること。
         // [Pre-Assert手順] - GetTempPathW() から kInitialWcharCount を返す。
         EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _)).WillOnce(Return(kInitialWcharCount));
+
         // [Pre-Assert確認_正常系] - kInitialWcharCount + 1U を指定した GetTempPathW() が続けて 1 回呼び出されること。
         // [Pre-Assert手順] - GetTempPathW() から、バッファーへ "C:\\" を書き込んで 3 を返す。
         EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount + 1U, _))
@@ -314,10 +332,12 @@ TEST_F(tempDirTest, reallocates_when_return_equals_or_exceeds_capacity)
                     buf[3] = L'\0';
                     return 3U;
                 });
+
         // [Pre-Assert確認_正常系] - kInitialWcharCount を指定した GetTempPathW() が続けて 1 回呼び出されること。
         // [Pre-Assert手順] - GetTempPathW() から kInitialWcharCount + 1U を返す。
         EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _))
             .WillOnce(Return(kInitialWcharCount + 1U));
+
         // [Pre-Assert確認_正常系] - kInitialWcharCount + 2U を指定した GetTempPathW() が続けて 1 回呼び出されること。
         // [Pre-Assert手順] - GetTempPathW() から、バッファーへ "D:\\" を書き込んで 3 を返す。
         EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount + 2U, _))
@@ -335,8 +355,9 @@ TEST_F(tempDirTest, reallocates_when_return_equals_or_exceeds_capacity)
 
     // Act
     int rc_equal = cplat_internal_get_temp_dir_w(&dir_equal, &len_equal, &detail); // [手順] - n == 容量 の場合。
-    int rc_plus_one =
-        cplat_internal_get_temp_dir_w(&dir_plus_one, &len_plus_one, &detail); // [手順] - n == 容量 + 1 の場合。
+
+    // [手順] - n == 容量 + 1 の場合。
+    int rc_plus_one = cplat_internal_get_temp_dir_w(&dir_plus_one, &len_plus_one, &detail);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc_equal);       // [確認_正常系] - n == 容量の再試行で CPLAT_OK が返ること。
@@ -366,19 +387,24 @@ TEST_F(tempDirTest, returns_buffer_too_small_when_retries_exhausted)
     // [Pre-Assert確認_異常系] - GetModuleHandleW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetModuleHandleW() から fake_kernel32 を返す。
     EXPECT_CALL(mock_windows_, GetModuleHandleW(_, _, _, _)).WillOnce(Return(fake_kernel32));
+
     // [Pre-Assert確認_異常系] - fake_kernel32 を指定した GetProcAddress() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, _)).WillOnce(Return(nullptr));
+
     {
         testing::InSequence seq;
+
         // [Pre-Assert確認_異常系] - kInitialWcharCount を指定した GetTempPathW() が 1 回呼び出されること。
         // [Pre-Assert手順] - GetTempPathW() から kInitialWcharCount + 1U を返す。
         EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _))
             .WillOnce(Return(kInitialWcharCount + 1U));
+
         // [Pre-Assert確認_異常系] - kInitialWcharCount + 2U を指定した GetTempPathW() が 続けて 1 回呼び出されること。
         // [Pre-Assert手順] - GetTempPathW() から kInitialWcharCount + 5U を返す。
         EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount + 2U, _))
             .WillOnce(Return(kInitialWcharCount + 5U));
+
         // [Pre-Assert確認_異常系] - kInitialWcharCount + 6U を指定した GetTempPathW() が続けて 1 回呼び出されること。
         // [Pre-Assert手順] - GetTempPathW() から kInitialWcharCount + 10U を返す。
         EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount + 6U, _))
@@ -386,15 +412,17 @@ TEST_F(tempDirTest, returns_buffer_too_small_when_retries_exhausted)
     }
 
     // Act
-    int rc =
-        cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail); // [手順] - 3 回とも領域不足の値を返す状態で呼び出す。
+    // [手順] - 3 回とも領域不足の値を返す状態で呼び出す。
+    int rc = cplat_internal_get_temp_dir_w(&dir, &wchar_len, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, rc); // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(nullptr, dir);                   // [確認_異常系] - 失敗時は dir_out に NULL が格納されること。
     EXPECT_EQ(0U, wchar_len);                  // [確認_異常系] - wchar_len_out が 0 であること。
+
     // [確認_異常系] - domain が Win32 であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&detail));
+
     // [確認_異常系] - 詳細が ERROR_INSUFFICIENT_BUFFER であること。
     EXPECT_EQ((unsigned long)ERROR_INSUFFICIENT_BUFFER, cplat_error_get_windows_error(&detail));
 }
@@ -415,12 +443,15 @@ TEST_F(tempDirTest, returns_out_of_memory_when_malloc_fails)
     // [Pre-Assert確認_異常系] - GetModuleHandleW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetModuleHandleW() から fake_kernel32 を返す。
     EXPECT_CALL(mock_windows_, GetModuleHandleW(_, _, _, _)).WillOnce(Return(fake_kernel32));
+
     // [Pre-Assert確認_異常系] - fake_kernel32 を指定した GetProcAddress() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetProcAddress() から nullptr を返す。
     EXPECT_CALL(mock_windows_, GetProcAddress(_, _, _, fake_kernel32, _)).WillOnce(Return(nullptr));
+
     // [Pre-Assert確認_異常系] - cplat_malloc() が 3 回呼び出されること。
     // [Pre-Assert手順] - cplat_malloc() から 1 回目は nullptr を返し、2 回目は製品 (prod) の処理へ委譲し、3 回目は nullptr を返す。
     EXPECT_CALL(mock_cplat_, cplat_malloc(_)).WillOnce(Return(nullptr)).WillOnce(DoDefault()).WillOnce(Return(nullptr));
+
     // [Pre-Assert確認_異常系] - kInitialWcharCount を指定した GetTempPathW() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetTempPathW() から kInitialWcharCount を返す。
     EXPECT_CALL(mock_windows_, GetTempPathW(_, _, _, kInitialWcharCount, _)).WillOnce(Return(kInitialWcharCount));
@@ -484,6 +515,7 @@ saved_env save_env(const wchar_t *name)
         saved.has_value = true;
         saved.value = buffer;
     }
+
     return saved;
 }
 
@@ -539,9 +571,11 @@ TEST_F(tempDirLongEnvTest, uses_tmp_without_os_call_when_length_is_262)
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - g_fake_temp_path2_calls が 0 であること。(OS の関数を呼ばなかったことの確認)
     EXPECT_EQ(0, g_fake_temp_path2_calls);
     ASSERT_NE(nullptr, dir); // [確認_正常系] - dir が nullptr 以外であること。
+
     // [確認_正常系] - dir が tmp に "\\" を付けた文字列と一致すること。
     EXPECT_EQ(tmp + L"\\", std::wstring(dir));
     EXPECT_EQ(262U, wchar_len); // [確認_正常系] - wchar_len が 262 であること。
@@ -572,6 +606,7 @@ TEST_F(tempDirLongEnvTest, calls_os_when_length_is_261)
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - g_fake_temp_path2_calls が 1 であること。(OS の関数に任せたことの確認)
     EXPECT_EQ(1, g_fake_temp_path2_calls);
     ASSERT_NE(nullptr, dir);                      // [確認_正常系] - dir が nullptr 以外であること。
@@ -637,6 +672,7 @@ TEST_F(tempDirLongEnvTest, uses_temp_when_tmp_is_undefined)
     ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, g_fake_temp_path2_calls); // [確認_正常系] - g_fake_temp_path2_calls が 0 であること。
     ASSERT_NE(nullptr, dir);               // [確認_正常系] - dir が nullptr 以外であること。
+
     // [確認_正常系] - dir が temp に "\\" を付けた文字列と一致すること。
     EXPECT_EQ(temp + L"\\", std::wstring(dir));
     EXPECT_EQ(304U, wchar_len); // [確認_正常系] - wchar_len が 304 であること。
@@ -668,6 +704,7 @@ TEST_F(tempDirLongEnvTest, prefers_short_tmp_over_long_temp)
 
     // Assert
     ASSERT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_internal_get_temp_dir_w() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - g_fake_temp_path2_calls が 1 であること。(TEMP を見ずに OS の関数に任せたことの確認)
     EXPECT_EQ(1, g_fake_temp_path2_calls);
 

@@ -94,6 +94,7 @@ TEST_F(cryptoFailureInjectionTest, encrypt_returns_unknown_when_key_setting_fail
     // [Pre-Assert確認_正常系] - EVP_CIPHER_CTX_ctrl() が 1 回呼び出されること。
     // [Pre-Assert手順] - EVP_CIPHER_CTX_ctrl() から、鍵設定へ進むためにノンス長設定の成功を示す 1 を返す。
     EXPECT_CALL(mock_openssl, EVP_CIPHER_CTX_ctrl(_, _, _, _, _, _, _)).WillOnce(Return(1));
+
     // [Pre-Assert確認_異常系] - EVP_EncryptInit_ex() が 2 回以上呼び出されること。
     // [Pre-Assert手順] - EVP_EncryptInit_ex() から 1 回目は成功を示す 1、2 回目は失敗を示す 0 を返す。
     EXPECT_CALL(mock_openssl, EVP_EncryptInit_ex(_, _, _, _, _, _, _, _))
@@ -323,6 +324,7 @@ TEST_F(cryptoFailureInjectionTest, decrypt_returns_unknown_when_key_setting_fail
     // [Pre-Assert確認_正常系] - EVP_CIPHER_CTX_ctrl() が 1 回呼び出されること。
     // [Pre-Assert手順] - EVP_CIPHER_CTX_ctrl() から、鍵設定へ進むためにノンス長設定の成功を示す 1 を返す。
     EXPECT_CALL(mock_openssl, EVP_CIPHER_CTX_ctrl(_, _, _, _, _, _, _)).WillOnce(Return(1));
+
     // [Pre-Assert確認_異常系] - EVP_DecryptInit_ex() が 2 回以上呼び出されること。
     // [Pre-Assert手順] - EVP_DecryptInit_ex() から 1 回目は成功を示す 1、2 回目は失敗を示す 0 を返す。
     EXPECT_CALL(mock_openssl, EVP_DecryptInit_ex(_, _, _, _, _, _, _, _))
@@ -483,8 +485,8 @@ TEST_F(cryptoFailureInjectionTest, passphrase_to_key_returns_out_of_memory_when_
     EXPECT_CALL(mock_openssl, EVP_MD_CTX_new(_, _, _)).WillOnce(Return(nullptr)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_passphrase_to_key(derived, (const uint8_t *)"secret",
-                                             6u); // [手順] - cplat_passphrase_to_key() を呼び出す。
+    // [手順] - cplat_passphrase_to_key() を呼び出す。
+    int actual_ret = cplat_passphrase_to_key(derived, (const uint8_t *)"secret", 6u);
 
     // Assert
     // [確認_異常系] - cplat_passphrase_to_key() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -505,8 +507,8 @@ TEST_F(cryptoFailureInjectionTest, passphrase_to_key_returns_unknown_when_digest
     EXPECT_CALL(mock_openssl, EVP_DigestInit_ex(_, _, _, _, _, _)).WillOnce(Return(0)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_passphrase_to_key(derived, (const uint8_t *)"secret",
-                                             6u); // [手順] - cplat_passphrase_to_key() を呼び出す。
+    // [手順] - cplat_passphrase_to_key() を呼び出す。
+    int actual_ret = cplat_passphrase_to_key(derived, (const uint8_t *)"secret", 6u);
 
     // Assert
     // [確認_異常系] - cplat_passphrase_to_key() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -527,8 +529,8 @@ TEST_F(cryptoFailureInjectionTest, passphrase_to_key_returns_unknown_when_digest
     EXPECT_CALL(mock_openssl, EVP_DigestUpdate(_, _, _, _, _, _)).WillOnce(Return(0)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_passphrase_to_key(derived, (const uint8_t *)"secret",
-                                             6u); // [手順] - cplat_passphrase_to_key() を呼び出す。
+    // [手順] - cplat_passphrase_to_key() を呼び出す。
+    int actual_ret = cplat_passphrase_to_key(derived, (const uint8_t *)"secret", 6u);
 
     // Assert
     // [確認_異常系] - ダイジェスト更新失敗時の cplat_passphrase_to_key() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -549,8 +551,8 @@ TEST_F(cryptoFailureInjectionTest, passphrase_to_key_returns_unknown_when_digest
     EXPECT_CALL(mock_openssl, EVP_DigestFinal_ex(_, _, _, _, _, _)).WillOnce(Return(0)).WillRepeatedly(DoDefault());
 
     // Act
-    int actual_ret = cplat_passphrase_to_key(derived, (const uint8_t *)"secret",
-                                             6u); // [手順] - cplat_passphrase_to_key() を呼び出す。
+    // [手順] - cplat_passphrase_to_key() を呼び出す。
+    int actual_ret = cplat_passphrase_to_key(derived, (const uint8_t *)"secret", 6u);
 
     // Assert
     // [確認_異常系] - ダイジェスト終端処理失敗時の cplat_passphrase_to_key() の戻り値が CPLAT_ERR_UNKNOWN であること。

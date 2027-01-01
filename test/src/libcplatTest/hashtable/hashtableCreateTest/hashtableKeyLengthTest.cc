@@ -49,8 +49,8 @@ TEST_F(hashtableKeyLengthTest, rejects_binary_key_size_over_uint32_max)
     config.key_size = static_cast<size_t>(UINT32_MAX) + 1u; // [状態] - UINT32_MAX を超える key_size を設定する。
 
     // Act
-    int actual_ret = cplat_hashtable_required_size(
-        &config, &mgmt_size, &data_size); // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    int actual_ret = cplat_hashtable_required_size(&config, &mgmt_size, &data_size);
 
     // Assert
     // [確認_異常系] - key_size が UINT32_MAX を超える設定を渡した cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。

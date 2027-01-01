@@ -24,6 +24,7 @@ cplat_session_id make_session_id(const char *text)
 
     std::memset(&id, 0, sizeof(id));
     (void)std::snprintf(id.text, sizeof(id.text), "%s", text);
+
     return id;
 }
 
@@ -35,6 +36,7 @@ cplat_account_id make_user_id(const uint32_t uid)
     id.kind = CPLAT_ACCOUNT_KIND_USER;
     id.size = 4U;
     std::memcpy(id.value, &uid, sizeof(uid));
+
     return id;
 }
 
@@ -68,16 +70,19 @@ TEST_F(serviceSessionUsersTest, put_and_get_returns_user_and_flags)
     // Pre-Assert
 
     // Act
-    int put_ret = cplat_internal_service_session_users_put(
-        &session_id, &user, CPLAT_SERVICE_EVENT_FLAG_REMOTE); // [手順] - 記録を追加する。
-    int get_ret =
-        cplat_internal_service_session_users_get(&session_id, &actual_user, &actual_flags); // [手順] - 記録を取得する。
+    // [手順] - 記録を追加する。
+    int put_ret = cplat_internal_service_session_users_put(&session_id, &user, CPLAT_SERVICE_EVENT_FLAG_REMOTE);
+
+    // [手順] - 記録を取得する。
+    int get_ret = cplat_internal_service_session_users_get(&session_id, &actual_user, &actual_flags);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, put_ret); // [確認_正常系] - put の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, get_ret); // [確認_正常系] - get の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 取得したユーザーが記録した値と一致すること。
     EXPECT_EQ(0, std::memcmp(&user, &actual_user, sizeof(user)));
+
     // [確認_正常系] - 取得したフラグが記録した値と一致すること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE, actual_flags);
 }
@@ -99,14 +104,16 @@ TEST_F(serviceSessionUsersTest, put_overwrites_existing_record)
     // Pre-Assert
 
     // Act
-    int put_ret = cplat_internal_service_session_users_put(&session_id, &second_user,
-                                                           0U); // [手順] - 同じセッション識別子で 2 回目の記録をする。
-    int get_ret =
-        cplat_internal_service_session_users_get(&session_id, &actual_user, &actual_flags); // [手順] - 記録を取得する。
+    // [手順] - 同じセッション識別子で 2 回目の記録をする。
+    int put_ret = cplat_internal_service_session_users_put(&session_id, &second_user, 0U);
+
+    // [手順] - 記録を取得する。
+    int get_ret = cplat_internal_service_session_users_get(&session_id, &actual_user, &actual_flags);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, put_ret); // [確認_正常系] - 2 回目の put の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, get_ret); // [確認_正常系] - get の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 取得したユーザーが 2 回目の値であること。
     EXPECT_EQ(0, std::memcmp(&second_user, &actual_user, sizeof(second_user)));
     EXPECT_EQ(0U, actual_flags); // [確認_正常系] - 取得したフラグが 2 回目の値であること。
@@ -124,6 +131,7 @@ TEST_F(serviceSessionUsersTest, remove_makes_record_not_found)
 
     // [状態確認] - 除く対象の記録が成功すること。
     ASSERT_EQ(CPLAT_OK, cplat_internal_service_session_users_put(&removed_id, &removed_user, 0U));
+
     // [状態確認] - 残す対象の記録が成功すること。
     ASSERT_EQ(CPLAT_OK, cplat_internal_service_session_users_put(&kept_id, &kept_user, 0U));
 
@@ -131,21 +139,25 @@ TEST_F(serviceSessionUsersTest, remove_makes_record_not_found)
 
     // Act
     cplat_internal_service_session_users_remove(&removed_id); // [手順] - 1 件を除く。
-    int removed_ret =
-        cplat_internal_service_session_users_get(&removed_id, &actual_user, nullptr); // [手順] - 除いた記録を取得する。
-    int kept_ret =
-        cplat_internal_service_session_users_get(&kept_id, &actual_user, nullptr); // [手順] - 残した記録を取得する。
+
+    // [手順] - 除いた記録を取得する。
+    int removed_ret = cplat_internal_service_session_users_get(&removed_id, &actual_user, nullptr);
+
+    // [手順] - 残した記録を取得する。
+    int kept_ret = cplat_internal_service_session_users_get(&kept_id, &actual_user, nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, removed_ret); // [確認_正常系] - 除いた記録の get が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_OK, kept_ret);               // [確認_正常系] - 残した記録の get が CPLAT_OK であること。
+
     // [確認_正常系] - 残した記録のユーザーが記録した値と一致すること。
     EXPECT_EQ(0, std::memcmp(&kept_user, &actual_user, sizeof(kept_user)));
 
     // Act_2
     cplat_internal_service_session_users_remove(&removed_id); // [手順] - 記録のない識別子を除く。
-    kept_ret =
-        cplat_internal_service_session_users_get(&kept_id, &actual_user, nullptr); // [手順] - 残した記録を取得する。
+
+    // [手順] - 残した記録を取得する。
+    kept_ret = cplat_internal_service_session_users_get(&kept_id, &actual_user, nullptr);
 
     // Assert_2
     // [確認_正常系] - 記録のない識別子の remove の後も、残した記録の get が CPLAT_OK であること。
@@ -164,10 +176,11 @@ TEST_F(serviceSessionUsersTest, put_grows_storage_and_keeps_all_records)
     int put_results[17] = {};
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_realloc(_, k_initial_capacity, _))
-        .Times(1); // [Pre-Assert確認_正常系] - 初回の確保が 16 件分で 1 回呼び出されること。
-    EXPECT_CALL(mock_cplat, cplat_realloc(_, k_initial_capacity * 2U, _))
-        .Times(1); // [Pre-Assert確認_正常系] - 17 件目で 32 件分の再確保が 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - 初回の確保が 16 件分で 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_realloc(_, k_initial_capacity, _)).Times(1);
+
+    // [Pre-Assert確認_正常系] - 17 件目で 32 件分の再確保が 1 回呼び出されること。
+    EXPECT_CALL(mock_cplat, cplat_realloc(_, k_initial_capacity * 2U, _)).Times(1);
 
     // Act
     for (uint32_t index = 0U; index < 17U; index++)
@@ -175,8 +188,9 @@ TEST_F(serviceSessionUsersTest, put_grows_storage_and_keeps_all_records)
         std::snprintf(text, sizeof(text), "s%u", index);
         session_id = make_session_id(text);
         user = make_user_id(1000U + index);
-        put_results[index] =
-            cplat_internal_service_session_users_put(&session_id, &user, index); // [手順] - 17 件を記録する。
+
+        // [手順] - 17 件を記録する。
+        put_results[index] = cplat_internal_service_session_users_put(&session_id, &user, index);
     }
 
     // Assert
@@ -187,8 +201,10 @@ TEST_F(serviceSessionUsersTest, put_grows_storage_and_keeps_all_records)
         user = make_user_id(1000U + index);
         actual_flags = 0xFFFFFFFFU;
         EXPECT_EQ(CPLAT_OK, put_results[index]); // [確認_正常系 回数=17] - 各件の put の戻り値が CPLAT_OK であること。
+
         // [確認_正常系 回数=17] - 各件の get が CPLAT_OK であること。
         EXPECT_EQ(CPLAT_OK, cplat_internal_service_session_users_get(&session_id, &actual_user, &actual_flags));
+
         // [確認_正常系 回数=17] - 各件のユーザーが記録した値と一致すること。
         EXPECT_EQ(0, std::memcmp(&user, &actual_user, sizeof(user)));
         EXPECT_EQ(index, actual_flags); // [確認_正常系 回数=17] - 各件のフラグが記録した値と一致すること。
@@ -231,6 +247,7 @@ TEST_F(serviceSessionUsersTest, put_returns_out_of_memory_and_keeps_existing_rec
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, put_ret); // [確認_異常系] - put の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
+
     // [確認_異常系] - 17 件目の get が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_internal_service_session_users_get(&extra_id, &actual_user, nullptr));
 
@@ -239,8 +256,10 @@ TEST_F(serviceSessionUsersTest, put_returns_out_of_memory_and_keeps_existing_rec
         std::snprintf(text, sizeof(text), "s%u", index);
         session_id = make_session_id(text);
         user = make_user_id(1000U + index);
+
         // [確認_異常系 回数=16] - 既存の各件の get が CPLAT_OK であること。
         EXPECT_EQ(CPLAT_OK, cplat_internal_service_session_users_get(&session_id, &actual_user, nullptr));
+
         // [確認_異常系 回数=16] - 既存の各件のユーザーが記録した値と一致すること。
         EXPECT_EQ(0, std::memcmp(&user, &actual_user, sizeof(user)));
     }
@@ -257,6 +276,7 @@ TEST_F(serviceSessionUsersTest, clear_removes_all_records)
 
     // [状態確認] - 1 件目の記録が成功すること。
     ASSERT_EQ(CPLAT_OK, cplat_internal_service_session_users_put(&first_id, &user, 0U));
+
     // [状態確認] - 2 件目の記録が成功すること。
     ASSERT_EQ(CPLAT_OK, cplat_internal_service_session_users_put(&second_id, &user, 0U));
 
@@ -268,6 +288,7 @@ TEST_F(serviceSessionUsersTest, clear_removes_all_records)
     // Assert
     // [確認_正常系] - 1 件目の get が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_internal_service_session_users_get(&first_id, &actual_user, nullptr));
+
     // [確認_正常系] - 2 件目の get が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_internal_service_session_users_get(&second_id, &actual_user, nullptr));
 
@@ -276,6 +297,7 @@ TEST_F(serviceSessionUsersTest, clear_removes_all_records)
 
     // Assert_2
     EXPECT_EQ(CPLAT_OK, put_ret); // [確認_正常系] - clear の後の put の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - clear の後に記録した値を get できること。
     EXPECT_EQ(CPLAT_OK, cplat_internal_service_session_users_get(&first_id, &actual_user, nullptr));
 }
@@ -296,33 +318,44 @@ TEST_F(serviceSessionUsersTest, null_arguments_are_rejected)
     // Pre-Assert
 
     // Act
-    int put_null_session = cplat_internal_service_session_users_put(
-        nullptr, &user, 0U); // [手順] - セッション識別子に nullptr を指定して put を呼び出す。
-    int put_null_user = cplat_internal_service_session_users_put(
-        &session_id, nullptr, 0U); // [手順] - ユーザーに nullptr を指定して put を呼び出す。
-    int put_empty_session = cplat_internal_service_session_users_put(
-        &empty_id, &user, 0U); // [手順] - 空のセッション識別子を指定して put を呼び出す。
-    int get_null_session = cplat_internal_service_session_users_get(
-        nullptr, &actual_user, nullptr); // [手順] - セッション識別子に nullptr を指定して get を呼び出す。
-    int get_null_user = cplat_internal_service_session_users_get(
-        &session_id, nullptr, nullptr); // [手順] - ユーザーの格納先に nullptr を指定して get を呼び出す。
+    // [手順] - セッション識別子に nullptr を指定して put を呼び出す。
+    int put_null_session = cplat_internal_service_session_users_put(nullptr, &user, 0U);
+
+    // [手順] - ユーザーに nullptr を指定して put を呼び出す。
+    int put_null_user = cplat_internal_service_session_users_put(&session_id, nullptr, 0U);
+
+    // [手順] - 空のセッション識別子を指定して put を呼び出す。
+    int put_empty_session = cplat_internal_service_session_users_put(&empty_id, &user, 0U);
+
+    // [手順] - セッション識別子に nullptr を指定して get を呼び出す。
+    int get_null_session = cplat_internal_service_session_users_get(nullptr, &actual_user, nullptr);
+
+    // [手順] - ユーザーの格納先に nullptr を指定して get を呼び出す。
+    int get_null_user = cplat_internal_service_session_users_get(&session_id, nullptr, nullptr);
     cplat_internal_service_session_users_remove(nullptr); // [手順] - nullptr を指定して remove を呼び出す。
-    int get_without_flags = cplat_internal_service_session_users_get(
-        &session_id, &actual_user, nullptr); // [手順] - フラグの格納先に nullptr を指定して get を呼び出す。
+
+    // [手順] - フラグの格納先に nullptr を指定して get を呼び出す。
+    int get_without_flags = cplat_internal_service_session_users_get(&session_id, &actual_user, nullptr);
 
     // Assert
     // [確認_異常系] - セッション識別子が nullptr の put が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, put_null_session);
+
     // [確認_異常系] - ユーザーが nullptr の put が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, put_null_user);
+
     // [確認_異常系] - セッション識別子が空の put が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, put_empty_session);
+
     // [確認_異常系] - セッション識別子が nullptr の get が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, get_null_session);
+
     // [確認_異常系] - ユーザーの格納先が nullptr の get が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, get_null_user);
+
     // [確認_正常系] - フラグの格納先が nullptr の get が CPLAT_OK であること。(remove(nullptr) の後も記録が残ることの確認)
     EXPECT_EQ(CPLAT_OK, get_without_flags);
+
     // [確認_正常系] - フラグの格納先が nullptr の get がユーザーを書き換えること。
     EXPECT_NE(0, std::memcmp(&untouched_user, &actual_user, sizeof(actual_user)));
 }

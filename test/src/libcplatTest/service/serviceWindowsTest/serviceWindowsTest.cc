@@ -108,31 +108,40 @@ extern "C"
     {
         (void)user_data;
         (void)g_ctrl_handler(SERVICE_CONTROL_STOP, 0, nullptr, nullptr);
+
         return 0;
     }
 
     static int on_run_with_watchdog_checks(void *user_data)
     {
         (void)user_data;
+
         for (int i = 0; i < 4; i++)
         {
             g_watchdog_checks.push_back(test_service_windows_watchdog_check());
         }
+
         (void)g_ctrl_handler(SERVICE_CONTROL_POWEREVENT, PBT_APMRESUMEAUTOMATIC, nullptr, nullptr);
+
         for (int i = 0; i < 4; i++)
         {
             g_watchdog_checks.push_back(test_service_windows_watchdog_check());
         }
+
         (void)g_ctrl_handler(SERVICE_CONTROL_POWEREVENT, PBT_APMRESUMESUSPEND, nullptr, nullptr);
+
         for (int i = 0; i < 5; i++)
         {
             g_watchdog_checks.push_back(test_service_windows_watchdog_check());
         }
+
         (void)g_ctrl_handler(SERVICE_CONTROL_STOP, 0, nullptr, nullptr);
+
         for (int i = 0; i < 5; i++)
         {
             g_watchdog_checks.push_back(test_service_windows_watchdog_check());
         }
+
         return 0;
     }
 
@@ -140,6 +149,7 @@ extern "C"
     {
         (void)user_data;
         g_start_callback_count++;
+
         return 0;
     }
 
@@ -279,8 +289,8 @@ TEST(serviceWindowsTest, prepare_run_returns_ok)
     NiceMock<Mock_windows> mock_windows;
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, SetServiceStatus(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - SetServiceStatus() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - SetServiceStatus() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, SetServiceStatus(_, _, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_service_prepare_run(); // [手順] - cplat_service_prepare_run() を呼び出す。
@@ -303,13 +313,14 @@ TEST(serviceWindowsTest, install_and_uninstall_require_admin_without_elevation)
         .WillRepeatedly(DoAll(SetArgPointee<0>(0), Return(CPLAT_OK)));
 
     // Act
-    int actual_install =
-        cplat_service_install(&def, nullptr);             // [手順] - 非管理者で cplat_service_install() を呼び出す。
+    // [手順] - 非管理者で cplat_service_install() を呼び出す。
+    int actual_install = cplat_service_install(&def, nullptr);
     int actual_uninstall = cplat_service_uninstall(&def); // [手順] - 非管理者で cplat_service_uninstall() を呼び出す。
 
     // Assert
     // [確認_異常系] - cplat_service_install() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_install);
+
     // [確認_異常系] - cplat_service_uninstall() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_uninstall);
 }
@@ -327,15 +338,17 @@ TEST(serviceWindowsTest, install_validates_display_name_and_delay_overflow)
     // Pre-Assert
 
     // Act
-    int actual_no_display = cplat_service_install(
-        &def, nullptr); // [手順] - display_name に nullptr を指定して cplat_service_install() を呼び出す。
+    // [手順] - display_name に nullptr を指定して cplat_service_install() を呼び出す。
+    int actual_no_display = cplat_service_install(&def, nullptr);
     def.display_name = "Test Windows Service";
-    int actual_overflow = cplat_service_install(
-        &def, &overflow); // [手順] - 遅延がオーバーフローする設定で cplat_service_install() を呼び出す。
+
+    // [手順] - 遅延がオーバーフローする設定で cplat_service_install() を呼び出す。
+    int actual_overflow = cplat_service_install(&def, &overflow);
 
     // Assert
     // [確認_異常系] - display_name 欠如時の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_no_display);
+
     // [確認_異常系] - 遅延オーバーフロー時の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_overflow);
 }
@@ -386,14 +399,16 @@ TEST(serviceWindowsTest, install_rejects_invalid_time_settings)
 
     // Act
     std::vector<int> actual_results;
+
     for (const cplat_service_install_options &item : cases)
     {
-        actual_results.push_back(
-            cplat_service_install(&def, &item)); // [手順] - 受理できない時間項目で cplat_service_install() を呼び出す。
+        // [手順] - 受理できない時間項目で cplat_service_install() を呼び出す。
+        actual_results.push_back(cplat_service_install(&def, &item));
     }
 
     // Assert
     ASSERT_EQ(cases.size(), actual_results.size()); // [確認_異常系] - すべての入力を試したこと。
+
     for (size_t i = 0U; i < actual_results.size(); i++)
     {
         // [確認_異常系] - 各入力の cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -407,10 +422,12 @@ TEST(serviceWindowsTest, timespan_to_dword_milliseconds_rounds_up)
     // Arrange
     const cplat_timespan restart_delay = {1, 500000};    // [状態] - 1.0005 [s] を用意する。
     const cplat_timespan preshutdown_timeout = {2, 100}; // [状態] - 2.0000001 [s] を用意する。
-    const cplat_timespan max_value = {(int64_t)(UINT32_MAX / 1000U),
-                                      295000000}; // [状態] - UINT32_MAX [ms] を用意する。
-    const cplat_timespan over_value = {(int64_t)(UINT32_MAX / 1000U),
-                                       295000001}; // [状態] - UINT32_MAX [ms] を超える値を用意する。
+
+    // [状態] - UINT32_MAX [ms] を用意する。
+    const cplat_timespan max_value = {(int64_t)(UINT32_MAX / 1000U), 295000000};
+
+    // [状態] - UINT32_MAX [ms] を超える値を用意する。
+    const cplat_timespan over_value = {(int64_t)(UINT32_MAX / 1000U), 295000001};
     DWORD restart_delay_ms = 0;
     DWORD preshutdown_timeout_ms = 0;
     DWORD max_ms = 0;
@@ -419,14 +436,16 @@ TEST(serviceWindowsTest, timespan_to_dword_milliseconds_rounds_up)
     // Pre-Assert
 
     // Act
-    int actual_restart = test_service_windows_timespan_to_dword_milliseconds(
-        restart_delay, &restart_delay_ms); // [手順] - 1.0005 [s] を変換する。
+    // [手順] - 1.0005 [s] を変換する。
+    int actual_restart = test_service_windows_timespan_to_dword_milliseconds(restart_delay, &restart_delay_ms);
     int actual_preshutdown = test_service_windows_timespan_to_dword_milliseconds(
         preshutdown_timeout, &preshutdown_timeout_ms); // [手順] - 2.0000001 [s] を変換する。
-    int actual_max = test_service_windows_timespan_to_dword_milliseconds(
-        max_value, &max_ms); // [手順] - UINT32_MAX [ms] を変換する。
-    int actual_over = test_service_windows_timespan_to_dword_milliseconds(
-        over_value, &over_ms); // [手順] - UINT32_MAX [ms] を超える値を変換する。
+
+    // [手順] - UINT32_MAX [ms] を変換する。
+    int actual_max = test_service_windows_timespan_to_dword_milliseconds(max_value, &max_ms);
+
+    // [手順] - UINT32_MAX [ms] を超える値を変換する。
+    int actual_over = test_service_windows_timespan_to_dword_milliseconds(over_value, &over_ms);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_restart);                // [確認_正常系] - 1.0005 [s] の変換に成功すること。
@@ -455,6 +474,7 @@ TEST(serviceWindowsTest, install_rounds_up_time_settings_to_milliseconds)
     DWORD restart_delay_ms = 0;
     DWORD action_count = 0;
     replace_registry(mock_windows); // [状態] - レジストリの読み書きを代役に置き換える。
+
     /*
      * SC_HANDLE はクライアント側の構造体を指すため、偽の値を CloseServiceHandle() などへ渡すと不正なアクセスになる。
      * そのため、実在するサービスを状態の照会だけの権限で開いたハンドルを、登録したサービスの代わりに使う。
@@ -468,6 +488,7 @@ TEST(serviceWindowsTest, install_rounds_up_time_settings_to_milliseconds)
     {
         (void)CloseServiceHandle(scm_handle);
     }
+
     ASSERT_NE(nullptr, service_handle); // [状態確認] - OpenServiceW() の戻り値が nullptr 以外であること。
     ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
         .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK))); // [状態] - 管理者権限ありの状態とする。
@@ -478,21 +499,22 @@ TEST(serviceWindowsTest, install_rounds_up_time_settings_to_milliseconds)
                 (void)strncpy_s(path, size, "C:\\service-sample.exe", _TRUNCATE);
                 return CPLAT_OK;
             }); // [状態] - 実行ファイル パスを返すように既定動作を設定する。
-    ON_CALL(mock_cplat, OpenSCManagerU(_, _, _))
-        .WillByDefault(
-            Return(scm_handle)); // [状態] - OpenSCManagerU() から scm_handle を返すように既定動作を設定する。
-    ON_CALL(mock_cplat, CreateServiceU(_, _, _, _, _, _, _, _, _, _, _, _, _))
-        .WillByDefault(
-            Return(service_handle)); // [状態] - CreateServiceU() から service_handle を返すように既定動作を設定する。
-    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _))
-        .WillByDefault(Return(
-            CPLAT_OK)); // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
+
+    // [状態] - OpenSCManagerU() から scm_handle を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, OpenSCManagerU(_, _, _)).WillByDefault(Return(scm_handle));
+
+    // [状態] - CreateServiceU() から service_handle を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, CreateServiceU(_, _, _, _, _, _, _, _, _, _, _, _, _)).WillByDefault(Return(service_handle));
+
+    // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - ChangeServiceConfig2U() が service_handle と SERVICE_CONFIG_DESCRIPTION を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ChangeServiceConfig2U() から TRUE を返す。
     EXPECT_CALL(mock_cplat, ChangeServiceConfig2U(service_handle, SERVICE_CONFIG_DESCRIPTION, _))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - SERVICE_CONFIG_PRESHUTDOWN_INFO の設定が 1 回呼び出されること。
     // [Pre-Assert手順] - 渡された dwPreshutdownTimeout を保存して TRUE を返す。
     EXPECT_CALL(mock_windows, ChangeServiceConfig2W(_, _, _, service_handle, SERVICE_CONFIG_PRESHUTDOWN_INFO, _))
@@ -502,6 +524,7 @@ TEST(serviceWindowsTest, install_rounds_up_time_settings_to_milliseconds)
                 preshutdown_timeout_ms = static_cast<SERVICE_PRESHUTDOWN_INFO *>(info)->dwPreshutdownTimeout;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - SERVICE_CONFIG_FAILURE_ACTIONS の設定が 1 回呼び出されること。
     // [Pre-Assert手順] - 渡された cActions と先頭の Delay を保存して TRUE を返す。
     EXPECT_CALL(mock_windows, ChangeServiceConfig2W(_, _, _, service_handle, SERVICE_CONFIG_FAILURE_ACTIONS, _))
@@ -513,10 +536,12 @@ TEST(serviceWindowsTest, install_rounds_up_time_settings_to_milliseconds)
                 restart_delay_ms = actions->lpsaActions[0].Delay;
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系] - SERVICE_CONFIG_FAILURE_ACTIONS_FLAG の設定が 1 回呼び出されること。
     // [Pre-Assert手順] - ChangeServiceConfig2W() から TRUE を返す。
     EXPECT_CALL(mock_windows, ChangeServiceConfig2W(_, _, _, service_handle, SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, _))
         .WillOnce(Return(TRUE));
+
     // [Pre-Assert確認_正常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(AnyNumber()).WillRepeatedly(Return(CPLAT_OK));
@@ -539,6 +564,7 @@ TEST(serviceWindowsTest, install_continues_when_description_setting_fails)
     NiceMock<Mock_windows> mock_windows;
     cplat_service_definition def = make_def();
     replace_registry(mock_windows); // [状態] - レジストリの読み書きを代役に置き換える。
+
     /*
      * SC_HANDLE はクライアント側の構造体を指すため、偽の値を CloseServiceHandle() などへ渡すと不正なアクセスになる。
      * そのため、実在するサービスを状態の照会だけの権限で開いたハンドルを、登録したサービスの代わりに使う。
@@ -552,6 +578,7 @@ TEST(serviceWindowsTest, install_continues_when_description_setting_fails)
     {
         (void)CloseServiceHandle(scm_handle);
     }
+
     ASSERT_NE(nullptr, service_handle); // [状態確認] - OpenServiceW() の戻り値が nullptr 以外であること。
     ON_CALL(mock_cplat, cplat_elevated_process_is_elevated(_))
         .WillByDefault(DoAll(SetArgPointee<0>(1), Return(CPLAT_OK))); // [状態] - 管理者権限ありの状態とする。
@@ -562,29 +589,32 @@ TEST(serviceWindowsTest, install_continues_when_description_setting_fails)
                 (void)strncpy_s(path, size, "C:\\service-sample.exe", _TRUNCATE);
                 return CPLAT_OK;
             }); // [状態] - 実行ファイル パスを返すように既定動作を設定する。
-    ON_CALL(mock_cplat, OpenSCManagerU(_, _, _))
-        .WillByDefault(
-            Return(scm_handle)); // [状態] - OpenSCManagerU() から scm_handle を返すように既定動作を設定する。
-    ON_CALL(mock_cplat, CreateServiceU(_, _, _, _, _, _, _, _, _, _, _, _, _))
-        .WillByDefault(
-            Return(service_handle)); // [状態] - CreateServiceU() から service_handle を返すように既定動作を設定する。
-    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _))
-        .WillByDefault(Return(
-            CPLAT_OK)); // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
+
+    // [状態] - OpenSCManagerU() から scm_handle を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, OpenSCManagerU(_, _, _)).WillByDefault(Return(scm_handle));
+
+    // [状態] - CreateServiceU() から service_handle を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, CreateServiceU(_, _, _, _, _, _, _, _, _, _, _, _, _)).WillByDefault(Return(service_handle));
+
+    // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - ChangeServiceConfig2U() が service_handle と SERVICE_CONFIG_DESCRIPTION を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - ChangeServiceConfig2U() から FALSE を返す。
     EXPECT_CALL(mock_cplat, ChangeServiceConfig2U(service_handle, SERVICE_CONFIG_DESCRIPTION, _))
         .WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_正常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(AnyNumber()).WillRepeatedly(Return(CPLAT_OK));
+
     // [Pre-Assert確認_異常系] - 説明設定失敗の WARNING トレースが 1 回出力されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(nullptr, CPLAT_TRACE_LEVEL_WARNING, _,
                                                    HasSubstr("サービスの説明の設定に失敗しました")))
         .WillOnce(Return(CPLAT_OK));
+
     // [Pre-Assert確認_異常系] - 登録完了の INFO トレースが 1 回出力されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(nullptr, CPLAT_TRACE_LEVEL_INFO, _, HasSubstr("を登録しました")))
@@ -616,12 +646,14 @@ TEST(serviceWindowsTest, install_saves_watchdog_timeout)
                                               REG_OPTION_NON_VOLATILE, KEY_SET_VALUE, _, _, _))
         .Times(2)
         .WillRepeatedly(DoAll(SetArgPointee<10>(k_fake_registry_key), Return(ERROR_SUCCESS)));
+
     // [Pre-Assert確認_正常系] - RegSetValueExW() が、期限の値の名前と REG_DWORD を指定して 2 回呼び出されること。
     EXPECT_CALL(mock_windows,
                 RegSetValueExW(_, _, _, k_fake_registry_key, StrEq(k_watchdog_value_name), 0U, REG_DWORD, _, 4U))
         .Times(2);
-    EXPECT_CALL(mock_windows, RegCloseKey(_, _, _, k_fake_registry_key))
-        .Times(2); // [Pre-Assert確認_正常系] - RegCloseKey() が 2 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - RegCloseKey() が 2 回呼び出されること。
+    EXPECT_CALL(mock_windows, RegCloseKey(_, _, _, k_fake_registry_key)).Times(2);
 
     // Act
     int actual_default = cplat_service_install(&def, nullptr);    // [手順] - 既定の設定で登録する。
@@ -630,6 +662,7 @@ TEST(serviceWindowsTest, install_saves_watchdog_timeout)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_default);   // [確認_正常系] - 既定の設定で登録に成功すること。
     EXPECT_EQ(CPLAT_OK, actual_specified); // [確認_正常系] - 期限を指定した登録に成功すること。
+
     // [確認_正常系] - 既定の 30000 [ms] と、切り上げた 1001 [ms] を保存すること。
     EXPECT_EQ((std::vector<DWORD>{30000U, 1001U}), g_saved_watchdog_timeouts);
 }
@@ -646,10 +679,11 @@ TEST(serviceWindowsTest, install_does_not_save_disabled_watchdog)
     arrange_service_install(mock_cplat, mock_windows);                  // [状態] - サービスの登録に成功する状態とする。
 
     // Pre-Assert
-    EXPECT_CALL(mock_windows, RegCreateKeyExW(_, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - RegCreateKeyExW() が呼び出されないこと。
-    EXPECT_CALL(mock_windows, RegSetValueExW(_, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - RegSetValueExW() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - RegCreateKeyExW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, RegCreateKeyExW(_, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
+
+    // [Pre-Assert確認_正常系] - RegSetValueExW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, RegSetValueExW(_, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_service_install(&def, &options); // [手順] - cplat_service_install() を呼び出す。
@@ -667,13 +701,14 @@ TEST(serviceWindowsTest, install_rejects_watchdog_timeout_over_dword_millisecond
     cplat_service_definition def = make_def();
     cplat_service_install_options options = {};
     options.watchdog_timeout.control = CPLAT_TIMESPAN_CONTROL_VALUE;
+
     // [状態] - UINT32_MAX [ms] を超える期限とする。
     options.watchdog_timeout.value = {(int64_t)(UINT32_MAX / 1000U), 295000001};
     arrange_service_install(mock_cplat, mock_windows); // [状態] - サービスの登録に成功する状態とする。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, CreateServiceU(_, _, _, _, _, _, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - CreateServiceU() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - CreateServiceU() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, CreateServiceU(_, _, _, _, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     int actual_ret = cplat_service_install(&def, &options); // [手順] - cplat_service_install() を呼び出す。
@@ -681,6 +716,7 @@ TEST(serviceWindowsTest, install_rejects_watchdog_timeout_over_dword_millisecond
     // Assert
     // [確認_異常系] - cplat_service_install() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - 期限を保存しないこと。
     EXPECT_TRUE(g_saved_watchdog_timeouts.empty());
 }
@@ -700,20 +736,25 @@ TEST(serviceWindowsTest, install_continues_when_watchdog_timeout_cannot_be_saved
     EXPECT_CALL(mock_windows, RegCreateKeyExW(_, _, _, _, _, _, _, _, _, _, _, _))
         .WillOnce(Return(ERROR_ACCESS_DENIED))
         .WillOnce(DoAll(SetArgPointee<10>(k_fake_registry_key), Return(ERROR_SUCCESS)));
+
     // [Pre-Assert確認_異常系] - RegSetValueExW() が 1 回呼び出されること。
     // [Pre-Assert手順] - RegSetValueExW() から ERROR_NO_SYSTEM_RESOURCES を返す。
     EXPECT_CALL(mock_windows, RegSetValueExW(_, _, _, _, _, _, _, _, _)).WillOnce(Return(ERROR_NO_SYSTEM_RESOURCES));
-    EXPECT_CALL(mock_windows, RegCloseKey(_, _, _, k_fake_registry_key))
-        .Times(1); // [Pre-Assert確認_異常系] - 作成したキーだけが閉じられること。
+
+    // [Pre-Assert確認_異常系] - 作成したキーだけが閉じられること。
+    EXPECT_CALL(mock_windows, RegCloseKey(_, _, _, k_fake_registry_key)).Times(1);
+
     // [Pre-Assert確認_異常系] - cplat_tracer_writef_at() が任意の回数呼び出されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).Times(AnyNumber()).WillRepeatedly(Return(CPLAT_OK));
+
     // [Pre-Assert確認_異常系] - エラー コード 5 (ERROR_ACCESS_DENIED) を含む WARNING が 1 回記録されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _,
                                                    HasSubstr("ウォッチドッグの期限を保存できません (エラー コード: "
                                                              "5)。止まったサービスの検出は無効です。")))
         .WillOnce(Return(CPLAT_OK));
+
     // [Pre-Assert確認_異常系] - エラー コード 1450 (ERROR_NO_SYSTEM_RESOURCES) を含む WARNING が 1 回記録されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _,
@@ -742,8 +783,9 @@ TEST(serviceWindowsTest, accepted_controls_depend_on_event_callback_and_watchdog
         basic_controls | SERVICE_ACCEPT_POWEREVENT | SERVICE_ACCEPT_SESSIONCHANGE | SERVICE_ACCEPT_PRESHUTDOWN;
     std::vector<DWORD> actual_controls;
     std::vector<int> actual_results;
-    arrange_service_dispatch(mock_cplat, mock_windows,
-                             fake_status_handle); // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+
+    // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+    arrange_service_dispatch(mock_cplat, mock_windows, fake_status_handle);
 
     // Pre-Assert
 
@@ -761,6 +803,7 @@ TEST(serviceWindowsTest, accepted_controls_depend_on_event_callback_and_watchdog
             int exit_code = -1;
             def.on_event = (with_event != 0) ? ignore_event : nullptr;
             g_status_records.clear();
+
             // [手順] - 監視の有無と on_event の有無を変えて、cplat_service_run() を呼び出す。
             actual_results.push_back(cplat_service_run(&def, &exit_code));
             actual_controls.push_back((g_status_records.size() >= 2U) ? g_status_records[1].controls : 0U);
@@ -770,12 +813,16 @@ TEST(serviceWindowsTest, accepted_controls_depend_on_event_callback_and_watchdog
     // Assert
     // [確認_正常系] - すべての組み合わせで cplat_service_run() の戻り値が CPLAT_OK であること。
     EXPECT_EQ((std::vector<int>{CPLAT_OK, CPLAT_OK, CPLAT_OK, CPLAT_OK}), actual_results);
+
     // [確認_正常系] - 監視も on_event もない場合は、停止とシャットダウンだけを受け付けること。
     EXPECT_EQ(basic_controls, actual_controls[0]);
+
     // [確認_正常系] - 監視がなく on_event がある場合は、電源、セッション、PRESHUTDOWN も受け付けること。
     EXPECT_EQ(event_controls, actual_controls[1]);
+
     // [確認_正常系] - 監視があり on_event がない場合は、電源の通知だけを加えて受け付けること。
     EXPECT_EQ(basic_controls | SERVICE_ACCEPT_POWEREVENT, actual_controls[2]);
+
     // [確認_正常系] - 監視も on_event もある場合は、on_event がある場合と同じ通知を受け付けること。
     EXPECT_EQ(event_controls, actual_controls[3]);
 }
@@ -788,12 +835,15 @@ TEST(serviceWindowsTest, watchdog_follows_running_resume_and_stop)
     NiceMock<Mock_windows> mock_windows;
     SERVICE_STATUS_HANDLE fake_status_handle = reinterpret_cast<SERVICE_STATUS_HANDLE>(static_cast<uintptr_t>(0x82));
     cplat_service_definition def = make_def();
+
     // [状態] - on_run の中で、進行の確認、復帰の通知、停止の要求を順に行う。
     def.on_run = on_run_with_watchdog_checks;
     int exit_code = -1;
     g_watchdog_checks.clear();
-    arrange_service_dispatch(mock_cplat, mock_windows,
-                             fake_status_handle); // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+
+    // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+    arrange_service_dispatch(mock_cplat, mock_windows, fake_status_handle);
+
     // [状態] - 監視のスレッドがテストの間に確認を行わない、長い期限とする。
     set_saved_watchdog_timeout(mock_windows, 4000000U);
 
@@ -804,6 +854,7 @@ TEST(serviceWindowsTest, watchdog_follows_running_resume_and_stop)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_run() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 2 種類の復帰の通知のどちらでも数え直し、その後の続けて 4 回目の確認だけが期限切れになり、
     //                停止の要求の後は期限切れにならないこと。
     EXPECT_EQ((std::vector<int>{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0}), g_watchdog_checks);
@@ -820,8 +871,9 @@ TEST(serviceWindowsTest, run_fails_when_watchdog_timeout_is_invalid)
     def.on_start = on_start_counts;
     int exit_code = -1;
     g_start_callback_count = 0;
-    arrange_service_dispatch(mock_cplat, mock_windows,
-                             fake_status_handle); // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+
+    // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+    arrange_service_dispatch(mock_cplat, mock_windows, fake_status_handle);
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - RegGetValueW() が、サービスの Parameters のキー、期限の値の名前、REG_DWORD の制限を指定して 3 回呼び出されること。
@@ -837,14 +889,18 @@ TEST(serviceWindowsTest, run_fails_when_watchdog_timeout_is_invalid)
             })
         .WillOnce(Return(ERROR_UNSUPPORTED_TYPE))
         .WillOnce(Return(ERROR_ACCESS_DENIED));
-    EXPECT_CALL(mock_cplat, cplat_thread_create(_, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - 監視のスレッドを作らないこと。
+
+    // [Pre-Assert確認_異常系] - 監視のスレッドを作らないこと。
+    EXPECT_CALL(mock_cplat, cplat_thread_create(_, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - cplat_tracer_write_with_source() が任意の回数呼び出されること。
     EXPECT_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - 期限の値が正しくない旨の ERROR が 2 回記録されること。
     EXPECT_CALL(mock_cplat, cplat_tracer_write_with_source(_, CPLAT_TRACE_LEVEL_ERROR, _, _, _,
                                                            HasSubstr("ウォッチドッグの期限の値が正しくありません。")))
         .Times(2);
+
     // [Pre-Assert確認_異常系] - 期限を読み取れない旨の ERROR が、エラー コード 5 で 1 回記録されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat,
@@ -863,12 +919,15 @@ TEST(serviceWindowsTest, run_fails_when_watchdog_timeout_is_invalid)
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_failure); // [確認_異常系] - 読み取りの失敗で CPLAT_ERR_UNKNOWN を返すこと。
     EXPECT_EQ(0, g_start_callback_count);         // [確認_異常系] - on_start を呼び出さないこと。
     ASSERT_EQ(6U, g_status_records.size());       // [確認_異常系] - 状態を 2 件ずつ報告すること。
+
     for (size_t i = 0U; i < g_status_records.size(); i += 2U)
     {
         // [確認_異常系] - 1 件目の状態が SERVICE_START_PENDING であること。
         EXPECT_EQ(static_cast<DWORD>(SERVICE_START_PENDING), g_status_records[i].state);
+
         // [確認_異常系] - 2 件目の状態が SERVICE_STOPPED であること。
         EXPECT_EQ(static_cast<DWORD>(SERVICE_STOPPED), g_status_records[i + 1U].state);
+
         // [確認_異常系] - 2 件目が、サービス固有のエラーを報告すること。
         EXPECT_EQ(static_cast<DWORD>(ERROR_SERVICE_SPECIFIC_ERROR), g_status_records[i + 1U].win32_exit_code);
     }
@@ -927,6 +986,7 @@ TEST(serviceWindowsTest, run_does_not_record_service_connected_when_dispatcher_f
     // Assert
     // [確認_異常系] - cplat_service_run() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
+
     // [確認_異常系] - cplat_internal_shutdown_set_service_connected() が呼び出されないこと。
     EXPECT_TRUE(g_service_connected_records.empty());
 }
@@ -940,9 +1000,10 @@ TEST(serviceWindowsTest, service_main_records_service_connected)
     SERVICE_STATUS_HANDLE fake_status_handle = reinterpret_cast<SERVICE_STATUS_HANDLE>(static_cast<uintptr_t>(0x34));
     cplat_service_definition def = make_def();
     int exit_code = -1;
-    arrange_service_dispatch(mock_cplat, mock_windows,
-                             fake_status_handle); // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
-    g_service_connected_records.clear();          // [状態] - 接続の状態の記録を空にする。
+
+    // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+    arrange_service_dispatch(mock_cplat, mock_windows, fake_status_handle);
+    g_service_connected_records.clear(); // [状態] - 接続の状態の記録を空にする。
 
     // Pre-Assert
 
@@ -951,6 +1012,7 @@ TEST(serviceWindowsTest, service_main_records_service_connected)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_service_run() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - cplat_internal_shutdown_set_service_connected() が 1 回呼び出されること。
     ASSERT_EQ(1U, g_service_connected_records.size());
     EXPECT_NE(0, g_service_connected_records[0]); // [確認_正常系] - 接続に成功した状態 (0 以外) が渡されること。
@@ -964,17 +1026,19 @@ TEST(serviceWindowsTest, notify_continues_when_set_service_status_fails)
     NiceMock<Mock_windows> mock_windows;
     SERVICE_STATUS_HANDLE fake_status_handle = reinterpret_cast<SERVICE_STATUS_HANDLE>(static_cast<uintptr_t>(0x30));
     test_service_windows_set_status_handle(fake_status_handle); // [状態] - SCM に接続済みの状態とする。
-    ON_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _))
-        .WillByDefault(
-            Return(CPLAT_OK)); // [状態] - cplat_tracer_writef_at() から CPLAT_OK を返すように既定動作を設定する。
+
+    // [状態] - cplat_tracer_writef_at() から CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_tracer_writef_at(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - SetServiceStatus() が fake_status_handle を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - SetServiceStatus() から FALSE を返す。
     EXPECT_CALL(mock_windows, SetServiceStatus(_, _, _, fake_status_handle, _)).Times(2).WillRepeatedly(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 2 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).Times(2).WillRepeatedly(Return(ERROR_ACCESS_DENIED));
+
     // [Pre-Assert確認_異常系] - 通知失敗の ERROR トレースが 2 回出力されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(nullptr, CPLAT_TRACE_LEVEL_ERROR, _,
@@ -1003,9 +1067,9 @@ TEST(serviceWindowsTest, ready_after_stop_pending_is_not_reported)
     std::vector<DWORD> states;
     test_service_windows_set_status_lock(nullptr);              // [状態] - 通知ロックを未設定にする。
     test_service_windows_set_status_handle(fake_status_handle); // [状態] - SCM に接続済みの状態とする。
-    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _))
-        .WillByDefault(Return(
-            CPLAT_OK)); // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
+
+    // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - SetServiceStatus() が fake_status_handle を指定して 1 回呼び出されること。
@@ -1024,6 +1088,7 @@ TEST(serviceWindowsTest, ready_after_stop_pending_is_not_reported)
 
     // Assert
     ASSERT_EQ(1U, states.size()); // [確認_正常系] - states.size() の戻り値が 1U であること。
+
     // [確認_正常系] - states[0] が SERVICE_STOP_PENDING であること。(SERVICE_RUNNING が報告されないことの確認)
     EXPECT_EQ(static_cast<DWORD>(SERVICE_STOP_PENDING), states[0]);
 
@@ -1044,9 +1109,9 @@ TEST(serviceWindowsTest, ready_after_reload_in_running_is_reported)
     g_reload_callback_count = 0;
     test_service_windows_set_status_lock(nullptr);              // [状態] - 通知ロックを未設定にする。
     test_service_windows_set_status_handle(fake_status_handle); // [状態] - SCM に接続済みの状態とする。
-    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _))
-        .WillByDefault(Return(
-            CPLAT_OK)); // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
+
+    // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - SetServiceStatus() が fake_status_handle を指定して 2 回呼び出されること。
@@ -1066,8 +1131,10 @@ TEST(serviceWindowsTest, ready_after_reload_in_running_is_reported)
 
     // Assert
     ASSERT_EQ(2U, states.size()); // [確認_正常系] - states.size() の戻り値が 2U であること。
+
     // [確認_正常系] - states[0] が SERVICE_RUNNING であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_RUNNING), states[0]);
+
     // [確認_正常系] - states[1] が SERVICE_RUNNING であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_RUNNING), states[1]);
     EXPECT_EQ(1, g_reload_callback_count); // [確認_正常系] - g_reload_callback_count が 1 であること。
@@ -1084,20 +1151,21 @@ TEST(serviceWindowsTest, status_lock_creation_failure_fails_run_service)
     NiceMock<Mock_windows> mock_windows;
     cplat_service_definition def = make_def();
     int exit_code = 0;
-    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _))
-        .WillByDefault(Return(
-            CPLAT_OK)); // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
+
+    // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
+    ON_CALL(mock_cplat, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - cplat_local_lock_create() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_local_lock_create() から CPLAT_ERR_OUT_OF_MEMORY を返す。
     EXPECT_CALL(mock_cplat, cplat_local_lock_create(_)).WillOnce(Return(CPLAT_ERR_OUT_OF_MEMORY));
-    EXPECT_CALL(mock_cplat, StartServiceCtrlDispatcherU(_))
-        .Times(0); // [Pre-Assert確認_異常系] - StartServiceCtrlDispatcherU() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - StartServiceCtrlDispatcherU() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, StartServiceCtrlDispatcherU(_)).Times(0);
 
     // Act
-    int actual_ret = cplat_internal_service_os_run(
-        &def, &exit_code); // [手順] - ステータス ロック生成失敗の状態で cplat_internal_service_os_run() を呼び出す。
+    // [手順] - ステータス ロック生成失敗の状態で cplat_internal_service_os_run() を呼び出す。
+    int actual_ret = cplat_internal_service_os_run(&def, &exit_code);
 
     // Assert
     // [確認_異常系] - cplat_internal_service_os_run() の戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
@@ -1112,6 +1180,7 @@ TEST(serviceWindowsTest, status_failure_trace_is_written_after_unlock)
     NiceMock<Mock_windows> mock_windows;
     SERVICE_STATUS_HANDLE fake_status_handle = reinterpret_cast<SERVICE_STATUS_HANDLE>(static_cast<uintptr_t>(0x33));
     cplat_local_lock *status_lock = nullptr;
+
     // [状態確認] - テスト用ロックを生成できること。
     ASSERT_EQ(CPLAT_OK, delegate_real_cplat_local_lock_create(&status_lock));
     g_status_lock_held = false;
@@ -1121,6 +1190,7 @@ TEST(serviceWindowsTest, status_failure_trace_is_written_after_unlock)
     // Pre-Assert
     {
         InSequence sequence;
+
         // [Pre-Assert確認_異常系] - cplat_local_lock_lock() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_local_lock_lock() から製品 (prod) の処理へ委譲しロック保持を記録する。
         EXPECT_CALL(mock_cplat, cplat_local_lock_lock(status_lock, _))
@@ -1135,12 +1205,15 @@ TEST(serviceWindowsTest, status_failure_trace_is_written_after_unlock)
                     g_status_lock_held = true;
                     return result;
                 });
+
         // [Pre-Assert確認_異常系] - SetServiceStatus() が 1 回呼び出されること。
         // [Pre-Assert手順] - SetServiceStatus() から FALSE を返す。
         EXPECT_CALL(mock_windows, SetServiceStatus(_, _, _, fake_status_handle, _)).WillOnce(Return(FALSE));
+
         // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
         // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
         EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(ERROR_ACCESS_DENIED));
+
         // [Pre-Assert確認_異常系] - cplat_local_lock_unlock() が 1 回呼び出されること。
         // [Pre-Assert手順] - cplat_local_lock_unlock() から製品 (prod) の処理へ委譲しロック解放を記録する。
         EXPECT_CALL(mock_cplat, cplat_local_lock_unlock(status_lock))
@@ -1150,6 +1223,7 @@ TEST(serviceWindowsTest, status_failure_trace_is_written_after_unlock)
                     delegate_real_cplat_local_lock_unlock(lock);
                     g_status_lock_held = false;
                 });
+
         // [Pre-Assert確認_異常系] - ロック解放後に SetServiceStatus() 失敗の ERROR トレースが 1 回出力されること。
         // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
         EXPECT_CALL(mock_cplat,
@@ -1184,8 +1258,9 @@ TEST(serviceWindowsTest, stop_path_increments_checkpoint_on_second_stop_pending)
     cplat_service_definition def = make_def();
     def.on_run = on_run_with_stop_request;
     int exit_code = -1;
-    arrange_service_dispatch(mock_cplat, mock_windows,
-                             fake_status_handle); // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+
+    // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+    arrange_service_dispatch(mock_cplat, mock_windows, fake_status_handle);
 
     // Pre-Assert
 
@@ -1196,23 +1271,29 @@ TEST(serviceWindowsTest, stop_path_increments_checkpoint_on_second_stop_pending)
     EXPECT_EQ(CPLAT_OK, actual_ret);        // [確認_正常系] - cplat_service_run() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, exit_code);                // [確認_正常系] - exit_code が 0 であること。
     ASSERT_EQ(5U, g_status_records.size()); // [確認_正常系] - g_status_records.size() の戻り値が 5U であること。
+
     // [確認_正常系] - 1 回目の状態が SERVICE_START_PENDING であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_START_PENDING), g_status_records[0].state);
     EXPECT_EQ(1U, g_status_records[0].checkpoint);   // [確認_正常系] - 1 回目の checkpoint が 1 であること。
     EXPECT_EQ(3000U, g_status_records[0].wait_hint); // [確認_正常系] - 1 回目の dwWaitHint が 3000 であること。
+
     // [確認_正常系] - 2 回目の状態が SERVICE_RUNNING であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_RUNNING), g_status_records[1].state);
     EXPECT_EQ(0U, g_status_records[1].checkpoint); // [確認_正常系] - 2 回目の checkpoint が 0 であること。
     EXPECT_EQ(0U, g_status_records[1].wait_hint);  // [確認_正常系] - 2 回目の dwWaitHint が 0 であること。
+
     // [確認_正常系] - 3 回目の状態が SERVICE_STOP_PENDING であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_STOP_PENDING), g_status_records[2].state);
     EXPECT_EQ(1U, g_status_records[2].checkpoint);   // [確認_正常系] - 3 回目の checkpoint が 1 であること。
     EXPECT_EQ(5000U, g_status_records[2].wait_hint); // [確認_正常系] - 3 回目の dwWaitHint が 5000 であること。
+
     // [確認_正常系] - 4 回目の状態が SERVICE_STOP_PENDING であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_STOP_PENDING), g_status_records[3].state);
+
     // [確認_正常系] - 4 回目の checkpoint が 2 であること。(2 回目の STOP_PENDING で増加することの確認)
     EXPECT_EQ(2U, g_status_records[3].checkpoint);
     EXPECT_EQ(3000U, g_status_records[3].wait_hint); // [確認_正常系] - 4 回目の dwWaitHint が 3000 であること。
+
     // [確認_正常系] - 5 回目の状態が SERVICE_STOPPED であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_STOPPED), g_status_records[4].state);
     EXPECT_EQ(0U, g_status_records[4].checkpoint); // [確認_正常系] - 5 回目の checkpoint が 0 であること。
@@ -1228,8 +1309,9 @@ TEST(serviceWindowsTest, stop_pending_uses_checkpoint_2_when_run_returns_without
     SERVICE_STATUS_HANDLE fake_status_handle = reinterpret_cast<SERVICE_STATUS_HANDLE>(static_cast<uintptr_t>(0x50));
     cplat_service_definition def = make_def();
     int exit_code = -1;
-    arrange_service_dispatch(mock_cplat, mock_windows,
-                             fake_status_handle); // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+
+    // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+    arrange_service_dispatch(mock_cplat, mock_windows, fake_status_handle);
 
     // Pre-Assert
 
@@ -1240,6 +1322,7 @@ TEST(serviceWindowsTest, stop_pending_uses_checkpoint_2_when_run_returns_without
     EXPECT_EQ(CPLAT_OK, actual_ret);        // [確認_正常系] - cplat_service_run() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, exit_code);                // [確認_正常系] - exit_code が 0 であること。
     ASSERT_EQ(4U, g_status_records.size()); // [確認_正常系] - g_status_records.size() の戻り値が 4U であること。
+
     // [確認_正常系] - 3 回目の状態が SERVICE_STOP_PENDING であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_STOP_PENDING), g_status_records[2].state);
     EXPECT_EQ(2U, g_status_records[2].checkpoint);   // [確認_正常系] - 3 回目の checkpoint が 2 であること。
@@ -1257,8 +1340,9 @@ TEST(serviceWindowsTest, start_failure_reports_stopped_once_without_running)
     def.on_start = on_start_fails;
     def.on_stop = on_stop_fails;
     int exit_code = -1;
-    arrange_service_dispatch(mock_cplat, mock_windows,
-                             fake_status_handle); // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+
+    // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+    arrange_service_dispatch(mock_cplat, mock_windows, fake_status_handle);
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - on_start 失敗の ERROR トレースが 1 回出力されること。
@@ -1268,19 +1352,23 @@ TEST(serviceWindowsTest, start_failure_reports_stopped_once_without_running)
         .WillOnce(Return(CPLAT_OK));
 
     // Act
-    int actual_ret =
-        cplat_service_run(&def, &exit_code); // [手順] - on_start() が失敗する定義で cplat_service_run() を呼び出す。
+    // [手順] - on_start() が失敗する定義で cplat_service_run() を呼び出す。
+    int actual_ret = cplat_service_run(&def, &exit_code);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);        // [確認_異常系] - cplat_service_run() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(7, exit_code);                // [確認_異常系] - exit_code が 7 であること。
     ASSERT_EQ(2U, g_status_records.size()); // [確認_異常系] - g_status_records.size() の戻り値が 2U であること。
+
     // [確認_異常系] - 1 回目の状態が SERVICE_START_PENDING であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_START_PENDING), g_status_records[0].state);
+
     // [確認_異常系] - 2 回目の状態が SERVICE_STOPPED であること。(SERVICE_RUNNING が報告されないことの確認)
     EXPECT_EQ(static_cast<DWORD>(SERVICE_STOPPED), g_status_records[1].state);
+
     // [確認_異常系] - 2 回目の dwWin32ExitCode が ERROR_SERVICE_SPECIFIC_ERROR であること。
     EXPECT_EQ(static_cast<DWORD>(ERROR_SERVICE_SPECIFIC_ERROR), g_status_records[1].win32_exit_code);
+
     // [確認_異常系] - 2 回目の dwServiceSpecificExitCode が 7 であること。
     EXPECT_EQ(7U, g_status_records[1].service_specific_exit_code);
 }
@@ -1296,8 +1384,9 @@ TEST(serviceWindowsTest, run_and_stop_failures_report_on_run_exit_code)
     def.on_run = on_run_fails;
     def.on_stop = on_stop_fails;
     int exit_code = -1;
-    arrange_service_dispatch(mock_cplat, mock_windows,
-                             fake_status_handle); // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+
+    // [状態] - ServiceMain を駆動し SetServiceStatus() の引数を記録する。
+    arrange_service_dispatch(mock_cplat, mock_windows, fake_status_handle);
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - on_run 失敗の ERROR トレースが 1 回出力されること。
@@ -1305,6 +1394,7 @@ TEST(serviceWindowsTest, run_and_stop_failures_report_on_run_exit_code)
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(nullptr, CPLAT_TRACE_LEVEL_ERROR, _,
                                                    HasSubstr("on_run が失敗しました (戻り値: 4)。")))
         .WillOnce(Return(CPLAT_OK));
+
     // [Pre-Assert確認_異常系] - on_stop 失敗の ERROR トレースが 1 回出力されること。
     // [Pre-Assert手順] - cplat_tracer_writef_at() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_tracer_writef_at(nullptr, CPLAT_TRACE_LEVEL_ERROR, _,
@@ -1312,24 +1402,30 @@ TEST(serviceWindowsTest, run_and_stop_failures_report_on_run_exit_code)
         .WillOnce(Return(CPLAT_OK));
 
     // Act
-    int actual_ret = cplat_service_run(
-        &def, &exit_code); // [手順] - on_run() と on_stop() が失敗する定義で cplat_service_run() を呼び出す。
+    // [手順] - on_run() と on_stop() が失敗する定義で cplat_service_run() を呼び出す。
+    int actual_ret = cplat_service_run(&def, &exit_code);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);        // [確認_異常系] - cplat_service_run() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(4, exit_code);                // [確認_異常系] - exit_code が 4 であること。
     ASSERT_EQ(4U, g_status_records.size()); // [確認_異常系] - g_status_records.size() の戻り値が 4U であること。
+
     // [確認_異常系] - 1 回目の状態が SERVICE_START_PENDING であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_START_PENDING), g_status_records[0].state);
+
     // [確認_異常系] - 2 回目の状態が SERVICE_RUNNING であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_RUNNING), g_status_records[1].state);
+
     // [確認_異常系] - 3 回目の状態が SERVICE_STOP_PENDING であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_STOP_PENDING), g_status_records[2].state);
     EXPECT_EQ(2U, g_status_records[2].checkpoint); // [確認_異常系] - 3 回目の checkpoint が 2 であること。
+
     // [確認_異常系] - 4 回目の状態が SERVICE_STOPPED であること。
     EXPECT_EQ(static_cast<DWORD>(SERVICE_STOPPED), g_status_records[3].state);
+
     // [確認_異常系] - 4 回目の dwWin32ExitCode が ERROR_SERVICE_SPECIFIC_ERROR であること。
     EXPECT_EQ(static_cast<DWORD>(ERROR_SERVICE_SPECIFIC_ERROR), g_status_records[3].win32_exit_code);
+
     // [確認_異常系] - 4 回目の dwServiceSpecificExitCode が 4 であること。
     EXPECT_EQ(4U, g_status_records[3].service_specific_exit_code);
 }

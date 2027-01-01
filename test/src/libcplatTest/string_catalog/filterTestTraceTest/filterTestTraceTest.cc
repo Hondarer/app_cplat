@@ -29,8 +29,9 @@ TEST(filterTestTraceTest, catalog_is_consistent_and_accessors_work)
     EXPECT_EQ(CPLAT_OK, verify_ret); // [確認_正常系] - 整合性検証が CPLAT_OK を返すこと。
     EXPECT_NE(nullptr, catalog);     // [確認_正常系] - カタログ識別オブジェクトが非 NULL であること。
     EXPECT_GT(entry_count, 0);       // [確認_正常系] - 項目数が 1 以上であること。
-    EXPECT_EQ(static_cast<size_t>(entry_count),
-              key_name_count); // [確認_正常系] - 項目数とキー名表の件数が一致すること。
+
+    // [確認_正常系] - 項目数とキー名表の件数が一致すること。
+    EXPECT_EQ(static_cast<size_t>(entry_count), key_name_count);
 }
 
 // 生成したトレーサー設定・取得およびフィルター スロット作成 API の確認
@@ -41,6 +42,7 @@ TEST(filterTestTraceTest, tracer_and_filter_accessors_work)
     uint64_t dummy_tracer_storage = 0U;
     auto *dummy_tracer = reinterpret_cast<cplat_tracer *>(&dummy_tracer_storage);
     cplat_string_catalog_filter_slot *slot = nullptr;
+
     // [状態] - cplat_tracer_write_at() の既定の戻り値を CPLAT_OK にする。
     ON_CALL(mock_cplat, cplat_tracer_write_at(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
 
@@ -51,8 +53,9 @@ TEST(filterTestTraceTest, tracer_and_filter_accessors_work)
     cplat_tracer *got_tracer = filter_test_trace_get_tracer(); // [手順] - 設定したトレーサーを取得する。
     int create_ret = filter_test_trace_create_filter(nullptr, 4U, 256U, &slot); // [手順] - スロットを作成する。
     int set_ret = filter_test_trace_set_filter(slot);                           // [手順] - スロットを接続する。
-    cplat_string_catalog_filter_slot *got_filter =
-        filter_test_trace_get_filter();                     // [手順] - 接続中スロットを取得する。
+
+    // [手順] - 接続中スロットを取得する。
+    cplat_string_catalog_filter_slot *got_filter = filter_test_trace_get_filter();
     int detach_ret = filter_test_trace_set_filter(nullptr); // [手順] - 接続を解除する。
     filter_test_trace_set_tracer(nullptr);                  // [手順] - トレーサー設定を解除する。
 

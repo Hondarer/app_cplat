@@ -36,6 +36,7 @@ size_t hash_string_mod(const char *key, size_t capacity)
     {
         hash = ((hash << 5) + hash) + static_cast<uint64_t>(c);
     }
+
     return static_cast<size_t>(hash) % capacity;
 }
 
@@ -52,6 +53,7 @@ const char *find_colliding_key(const char *base, size_t capacity)
             return candidates[i];
         }
     }
+
     return nullptr;
 }
 
@@ -79,40 +81,48 @@ TEST_F(hashtableMoreTest, delete_rec_and_purge)
     // Pre-Assert
 
     // Act
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht); // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
-    (void)cplat_hashtable_add(
-        ht, "keep", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 残すキーを指定して cplat_hashtable_add() を呼び出す。
-    (void)cplat_hashtable_add(
-        ht, "drop", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 削除するキーを指定して cplat_hashtable_add() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
+
+    // [手順] - 残すキーを指定して cplat_hashtable_add() を呼び出す。
+    (void)cplat_hashtable_add(ht, "keep", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+
+    // [手順] - 削除するキーを指定して cplat_hashtable_add() を呼び出す。
+    (void)cplat_hashtable_add(ht, "drop", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     (void)cplat_hashtable_find_recno(ht, "drop", &rec);
-    int actual_ret_delete = cplat_hashtable_delete_rec(
-        ht, rec); // [手順] - レコード番号を指定して cplat_hashtable_delete_rec() を呼び出す。
+
+    // [手順] - レコード番号を指定して cplat_hashtable_delete_rec() を呼び出す。
+    int actual_ret_delete = cplat_hashtable_delete_rec(ht, rec);
     (void)cplat_hashtable_get_status(ht, rec, &status);
-    int actual_ret_missing = cplat_hashtable_update(
-        ht, "none", value.data()); // [手順] - 無いキーを指定して cplat_hashtable_update() を呼び出す。
+
+    // [手順] - 無いキーを指定して cplat_hashtable_update() を呼び出す。
+    int actual_ret_missing = cplat_hashtable_update(ht, "none", value.data());
     int actual_ret_purge = cplat_hashtable_purge_deleted(ht); // [手順] - cplat_hashtable_purge_deleted() を呼び出す。
     (void)cplat_hashtable_get_status(ht, rec, &status);
     (void)cplat_hashtable_empty_count(ht, &empty);
     const void *key_out = nullptr;
-    int actual_ret_bad_rec = cplat_hashtable_get_key_ref(
-        ht, 0, &key_out, nullptr); // [手順] - レコード番号 0 を指定して cplat_hashtable_get_key_ref() を呼び出す。
-    int actual_ret_delete_missing =
-        cplat_hashtable_delete(ht, "drop"); // [手順] - 回収後のキーを指定して cplat_hashtable_delete() を呼び出す。
+
+    // [手順] - レコード番号 0 を指定して cplat_hashtable_get_key_ref() を呼び出す。
+    int actual_ret_bad_rec = cplat_hashtable_get_key_ref(ht, 0, &key_out, nullptr);
+
+    // [手順] - 回収後のキーを指定して cplat_hashtable_delete() を呼び出す。
+    int actual_ret_delete_missing = cplat_hashtable_delete(ht, "drop");
 
     // Assert
     // [確認_正常系] - cplat_hashtable_delete_rec() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_delete);
+
     // [確認_異常系] - 無いキーに対する cplat_hashtable_update() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_missing);
+
     // [確認_正常系] - cplat_hashtable_purge_deleted() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_purge);
     EXPECT_EQ(0, status); // [確認_正常系] - status が 0 であること。(パージ後に空へ戻ったことの確認)
     EXPECT_GE(empty, 1u); // [確認_正常系] - empty が 1 以上であること。(空件数が増えたことの確認)
+
     // [確認_異常系] - レコード番号 0 を渡した cplat_hashtable_get_key_ref() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_bad_rec);
+
     // [確認_異常系] - 回収後のキーに対する cplat_hashtable_delete() の戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_delete_missing);
 
@@ -135,21 +145,23 @@ TEST_F(hashtableMoreTest, delete_with_lifetime_two_expires_immediately)
     // Pre-Assert
 
     // Act
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht); // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
     (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
-    int actual_ret_delete = cplat_hashtable_delete(
-        ht, "a"); // [手順] - lifetime 2 のテーブルでキーを指定して cplat_hashtable_delete() を呼び出す。
+
+    // [手順] - lifetime 2 のテーブルでキーを指定して cplat_hashtable_delete() を呼び出す。
+    int actual_ret_delete = cplat_hashtable_delete(ht, "a");
     (void)cplat_hashtable_get_status(ht, 1, &status);
     (void)cplat_hashtable_empty_count(ht, &empty);
-    int actual_ret_add = cplat_hashtable_add(
-        ht, "b", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 別キーを指定して cplat_hashtable_add() を呼び出す。
+
+    // [手順] - 別キーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add = cplat_hashtable_add(ht, "b", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_delete); // [確認_正常系] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, status);                   // [確認_正常系] - status が 0 であること。(削除直後に空へ戻ったことの確認)
     EXPECT_GE(empty, 1u);                   // [確認_正常系] - empty が 1 以上であること。(空スロットがあることの確認)
+
     // [確認_正常系] - 別キーを直ちに追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_add);
 
@@ -166,29 +178,31 @@ TEST_F(hashtableMoreTest, delete_with_lifetime_two_sets_next_empty_when_table_fu
     std::vector<unsigned char> value(8, 5);
     size_t empty_before = 99;
 
-    fill_config(&config, 2, 16, 8, 2,
-                CPLAT_HASHTABLE_KEY_STRING); // [状態] - lifetime 2、capacity 2 の設定を用意する。
+    fill_config(&config, 2, 16, 8, 2, CPLAT_HASHTABLE_KEY_STRING); // [状態] - lifetime 2、capacity 2 の設定を用意する。
 
     // Pre-Assert
 
     // Act
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht); // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
     (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
-    (void)cplat_hashtable_add(
-        ht, "b", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - キーを指定して cplat_hashtable_add() を呼び出す。
+
+    // [手順] - キーを指定して cplat_hashtable_add() を呼び出す。
+    (void)cplat_hashtable_add(ht, "b", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     (void)cplat_hashtable_empty_count(ht, &empty_before);
-    int actual_ret_delete = cplat_hashtable_delete(
-        ht, "a"); // [手順] - 満杯で lifetime 2 の状態でキーを指定して cplat_hashtable_delete() を呼び出す。
-    int actual_ret_add = cplat_hashtable_add(
-        ht, "c", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 別キーを指定して cplat_hashtable_add() を呼び出す。
+
+    // [手順] - 満杯で lifetime 2 の状態でキーを指定して cplat_hashtable_delete() を呼び出す。
+    int actual_ret_delete = cplat_hashtable_delete(ht, "a");
+
+    // [手順] - 別キーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add = cplat_hashtable_add(ht, "c", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
 
     // Assert
     EXPECT_EQ(0u, empty_before); // [確認_正常系] - empty_before が 0 であること。(削除前は満杯であることの確認)
+
     // [確認_正常系] - 満杯からの cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_delete);
+
     // [確認_正常系] - 空いた直後の cplat_hashtable_add() の戻り値が CPLAT_OK であること。(next_empty==0 の分岐で更新された空きへ追加できたことの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret_add);
 
@@ -205,31 +219,31 @@ TEST_F(hashtableMoreTest, delete_with_lifetime_two_keeps_earlier_next_empty_hint
     std::vector<unsigned char> value(8, 6);
     uint64_t next_empty_rec = 0;
 
-    fill_config(&config, 3, 16, 8, 2,
-                CPLAT_HASHTABLE_KEY_STRING); // [状態] - lifetime 2、capacity 3 の設定を用意する。
+    fill_config(&config, 3, 16, 8, 2, CPLAT_HASHTABLE_KEY_STRING); // [状態] - lifetime 2、capacity 3 の設定を用意する。
 
     // Pre-Assert
 
     // Act
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht); // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
-    (void)cplat_hashtable_insert_direct(
-        ht, 1, "a", 1, value.data(), &k_insert_timestamp,
-        1); // [手順] - レコード 1 を指定して cplat_hashtable_insert_direct() を呼び出す。
-    (void)cplat_hashtable_insert_direct(
-        ht, 3, "c", 1, value.data(), &k_insert_timestamp,
-        3); // [手順] - レコード 3 を指定して cplat_hashtable_insert_direct() を呼び出す。
-    int actual_ret_delete = cplat_hashtable_delete(
-        ht,
-        "c"); // [手順] - lifetime 2 の状態で next_empty より大きいレコード 3 のキーを指定して cplat_hashtable_delete() を呼び出す。
-    int actual_ret_add = cplat_hashtable_add(
-        ht, "d", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 別キーを指定して cplat_hashtable_add() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
+
+    // [手順] - レコード 1 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 1, "a", 1, value.data(), &k_insert_timestamp, 1);
+
+    // [手順] - レコード 3 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 3, "c", 1, value.data(), &k_insert_timestamp, 3);
+
+    // [手順] - lifetime 2 の状態で next_empty より大きいレコード 3 のキーを指定して cplat_hashtable_delete() を呼び出す。
+    int actual_ret_delete = cplat_hashtable_delete(ht, "c");
+
+    // [手順] - 別キーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add = cplat_hashtable_add(ht, "d", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     (void)cplat_hashtable_find_recno(ht, "d", &next_empty_rec);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_delete); // [確認_正常系] - cplat_hashtable_delete() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_add);    // [確認_正常系] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - next_empty_rec が 2 であること。(next_empty がレコード 3 で上書きされず、レコード 2 のままだったことの確認)
     EXPECT_EQ(2u, next_empty_rec);
 
@@ -251,41 +265,46 @@ TEST_F(hashtableMoreTest, add_reuses_deleted_record_with_highest_status_when_no_
     size_t deleted = 99;
     size_t empty = 99;
 
-    fill_config(&config, 2, 8, 8, CPLAT_HASHTABLE_LIFETIME_INFINITE,
-                CPLAT_HASHTABLE_KEY_STRING); // [状態] - reuse_deleted を有効にする設定を用意する。
+    // [状態] - reuse_deleted を有効にする設定を用意する。
+    fill_config(&config, 2, 8, 8, CPLAT_HASHTABLE_LIFETIME_INFINITE, CPLAT_HASHTABLE_KEY_STRING);
     config.reuse_deleted = 1;
 
     // Pre-Assert
 
     // Act
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht); // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
-    (void)cplat_hashtable_insert_direct(
-        ht, 1, "old", 2, value.data(), &ts_old,
-        1); // [手順] - status 2 (削除中) を指定して cplat_hashtable_insert_direct() を呼び出す。
-    (void)cplat_hashtable_insert_direct(
-        ht, 2, "new", 3, value.data(), &ts_new,
-        2); // [手順] - status 3 (削除中、より高位) を指定して cplat_hashtable_insert_direct() を呼び出す。
-    int actual_ret_add = cplat_hashtable_add(
-        ht, "fresh", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 空きが無い状態で新規キーを指定して cplat_hashtable_add() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
+
+    // [手順] - status 2 (削除中) を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 1, "old", 2, value.data(), &ts_old, 1);
+
+    // [手順] - status 3 (削除中、より高位) を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 2, "new", 3, value.data(), &ts_new, 2);
+
+    // [手順] - 空きが無い状態で新規キーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add = cplat_hashtable_add(ht, "fresh", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     int actual_ret_find_fresh = cplat_hashtable_find_recno(ht, "fresh", &rec_fresh);
-    int actual_ret_find_new = cplat_hashtable_find_recno(
-        ht, "new", &rec_fresh); // [手順] - 追い出したキーを指定して cplat_hashtable_find_recno() を呼び出す。
+
+    // [手順] - 追い出したキーを指定して cplat_hashtable_find_recno() を呼び出す。
+    int actual_ret_find_new = cplat_hashtable_find_recno(ht, "new", &rec_fresh);
     (void)cplat_hashtable_count_status(ht, &in_use, &deleted, &empty);
     int actual_ret_validate = cplat_hashtable_validate(ht);
 
     // Assert
     // [確認_正常系] - 空きが無い状態での cplat_hashtable_add() の戻り値が CPLAT_OK であること。(status が高いレコードを再利用して成功したことの確認)
     EXPECT_EQ(CPLAT_OK, actual_ret_add);
+
     // [確認_正常系] - 新しいキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_find_fresh);
+
     // [確認_正常系] - 追い出したキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_NOT_FOUND であること。(status の高い旧キーが追い出されたことの確認)
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_find_new);
     EXPECT_EQ(1u, in_use); // [確認_正常系] - in_use が 1 であること。(in_use_count が正しいことの確認)
+
     // [確認_正常系] - deleted が 1 であること。(deleted_count が正しく、status 2 は残ることの確認)
     EXPECT_EQ(1u, deleted);
     EXPECT_EQ(0u, empty); // [確認_正常系] - empty が 0 であること。(empty_count が正しいことの確認)
+
     // [確認_正常系] - cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 
@@ -305,38 +324,43 @@ TEST_F(hashtableMoreTest, add_reuses_oldest_generation_when_status_ties_with_rec
     uint64_t rec_c = 0;
     int status_b = -1;
 
-    fill_config(&config, 2, 8, 8, CPLAT_HASHTABLE_LIFETIME_INFINITE,
-                CPLAT_HASHTABLE_KEY_STRING); // [状態] - reuse_deleted を有効にする設定を用意する。
+    // [状態] - reuse_deleted を有効にする設定を用意する。
+    fill_config(&config, 2, 8, 8, CPLAT_HASHTABLE_LIFETIME_INFINITE, CPLAT_HASHTABLE_KEY_STRING);
     config.reuse_deleted = 1;
 
     // Pre-Assert
 
     // Act
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht); // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
+
     /* 変更時刻と世代カウンターを逆向きに仕込み、どちらで選んだかを判別できるようにする。 */
-    (void)cplat_hashtable_insert_direct(
-        ht, 1, "a", 3, value.data(), &ts_a,
-        2); // [手順] - status 3、新しい時刻、古い世代を指定して cplat_hashtable_insert_direct() を呼び出す。
-    (void)cplat_hashtable_insert_direct(
-        ht, 2, "b", 3, value.data(), &ts_b,
-        5); // [手順] - status 3、古い時刻、新しい世代を指定して cplat_hashtable_insert_direct() を呼び出す。
-    int actual_ret_add = cplat_hashtable_add(
-        ht, "c", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - status 同点で新規キーを指定して cplat_hashtable_add() を呼び出す。
+    // [手順] - status 3、新しい時刻、古い世代を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 1, "a", 3, value.data(), &ts_a, 2);
+
+    // [手順] - status 3、古い時刻、新しい世代を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 2, "b", 3, value.data(), &ts_b, 5);
+
+    // [手順] - status 同点で新規キーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add = cplat_hashtable_add(ht, "c", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     int actual_ret_find_c = cplat_hashtable_find_recno(ht, "c", &rec_c);
-    int actual_ret_get_status_b = cplat_hashtable_get_status(
-        ht, 2, &status_b); // [手順] - b のレコード 2 を指定して cplat_hashtable_get_status() を呼び出す。
+
+    // [手順] - b のレコード 2 を指定して cplat_hashtable_get_status() を呼び出す。
+    int actual_ret_get_status_b = cplat_hashtable_get_status(ht, 2, &status_b);
 
     // Assert
     // [確認_正常系] - status 同点で新規キーを追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_add);
+
     // [確認_正常系] - キー c に対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_find_c);
+
     // [確認_正常系] - rec_c が 1 であること。(時刻ではなく世代が古い a(レコード 1) が再利用されたことの確認)
     EXPECT_EQ(1u, rec_c);
+
     // [確認_正常系] - cplat_hashtable_get_status() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_get_status_b);
+
     // [確認_正常系] - status_b が 3 であること。(b(レコード 2) は変更されず削除中のままであることの確認)
     EXPECT_EQ(3, status_b);
 
@@ -354,38 +378,43 @@ TEST_F(hashtableMoreTest, add_reuses_lowest_record_number_when_status_ties_with_
     uint64_t rec_c = 0;
     int status_b = -1;
 
-    fill_config(&config, 2, 8, 8, CPLAT_HASHTABLE_LIFETIME_INFINITE,
-                CPLAT_HASHTABLE_KEY_STRING); // [状態] - reuse_deleted を有効にする設定を用意する。
+    // [状態] - reuse_deleted を有効にする設定を用意する。
+    fill_config(&config, 2, 8, 8, CPLAT_HASHTABLE_LIFETIME_INFINITE, CPLAT_HASHTABLE_KEY_STRING);
     config.timestamp_scope = CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE; // [状態] - レコード時刻を持たない設定にする。
     config.reuse_deleted = 1;
 
     // Pre-Assert
 
     // Act
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht); // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
-    (void)cplat_hashtable_insert_direct(
-        ht, 1, "a", 3, value.data(), nullptr,
-        0); // [手順] - status 3 のレコード 1 を指定して cplat_hashtable_insert_direct() を呼び出す。
-    (void)cplat_hashtable_insert_direct(
-        ht, 2, "b", 3, value.data(), nullptr,
-        0); // [手順] - status 3 のレコード 2 を指定して cplat_hashtable_insert_direct() を呼び出す。
-    int actual_ret_add = cplat_hashtable_add(
-        ht, "c", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - status 同点で新規キーを指定して cplat_hashtable_add() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
+
+    // [手順] - status 3 のレコード 1 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 1, "a", 3, value.data(), nullptr, 0);
+
+    // [手順] - status 3 のレコード 2 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 2, "b", 3, value.data(), nullptr, 0);
+
+    // [手順] - status 同点で新規キーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add = cplat_hashtable_add(ht, "c", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     int actual_ret_find_c = cplat_hashtable_find_recno(ht, "c", &rec_c);
-    int actual_ret_get_status_b = cplat_hashtable_get_status(
-        ht, 2, &status_b); // [手順] - b のレコード 2 を指定して cplat_hashtable_get_status() を呼び出す。
+
+    // [手順] - b のレコード 2 を指定して cplat_hashtable_get_status() を呼び出す。
+    int actual_ret_get_status_b = cplat_hashtable_get_status(ht, 2, &status_b);
 
     // Assert
     // [確認_正常系] - status 同点で新規キーを追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_add);
+
     // [確認_正常系] - キー c に対する cplat_hashtable_find_recno() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_find_c);
+
     // [確認_正常系] - rec_c が 1 であること。(レコード番号が最小の a(レコード 1) が再利用されたことの確認)
     EXPECT_EQ(1u, rec_c);
+
     // [確認_正常系] - cplat_hashtable_get_status() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_get_status_b);
+
     // [確認_正常系] - status_b が 3 であること。(b(レコード 2) は変更されず削除中のままであることの確認)
     EXPECT_EQ(3, status_b);
 
@@ -401,21 +430,21 @@ TEST_F(hashtableMoreTest, add_with_reuse_deleted_still_fails_when_no_deleted_rec
     cplat_hashtable *ht = nullptr;
     std::vector<unsigned char> value(8, 10);
 
-    fill_config(&config, 1, 8, 8, CPLAT_HASHTABLE_LIFETIME_INFINITE,
-                CPLAT_HASHTABLE_KEY_STRING); // [状態] - reuse_deleted を有効にする設定を用意する。
+    // [状態] - reuse_deleted を有効にする設定を用意する。
+    fill_config(&config, 1, 8, 8, CPLAT_HASHTABLE_LIFETIME_INFINITE, CPLAT_HASHTABLE_KEY_STRING);
     config.reuse_deleted = 1;
 
     // Pre-Assert
 
     // Act
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht); // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
-    (void)cplat_hashtable_add(
-        ht, "a", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - キーを指定して cplat_hashtable_add() を呼び出す。
-    int actual_ret_add = cplat_hashtable_add(
-        ht, "b", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 削除中レコードが無い状態で新規キーを指定して cplat_hashtable_add() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
+
+    // [手順] - キーを指定して cplat_hashtable_add() を呼び出す。
+    (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+
+    // [手順] - 削除中レコードが無い状態で新規キーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add = cplat_hashtable_add(ht, "b", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
 
     // Assert
     // [確認_異常系] - 再利用可能な削除中レコードが無いときの cplat_hashtable_add() の戻り値が CPLAT_ERR_LIMIT_EXCEEDED であること。
@@ -438,44 +467,53 @@ TEST_F(hashtableMoreTest, add_reuses_deleted_record_that_is_not_at_chain_head)
     uint64_t rec_c = 0;
     int status_head = -1;
 
-    fill_config(&config, 2, 8, 8, CPLAT_HASHTABLE_LIFETIME_INFINITE,
-                CPLAT_HASHTABLE_KEY_STRING); // [状態] - reuse_deleted を有効にする設定を用意する。
+    // [状態] - reuse_deleted を有効にする設定を用意する。
+    fill_config(&config, 2, 8, 8, CPLAT_HASHTABLE_LIFETIME_INFINITE, CPLAT_HASHTABLE_KEY_STRING);
     config.reuse_deleted = 1;
-    peer_key =
-        find_colliding_key(base_key, config.capacity); // [状態] - base_key と同じバケットに割り当てられるキーを探す。
+
+    // [状態] - base_key と同じバケットに割り当てられるキーを探す。
+    peer_key = find_colliding_key(base_key, config.capacity);
 
     ASSERT_NE(nullptr, peer_key); // [状態確認] - find_colliding_key() の戻り値が nullptr 以外であること。
 
     // Pre-Assert
 
     // Act
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht); // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
-    (void)cplat_hashtable_insert_direct(
-        ht, 1, base_key, 2, value.data(), &ts_deleted,
-        1); // [手順] - 削除中のレコード 1 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_create() を呼び出す。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
+
+    // [手順] - 削除中のレコード 1 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 1, base_key, 2, value.data(), &ts_deleted, 1);
+
     // [手順] - レコード 1 をチェーンの非先頭へ追いやるため、同じバケットの別キーを指定して cplat_hashtable_add() を呼び出す。
     int actual_ret_add_head = cplat_hashtable_add(ht, peer_key, value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
-    int actual_ret_add_c = cplat_hashtable_add(
-        ht, "z", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - 空きが無い状態で新しいキーを指定して cplat_hashtable_add() を呼び出す。
-    int actual_ret_find_base = cplat_hashtable_find_recno(
-        ht, base_key, &rec_c); // [手順] - 追い出したキーを指定して cplat_hashtable_find_recno() を呼び出す。
-    int actual_ret_get_status_head = cplat_hashtable_get_status(
-        ht, 2, &status_head); // [手順] - チェーン先頭のレコード 2 を指定して cplat_hashtable_get_status() を呼び出す。
+
+    // [手順] - 空きが無い状態で新しいキーを指定して cplat_hashtable_add() を呼び出す。
+    int actual_ret_add_c = cplat_hashtable_add(ht, "z", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+
+    // [手順] - 追い出したキーを指定して cplat_hashtable_find_recno() を呼び出す。
+    int actual_ret_find_base = cplat_hashtable_find_recno(ht, base_key, &rec_c);
+
+    // [手順] - チェーン先頭のレコード 2 を指定して cplat_hashtable_get_status() を呼び出す。
+    int actual_ret_get_status_head = cplat_hashtable_get_status(ht, 2, &status_head);
     int actual_ret_validate = cplat_hashtable_validate(ht);
 
     // Assert
     // [確認_正常系] - 衝突キーを追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_add_head);
+
     // [確認_正常系] - チェーン非先頭の再利用で追加した cplat_hashtable_add() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_add_c);
+
     // [確認_正常系] - 追い出したキーに対する cplat_hashtable_find_recno() の戻り値が CPLAT_ERR_NOT_FOUND であること。(チェーン非先頭にあった削除中キーが追い出されたことの確認)
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret_find_base);
+
     // [確認_正常系] - cplat_hashtable_get_status() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_get_status_head);
+
     // [確認_正常系] - status_head が 1 であること。(チェーン先頭のキー (実装中) は影響を受けないことの確認)
     EXPECT_EQ(1, status_head);
+
     // [確認_正常系] - cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 

@@ -221,25 +221,25 @@ class serviceWindowsSessionTest : public ::testing::Test
         bob_id_ = make_sid_id(kBobSid, sizeof(kBobSid));
         cplat_internal_service_session_users_clear();
         test_service_windows_set_definition(&def_);
-        ON_CALL(mock_cplat_, cplat_tracer_write_with_source(_, _, _, _, _, _))
-            .WillByDefault(Return(
-                CPLAT_OK)); // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
-        ON_CALL(mock_cplat_, cplat_tracer_writef_at(_, _, _, _))
-            .WillByDefault(
-                Return(CPLAT_OK)); // [状態] - cplat_tracer_writef_at() から CPLAT_OK を返すように既定動作を設定する。
+
+        // [状態] - cplat_tracer_write_with_source() から CPLAT_OK を返すように既定動作を設定する。
+        ON_CALL(mock_cplat_, cplat_tracer_write_with_source(_, _, _, _, _, _)).WillByDefault(Return(CPLAT_OK));
+
+        // [状態] - cplat_tracer_writef_at() から CPLAT_OK を返すように既定動作を設定する。
+        ON_CALL(mock_cplat_, cplat_tracer_writef_at(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
+
+        // [状態] - cplat_account_lookup_name() から alice の識別子と CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat_, cplat_account_lookup_name(_, _, _, _))
-            .WillByDefault(DoAll(
-                SetArgPointee<2>(alice_id_),
-                Return(
-                    CPLAT_OK))); // [状態] - cplat_account_lookup_name() から alice の識別子と CPLAT_OK を返すように既定動作を設定する。
-        ON_CALL(mock_wtsapi32_, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _))
-            .WillByDefault(
-                fake_wts_enumerate); // [状態] - WTSEnumerateSessionsW() を偽のセッションの一覧を返す動作にする。
-        ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _))
-            .WillByDefault(
-                fake_wts_query); // [状態] - WTSQuerySessionInformationW() を偽のセッションの名前を返す動作にする。
-        ON_CALL(mock_wtsapi32_, WTSFreeMemory(_, _, _, _))
-            .WillByDefault(fake_wts_free_memory); // [状態] - WTSFreeMemory() を、確保した領域を解放する動作にする。
+            .WillByDefault(DoAll(SetArgPointee<2>(alice_id_), Return(CPLAT_OK)));
+
+        // [状態] - WTSEnumerateSessionsW() を偽のセッションの一覧を返す動作にする。
+        ON_CALL(mock_wtsapi32_, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _)).WillByDefault(fake_wts_enumerate);
+
+        // [状態] - WTSQuerySessionInformationW() を偽のセッションの名前を返す動作にする。
+        ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _)).WillByDefault(fake_wts_query);
+
+        // [状態] - WTSFreeMemory() を、確保した領域を解放する動作にする。
+        ON_CALL(mock_wtsapi32_, WTSFreeMemory(_, _, _, _)).WillByDefault(fake_wts_free_memory);
     }
     // [サブ手順終了]
 
@@ -282,8 +282,9 @@ TEST_F(serviceWindowsSessionTest, session_change_dispatches_eight_notification_t
         {WTS_REMOTE_DISCONNECT, CPLAT_SERVICE_EVENT_SESSION_DISCONNECT, CPLAT_SERVICE_EVENT_FLAG_REMOTE},
         {WTS_SESSION_LOCK, CPLAT_SERVICE_EVENT_SESSION_LOCK, 0U},
         {WTS_SESSION_UNLOCK, CPLAT_SERVICE_EVENT_SESSION_UNLOCK, 0U}};
-    g_wts_sessions.push_back(
-        make_wts_session(123, WTSActive, L"alice", L"HOST")); // [状態] - ユーザーのいるセッション 123 を用意する。
+
+    // [状態] - ユーザーのいるセッション 123 を用意する。
+    g_wts_sessions.push_back(make_wts_session(123, WTSActive, L"alice", L"HOST"));
 
     // Pre-Assert
 
@@ -298,12 +299,16 @@ TEST_F(serviceWindowsSessionTest, session_change_dispatches_eight_notification_t
 
         // Assert_2
         ASSERT_EQ(1U, g_session_events.size()); // [確認_正常系 回数=8] - 配送されたイベントが 1 件であること。
+
         // [確認_正常系 回数=8] - イベント種別が期待の種別であること。
         EXPECT_EQ(test_case.expected_type, g_session_events[0].type);
+
         // [確認_正常系 回数=8] - フラグが期待の値であること。
         EXPECT_EQ(test_case.expected_flags, g_session_events[0].flags);
+
         // [確認_正常系 回数=8] - セッション識別子が "123" であること。
         EXPECT_STREQ("123", g_session_events[0].session_id.text);
+
         // [確認_正常系 回数=8] - ユーザーが alice の識別子であること。
         EXPECT_EQ(0, std::memcmp(&alice_id_, &g_session_events[0].user, sizeof(alice_id_)));
     }
@@ -314,18 +319,19 @@ TEST_F(serviceWindowsSessionTest, session_change_dispatches_eight_notification_t
 TEST_F(serviceWindowsSessionTest, session_change_ignores_unsupported_notification_and_null_data)
 {
     // Arrange
-    g_wts_sessions.push_back(
-        make_wts_session(5, WTSActive, L"alice", L"HOST")); // [状態] - ユーザーのいるセッション 5 を用意する。
+    // [状態] - ユーザーのいるセッション 5 を用意する。
+    g_wts_sessions.push_back(make_wts_session(5, WTSActive, L"alice", L"HOST"));
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - WTSQuerySessionInformationW() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - WTSQuerySessionInformationW() が呼び出されないこと。
+    EXPECT_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    notify_session_change(WTS_SESSION_REMOTE_CONTROL,
-                          5); // [手順] - 対象外の通知 (WTS_SESSION_REMOTE_CONTROL) を処理する。
-    test_service_windows_handle_session_change(
-        WTS_SESSION_LOGON, nullptr); // [手順] - ev_data に nullptr を指定して WTS_SESSION_LOGON を処理する。
+    // [手順] - 対象外の通知 (WTS_SESSION_REMOTE_CONTROL) を処理する。
+    notify_session_change(WTS_SESSION_REMOTE_CONTROL, 5);
+
+    // [手順] - ev_data に nullptr を指定して WTS_SESSION_LOGON を処理する。
+    test_service_windows_handle_session_change(WTS_SESSION_LOGON, nullptr);
 
     // Assert
     EXPECT_TRUE(g_session_events.empty()); // [確認_異常系] - イベントが配送されないこと。
@@ -338,14 +344,17 @@ TEST_F(serviceWindowsSessionTest, logon_queries_user_and_records_it)
     // Arrange
     cplat_session_id session_id = make_session_id("5");
     cplat_account_id recorded_user = {};
-    g_wts_sessions.push_back(
-        make_wts_session(5, WTSActive, L"alice", L"HOST")); // [状態] - ユーザーのいるセッション 5 を用意する。
+
+    // [状態] - ユーザーのいるセッション 5 を用意する。
+    g_wts_sessions.push_back(make_wts_session(5, WTSActive, L"alice", L"HOST"));
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, 5U, WTSUserName, _, _))
-        .Times(1); // [Pre-Assert確認_正常系] - WTSUserName の問い合わせが 1 回呼び出されること。
-    EXPECT_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, 5U, WTSDomainName, _, _))
-        .Times(1); // [Pre-Assert確認_正常系] - WTSDomainName の問い合わせが 1 回呼び出されること。
+    // [Pre-Assert確認_正常系] - WTSUserName の問い合わせが 1 回呼び出されること。
+    EXPECT_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, 5U, WTSUserName, _, _)).Times(1);
+
+    // [Pre-Assert確認_正常系] - WTSDomainName の問い合わせが 1 回呼び出されること。
+    EXPECT_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, 5U, WTSDomainName, _, _)).Times(1);
+
     // [Pre-Assert確認_正常系] - cplat_account_lookup_name() が "HOST\alice" で 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_account_lookup_name() から alice の識別子と CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat_, cplat_account_lookup_name(StrEq("HOST\\alice"), CPLAT_ACCOUNT_KIND_USER, _, _))
@@ -353,14 +362,17 @@ TEST_F(serviceWindowsSessionTest, logon_queries_user_and_records_it)
 
     // Act
     notify_session_change(WTS_SESSION_LOGON, 5); // [手順] - WTS_SESSION_LOGON を処理する。
-    int get_ret =
-        cplat_internal_service_session_users_get(&session_id, &recorded_user, nullptr); // [手順] - 記録を取得する。
+
+    // [手順] - 記録を取得する。
+    int get_ret = cplat_internal_service_session_users_get(&session_id, &recorded_user, nullptr);
 
     // Assert
     ASSERT_EQ(1U, g_session_events.size()); // [確認_正常系] - 配送されたイベントが 1 件であること。
+
     // [確認_正常系] - イベントのユーザーが alice の識別子であること。
     EXPECT_EQ(0, std::memcmp(&alice_id_, &g_session_events[0].user, sizeof(alice_id_)));
     EXPECT_EQ(CPLAT_OK, get_ret); // [確認_正常系] - 記録の get の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 記録したユーザーが alice の識別子であること。
     EXPECT_EQ(0, std::memcmp(&alice_id_, &recorded_user, sizeof(alice_id_)));
 }
@@ -372,28 +384,33 @@ TEST_F(serviceWindowsSessionTest, logoff_uses_recorded_user_and_removes_record)
     // Arrange
     cplat_session_id session_id = make_session_id("5");
     cplat_account_id actual_user = {};
+
     // [状態確認] - bob の記録が成功すること。
     ASSERT_EQ(CPLAT_OK,
               cplat_internal_service_session_users_put(&session_id, &bob_id_, CPLAT_SERVICE_EVENT_FLAG_REMOTE));
-    ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _))
-        .WillByDefault(fake_wts_query_fails); // [状態] - OS の問い合わせが失敗する状態にする。
+
+    // [状態] - OS の問い合わせが失敗する状態にする。
+    ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _)).WillByDefault(fake_wts_query_fails);
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _))
-        .Times(
-            0); // [Pre-Assert確認_正常系] - WTSQuerySessionInformationW() が呼び出されないこと。(記録の値を先に使うことの確認)
+    // [Pre-Assert確認_正常系] - WTSQuerySessionInformationW() が呼び出されないこと。(記録の値を先に使うことの確認)
+    EXPECT_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     notify_session_change(WTS_SESSION_LOGOFF, 5); // [手順] - WTS_SESSION_LOGOFF を処理する。
-    int get_ret =
-        cplat_internal_service_session_users_get(&session_id, &actual_user, nullptr); // [手順] - 記録を取得する。
+
+    // [手順] - 記録を取得する。
+    int get_ret = cplat_internal_service_session_users_get(&session_id, &actual_user, nullptr);
 
     // Assert
     ASSERT_EQ(1U, g_session_events.size()); // [確認_正常系] - 配送されたイベントが 1 件であること。
+
     // [確認_正常系] - イベント種別が CPLAT_SERVICE_EVENT_SESSION_LOGOFF であること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_SESSION_LOGOFF, g_session_events[0].type);
+
     // [確認_正常系] - イベントのユーザーが記録した bob の識別子であること。
     EXPECT_EQ(0, std::memcmp(&bob_id_, &g_session_events[0].user, sizeof(bob_id_)));
+
     // [確認_正常系] - イベントのフラグが記録した値であること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE, g_session_events[0].flags);
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, get_ret); // [確認_正常系] - 配送の後に記録が除かれていること。
@@ -404,8 +421,8 @@ TEST_F(serviceWindowsSessionTest, logoff_uses_recorded_user_and_removes_record)
 TEST_F(serviceWindowsSessionTest, logoff_without_record_queries_user)
 {
     // Arrange
-    g_wts_sessions.push_back(
-        make_wts_session(5, WTSActive, L"alice", L"HOST")); // [状態] - ユーザーのいるセッション 5 を用意する。
+    // [状態] - ユーザーのいるセッション 5 を用意する。
+    g_wts_sessions.push_back(make_wts_session(5, WTSActive, L"alice", L"HOST"));
 
     // Pre-Assert
 
@@ -414,6 +431,7 @@ TEST_F(serviceWindowsSessionTest, logoff_without_record_queries_user)
 
     // Assert
     ASSERT_EQ(1U, g_session_events.size()); // [確認_正常系] - 配送されたイベントが 1 件であること。
+
     // [確認_正常系] - イベントのユーザーが OS へ問い合わせた alice の識別子であること。
     EXPECT_EQ(0, std::memcmp(&alice_id_, &g_session_events[0].user, sizeof(alice_id_)));
 }
@@ -426,36 +444,44 @@ TEST_F(serviceWindowsSessionTest, lock_updates_record_or_uses_recorded_value)
     cplat_session_id session_id = make_session_id("5");
     cplat_account_id actual_user = {};
     unsigned int actual_flags = 0U;
+
     // [状態確認] - bob の記録が成功すること。
     ASSERT_EQ(CPLAT_OK,
               cplat_internal_service_session_users_put(&session_id, &bob_id_, CPLAT_SERVICE_EVENT_FLAG_REMOTE));
-    g_wts_sessions.push_back(
-        make_wts_session(5, WTSActive, L"alice", L"HOST")); // [状態] - ユーザーのいるセッション 5 を用意する。
+
+    // [状態] - ユーザーのいるセッション 5 を用意する。
+    g_wts_sessions.push_back(make_wts_session(5, WTSActive, L"alice", L"HOST"));
 
     // Pre-Assert
 
     // Act
     notify_session_change(WTS_SESSION_LOCK, 5); // [手順] - 問い合わせが成功する状態で WTS_SESSION_LOCK を処理する。
-    int get_ret =
-        cplat_internal_service_session_users_get(&session_id, &actual_user, &actual_flags); // [手順] - 記録を取得する。
+
+    // [手順] - 記録を取得する。
+    int get_ret = cplat_internal_service_session_users_get(&session_id, &actual_user, &actual_flags);
 
     // Assert
     ASSERT_EQ(1U, g_session_events.size()); // [確認_正常系] - 配送されたイベントが 1 件であること。
+
     // [確認_正常系] - イベントのユーザーが問い合わせた alice の識別子であること。
     EXPECT_EQ(0, std::memcmp(&alice_id_, &g_session_events[0].user, sizeof(alice_id_)));
+
     // [確認_正常系] - イベントのフラグが記録のフラグを引き継ぐこと。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE, g_session_events[0].flags);
     EXPECT_EQ(CPLAT_OK, get_ret); // [確認_正常系] - 記録の get の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 記録が alice の識別子へ更新されること。
     EXPECT_EQ(0, std::memcmp(&alice_id_, &actual_user, sizeof(alice_id_)));
     EXPECT_EQ(CPLAT_SERVICE_EVENT_FLAG_REMOTE, actual_flags); // [確認_正常系] - 記録のフラグが保たれること。
 
     // Arrange_2
     g_session_events.clear();
+
     // [状態確認] - bob の記録へ戻せること。
     ASSERT_EQ(CPLAT_OK, cplat_internal_service_session_users_put(&session_id, &bob_id_, 0U));
-    ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _))
-        .WillByDefault(fake_wts_query_fails); // [状態] - OS の問い合わせが失敗する状態にする。
+
+    // [状態] - OS の問い合わせが失敗する状態にする。
+    ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _)).WillByDefault(fake_wts_query_fails);
 
     // Act_2
     notify_session_change(WTS_SESSION_LOCK, 5); // [手順] - 問い合わせが失敗する状態で WTS_SESSION_LOCK を処理する。
@@ -463,9 +489,11 @@ TEST_F(serviceWindowsSessionTest, lock_updates_record_or_uses_recorded_value)
 
     // Assert_2
     ASSERT_EQ(1U, g_session_events.size()); // [確認_正常系] - 配送されたイベントが 1 件であること。
+
     // [確認_正常系] - イベントのユーザーが記録した bob の識別子であること。
     EXPECT_EQ(0, std::memcmp(&bob_id_, &g_session_events[0].user, sizeof(bob_id_)));
     EXPECT_EQ(CPLAT_OK, get_ret); // [確認_正常系] - 記録が残っていること。
+
     // [確認_正常系] - 記録が bob の識別子のままであること。
     EXPECT_EQ(0, std::memcmp(&bob_id_, &actual_user, sizeof(bob_id_)));
 }
@@ -477,8 +505,9 @@ TEST_F(serviceWindowsSessionTest, session_change_without_record_and_query_dispat
     // Arrange
     cplat_session_id session_id = make_session_id("5");
     cplat_account_id actual_user = {};
-    ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _))
-        .WillByDefault(fake_wts_query_fails); // [状態] - OS の問い合わせが失敗する状態にする。
+
+    // [状態] - OS の問い合わせが失敗する状態にする。
+    ON_CALL(mock_wtsapi32_, WTSQuerySessionInformationW(_, _, _, _, _, _, _, _)).WillByDefault(fake_wts_query_fails);
 
     // Pre-Assert
 
@@ -487,8 +516,10 @@ TEST_F(serviceWindowsSessionTest, session_change_without_record_and_query_dispat
 
     // Assert
     ASSERT_EQ(1U, g_session_events.size()); // [確認_異常系] - 配送されたイベントが 1 件であること。
+
     // [確認_異常系] - ユーザーの kind が CPLAT_ACCOUNT_KIND_NONE であること。
     EXPECT_EQ(CPLAT_ACCOUNT_KIND_NONE, g_session_events[0].user.kind);
+
     // [確認_異常系] - ユーザーが記録されないこと。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_internal_service_session_users_get(&session_id, &actual_user, nullptr));
 }
@@ -501,20 +532,25 @@ TEST_F(serviceWindowsSessionTest, record_session_users_records_sessions_with_use
     cplat_session_id session_ids[] = {make_session_id("0"), make_session_id("1"), make_session_id("2"),
                                       make_session_id("3")};
     cplat_account_id actual_user = {};
-    g_wts_sessions.push_back(
-        make_wts_session(0, WTSDisconnected, L"", L"")); // [状態] - ユーザー名が空のセッション 0 を用意する。
-    g_wts_sessions.push_back(
-        make_wts_session(1, WTSActive, L"alice", L"HOST")); // [状態] - alice のセッション 1 を用意する。
-    g_wts_sessions.push_back(
-        make_wts_session(2, WTSDisconnected, L"bob", L"CORP")); // [状態] - bob のセッション 2 を用意する。
-    g_wts_sessions.push_back(
-        make_wts_session(3, WTSListen, L"carol", L"HOST")); // [状態] - リスナーのセッション 3 を用意する。
+
+    // [状態] - ユーザー名が空のセッション 0 を用意する。
+    g_wts_sessions.push_back(make_wts_session(0, WTSDisconnected, L"", L""));
+
+    // [状態] - alice のセッション 1 を用意する。
+    g_wts_sessions.push_back(make_wts_session(1, WTSActive, L"alice", L"HOST"));
+
+    // [状態] - bob のセッション 2 を用意する。
+    g_wts_sessions.push_back(make_wts_session(2, WTSDisconnected, L"bob", L"CORP"));
+
+    // [状態] - リスナーのセッション 3 を用意する。
+    g_wts_sessions.push_back(make_wts_session(3, WTSListen, L"carol", L"HOST"));
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_account_lookup_name() が "HOST\alice" で 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_account_lookup_name() から alice の識別子と CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat_, cplat_account_lookup_name(StrEq("HOST\\alice"), CPLAT_ACCOUNT_KIND_USER, _, _))
         .WillOnce(DoAll(SetArgPointee<2>(alice_id_), Return(CPLAT_OK)));
+
     // [Pre-Assert確認_正常系] - cplat_account_lookup_name() が "CORP\bob" で 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_account_lookup_name() から bob の識別子と CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat_, cplat_account_lookup_name(StrEq("CORP\\bob"), CPLAT_ACCOUNT_KIND_USER, _, _))
@@ -526,14 +562,19 @@ TEST_F(serviceWindowsSessionTest, record_session_users_records_sessions_with_use
     // Assert
     // [確認_正常系] - ユーザー名が空のセッション 0 が記録されないこと。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_internal_service_session_users_get(&session_ids[0], &actual_user, nullptr));
+
     // [確認_正常系] - セッション 1 の get が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, cplat_internal_service_session_users_get(&session_ids[1], &actual_user, nullptr));
+
     // [確認_正常系] - セッション 1 のユーザーが alice の識別子であること。
     EXPECT_EQ(0, std::memcmp(&alice_id_, &actual_user, sizeof(alice_id_)));
+
     // [確認_正常系] - セッション 2 の get が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, cplat_internal_service_session_users_get(&session_ids[2], &actual_user, nullptr));
+
     // [確認_正常系] - セッション 2 のユーザーが bob の識別子であること。
     EXPECT_EQ(0, std::memcmp(&bob_id_, &actual_user, sizeof(bob_id_)));
+
     // [確認_正常系] - リスナーのセッション 3 が記録されないこと。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, cplat_internal_service_session_users_get(&session_ids[3], &actual_user, nullptr));
 }
@@ -548,12 +589,13 @@ TEST_F(serviceWindowsSessionTest, record_session_users_is_skipped_without_on_eve
     cplat_service_definition def_without_event = def_;
     def_without_event.on_event = nullptr; // [状態] - on_event が nullptr のサービス定義を用意する。
     test_service_windows_set_definition(&def_without_event);
-    g_wts_sessions.push_back(
-        make_wts_session(1, WTSActive, L"alice", L"HOST")); // [状態] - alice のセッション 1 を用意する。
+
+    // [状態] - alice のセッション 1 を用意する。
+    g_wts_sessions.push_back(make_wts_session(1, WTSActive, L"alice", L"HOST"));
 
     // Pre-Assert
-    EXPECT_CALL(mock_wtsapi32_, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - WTSEnumerateSessionsW() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - WTSEnumerateSessionsW() が呼び出されないこと。
+    EXPECT_CALL(mock_wtsapi32_, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
     test_service_windows_record_session_users(); // [手順] - 開始時の記録を呼び出す。
@@ -570,10 +612,12 @@ TEST_F(serviceWindowsSessionTest, record_session_users_continues_when_enumeratio
     // Arrange
     cplat_session_id session_id = make_session_id("1");
     cplat_account_id actual_user = {};
-    g_wts_sessions.push_back(
-        make_wts_session(1, WTSActive, L"alice", L"HOST")); // [状態] - alice のセッション 1 を用意する。
-    ON_CALL(mock_wtsapi32_, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _))
-        .WillByDefault(fake_wts_enumerate_fails); // [状態] - 列挙が失敗する状態にする。
+
+    // [状態] - alice のセッション 1 を用意する。
+    g_wts_sessions.push_back(make_wts_session(1, WTSActive, L"alice", L"HOST"));
+
+    // [状態] - 列挙が失敗する状態にする。
+    ON_CALL(mock_wtsapi32_, WTSEnumerateSessionsW(_, _, _, _, _, _, _, _)).WillByDefault(fake_wts_enumerate_fails);
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - 列挙に失敗した旨の警告が 1 回出ること。

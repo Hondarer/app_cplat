@@ -41,6 +41,7 @@ class ipcTransportUnixLinuxSystemTest : public ::testing::Test
         std::filesystem::create_directories(base_);
 
         resolved_.scope = CPLAT_IPC_SCOPE_SYSTEM;
+
         // [状態確認] - ソケット ファイルのパスを、解決済みエンドポイントへ設定できること。
         ASSERT_LT(socket_path_.size(), sizeof(resolved_.address));
         std::memcpy(resolved_.address, socket_path_.c_str(), socket_path_.size() + 1U);
@@ -152,6 +153,7 @@ TEST_F(ipcTransportUnixLinuxSystemTest, ListenerAcceptsConnectionInPreparedDirec
     const unsigned socket_mode = mode_of(socket_path_);
     const unsigned lock_mode = mode_of(lock_path_);
     const int connect_rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client, nullptr);
+
     if (client != nullptr)
     {
         ops_->conn_close(client); // [手順] - 接続を閉じる。
@@ -232,12 +234,14 @@ TEST_F(ipcTransportUnixLinuxSystemTest, ListenerOpenRejectsUnsafeDirectoryAtEver
         rcs[1] = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
         set_mode(dirs_[level], 0755U);
         std::filesystem::rename(dirs_[level], moved);
-        std::filesystem::create_directory_symlink(moved,
-                                                  dirs_[level]); // [手順] - 対象の段を、シンボリック リンクにする。
+
+        // [手順] - 対象の段を、シンボリック リンクにする。
+        std::filesystem::create_directory_symlink(moved, dirs_[level]);
         rcs[2] = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
         std::filesystem::remove(dirs_[level]);
-        close(open(dirs_[level].c_str(), O_WRONLY | O_CREAT | O_CLOEXEC,
-                   0644)); // [手順] - 対象の段を、通常のファイルにする。
+
+        // [手順] - 対象の段を、通常のファイルにする。
+        close(open(dirs_[level].c_str(), O_WRONLY | O_CREAT | O_CLOEXEC, 0644));
         rcs[3] = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
         std::filesystem::remove(dirs_[level]);
         std::filesystem::rename(moved, dirs_[level]);
@@ -279,6 +283,7 @@ TEST_F(ipcTransportUnixLinuxSystemTest, SecondListenerIsBusyAndKeepsRunningSocke
 {
     // Arrange
     create_dirs();
+
     // [状態確認] - 1 つ目のリスナーを開けること。
     ASSERT_EQ(CPLAT_OK, ops_->listener_open(&resolved_, nullptr, &listener_, nullptr));
     cplat_ipc_internal_transport_listener *second = nullptr;
@@ -288,6 +293,7 @@ TEST_F(ipcTransportUnixLinuxSystemTest, SecondListenerIsBusyAndKeepsRunningSocke
     const int busy_rc = ops_->listener_open(&resolved_, nullptr, &second, nullptr);
     const bool second_is_null = (second == nullptr);
     const int connect_rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client, nullptr);
+
     if (client != nullptr)
     {
         ops_->conn_close(client); // [手順] - 接続を閉じる。
@@ -314,18 +320,21 @@ TEST_F(ipcTransportUnixLinuxSystemTest, ListenerOpenReplacesSocketLeftByCrashedS
     addr.sun_family = AF_UNIX;
     std::memcpy(addr.sun_path, socket_path_.c_str(), socket_path_.size() + 1U);
     const int stale_fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+
     // [状態] - ソケット ファイルを作ったまま、ソケットだけを閉じる。
     // [状態確認] - ソケット ファイルを作れること。
     ASSERT_EQ(0, bind(stale_fd, reinterpret_cast<const struct sockaddr *>(&addr), sizeof(addr)));
     close(stale_fd);
-    close(open(lock_path_.c_str(), O_RDWR | O_CREAT | O_CLOEXEC,
-               0600)); // [状態] - だれもロックしていないファイルを置く。
+
+    // [状態] - だれもロックしていないファイルを置く。
+    close(open(lock_path_.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600));
     cplat_ipc_internal_transport_conn *client = nullptr;
 
     // Act
     const int stale_connect_rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client, nullptr);
     const int open_rc = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
     const int connect_rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client, nullptr);
+
     if (client != nullptr)
     {
         ops_->conn_close(client); // [手順] - 接続を閉じる。
@@ -350,6 +359,7 @@ TEST_F(ipcTransportUnixLinuxSystemTest, ListenerOpenAppliesPolicyBeforeListening
     policies[0].mode = CPLAT_IPC_ACCESS_CURRENT_USER;        // [状態] - 1 つ目は、自身だけに許す。
     policies[1].mode = CPLAT_IPC_ACCESS_GROUP;               // [状態] - 2 つ目は、gid 4321 のグループに許す。
     policies[2].mode = CPLAT_IPC_ACCESS_AUTHENTICATED_USERS; // [状態] - 3 つ目は、全ユーザーに許す。
+
     // [状態確認] - グループの識別子を作れること。
     ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&policies[1].group, "4321", CPLAT_ACCOUNT_KIND_GROUP));
     int rcs[3];
@@ -358,20 +368,27 @@ TEST_F(ipcTransportUnixLinuxSystemTest, ListenerOpenAppliesPolicyBeforeListening
     // Pre-Assert
     {
         InSequence sequence;
+
         // [Pre-Assert確認_正常系] - 1 つ目で、権限 0600 を指定した chmod() が最初に呼び出されること。
         EXPECT_CALL(mock_stat_, chmod(_, _, _, StrEq(socket_path_), 0600U));
+
         // [Pre-Assert確認_正常系] - 1 つ目で、chmod() の後に listen() が呼び出されること。
         EXPECT_CALL(mock_socket, listen(_, _, _, _, SOMAXCONN));
+
         // [Pre-Assert確認_正常系] - 2 つ目で、所有者を変えずにグループを指定した chown() が最初に呼び出されること。
         // [Pre-Assert手順] - chown() は、実行するユーザーの権限によらず 0 を返す。
         EXPECT_CALL(mock_unistd_, chown(_, _, _, StrEq(socket_path_), static_cast<uid_t>(-1), group))
             .WillOnce(Return(0));
+
         // [Pre-Assert確認_正常系] - 2 つ目で、chown() の後に、権限 0660 を指定した chmod() が呼び出されること。
         EXPECT_CALL(mock_stat_, chmod(_, _, _, StrEq(socket_path_), 0660U));
+
         // [Pre-Assert確認_正常系] - 2 つ目で、chmod() の後に listen() が呼び出されること。
         EXPECT_CALL(mock_socket, listen(_, _, _, _, SOMAXCONN));
+
         // [Pre-Assert確認_正常系] - 3 つ目で、権限 0666 を指定した chmod() が最初に呼び出されること。
         EXPECT_CALL(mock_stat_, chmod(_, _, _, StrEq(socket_path_), 0666U));
+
         // [Pre-Assert確認_正常系] - 3 つ目で、chmod() の後に listen() が呼び出されること。
         EXPECT_CALL(mock_socket, listen(_, _, _, _, SOMAXCONN));
     }
@@ -381,6 +398,7 @@ TEST_F(ipcTransportUnixLinuxSystemTest, ListenerOpenAppliesPolicyBeforeListening
     {
         rcs[i] = ops_->listener_open(&resolved_, &policies[i], &listener_, nullptr);
         modes[i] = socket_exists() ? mode_of(socket_path_) : 0U;
+
         if (listener_ != nullptr)
         {
             ops_->listener_close(listener_);
@@ -405,8 +423,9 @@ TEST_F(ipcTransportUnixLinuxSystemTest, ListenerOpenRejectsGroupOfUnexpectedSize
     cplat_ipc_access_policy policy{};
     policy.mode = CPLAT_IPC_ACCESS_GROUP;
     policy.group.kind = CPLAT_ACCOUNT_KIND_GROUP;
-    policy.group.size =
-        static_cast<uint32_t>(sizeof(gid_t) + 1U); // [状態] - 識別子の大きさを、gid より 1 バイト大きくする。
+
+    // [状態] - 識別子の大きさを、gid より 1 バイト大きくする。
+    policy.group.size = static_cast<uint32_t>(sizeof(gid_t) + 1U);
 
     // Act
     const int rc = ops_->listener_open(&resolved_, &policy, &listener_, nullptr);
@@ -423,6 +442,7 @@ TEST_F(ipcTransportUnixLinuxSystemTest, ListenerCloseRemovesSocketWhileHoldingLo
 {
     // Arrange
     create_dirs();
+
     // [状態確認] - リスナーを開けること。
     ASSERT_EQ(CPLAT_OK, ops_->listener_open(&resolved_, nullptr, &listener_, nullptr));
     bool lock_was_free = true;
@@ -472,6 +492,7 @@ TEST_F(ipcTransportUnixLinuxSystemTest, InvalidSocketPathIsRejected)
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, long_rc); // [確認_異常系] - 長すぎるパスのリスナーを拒否すること。
+
     // [確認_異常系] - 長すぎるパスへの接続を拒否すること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, long_connect_rc);
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, empty_rc);   // [確認_異常系] - 空のパスを拒否すること。
@@ -547,9 +568,11 @@ TEST_P(ipcTransportUnixLinuxSystemFailureTest, ListenerOpenFailureLeavesNoResour
     NiceMock<Mock_sys_file> mock_file;
     cplat_ipc_access_policy policy{};
     policy.mode = CPLAT_IPC_ACCESS_GROUP;
+
     // [状態確認] - グループの識別子を作れること。
     ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&policy.group, "4321", CPLAT_ACCOUNT_KIND_GROUP));
     become_user(0U); // [状態] - 実効 uid を root にする。
+
     // [状態] - chown() は、実行するユーザーの権限によらず 0 を返す。
     ON_CALL(mock_unistd_, chown(_, _, _, _, _, _)).WillByDefault(Return(0));
 
@@ -588,6 +611,7 @@ TEST_P(ipcTransportUnixLinuxSystemFailureTest, ListenerOpenFailureLeavesNoResour
         // [Pre-Assert確認_異常系] - ロック ファイルのほかの open() が 1 回以上呼び出されること。
         // [Pre-Assert手順] - ほかの open() は、実際の open() を呼び出す。
         EXPECT_CALL(mock_fcntl, open(_, _, _, _, _, _)).WillRepeatedly(delegate_real_open);
+
         // [Pre-Assert確認_異常系] - open() が 1 回以上呼び出されること。
         // [Pre-Assert手順] - open() の 1 回目だけを EIO で失敗させ、以後は成功させる。
         EXPECT_CALL(mock_fcntl, open(_, _, _, StrEq(lock_path_), _, _))

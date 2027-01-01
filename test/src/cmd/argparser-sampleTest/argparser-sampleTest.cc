@@ -35,24 +35,27 @@ TEST_F(argparser_sampleTest, main_parses_and_prints_all_kinds)
     // 解析結果が標準出力に表示されること。
     // [Pre-Assert確認_正常系] - printf() が "verbose: 2" を含む文字列を指定して 1 回呼び出されること。
     EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("verbose: 2"))).Times(1);
-    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("count: 3")))
-        .Times(1); // [Pre-Assert確認_正常系] - printf() が "count: 3" を含む文字列を指定して 1 回呼び出されること。
-    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("name: alice")))
-        .Times(1); // [Pre-Assert確認_正常系] - printf() が "name: alice" を含む文字列を指定して 1 回呼び出されること。
-    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("includes: 2")))
-        .Times(1); // [Pre-Assert確認_正常系] - printf() が "includes: 2" を含む文字列を指定して 1 回呼び出されること。
-    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("include[0]: dir1")))
-        .Times(
-            1); // [Pre-Assert確認_正常系] - printf() が "include[0]: dir1" を含む文字列を指定して 1 回呼び出されること。
-    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("include[1]: dir2")))
-        .Times(
-            1); // [Pre-Assert確認_正常系] - printf() が "include[1]: dir2" を含む文字列を指定して 1 回呼び出されること。
-    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("input: in.txt")))
-        .Times(
-            1); // [Pre-Assert確認_正常系] - printf() が "input: in.txt" を含む文字列を指定して 1 回呼び出されること。
-    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("output: out.txt")))
-        .Times(
-            1); // [Pre-Assert確認_正常系] - printf() が "output: out.txt" を含む文字列を指定して 1 回呼び出されること。
+
+    // [Pre-Assert確認_正常系] - printf() が "count: 3" を含む文字列を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("count: 3"))).Times(1);
+
+    // [Pre-Assert確認_正常系] - printf() が "name: alice" を含む文字列を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("name: alice"))).Times(1);
+
+    // [Pre-Assert確認_正常系] - printf() が "includes: 2" を含む文字列を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("includes: 2"))).Times(1);
+
+    // [Pre-Assert確認_正常系] - printf() が "include[0]: dir1" を含む文字列を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("include[0]: dir1"))).Times(1);
+
+    // [Pre-Assert確認_正常系] - printf() が "include[1]: dir2" を含む文字列を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("include[1]: dir2"))).Times(1);
+
+    // [Pre-Assert確認_正常系] - printf() が "input: in.txt" を含む文字列を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("input: in.txt"))).Times(1);
+
+    // [Pre-Assert確認_正常系] - printf() が "output: out.txt" を含む文字列を指定して 1 回呼び出されること。
+    EXPECT_CALL(mock_stdio_, printf(_, _, _, HasSubstr("output: out.txt"))).Times(1);
 
     // Act
     int rc = __real_main(argc, (char **)&argv); // [手順] - 全種別の引数を指定して __real_main() を呼び出す。
@@ -132,12 +135,14 @@ TEST_F(argparser_sampleTest, main_returns_failure_when_help_usage_print_fails)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - 使い方の表示が失敗する状態で --help を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("error: failed to write stdout"));
 }
@@ -156,12 +161,14 @@ TEST_F(argparser_sampleTest, main_returns_failure_when_help_flush_fails)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - フラッシュが失敗する状態で --help を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("error: failed to write stdout"));
 }
@@ -180,12 +187,14 @@ TEST_F(argparser_sampleTest, main_returns_failure_when_help_stream_has_error)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - ストリームのエラーがある状態で --help を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("error: failed to write stdout"));
 }
@@ -205,12 +214,14 @@ TEST_F(argparser_sampleTest, main_returns_failure_when_result_flush_fails)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - フラッシュが失敗する状態で全種別の引数を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("error: failed to write stdout"));
 }
@@ -230,12 +241,14 @@ TEST_F(argparser_sampleTest, main_returns_failure_when_result_stream_has_error)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - ストリームのエラーがある状態で全種別の引数を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("error: failed to write stdout"));
 }

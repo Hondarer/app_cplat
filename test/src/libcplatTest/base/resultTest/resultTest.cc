@@ -136,6 +136,7 @@ TEST_F(resultTest, only_ok_is_zero_and_all_errors_are_negative)
     // Assert
     EXPECT_EQ(0, CPLAT_OK);      // [確認_正常系] - CPLAT_OK が 0 であること。
     EXPECT_EQ(1, CPLAT_SKIPPED); // [確認_正常系] - CPLAT_SKIPPED が 1 であること。
+
     // [確認_正常系] - non_negative_count が 0U であること。(0 以上のエラー コードが存在しないことの確認)
     EXPECT_EQ(0U, non_negative_count);
     EXPECT_FALSE(error_codes.empty()); // [確認_正常系] - error_codes.empty() の戻り値が false であること。
@@ -151,12 +152,14 @@ TEST_F(resultTest, length_errors_map_to_buffer_too_small)
     // Act
     // [手順] - ENAMETOOLONG を指定して cplat_internal_result_from_errno() を呼び出す。
     const int name_too_long_result = cplat_internal_result_from_errno(ENAMETOOLONG);
+
     // [手順] - ERANGE を指定して cplat_internal_result_from_errno() を呼び出す。
     const int range_result = cplat_internal_result_from_errno(ERANGE);
 
     // Assert
     // [確認_正常系] - ENAMETOOLONG に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, name_too_long_result);
+
     // [確認_正常系] - ERANGE に対する cplat_internal_result_from_errno() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, range_result);
 }
@@ -196,6 +199,7 @@ TEST_F(resultTest, errno_values_map_to_expected_results)
     // Assert
     // [確認_正常系] - actual.size() の戻り値が cases.size() の戻り値と一致すること。
     ASSERT_EQ(cases.size(), actual.size());
+
     for (std::size_t index = 0U; index < cases.size(); ++index)
     {
         // [確認_正常系 回数=16] - cases[index].first に対する cplat_internal_result_from_errno() の戻り値が cases[index].second と一致すること。
@@ -270,12 +274,14 @@ TEST_F(resultTest, windows_unsupported_errors_map_to_unsupported)
     // Act
     // [手順] - ERROR_NOT_SUPPORTED を指定して cplat_internal_result_from_windows_error() を呼び出す。
     int not_supported_result = cplat_internal_result_from_windows_error(ERROR_NOT_SUPPORTED);
+
     // [手順] - ERROR_CALL_NOT_IMPLEMENTED を指定して cplat_internal_result_from_windows_error() を呼び出す。
     int not_implemented_result = cplat_internal_result_from_windows_error(ERROR_CALL_NOT_IMPLEMENTED);
 
     // Assert
     // [確認_正常系] - ERROR_NOT_SUPPORTED に対する cplat_internal_result_from_windows_error() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, not_supported_result);
+
     // [確認_正常系] - ERROR_CALL_NOT_IMPLEMENTED に対する cplat_internal_result_from_windows_error() の戻り値が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, not_implemented_result);
 }

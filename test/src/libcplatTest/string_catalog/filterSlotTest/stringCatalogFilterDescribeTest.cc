@@ -19,6 +19,7 @@ class stringCatalogFilterDescribeTest : public Test
     void SetUp() override
     {
         saved_language_ = cplat_string_catalog_get_language();
+
         // [状態確認] - cplat_string_catalog_filter_slot_create() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_create(
                                 filter_test_trace_catalog(), filter_test_trace_key_names(),
@@ -52,11 +53,14 @@ class stringCatalogFilterDescribeTest : public Test
         {
             return CPLAT_ERR_UNKNOWN;
         }
+
         if (cplat_string_catalog_filter_slot_apply(slot_, image, kImageSize, nullptr, 0U, nullptr) != CPLAT_OK)
         {
             return CPLAT_ERR_UNKNOWN;
         }
+
         (void)cplat_string_catalog_set_language(language);
+
         return cplat_string_catalog_filter_slot_describe_line(slot_, 0U, description_, sizeof(description_));
     }
 
@@ -76,9 +80,8 @@ TEST_F(stringCatalogFilterDescribeTest, disabled_line_is_not_described)
     // Pre-Assert
 
     // Act
-    actual_ret = describe(
-        "key == NO_SUCH_KEY",
-        CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE); // [手順] - 未解決のキー名を含む行を指定して describe() を呼び出す。
+    // [手順] - 未解決のキー名を含む行を指定して describe() を呼び出す。
+    actual_ret = describe("key == NO_SUCH_KEY", CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
 
     // Assert
     // [確認_異常系] - 未解決のキー名を含む場合の describe() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。

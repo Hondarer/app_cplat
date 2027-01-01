@@ -19,12 +19,13 @@ TEST_F(pathNameInternalTest, copy_path_name_text_returns_einval_for_null_path_ou
     // Pre-Assert
 
     // Act
-    int actual_ret = test_copy_path_name_text(nullptr, 16u, &err,
-                                              "."); // [手順] - test_copy_path_name_text() を呼び出す。
+    // [手順] - test_copy_path_name_text() を呼び出す。
+    int actual_ret = test_copy_path_name_text(nullptr, 16u, &err, ".");
 
     // Assert
     // [確認_異常系] - test_copy_path_name_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
@@ -39,12 +40,13 @@ TEST_F(pathNameInternalTest, copy_path_name_text_returns_einval_for_zero_path_si
     // Pre-Assert
 
     // Act
-    int actual_ret = test_copy_path_name_text(actual, 0u, &err,
-                                              "."); // [手順] - test_copy_path_name_text() を呼び出す。
+    // [手順] - test_copy_path_name_text() を呼び出す。
+    int actual_ret = test_copy_path_name_text(actual, 0u, &err, ".");
 
     // Assert
     // [確認_異常系] - test_copy_path_name_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
@@ -59,12 +61,13 @@ TEST_F(pathNameInternalTest, copy_path_name_text_returns_einval_for_null_text)
     // Pre-Assert
 
     // Act
-    int actual_ret = test_copy_path_name_text(actual, sizeof(actual), &err,
-                                              nullptr); // [手順] - test_copy_path_name_text() を呼び出す。
+    // [手順] - test_copy_path_name_text() を呼び出す。
+    int actual_ret = test_copy_path_name_text(actual, sizeof(actual), &err, nullptr);
 
     // Assert
     // [確認_異常系] - test_copy_path_name_text() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
@@ -79,8 +82,8 @@ TEST_F(pathNameInternalTest, copy_path_name_text_copies_text_into_buffer)
     // Pre-Assert
 
     // Act
-    int actual_ret = test_copy_path_name_text(actual, sizeof(actual), &err,
-                                              "."); // [手順] - test_copy_path_name_text() を呼び出す。
+    // [手順] - test_copy_path_name_text() を呼び出す。
+    int actual_ret = test_copy_path_name_text(actual, sizeof(actual), &err, ".");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - test_copy_path_name_text() の戻り値が CPLAT_OK であること。

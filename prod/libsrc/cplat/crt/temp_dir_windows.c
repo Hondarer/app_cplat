@@ -260,6 +260,7 @@ static int read_env(const wchar_t *name, wchar_t *stack_buffer, DWORD stack_capa
 
     cplat_free(*heap_out);
     *heap_out = NULL;
+
     return CPLAT_OK;
 }
 
@@ -362,6 +363,7 @@ static int get_long_env_temp_dir(wchar_t **dir_out, size_t *wchar_len_out, cplat
     {
         full_wchar_len = (size_t)written;
         total = full_wchar_len;
+
         if (full_stack[full_wchar_len - 1U] != L'\\' && full_stack[full_wchar_len - 1U] != L'/')
         {
             total += 1U;
@@ -379,6 +381,7 @@ static int get_long_env_temp_dir(wchar_t **dir_out, size_t *wchar_len_out, cplat
             cplat_free(value_heap);
             return cplat_internal_error_report_errno(detail_out, ENOMEM);
         }
+
         memcpy(full, full_stack, (full_wchar_len + 1U) * sizeof(wchar_t));
     }
     else
@@ -394,6 +397,7 @@ static int get_long_env_temp_dir(wchar_t **dir_out, size_t *wchar_len_out, cplat
     cplat_free(value_heap);
 
     total = full_wchar_len;
+
     if (full_wchar_len == 0U || (full[full_wchar_len - 1U] != L'\\' && full[full_wchar_len - 1U] != L'/'))
     {
         /* OS の関数の結果と同じく、末尾を区切りにする。領域は区切りの 1 要素を含めて確保済み。 */
@@ -403,6 +407,7 @@ static int get_long_env_temp_dir(wchar_t **dir_out, size_t *wchar_len_out, cplat
     }
 
     *dir_out = full;
+
     if (wchar_len_out != NULL)
     {
         *wchar_len_out = total;

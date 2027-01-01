@@ -53,27 +53,36 @@ TEST_F(hashtableVariableStringTest, supports_all_key_and_value_field_type_combin
             int actual_ret_too_small =
                 cplat_hashtable_find_value_copy(ht, key, copied, required_size - 1, &required_size);
             bool too_small_unchanged = true;
+
             for (unsigned char byte : copied)
             {
                 too_small_unchanged = too_small_unchanged && (byte == 0);
             }
+
             int actual_ret_copy = cplat_hashtable_find_value_copy(ht, key, copied, sizeof(copied), &required_size);
 
             // Assert
             // [確認_正常系 回数=3*3] - cplat_hashtable_create() の戻り値が CPLAT_OK であること。
             EXPECT_EQ(CPLAT_OK, actual_ret_create);
+
             // [確認_正常系 回数=3*3] - cplat_hashtable_add() の戻り値が CPLAT_OK であること。
             EXPECT_EQ(CPLAT_OK, actual_ret_add);
+
             // [確認_正常系 回数=3*3] - 必要サイズを問い合わせた cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
             EXPECT_EQ(CPLAT_OK, actual_ret_query);
+
             // [確認_正常系 回数=3*3] - required_size が sizeof(binary_value) と一致すること。(必要サイズが値の長さと一致することの確認)
             EXPECT_EQ(sizeof(binary_value), required_size);
+
             // [確認_異常系 回数=3*3] - 短いバッファーを渡した cplat_hashtable_find_value_copy() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
             EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_too_small);
+
             // [確認_正常系 回数=3*3] - too_small_unchanged が true であること。(短いバッファーでは内容が変更されないことの確認)
             EXPECT_TRUE(too_small_unchanged);
+
             // [確認_正常系 回数=3*3] - 十分なバッファーを渡した cplat_hashtable_find_value_copy() の戻り値が CPLAT_OK であること。
             EXPECT_EQ(CPLAT_OK, actual_ret_copy);
+
             // [確認_正常系 回数=3*3] - std::memcmp() の戻り値が 0 であること。(複製内容が binary_value と一致したことの確認)
             EXPECT_EQ(0, std::memcmp(binary_value, copied, sizeof(binary_value)));
 

@@ -17,6 +17,7 @@ extern "C" int prompt_platform_os_get_size(int *cols, int *rows)
 {
     *cols = size_cols;
     *rows = size_rows;
+
     return size_result;
 }
 extern "C" int prompt_platform_os_enter_raw(prompt_platform_context *)
@@ -53,6 +54,7 @@ TEST_F(promptPlatformTest, dimensions_are_validated_independently)
 {
     // Arrange
     const int values[][4] = {{120, 40, 120, 40}, {0, 40, 80, 40}, {120, 0, 120, 24}, {-1, -1, 80, 24}};
+
     // Pre-Assert
     // Act / Assert
     for (const auto &value : values)
@@ -75,9 +77,11 @@ TEST_F(promptPlatformTest, failed_size_query_uses_both_defaults)
     size_result = -1;
     int cols;
     int rows;
+
     // Pre-Assert
     // Act
     prompt_platform_get_size(&cols, &rows); // [手順] - 取得失敗を正規化する。
+
     // Assert
     EXPECT_EQ(80, cols); // [確認_異常系] - 幅が既定値になること。
     EXPECT_EQ(24, rows); // [確認_異常系] - 高さが既定値になること。
@@ -89,6 +93,7 @@ TEST_F(promptPlatformTest, acquisition_distinguishes_fallback_and_unrestored_sta
 {
     // Arrange
     const int cases[][6] = {{0, 0, 0, 0, 1, 1}, {-1, 0, 0, -1, 0, 1}, {0, -1, 0, 1, 1, 2}, {0, -1, -1, -1, 1, 2}};
+
     // Pre-Assert
     // Act / Assert
     for (const auto &value : cases)
@@ -112,6 +117,7 @@ TEST_F(promptPlatformTest, tty_requires_both_streams)
 {
     // Arrange
     NiceMock<Mock_cplat> mock;
+
     // Pre-Assert
     // [Pre-Assert確認_正常系] - 入力非端末、出力非端末、両方端末の順に 5 回判定すること。
     // [Pre-Assert手順] - cplat_isatty() から 1 回目は 0、2 回目は 1、3 回目は 0、4 回目は 1、5 回目は 1 を返す。
@@ -121,10 +127,12 @@ TEST_F(promptPlatformTest, tty_requires_both_streams)
         .WillOnce(Return(0))
         .WillOnce(Return(1))
         .WillOnce(Return(1));
+
     // Act
     int input_not_tty = prompt_platform_is_tty();  // [手順] - 入力が非端末の結果を取得する。
     int output_not_tty = prompt_platform_is_tty(); // [手順] - 出力が非端末の結果を取得する。
     int both = prompt_platform_is_tty();           // [手順] - 両方端末の結果を取得する。
+
     // Assert
     EXPECT_EQ(0, input_not_tty);  // [確認_正常系] - 入力非端末なら無効であること。
     EXPECT_EQ(0, output_not_tty); // [確認_正常系] - 出力非端末なら無効であること。

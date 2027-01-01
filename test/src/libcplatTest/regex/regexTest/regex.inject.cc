@@ -13,6 +13,7 @@ unsigned int lookup_classname(const wchar_t *name, bool icase)
 {
     regex_traits traits;
     const std::wstring value(name);
+
     return traits.lookup_classname(value.cbegin(), value.cend(), icase);
 }
 
@@ -38,6 +39,7 @@ std::wstring transform(const wchar_t *text)
 {
     regex_traits traits;
     const std::wstring value(text);
+
     return traits.transform(value.cbegin(), value.cend());
 }
 
@@ -51,6 +53,7 @@ std::wstring transform_primary(const wchar_t *text)
 {
     regex_traits traits;
     const std::wstring value(text);
+
     return traits.transform_primary(value.cbegin(), value.cend());
 }
 
@@ -58,6 +61,7 @@ std::wstring lookup_collatename(const wchar_t *text)
 {
     regex_traits traits;
     const std::wstring value(text);
+
     return traits.lookup_collatename(value.cbegin(), value.cend());
 }
 
@@ -65,6 +69,7 @@ std::string imbue(const wchar_t *text)
 {
     (void)text;
     regex_traits traits;
+
     return traits.imbue(std::locale::classic()).name();
 }
 

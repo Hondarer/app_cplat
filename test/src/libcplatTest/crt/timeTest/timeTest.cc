@@ -40,8 +40,8 @@ TEST_F(timeTest, gmtime_null_tm)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_gmtime(nullptr, &epoch); // [手順] - 出力構造体に nullptr を渡して cplat_gmtime() を呼び出す。
+    // [手順] - 出力構造体に nullptr を渡して cplat_gmtime() を呼び出す。
+    int actual_ret = cplat_gmtime(nullptr, &epoch);
 
     // Assert
     // [確認_異常系] - cplat_gmtime() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -112,16 +112,22 @@ TEST_F(timeTest, gmtime_zeroes_tm_when_platform_conversion_fails)
     // Assert
     // [確認_異常系] - cplat_gmtime() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret);
+
     // [確認_異常系] - utc_tm.tm_year が 0 であること。(出力構造体がゼロ クリアされたことの確認)
     EXPECT_EQ(0, utc_tm.tm_year);
+
     // [確認_異常系] - utc_tm.tm_mon が 0 であること。(出力構造体がゼロ クリアされたことの確認)
     EXPECT_EQ(0, utc_tm.tm_mon);
+
     // [確認_異常系] - utc_tm.tm_mday が 0 であること。(出力構造体がゼロ クリアされたことの確認)
     EXPECT_EQ(0, utc_tm.tm_mday);
+
     // [確認_異常系] - utc_tm.tm_hour が 0 であること。(出力構造体がゼロ クリアされたことの確認)
     EXPECT_EQ(0, utc_tm.tm_hour);
+
     // [確認_異常系] - utc_tm.tm_min が 0 であること。(出力構造体がゼロ クリアされたことの確認)
     EXPECT_EQ(0, utc_tm.tm_min);
+
     // [確認_異常系] - utc_tm.tm_sec が 0 であること。(出力構造体がゼロ クリアされたことの確認)
     EXPECT_EQ(0, utc_tm.tm_sec);
 }
@@ -152,16 +158,22 @@ TEST_F(timeTest, localtime_matches_platform_result)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_localtime); // [確認_正常系] - cplat_localtime() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - actual_tm.tm_year が expected_tm.tm_year と一致すること。
     EXPECT_EQ(expected_tm.tm_year, actual_tm.tm_year);
+
     // [確認_正常系] - actual_tm.tm_mon が expected_tm.tm_mon と一致すること。
     EXPECT_EQ(expected_tm.tm_mon, actual_tm.tm_mon);
+
     // [確認_正常系] - actual_tm.tm_mday が expected_tm.tm_mday と一致すること。
     EXPECT_EQ(expected_tm.tm_mday, actual_tm.tm_mday);
+
     // [確認_正常系] - actual_tm.tm_hour が expected_tm.tm_hour と一致すること。
     EXPECT_EQ(expected_tm.tm_hour, actual_tm.tm_hour);
+
     // [確認_正常系] - actual_tm.tm_min が expected_tm.tm_min と一致すること。
     EXPECT_EQ(expected_tm.tm_min, actual_tm.tm_min);
+
     // [確認_正常系] - actual_tm.tm_sec が expected_tm.tm_sec と一致すること。
     EXPECT_EQ(expected_tm.tm_sec, actual_tm.tm_sec);
 }
@@ -175,8 +187,8 @@ TEST_F(timeTest, localtime_null_tm)
     // Pre-Assert
 
     // Act
-    int actual_ret_localtime =
-        cplat_localtime(nullptr, &epoch); // [手順] - 出力構造体に nullptr を渡して cplat_localtime() を呼び出す。
+    // [手順] - 出力構造体に nullptr を渡して cplat_localtime() を呼び出す。
+    int actual_ret_localtime = cplat_localtime(nullptr, &epoch);
 
     // Assert
     // [確認_異常系] - cplat_localtime() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -192,8 +204,8 @@ TEST_F(timeTest, localtime_null_time)
     // Pre-Assert
 
     // Act
-    int actual_ret_localtime =
-        cplat_localtime(&local_tm, nullptr); // [手順] - 時刻に nullptr を渡して cplat_localtime() を呼び出す。
+    // [手順] - 時刻に nullptr を渡して cplat_localtime() を呼び出す。
+    int actual_ret_localtime = cplat_localtime(&local_tm, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_localtime() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -222,22 +234,28 @@ TEST_F(timeTest, localtime_zeroes_tm_when_platform_conversion_fails)
 #endif
 
     // Act
-    int actual_ret_localtime =
-        cplat_localtime(&local_tm, &epoch); // [手順] - OS の変換失敗を注入して cplat_localtime() を呼び出す。
+    // [手順] - OS の変換失敗を注入して cplat_localtime() を呼び出す。
+    int actual_ret_localtime = cplat_localtime(&local_tm, &epoch);
 
     // Assert
     // [確認_異常系] - cplat_localtime() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_localtime);
+
     // [確認_異常系] - local_tm.tm_year が 0 であること。(出力構造体がゼロ クリアされたことの確認)
     EXPECT_EQ(0, local_tm.tm_year);
+
     // [確認_異常系] - local_tm.tm_mon が 0 であること。(出力構造体がゼロ クリアされたことの確認)
     EXPECT_EQ(0, local_tm.tm_mon);
+
     // [確認_異常系] - local_tm.tm_mday が 0 であること。(出力構造体がゼロ クリアされたことの確認)
     EXPECT_EQ(0, local_tm.tm_mday);
+
     // [確認_異常系] - local_tm.tm_hour が 0 であること。(出力構造体がゼロ クリアされたことの確認)
     EXPECT_EQ(0, local_tm.tm_hour);
+
     // [確認_異常系] - local_tm.tm_min が 0 であること。(出力構造体がゼロ クリアされたことの確認)
     EXPECT_EQ(0, local_tm.tm_min);
+
     // [確認_異常系] - local_tm.tm_sec が 0 であること。(出力構造体がゼロ クリアされたことの確認)
     EXPECT_EQ(0, local_tm.tm_sec);
 }
@@ -263,6 +281,7 @@ TEST_F(timeTest, ctime_success_epoch)
     len = strlen(buf);
     EXPECT_GE(len, (size_t)24); // [確認_正常系] - len が 24 以上であること。(変換結果が 24 文字以上であることの確認)
     EXPECT_LE(len, (size_t)25); // [確認_正常系] - len が 25 以下であること。(変換結果が 25 文字以下であることの確認)
+
     // [確認_正常系] - buf[len - 1] が '\n' であること。(変換結果が改行で終わることの確認)
     EXPECT_EQ('\n', buf[len - 1]);
 }
@@ -293,6 +312,7 @@ TEST_F(timeTest, ctime_matches_platform_result)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_ctime); // [確認_正常系] - cplat_ctime() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - actual が expected と一致すること。(OS の ctime 系関数の結果と一致することの確認)
     EXPECT_STREQ(expected, actual);
 }
@@ -306,8 +326,8 @@ TEST_F(timeTest, ctime_null_buf)
     // Pre-Assert
 
     // Act
-    int actual_ret_ctime =
-        cplat_ctime(nullptr, 26, &epoch); // [手順] - 出力バッファーに nullptr を渡して cplat_ctime() を呼び出す。
+    // [手順] - 出力バッファーに nullptr を渡して cplat_ctime() を呼び出す。
+    int actual_ret_ctime = cplat_ctime(nullptr, 26, &epoch);
 
     // Assert
     // [確認_異常系] - cplat_ctime() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -324,8 +344,8 @@ TEST_F(timeTest, ctime_null_time_zeroes_buf)
     // Pre-Assert
 
     // Act
-    int actual_ret_ctime =
-        cplat_ctime(buf, sizeof(buf), nullptr); // [手順] - 時刻に nullptr を渡して cplat_ctime() を呼び出す。
+    // [手順] - 時刻に nullptr を渡して cplat_ctime() を呼び出す。
+    int actual_ret_ctime = cplat_ctime(buf, sizeof(buf), nullptr);
 
     // Assert
     // [確認_異常系] - cplat_ctime() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -350,8 +370,8 @@ TEST_F(timeTest, ctime_small_buf_zeroes_buf)
     // Pre-Assert
 
     // Act
-    int actual_ret_ctime =
-        cplat_ctime(buf, sizeof(buf), &epoch); // [手順] - サイズ 25 のバッファーを渡して cplat_ctime() を呼び出す。
+    // [手順] - サイズ 25 のバッファーを渡して cplat_ctime() を呼び出す。
+    int actual_ret_ctime = cplat_ctime(buf, sizeof(buf), &epoch);
 
     // Assert
     // [確認_異常系] - cplat_ctime() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -377,8 +397,8 @@ TEST_F(timeTest, ctime_succeeds_with_public_buffer_size)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_ctime(buf, sizeof(buf), &epoch); // [手順] - 配列の sizeof を渡して cplat_ctime() を呼び出す。
+    // [手順] - 配列の sizeof を渡して cplat_ctime() を呼び出す。
+    int actual_ret = cplat_ctime(buf, sizeof(buf), &epoch);
 
     // Assert
     // [確認_正常系] - CPLAT_CTIME_TEXT_SIZE が 26 以上であること。(推奨サイズが改行と終端を含む必要量を満たすことの確認)
@@ -386,6 +406,7 @@ TEST_F(timeTest, ctime_succeeds_with_public_buffer_size)
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_ctime() の戻り値が CPLAT_OK であること。
     len = strlen(buf);
     EXPECT_LE(len, (size_t)25); // [確認_正常系] - len が 25 以下であること。(終端が配列内に書き込まれたことの確認)
+
     // [確認_正常系] - buf[len - 1] が '\n' であること。(変換結果が改行で終わることの確認)
     EXPECT_EQ('\n', buf[len - 1]);
 }
@@ -401,8 +422,8 @@ TEST_F(timeTest, ctime_zero_buf_size_fails_without_write)
     // Pre-Assert
 
     // Act
-    int actual_ret_ctime =
-        cplat_ctime(buf, 0, &epoch); // [手順] - バッファー サイズに 0 を渡して cplat_ctime() を呼び出す。
+    // [手順] - バッファー サイズに 0 を渡して cplat_ctime() を呼び出す。
+    int actual_ret_ctime = cplat_ctime(buf, 0, &epoch);
 
     // Assert
     // [確認_異常系] - cplat_ctime() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。

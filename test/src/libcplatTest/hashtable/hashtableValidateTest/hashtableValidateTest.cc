@@ -38,6 +38,7 @@ size_t hash_string_mod(const char *key, size_t capacity)
     {
         hash = ((hash << 5) + hash) + static_cast<uint64_t>(c);
     }
+
     return static_cast<size_t>(hash) % capacity;
 }
 
@@ -54,6 +55,7 @@ const char *find_colliding_key(const char *base, size_t capacity)
             return candidates[i];
         }
     }
+
     return nullptr;
 }
 
@@ -73,8 +75,8 @@ TEST_F(hashtableValidateTest, rejects_null_handle)
     // Pre-Assert
 
     // Act
-    int actual_ret =
-        cplat_hashtable_validate(nullptr); // [手順] - nullptr を指定して cplat_hashtable_validate() を呼び出す。
+    // [手順] - nullptr を指定して cplat_hashtable_validate() を呼び出す。
+    int actual_ret = cplat_hashtable_validate(nullptr);
 
     // Assert
     // [確認_異常系] - nullptr を渡した cplat_hashtable_validate() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -123,12 +125,12 @@ TEST_F(hashtableValidateTest, detects_link_cycle)
 
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
-    (void)cplat_hashtable_insert_direct(
-        ht, 1, "a", 1, value.data(), &k_insert_timestamp,
-        1); // [手順] - レコード 1 を指定して cplat_hashtable_insert_direct() を呼び出す。
-    (void)cplat_hashtable_insert_direct(
-        ht, 2, peer, 1, value.data(), &k_insert_timestamp,
-        2); // [手順] - 同一バケットのレコード 2 を指定して cplat_hashtable_insert_direct() を呼び出す。
+
+    // [手順] - レコード 1 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 1, "a", 1, value.data(), &k_insert_timestamp, 1);
+
+    // [手順] - 同一バケットのレコード 2 を指定して cplat_hashtable_insert_direct() を呼び出す。
+    (void)cplat_hashtable_insert_direct(ht, 2, peer, 1, value.data(), &k_insert_timestamp, 2);
     *test_hashtable_entry_next(ht, 0) = 2; // [手順] - レコード 1 の次リンクをレコード 2 へ向け、2 件の循環にする。
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
@@ -150,8 +152,9 @@ TEST_F(hashtableValidateTest, detects_duplicate_visit)
 
     fill_config(&config, 2, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);       // [状態] - capacity 2 の設定を用意する。
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht); // [状態] - テーブルを構築しておく。
-    (void)cplat_hashtable_add(ht, "a", value.data(),
-                              CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - レコード 1 を使用中にする。
+
+    // [状態] - レコード 1 を使用中にする。
+    (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     test_hashtable_bucket_head(ht)[0] = 1; // [状態] - バケット 0 からもレコード 1 を指させる。
     test_hashtable_bucket_head(ht)[1] = 1; // [状態] - バケット 1 からもレコード 1 を指させる。
 
@@ -202,9 +205,10 @@ TEST_F(hashtableValidateTest, detects_key_without_terminator)
 
     fill_config(&config, 2, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);       // [状態] - key_size 8 の設定を用意する。
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht); // [状態] - テーブルを構築しておく。
-    (void)cplat_hashtable_add(ht, "a", value.data(),
-                              CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - レコード 1 に文字列キーを格納する。
-    std::memset(test_hashtable_entry_key(ht, 0), 'x', 8);             // [状態] - 格納キーを NUL 無しで埋め尽くす。
+
+    // [状態] - レコード 1 に文字列キーを格納する。
+    (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+    std::memset(test_hashtable_entry_key(ht, 0), 'x', 8); // [状態] - 格納キーを NUL 無しで埋め尽くす。
 
     // Pre-Assert
 
@@ -232,6 +236,7 @@ TEST_F(hashtableValidateTest, detects_hash_mismatch)
 
     fill_config(&config, 2, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING); // [状態] - capacity 2 の設定を用意する。
     idx_a = hash_string_mod("a", 2);
+
     for (i = 0; i < 26; i++) // [状態] - "a" と異なるバケットに割り当てられる 1 文字キーを探す。
     {
         char candidate_key[2] = {static_cast<char>('b' + i), 0};
@@ -249,12 +254,13 @@ TEST_F(hashtableValidateTest, detects_hash_mismatch)
 
     // Act
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
-    (void)cplat_hashtable_add(
-        ht, "a", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [手順] - "a" を指定して cplat_hashtable_add() を呼び出す。
+
+    // [手順] - "a" を指定して cplat_hashtable_add() を呼び出す。
+    (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     std::memset(test_hashtable_entry_key(ht, 0), 0, 8);
-    std::memcpy(test_hashtable_entry_key(ht, 0), mismatched_key,
-                std::strlen(mismatched_key) + 1);  // [手順] - バケットは変えず格納キーだけを差し替える。
+
+    // [手順] - バケットは変えず格納キーだけを差し替える。
+    std::memcpy(test_hashtable_entry_key(ht, 0), mismatched_key, std::strlen(mismatched_key) + 1);
     int actual_ret = cplat_hashtable_validate(ht); // [手順] - cplat_hashtable_validate() を呼び出す。
 
     // Assert
@@ -275,8 +281,9 @@ TEST_F(hashtableValidateTest, detects_next_link_out_of_range)
 
     fill_config(&config, 2, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);       // [状態] - capacity 2 の設定を用意する。
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht); // [状態] - テーブルを構築しておく。
-    (void)cplat_hashtable_add(ht, "a", value.data(),
-                              CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - レコード 1 を使用中にする。
+
+    // [状態] - レコード 1 を使用中にする。
+    (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     *test_hashtable_entry_next(ht, 0) = 99; // [状態] - 次リンクへ capacity を超える値を書き込む。
 
     // Pre-Assert
@@ -324,8 +331,9 @@ TEST_F(hashtableValidateTest, detects_next_empty_mismatch)
     cplat_hashtable *ht = nullptr;
 
     fill_config(&config, 2, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING); // [状態] - capacity 2 の設定を用意する。
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht);    // [状態] - 何も追加せずテーブルを構築する (next_empty は 1)。
+
+    // [状態] - 何も追加せずテーブルを構築する (next_empty は 1)。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
     test_hashtable_set_next_empty(ht, 2); // [状態] - next_empty を実際の最小空きスロットと異なる値へ書き換える。
 
     // Pre-Assert
@@ -351,10 +359,10 @@ TEST_F(hashtableValidateTest, detects_in_use_count_mismatch)
 
     fill_config(&config, 2, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);       // [状態] - capacity 2 の設定を用意する。
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht); // [状態] - テーブルを構築しておく。
-    (void)cplat_hashtable_add(
-        ht, "a", value.data(),
-        CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 1 件追加する (in_use_count は 1 になる)。
-    test_hashtable_set_counts(ht, 2, 0);        // [状態] - in_use_count を実際のスロット状態と異なる値へ書き換える。
+
+    // [状態] - 1 件追加する (in_use_count は 1 になる)。
+    (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
+    test_hashtable_set_counts(ht, 2, 0); // [状態] - in_use_count を実際のスロット状態と異なる値へ書き換える。
 
     // Pre-Assert
 
@@ -379,8 +387,7 @@ TEST_F(hashtableValidateTest, detects_deleted_count_mismatch)
 
     fill_config(&config, 2, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);       // [状態] - capacity 2 の設定を用意する。
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht); // [状態] - テーブルを構築しておく。
-    (void)cplat_hashtable_add(ht, "a", value.data(),
-                              CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 1 件追加する。
+    (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 1 件追加する。
     (void)cplat_hashtable_delete(ht, "a"); // [状態] - 削除する (in_use_count は 0、deleted_count は 1 になる)。
     test_hashtable_set_counts(ht, 0, 2); // [状態] - in_use_count は正しいまま、deleted_count だけ異なる値へ書き換える。
 
@@ -417,6 +424,7 @@ cplat_hashtable_config variable_value_config(size_t capacity, size_t value_stora
     config.key_size = 8;
     config.value_storage_size = value_storage_size;
     config.lifetime = 5;
+
     return config;
 }
 
@@ -433,13 +441,14 @@ struct free_block_entry
 TEST_F(hashtableValidateTest, detects_free_block_overlapping_a_live_block)
 {
     // Arrange
-    cplat_hashtable_config config =
-        variable_value_config(4, 32); // [状態] - capacity 4、値ストレージ 32 バイトの設定を用意する。
+    // [状態] - capacity 4、値ストレージ 32 バイトの設定を用意する。
+    cplat_hashtable_config config = variable_value_config(4, 32);
     cplat_hashtable *ht = nullptr;
 
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht); // [状態] - テーブルを構築しておく。
-    (void)cplat_hashtable_add(ht, "a", "1111",
-                              CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 5 バイトの値を 1 件追加する。
+
+    // [状態] - 5 バイトの値を 1 件追加する。
+    (void)cplat_hashtable_add(ht, "a", "1111", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     free_block_entry *free_blocks = static_cast<free_block_entry *>(test_hashtable_value_free_list(ht));
     free_blocks[0].offset = 0; // [状態] - 末尾の空きブロックの先頭を 0 へ書き換え、使用中ブロックと重ねる。
 
@@ -460,13 +469,14 @@ TEST_F(hashtableValidateTest, detects_free_block_overlapping_a_live_block)
 TEST_F(hashtableValidateTest, detects_free_list_total_mismatch)
 {
     // Arrange
-    cplat_hashtable_config config =
-        variable_value_config(4, 32); // [状態] - capacity 4、値ストレージ 32 バイトの設定を用意する。
+    // [状態] - capacity 4、値ストレージ 32 バイトの設定を用意する。
+    cplat_hashtable_config config = variable_value_config(4, 32);
     cplat_hashtable *ht = nullptr;
 
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht); // [状態] - テーブルを構築しておく。
-    (void)cplat_hashtable_add(ht, "a", "1111",
-                              CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 5 バイトの値を 1 件追加する。
+
+    // [状態] - 5 バイトの値を 1 件追加する。
+    (void)cplat_hashtable_add(ht, "a", "1111", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     free_block_entry *free_blocks = static_cast<free_block_entry *>(test_hashtable_value_free_list(ht));
     free_blocks[0].size -= 1u; // [状態] - 末尾の空きブロックを 1 バイト縮め、空きの合計を実態と食い違わせる。
 
@@ -487,13 +497,14 @@ TEST_F(hashtableValidateTest, detects_free_list_total_mismatch)
 TEST_F(hashtableValidateTest, detects_adjacent_free_blocks_left_unmerged)
 {
     // Arrange
-    cplat_hashtable_config config =
-        variable_value_config(4, 32); // [状態] - capacity 4、値ストレージ 32 バイトの設定を用意する。
+    // [状態] - capacity 4、値ストレージ 32 バイトの設定を用意する。
+    cplat_hashtable_config config = variable_value_config(4, 32);
     cplat_hashtable *ht = nullptr;
 
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht); // [状態] - テーブルを構築しておく。
-    (void)cplat_hashtable_add(ht, "a", "1111",
-                              CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 5 バイトの値を 1 件追加する。
+
+    // [状態] - 5 バイトの値を 1 件追加する。
+    (void)cplat_hashtable_add(ht, "a", "1111", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     free_block_entry *free_blocks = static_cast<free_block_entry *>(test_hashtable_value_free_list(ht));
     free_blocks[0].offset = 5;
     free_blocks[0].size = 10;
@@ -518,13 +529,14 @@ TEST_F(hashtableValidateTest, detects_adjacent_free_blocks_left_unmerged)
 TEST_F(hashtableValidateTest, detects_free_count_beyond_upper_bound)
 {
     // Arrange
-    cplat_hashtable_config config =
-        variable_value_config(4, 32); // [状態] - capacity 4、値ストレージ 32 バイトの設定を用意する。
+    // [状態] - capacity 4、値ストレージ 32 バイトの設定を用意する。
+    cplat_hashtable_config config = variable_value_config(4, 32);
     cplat_hashtable *ht = nullptr;
 
     (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht); // [状態] - テーブルを構築しておく。
-    test_hashtable_set_value_free_count(ht,
-                                        6); // [状態] - 空きブロックの個数を上限 capacity + 1 より大きい値へ書き換える。
+
+    // [状態] - 空きブロックの個数を上限 capacity + 1 より大きい値へ書き換える。
+    test_hashtable_set_value_free_count(ht, 6);
 
     // Pre-Assert
 

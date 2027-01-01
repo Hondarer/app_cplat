@@ -20,6 +20,7 @@ class stringCatalogFilterPatternTest : public Test
 {
   protected:
     unsigned char image_[kImageSize];
+
     /** 組み立てた文字列の格納先です。 */
     char dest_[kDestSize];
     cplat_string_catalog_filter_slot *slot_ = nullptr;
@@ -31,6 +32,7 @@ class stringCatalogFilterPatternTest : public Test
     {
         saved_language_ = cplat_string_catalog_get_language();
         std::memset(image_, 0, sizeof(image_));
+
         // [状態確認] - filter_test_trace_create_filter() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kLineCapacity, kLineSize, &slot_));
     }
@@ -52,9 +54,11 @@ class stringCatalogFilterPatternTest : public Test
 
         // [確認_正常系] - compile_single_line() の戻り値が CPLAT_OK であること。
         EXPECT_EQ(CPLAT_OK, compile_single_line(text, image_));
+
         // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
         EXPECT_EQ(CPLAT_OK,
                   cplat_string_catalog_filter_slot_apply(slot_, image_, sizeof(image_), nullptr, 0U, &invalid_count));
+
         return invalid_count;
     }
     // [サブ手順終了]
@@ -69,6 +73,7 @@ class stringCatalogFilterPatternTest : public Test
         EXPECT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_format(
                                 slot_, dest_, sizeof(dest_), &matched, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, (uint32_t)0U,
                                 (uint64_t)1U, job_name, (int32_t)3, FILTER_TEST_CONTEXT_ARGS(7)));
+
         return matched;
     }
     // [サブ手順終了]
@@ -80,6 +85,7 @@ class stringCatalogFilterPatternTest : public Test
 
         // [確認_正常系] - cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_OK であること。
         EXPECT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_test(slot_, string_key, &state));
+
         return state;
     }
     // [サブ手順終了]
@@ -92,6 +98,7 @@ TEST_F(stringCatalogFilterPatternTest, pattern_is_described_in_both_languages)
     // Arrange
     char actual_japanese[512];
     char actual_neutral[512];
+
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.apply_line]
     // [状態] - パターンを適用する。
     // 条件式のコンパイルと適用が成功すること。
@@ -102,19 +109,20 @@ TEST_F(stringCatalogFilterPatternTest, pattern_is_described_in_both_languages)
 
     // Act
     (void)cplat_string_catalog_set_language(CPLAT_STRING_CATALOG_LANGUAGE_JAPANESE);
-    int actual_ret_japanese = cplat_string_catalog_filter_slot_describe_line(
-        slot_, 0U, actual_japanese,
-        sizeof(
-            actual_japanese)); // [手順] - 日本語を設定した状態で cplat_string_catalog_filter_slot_describe_line() を呼び出す。
+
+    // [手順] - 日本語を設定した状態で cplat_string_catalog_filter_slot_describe_line() を呼び出す。
+    int actual_ret_japanese =
+        cplat_string_catalog_filter_slot_describe_line(slot_, 0U, actual_japanese, sizeof(actual_japanese));
     (void)cplat_string_catalog_set_language(CPLAT_STRING_CATALOG_LANGUAGE_NEUTRAL);
-    int actual_ret_neutral = cplat_string_catalog_filter_slot_describe_line(
-        slot_, 0U, actual_neutral,
-        sizeof(
-            actual_neutral)); // [手順] - ニュートラル言語を設定した状態で cplat_string_catalog_filter_slot_describe_line() を呼び出す。
+
+    // [手順] - ニュートラル言語を設定した状態で cplat_string_catalog_filter_slot_describe_line() を呼び出す。
+    int actual_ret_neutral =
+        cplat_string_catalog_filter_slot_describe_line(slot_, 0U, actual_neutral, sizeof(actual_neutral));
 
     // Assert
     // [確認_正常系] - 日本語で説明した cplat_string_catalog_filter_slot_describe_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_japanese);
+
     // [確認_正常系] - ニュートラル言語で説明した cplat_string_catalog_filter_slot_describe_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_neutral);
     EXPECT_NE(nullptr,

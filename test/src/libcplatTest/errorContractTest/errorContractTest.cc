@@ -208,6 +208,7 @@ TEST_F(errorContractTest, all_detail_out_apis_accept_null)
     // Assert
     // [確認_正常系] - tls_set_results.size() の戻り値が cases.size() の戻り値と一致すること。
     EXPECT_EQ(cases.size(), tls_set_results.size());
+
     for (std::size_t index = 0U; index < cases.size(); ++index)
     {
         if (cases[index].expected_tls_set >= 0)
@@ -235,6 +236,7 @@ TEST_F(errorContractTest, real_api_records_failure_and_clears_it_on_success)
     // [手順] - 詳細エラー出力なしで存在しないファイルを指定して cplat_fopen() を呼び出す。
     FILE *missing = cplat_fopen("cplat_error_tls_missing_file", "rb", nullptr);
     cplat_error_get_last(&failure_error); // [手順] - 失敗直後の状態で cplat_error_get_last() を呼び出す。
+
     // [手順] - 詳細エラー出力なしで cplat_fopen_temp() を呼び出す。
     FILE *existing = cplat_fopen_temp("err", "w+b", temp_path, sizeof(temp_path), nullptr);
     cplat_error_get_last(&success_error); // [手順] - 成功直後の状態で cplat_error_get_last() を呼び出す。
@@ -242,9 +244,11 @@ TEST_F(errorContractTest, real_api_records_failure_and_clears_it_on_success)
     // Assert
     // [確認_異常系] - 存在しないファイルに対する cplat_fopen() の戻り値が nullptr であること。
     EXPECT_EQ(nullptr, missing);
+
     // [確認_異常系] - CPLAT_CAUSE_NOT_FOUND に対する失敗直後の cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&failure_error, CPLAT_CAUSE_NOT_FOUND));
     ASSERT_NE(nullptr, existing); // [確認_正常系] - cplat_fopen_temp() の戻り値が nullptr 以外であること。
+
     // [確認_正常系] - 成功直後の cplat_error_is_set() の戻り値が 0 であること。(TLS 詳細エラーが空であることの確認)
     EXPECT_EQ(0, cplat_error_is_set(&success_error));
 
@@ -272,6 +276,7 @@ TEST_F(errorContractTest, nested_paths_equal_success_clears_previous_failure)
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_path_equal() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(1, equal);         // [確認_正常系] - equal が 1 であること。(同じパスの比較結果が一致であることの確認)
+
     // [確認_正常系] - ネストした成功後の cplat_error_is_set() の戻り値が 0 であること。(TLS 詳細エラーが空であることの確認)
     EXPECT_EQ(0, cplat_error_is_set(&last_error));
 }
@@ -296,33 +301,43 @@ TEST_F(errorContractTest, last_error_is_isolated_between_threads)
     // [手順] - NOT_FOUND を記録する関数を指定して cplat_thread_create() を呼び出す。
     const int create_not_found_result =
         cplat_thread_create(&not_found_thread, record_thread_local_error, &not_found_case);
+
     // [手順] - INVALID_ARGUMENT を記録する関数を指定して cplat_thread_create() を呼び出す。
     const int create_invalid_result = cplat_thread_create(&invalid_thread, record_thread_local_error, &invalid_case);
+
     if (create_not_found_result == CPLAT_OK)
     {
         // [手順] - NOT_FOUND スレッドを指定して cplat_thread_join() を呼び出す。
         cplat_thread_join(not_found_thread, cplat_test_timespan_infinity());
     }
+
     if (create_invalid_result == CPLAT_OK)
     {
         // [手順] - INVALID_ARGUMENT スレッドを指定して cplat_thread_join() を呼び出す。
         cplat_thread_join(invalid_thread, cplat_test_timespan_infinity());
     }
+
     cplat_error_get_last(&main_error); // [手順] - 子スレッド終了後の状態で cplat_error_get_last() を呼び出す。
 
     // Assert
     // [確認_正常系] - NOT_FOUND スレッドを起動した cplat_thread_create() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, create_not_found_result);
+
     // [確認_正常系] - INVALID_ARGUMENT スレッドを起動した cplat_thread_create() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, create_invalid_result);
+
     // [確認_正常系] - not_found_case.call_completed が 1 であること。(NOT_FOUND スレッドが詳細エラーの取得を完了したことの確認)
     EXPECT_EQ(1, not_found_case.call_completed);
+
     // [確認_正常系] - invalid_case.call_completed が 1 であること。(INVALID_ARGUMENT スレッドが詳細エラーの取得を完了したことの確認)
     EXPECT_EQ(1, invalid_case.call_completed);
+
     // [確認_正常系] - NOT_FOUND スレッドの CPLAT_CAUSE_NOT_FOUND に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&not_found_case.observed_error, CPLAT_CAUSE_NOT_FOUND));
+
     // [確認_正常系] - INVALID_ARGUMENT スレッドの CPLAT_CAUSE_INVALID_ARGUMENT に対する cplat_error_is() の戻り値が 1 であること。
     EXPECT_EQ(1, cplat_error_is(&invalid_case.observed_error, CPLAT_CAUSE_INVALID_ARGUMENT));
+
     // [確認_正常系] - 子スレッド終了後のメイン スレッドの cplat_error_is_set() の戻り値が 0 であること。(TLS 詳細エラーが空のままであることの確認)
     EXPECT_EQ(0, cplat_error_is_set(&main_error));
 }

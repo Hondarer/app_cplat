@@ -21,16 +21,20 @@ TEST(hashtableValidateTestSupplement, validates_deleted_binary_and_variable_fiel
     bin_cfg.lifetime = 5;
 
     cplat_hashtable *ht_bin = nullptr;
+
     // [状態] - バイナリ キーのテーブルを作成する。
     // [状態確認] - cplat_hashtable_create() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_create(&bin_cfg, nullptr, 0, nullptr, 0, &ht_bin));
     const uint32_t v = 7U;
+
     // [状態] - キー「abc」の長さを指定して登録する。
     // [状態確認] - cplat_hashtable_add_with_key_size() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add_with_key_size(ht_bin, "abc", 3, &v, CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+
     // [状態] - キー「def」の長さを指定して登録する。
     // [状態確認] - cplat_hashtable_add_with_key_size() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add_with_key_size(ht_bin, "def", 3, &v, CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+
     // [状態] - キー「def」の長さを指定して削除する。
     // [状態確認] - cplat_hashtable_delete_with_key_size() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete_with_key_size(ht_bin, "def", 3));
@@ -45,15 +49,19 @@ TEST(hashtableValidateTestSupplement, validates_deleted_binary_and_variable_fiel
     var_cfg.lifetime = 5;
 
     cplat_hashtable *ht_var = nullptr;
+
     // [状態] - 可変長文字列のテーブルを作成する。
     // [状態確認] - cplat_hashtable_create() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_create(&var_cfg, nullptr, 0, nullptr, 0, &ht_var));
+
     // [状態] - キー「k1」を登録する。
     // [状態確認] - cplat_hashtable_add() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_var, "k1", "v1", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+
     // [状態] - キー「k2」を登録する。
     // [状態確認] - cplat_hashtable_add() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht_var, "k2", "v2", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));
+
     // [状態] - キー「k2」を削除する。
     // [状態確認] - cplat_hashtable_delete() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_delete(ht_var, "k2"));
@@ -85,9 +93,11 @@ TEST(hashtableValidateTestSupplement, accepts_terminated_fixed_value)
     config.value_size = 4;
     config.lifetime = 5;
     cplat_hashtable *ht = nullptr;
+
     // [状態] - テーブルを作成する。
     // [状態確認] - cplat_hashtable_create() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht));
+
     // [状態] - キー「k」を登録する。
     // [状態確認] - cplat_hashtable_add() が CPLAT_OK を返すこと。
     ASSERT_EQ(CPLAT_OK, cplat_hashtable_add(ht, "k", "abc", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE));

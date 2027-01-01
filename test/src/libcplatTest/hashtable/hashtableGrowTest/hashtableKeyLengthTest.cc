@@ -35,6 +35,7 @@ int read_int_value(const cplat_hashtable *ht, const void *key, size_t key_size)
     size_t required = 0;
 
     (void)cplat_hashtable_find_value_copy_with_key_size(ht, key, key_size, &value, sizeof(value), &required);
+
     return value;
 }
 
@@ -61,8 +62,9 @@ TEST_F(hashtableKeyLengthTest, key_length_survives_attach_and_resize)
     const void *data = nullptr;
 
     fill_binary_config(&config, CPLAT_HASHTABLE_TIMESTAMP_SCOPE_TABLE);
-    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0,
-                                 &ht); // [状態] - バイナリ キーのテーブルを構築しておく。
+
+    // [状態] - バイナリ キーのテーブルを構築しておく。
+    (void)cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
     (void)cplat_hashtable_add_with_key_size(ht, k_short_key, sizeof(k_short_key), &value,
                                             CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE); // [状態] - 短いキーを追加しておく。
     (void)cplat_hashtable_buffer_size(ht, &mgmt_size, &data_size);
@@ -75,9 +77,8 @@ TEST_F(hashtableKeyLengthTest, key_length_survives_attach_and_resize)
     grown.capacity = 16;
 
     // Act
-    int actual_ret_attach =
-        cplat_hashtable_attach(mgmt_copy.data(), mgmt_size, data_copy.data(), data_size,
-                               &attached); // [手順] - 複製した領域を指定して cplat_hashtable_attach() を呼び出す。
+    // [手順] - 複製した領域を指定して cplat_hashtable_attach() を呼び出す。
+    int actual_ret_attach = cplat_hashtable_attach(mgmt_copy.data(), mgmt_size, data_copy.data(), data_size, &attached);
     int actual_value_attached = read_int_value(attached, k_short_key, sizeof(k_short_key));
     int actual_ret_resize = cplat_hashtable_resize(ht, &grown); // [手順] - cplat_hashtable_resize() を呼び出す。
     int actual_value_resized = read_int_value(ht, k_short_key, sizeof(k_short_key));
@@ -85,11 +86,14 @@ TEST_F(hashtableKeyLengthTest, key_length_survives_attach_and_resize)
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_attach); // [確認_正常系] - cplat_hashtable_attach() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 再接続したテーブルを短いキーで読んだ値が value であること。
     EXPECT_EQ(value, actual_value_attached);
     EXPECT_EQ(CPLAT_OK, actual_ret_resize); // [確認_正常系] - cplat_hashtable_resize() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 拡大したテーブルを短いキーで読んだ値が value であること。(移行で有効長が引き継がれたことの確認)
     EXPECT_EQ(value, actual_value_resized);
+
     // [確認_正常系] - 拡大後の cplat_hashtable_validate() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_validate);
 

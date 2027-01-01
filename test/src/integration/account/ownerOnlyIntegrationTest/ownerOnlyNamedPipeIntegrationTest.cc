@@ -118,8 +118,8 @@ class ownerOnlyNamedPipeIntegrationTest : public Test
 TEST_F(ownerOnlyNamedPipeIntegrationTest, pipe_has_exact_protection)
 {
     // Arrange
-    const std::string expected =
-        owner_only_protection(true); // [状態] - 所有者が実行ユーザーの、所有者限定の権限を期待値とする。
+    // [状態] - 所有者が実行ユーザーの、所有者限定の権限を期待値とする。
+    const std::string expected = owner_only_protection(true);
 
     // Pre-Assert
 
@@ -127,6 +127,7 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, pipe_has_exact_protection)
     // [手順] - 所有者限定と最初のインスタンスを指定して cplat_named_pipe_create() を呼び出す。
     const int first_ret = cplat_named_pipe_create(
         name_.c_str(), CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE, nullptr, &server_, nullptr);
+
     // [手順] - 同じ名前で、指定を 0 として cplat_named_pipe_create() を呼び出す。
     const int second_ret = cplat_named_pipe_create(name_.c_str(), 0U, nullptr, &second_, nullptr);
     const std::string first = protection_of_handle(server_);  // [手順] - 1 つ目のパイプの権限を、OS の関数で読む。
@@ -146,6 +147,7 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, allowed_client_gets_read_and_write_onl
 {
     // Arrange
     const std::string user = process_user_text(); // [状態] - 実行ユーザーの SID の文字列を取得する。
+
     // [状態] - 所有者限定の権限に、Authenticated Users の読み書きの権利を加えた権限を期待値とする。
     const std::string expected =
         "owner=" + user + " protected=1" +
@@ -154,6 +156,7 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, allowed_client_gets_read_and_write_onl
                    ace_text(ACCESS_ALLOWED_ACE_TYPE, 0U, FILE_ALL_ACCESS, user),
                    ace_text(ACCESS_ALLOWED_ACE_TYPE, 0U, FILE_GENERIC_READ | FILE_WRITE_DATA, "S-1-5-11")});
     cplat_account_id allowed_client = {};
+
     // [状態] - Authenticated Users を、接続を許すアカウントとして用意する。
     // [状態確認] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&allowed_client, "S-1-5-11", CPLAT_ACCOUNT_KIND_GROUP));
@@ -178,6 +181,7 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, first_instance_is_exclusive)
 {
     // Arrange
     const uint32_t flags = CPLAT_NAMED_PIPE_OWNER_ONLY | CPLAT_NAMED_PIPE_FIRST_INSTANCE;
+
     // [状態] - 最初のインスタンスを作る。
     // [状態確認] - cplat_named_pipe_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_named_pipe_create(name_.c_str(), flags, nullptr, &server_, nullptr));
@@ -189,6 +193,7 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, first_instance_is_exclusive)
     const int busy_ret = cplat_named_pipe_create(name_.c_str(), flags, nullptr, &second_, nullptr);
     (void)CloseHandle(server_); // [手順] - 最初のインスタンスを閉じる。
     server_ = INVALID_HANDLE_VALUE;
+
     // [手順] - 同じ名前と指定で、もう一度 cplat_named_pipe_create() を呼び出す。
     const int again_ret = cplat_named_pipe_create(name_.c_str(), flags, nullptr, &second_, nullptr);
 
@@ -206,17 +211,21 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, both_ends_identify_peer)
     cplat_account_id user = {};
     cplat_account_id group = {};
     cplat_account_id ids[4] = {};
+
     // [状態] - 実行ユーザーの識別子を期待値とする。
     // [状態確認] - cplat_account_get_current() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK,
               cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &user, nullptr));
+
     // [状態] - 実行ユーザーのプライマリ グループの識別子を期待値とする。
     // [状態確認] - cplat_account_get_current() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK,
               cplat_account_get_current(CPLAT_ACCOUNT_KIND_GROUP, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &group, nullptr));
+
     // [状態] - パイプを接続する。
     // [状態確認] - パイプを接続できること。
     ASSERT_TRUE(connect_pipe());
+
     // [状態] - クライアントから 1 [byte] を送り、サーバー側で読む。
     // [状態確認] - 1 [byte] を読めること。
     ASSERT_TRUE(transfer_one_byte());
@@ -226,10 +235,13 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, both_ends_identify_peer)
     // Act
     // [手順] - サーバー側と USER を指定して cplat_named_pipe_get_peer_account() を呼び出す。
     const int server_user = cplat_named_pipe_get_peer_account(server_, CPLAT_ACCOUNT_KIND_USER, &ids[0], nullptr);
+
     // [手順] - サーバー側と GROUP を指定して cplat_named_pipe_get_peer_account() を呼び出す。
     const int server_group = cplat_named_pipe_get_peer_account(server_, CPLAT_ACCOUNT_KIND_GROUP, &ids[1], nullptr);
+
     // [手順] - クライアント側と USER を指定して cplat_named_pipe_get_peer_account() を呼び出す。
     const int client_user = cplat_named_pipe_get_peer_account(client_, CPLAT_ACCOUNT_KIND_USER, &ids[2], nullptr);
+
     // [手順] - クライアント側と GROUP を指定して cplat_named_pipe_get_peer_account() を呼び出す。
     const int client_group = cplat_named_pipe_get_peer_account(client_, CPLAT_ACCOUNT_KIND_GROUP, &ids[3], nullptr);
     const std::string token = thread_token_text(); // [手順] - 呼び出しの後のスレッドの偽装を、OS の関数で調べる。
@@ -238,13 +250,16 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, both_ends_identify_peer)
     EXPECT_EQ(CPLAT_OK, server_user);  // [確認_正常系] - サーバー側の USER の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, server_group); // [確認_正常系] - サーバー側の GROUP の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, client_user);  // [確認_正常系] - クライアント側の USER の戻り値が CPLAT_OK であること。
+
     // [確認_異常系] - クライアント側の GROUP の戻り値が CPLAT_ERR_UNSUPPORTED であること。
     EXPECT_EQ(CPLAT_ERR_UNSUPPORTED, client_group);
     EXPECT_EQ(account_text(user), account_text(ids[0])); // [確認_正常系] - サーバー側の USER が実行ユーザーであること。
-    EXPECT_EQ(account_text(group),
-              account_text(ids[1])); // [確認_正常系] - サーバー側の GROUP がプライマリ グループであること。
-    EXPECT_EQ(account_text(user),
-              account_text(ids[2]));       // [確認_正常系] - クライアント側の USER が実行ユーザーであること。
+
+    // [確認_正常系] - サーバー側の GROUP がプライマリ グループであること。
+    EXPECT_EQ(account_text(group), account_text(ids[1]));
+
+    // [確認_正常系] - クライアント側の USER が実行ユーザーであること。
+    EXPECT_EQ(account_text(user), account_text(ids[2]));
     EXPECT_EQ(std::string("none"), token); // [確認_正常系] - スレッドが誰も偽装していないこと。
 }
 // [サブ手順参照 名前=ownerOnlyNamedPipeIntegrationTest.TearDown]
@@ -255,12 +270,15 @@ TEST_F(ownerOnlyNamedPipeIntegrationTest, server_side_keeps_existing_impersonati
 {
     // Arrange
     cplat_account_id id = {};
+
     // [状態] - パイプを接続する。
     // [状態確認] - パイプを接続できること。
     ASSERT_TRUE(connect_pipe());
+
     // [状態] - クライアントから 1 [byte] を送り、サーバー側で読む。
     // [状態確認] - 1 [byte] を読めること。
     ASSERT_TRUE(transfer_one_byte());
+
     // [状態] - スレッドに、自身を偽装するトークンを付ける。
     // [状態確認] - ImpersonateSelf() が成功すること。
     ASSERT_NE(FALSE, ImpersonateSelf(SecurityImpersonation));

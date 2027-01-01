@@ -256,8 +256,10 @@ TEST(hkdfTest, aborts_on_BCryptDestroyHash_failure)
     NiceMock<Mock_cplat> cplat;
     uint8_t key = 0;
     const uint8_t input = 1;
+
     // [状態] - BCryptDestroyHash() が失敗するように設定する。
     ON_CALL(bcrypt, BCryptDestroyHash(_, _, _, _)).WillByDefault(Return(static_cast<NTSTATUS>(0xC0000008L)));
+
     // [状態] - cplat_abort_at() が終了コード 3 で終了するように設定する。
     ON_CALL(cplat, cplat_abort_at(_, _, _, _, _)).WillByDefault([] { std::_Exit(3); });
 
@@ -275,9 +277,11 @@ TEST(hkdfTest, aborts_on_BCryptCloseAlgorithmProvider_failure)
     NiceMock<Mock_cplat> cplat;
     uint8_t key = 0;
     const uint8_t input = 1;
+
     // [状態] - BCryptCloseAlgorithmProvider() が失敗するように設定する。
     ON_CALL(bcrypt, BCryptCloseAlgorithmProvider(_, _, _, _, _))
         .WillByDefault(Return(static_cast<NTSTATUS>(0xC0000008L)));
+
     // [状態] - cplat_abort_at() が終了コード 3 で終了するように設定する。
     ON_CALL(cplat, cplat_abort_at(_, _, _, _, _)).WillByDefault([] { std::_Exit(3); });
 
@@ -299,9 +303,11 @@ TEST(hkdfTest, clears_workspace_on_provider_failure)
     testing::NiceMock<Mock_cplat> mock;
     const uint8_t input = 1;
     uint8_t key = 0;
+
     // [状態] - このスレッドだけで使用する OpenSSL のコンテキストを用意する。
     std::unique_ptr<OSSL_LIB_CTX, decltype(&OSSL_LIB_CTX_free)> context(OSSL_LIB_CTX_new(), OSSL_LIB_CTX_free);
     ASSERT_NE(nullptr, context.get()); // [状態確認] - コンテキストを作成できたこと。
+
     // [状態確認] - 存在しないプロバイダーを指定できたこと。
     ASSERT_EQ(1, EVP_set_default_properties(context.get(), "provider=missing"));
     OSSL_LIB_CTX *previous = OSSL_LIB_CTX_set0_default(context.get());

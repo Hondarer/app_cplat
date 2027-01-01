@@ -131,35 +131,40 @@ TEST(accountWindowsTest, get_current_reads_user_from_process_token_for_real)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
-    cplat_internal_account_id_from_sid_bytes(kSystemSid, sizeof(kSystemSid), CPLAT_ACCOUNT_KIND_USER,
-                                             &expected); // [状態] - 期待する識別子を作る。
+
+    // [状態] - 期待する識別子を作る。
+    cplat_internal_account_id_from_sid_bytes(kSystemSid, sizeof(kSystemSid), CPLAT_ACCOUNT_KIND_USER, &expected);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - OpenProcessToken() が TOKEN_QUERY を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenProcessToken() から、プロセスのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), _))
         .WillOnce(open_process_token_ok);
+
     // [Pre-Assert確認_正常系] - OpenThreadToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、kProcessToken と CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、S-1-5-18 の識別子を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kProcessToken, CPLAT_ACCOUNT_KIND_USER, _, _))
         .WillOnce(DoAll(SetArgPointee<2>(expected), Return(CPLAT_OK)));
+
     // [Pre-Assert確認_正常系] - kProcessToken の CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kProcessToken)).WillOnce(Return(TRUE));
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が期待する識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -173,8 +178,9 @@ TEST(accountWindowsTest, get_current_reads_group_from_process_token_for_real)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
     cplat_internal_account_id_from_sid_bytes(kDomainGroupSid, sizeof(kDomainGroupSid), CPLAT_ACCOUNT_KIND_GROUP,
                                              &expected); // [状態] - 期待する識別子を作る。
@@ -184,24 +190,27 @@ TEST(accountWindowsTest, get_current_reads_group_from_process_token_for_real)
     // [Pre-Assert手順] - OpenProcessToken() から、プロセスのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), _))
         .WillOnce(open_process_token_ok);
+
     // [Pre-Assert確認_正常系] - OpenThreadToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、kProcessToken と CPLAT_ACCOUNT_KIND_GROUP を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、S-1-5-21-1-2-3-513 の識別子を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kProcessToken, CPLAT_ACCOUNT_KIND_GROUP, _, _))
         .WillOnce(DoAll(SetArgPointee<2>(expected), Return(CPLAT_OK)));
+
     // [Pre-Assert確認_正常系] - kProcessToken の CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kProcessToken)).WillOnce(Return(TRUE));
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_GROUP, CPLAT_ACCOUNT_CURRENT_REAL, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_GROUP、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_GROUP、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_GROUP, CPLAT_ACCOUNT_CURRENT_REAL, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が期待する識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -215,35 +224,40 @@ TEST(accountWindowsTest, get_current_uses_thread_token_for_effective)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
-    cplat_internal_account_id_from_sid_bytes(kSystemSid, sizeof(kSystemSid), CPLAT_ACCOUNT_KIND_USER,
-                                             &expected); // [状態] - 期待する識別子を作る。
+
+    // [状態] - 期待する識別子を作る。
+    cplat_internal_account_id_from_sid_bytes(kSystemSid, sizeof(kSystemSid), CPLAT_ACCOUNT_KIND_USER, &expected);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - OpenThreadToken() が TOKEN_QUERY と TRUE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenThreadToken() から、スレッドのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), TRUE, _))
         .WillOnce(open_thread_token_ok);
+
     // [Pre-Assert確認_正常系] - OpenProcessToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、kThreadToken と CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、S-1-5-18 の識別子を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kThreadToken, CPLAT_ACCOUNT_KIND_USER, _, _))
         .WillOnce(DoAll(SetArgPointee<2>(expected), Return(CPLAT_OK)));
+
     // [Pre-Assert確認_正常系] - kThreadToken の CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kThreadToken)).WillOnce(Return(TRUE));
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が期待する識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -257,39 +271,45 @@ TEST(accountWindowsTest, get_current_falls_back_to_process_token_when_thread_has
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
-    cplat_internal_account_id_from_sid_bytes(kSystemSid, sizeof(kSystemSid), CPLAT_ACCOUNT_KIND_USER,
-                                             &expected); // [状態] - 期待する識別子を作る。
+
+    // [状態] - 期待する識別子を作る。
+    cplat_internal_account_id_from_sid_bytes(kSystemSid, sizeof(kSystemSid), CPLAT_ACCOUNT_KIND_USER, &expected);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - OpenThreadToken() が 1 回呼び出されること。
     // [Pre-Assert手順] - OpenThreadToken() から FALSE を返す。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_NO_TOKEN を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_NO_TOKEN)));
+
     // [Pre-Assert確認_正常系] - OpenProcessToken() が TOKEN_QUERY を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenProcessToken() から、プロセスのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), _))
         .WillOnce(open_process_token_ok);
+
     // [Pre-Assert確認_正常系] - cplat_internal_account_id_from_token() が、kProcessToken と CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、S-1-5-18 の識別子を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kProcessToken, CPLAT_ACCOUNT_KIND_USER, _, _))
         .WillOnce(DoAll(SetArgPointee<2>(expected), Return(CPLAT_OK)));
+
     // [Pre-Assert確認_正常系] - kProcessToken の CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kProcessToken)).WillOnce(Return(TRUE));
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が期待する識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -303,33 +323,38 @@ TEST(accountWindowsTest, get_current_fails_when_thread_token_error_is_not_no_tok
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    const int expected_ret = cplat_internal_result_from_windows_error(
-        ERROR_ACCESS_DENIED); // [状態] - ERROR_ACCESS_DENIED の既定の対応の結果コードを求める。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
+
+    // [状態] - ERROR_ACCESS_DENIED の既定の対応の結果コードを求める。
+    const int expected_ret = cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - OpenThreadToken() が 1 回呼び出されること。
     // [Pre-Assert手順] - OpenThreadToken() から FALSE を返す。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+
     // [Pre-Assert確認_正常系] - OpenProcessToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が ERROR_ACCESS_DENIED の既定の対応の結果コードであること。
     EXPECT_EQ(expected_ret, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
     EXPECT_EQ(expected_ret, detail.result); // [確認_異常系] - 詳細の結果コードが expected_ret であること。
+
     // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
 }
@@ -341,33 +366,38 @@ TEST(accountWindowsTest, get_current_fails_when_open_process_token_fails)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    const int expected_ret = cplat_internal_result_from_windows_error(
-        ERROR_ACCESS_DENIED); // [状態] - ERROR_ACCESS_DENIED の既定の対応の結果コードを求める。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
+
+    // [状態] - ERROR_ACCESS_DENIED の既定の対応の結果コードを求める。
+    const int expected_ret = cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED);
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - OpenProcessToken() が 1 回呼び出されること。
     // [Pre-Assert手順] - OpenProcessToken() から FALSE を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
+
     // [Pre-Assert確認_異常系] - CloseHandle() が呼び出されないこと。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が ERROR_ACCESS_DENIED の既定の対応の結果コードであること。
     EXPECT_EQ(expected_ret, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
     EXPECT_EQ(expected_ret, detail.result); // [確認_異常系] - 詳細の結果コードが expected_ret であること。
+
     // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
 }
@@ -379,37 +409,42 @@ TEST(accountWindowsTest, get_current_closes_token_when_reading_token_fails)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - OpenProcessToken() が TOKEN_QUERY を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenProcessToken() から、プロセスのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), _))
         .WillOnce(open_process_token_ok);
+
     // [Pre-Assert確認_異常系] - cplat_internal_account_id_from_token() が、kProcessToken と CPLAT_ACCOUNT_KIND_USER を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、詳細を設定して CPLAT_ERR_PERMISSION_DENIED を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kProcessToken, CPLAT_ACCOUNT_KIND_USER, _, _))
         .WillOnce(DoAll(SetArgPointee<3>(cplat_error{CPLAT_ERROR_DOMAIN_WINDOWS, CPLAT_ERR_PERMISSION_DENIED,
                                                      static_cast<unsigned long>(ERROR_ACCESS_DENIED)}),
                         Return(CPLAT_ERR_PERMISSION_DENIED)));
+
     // [Pre-Assert確認_異常系] - kProcessToken の CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kProcessToken)).WillOnce(Return(TRUE));
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER、CPLAT_ACCOUNT_CURRENT_REAL を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+
     // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, detail.result);
+
     // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
 }
@@ -421,37 +456,42 @@ TEST(accountWindowsTest, get_current_closes_thread_token_when_reading_token_fail
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - OpenThreadToken() が TOKEN_QUERY と TRUE を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - OpenThreadToken() から、スレッドのトークンを設定して TRUE を返す。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, Eq(static_cast<DWORD>(TOKEN_QUERY)), TRUE, _))
         .WillOnce(open_thread_token_ok);
+
     // [Pre-Assert確認_異常系] - cplat_internal_account_id_from_token() が、kThreadToken と CPLAT_ACCOUNT_KIND_GROUP を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_account_id_from_token() から、詳細を設定して CPLAT_ERR_PERMISSION_DENIED を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_account_id_from_token(kThreadToken, CPLAT_ACCOUNT_KIND_GROUP, _, _))
         .WillOnce(DoAll(SetArgPointee<3>(cplat_error{CPLAT_ERROR_DOMAIN_WINDOWS, CPLAT_ERR_PERMISSION_DENIED,
                                                      static_cast<unsigned long>(ERROR_ACCESS_DENIED)}),
                         Return(CPLAT_ERR_PERMISSION_DENIED)));
+
     // [Pre-Assert確認_異常系] - kThreadToken の CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kThreadToken)).WillOnce(Return(TRUE));
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_GROUP, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_GROUP、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_GROUP、CPLAT_ACCOUNT_CURRENT_EFFECTIVE を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_GROUP, CPLAT_ACCOUNT_CURRENT_EFFECTIVE, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+
     // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, detail.result);
+
     // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
 }
@@ -463,24 +503,26 @@ TEST(accountWindowsTest, get_current_returns_invalid_argument_when_kind_is_none)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - OpenProcessToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - OpenThreadToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_NONE, CPLAT_ACCOUNT_CURRENT_REAL, &id,
-        &detail); // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_NONE, CPLAT_ACCOUNT_CURRENT_REAL, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -494,12 +536,14 @@ TEST(accountWindowsTest, get_current_returns_invalid_argument_when_which_is_unde
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - OpenProcessToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - OpenThreadToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
 
@@ -512,6 +556,7 @@ TEST(accountWindowsTest, get_current_returns_invalid_argument_when_which_is_unde
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -524,23 +569,25 @@ TEST(accountWindowsTest, get_current_returns_invalid_argument_when_id_out_is_nul
     // Arrange
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - OpenProcessToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - OpenThreadToken() が呼び出されないこと。
     EXPECT_CALL(mock_windows, OpenThreadToken(_, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_get_current(
-        CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, nullptr,
-        &detail); // [手順] - id_out に nullptr を指定して cplat_account_get_current() を呼び出す。
+    // [手順] - id_out に nullptr を指定して cplat_account_get_current() を呼び出す。
+    int actual_ret = cplat_account_get_current(CPLAT_ACCOUNT_KIND_USER, CPLAT_ACCOUNT_CURRENT_REAL, nullptr, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -554,11 +601,13 @@ TEST(accountWindowsTest, lookup_name_returns_user_for_sid_type_user)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
-    cplat_internal_account_id_from_sid_bytes(kSystemSid, sizeof(kSystemSid), CPLAT_ACCOUNT_KIND_USER,
-                                             &expected); // [状態] - 期待する識別子を作る。
+
+    // [状態] - 期待する識別子を作る。
+    cplat_internal_account_id_from_sid_bytes(kSystemSid, sizeof(kSystemSid), CPLAT_ACCOUNT_KIND_USER, &expected);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - LookupAccountNameW() が NULL のシステム名と "alice" を指定して 1 回呼び出されること。
@@ -573,13 +622,13 @@ TEST(accountWindowsTest, lookup_name_returns_user_for_sid_type_user)
             });
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が期待する識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -593,11 +642,13 @@ TEST(accountWindowsTest, lookup_name_returns_user_for_local_system_well_known_gr
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
-    cplat_internal_account_id_from_sid_bytes(kSystemSid, sizeof(kSystemSid), CPLAT_ACCOUNT_KIND_USER,
-                                             &expected); // [状態] - 期待する識別子を作る。
+
+    // [状態] - 期待する識別子を作る。
+    cplat_internal_account_id_from_sid_bytes(kSystemSid, sizeof(kSystemSid), CPLAT_ACCOUNT_KIND_USER, &expected);
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - LookupAccountNameW() が NULL のシステム名と "SYSTEM" を指定して 1 回呼び出されること。
@@ -612,13 +663,13 @@ TEST(accountWindowsTest, lookup_name_returns_user_for_local_system_well_known_gr
             });
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "SYSTEM", CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("SYSTEM", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が期待する識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -632,8 +683,9 @@ TEST(accountWindowsTest, lookup_name_returns_unknown_when_sid_is_invalid)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};             // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     static const BYTE kInvalidSid[8] = {0U}; // [状態] - 版が 0 の不正な形の SID を用意する。
 
     // Pre-Assert
@@ -649,13 +701,13 @@ TEST(accountWindowsTest, lookup_name_returns_unknown_when_sid_is_invalid)
             });
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_TRUE(is_filled_id(id));            // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -669,8 +721,9 @@ TEST(accountWindowsTest, lookup_name_returns_group_for_sid_type_group)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
     cplat_internal_account_id_from_sid_bytes(kDomainGroupSid, sizeof(kDomainGroupSid), CPLAT_ACCOUNT_KIND_GROUP,
                                              &expected); // [状態] - 期待する識別子を作る。
@@ -688,13 +741,13 @@ TEST(accountWindowsTest, lookup_name_returns_group_for_sid_type_group)
             });
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_GROUP, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_GROUP を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_GROUP を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_GROUP, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が期待する識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -708,8 +761,9 @@ TEST(accountWindowsTest, lookup_name_returns_group_for_sid_type_alias)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
     cplat_internal_account_id_from_sid_bytes(kDomainGroupSid, sizeof(kDomainGroupSid), CPLAT_ACCOUNT_KIND_GROUP,
                                              &expected); // [状態] - 期待する識別子を作る。
@@ -727,13 +781,13 @@ TEST(accountWindowsTest, lookup_name_returns_group_for_sid_type_alias)
             });
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_GROUP, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_GROUP を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_GROUP を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_GROUP, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が期待する識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -747,8 +801,9 @@ TEST(accountWindowsTest, lookup_name_returns_group_for_sid_type_well_known_group
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     cplat_account_id expected = {}; // [状態] - 期待する識別子の変数を用意する。
     cplat_internal_account_id_from_sid_bytes(kDomainGroupSid, sizeof(kDomainGroupSid), CPLAT_ACCOUNT_KIND_GROUP,
                                              &expected); // [状態] - 期待する識別子を作る。
@@ -766,13 +821,13 @@ TEST(accountWindowsTest, lookup_name_returns_group_for_sid_type_well_known_group
             });
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_GROUP, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_GROUP を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_GROUP を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_GROUP, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);                       // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_EQ(0, std::memcmp(&expected, &id, sizeof(id))); // [確認_正常系] - id が期待する識別子であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -786,8 +841,9 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_user_is_requested_fo
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が 1 回呼び出されること。
@@ -802,17 +858,19 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_user_is_requested_fo
             });
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_TRUE(is_filled_id(id));              // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+
     // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
+
     // [確認_異常系] - 詳細の値が ERROR_NONE_MAPPED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_NONE_MAPPED), detail.code);
 }
@@ -824,8 +882,9 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_group_is_requested_f
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が 1 回呼び出されること。
@@ -840,17 +899,19 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_group_is_requested_f
             });
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "SYSTEM", CPLAT_ACCOUNT_KIND_GROUP, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_GROUP を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_GROUP を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("SYSTEM", CPLAT_ACCOUNT_KIND_GROUP, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_TRUE(is_filled_id(id));              // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+
     // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
+
     // [確認_異常系] - 詳細の値が ERROR_NONE_MAPPED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_NONE_MAPPED), detail.code);
 }
@@ -862,8 +923,9 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_group_is_requested_f
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が 1 回呼び出されること。
@@ -878,17 +940,19 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_group_is_requested_f
             });
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_GROUP, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_GROUP を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_GROUP を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_GROUP, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_TRUE(is_filled_id(id));              // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+
     // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
+
     // [確認_異常系] - 詳細の値が ERROR_NONE_MAPPED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_NONE_MAPPED), detail.code);
 }
@@ -900,8 +964,9 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_sid_type_is_computer
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が 1 回呼び出されること。
@@ -916,17 +981,19 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_sid_type_is_computer
             });
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - CPLAT_ACCOUNT_KIND_USER を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_TRUE(is_filled_id(id));              // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+
     // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
+
     // [確認_異常系] - 詳細の値が ERROR_NONE_MAPPED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_NONE_MAPPED), detail.code);
 }
@@ -938,30 +1005,34 @@ TEST(accountWindowsTest, lookup_name_returns_not_found_when_none_mapped)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountNameW() から FALSE を返す。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"nobody_such"), _, _, _, _, _))
         .WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_NONE_MAPPED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_NONE_MAPPED)));
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "nobody_such", CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - 該当のない名前を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - 該当のない名前を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("nobody_such", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_TRUE(is_filled_id(id));              // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+
     // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
+
     // [確認_異常系] - 詳細の値が ERROR_NONE_MAPPED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_NONE_MAPPED), detail.code);
 }
@@ -973,32 +1044,36 @@ TEST(accountWindowsTest, lookup_name_reports_default_mapping_for_other_errors)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    const int expected_ret = cplat_internal_result_from_windows_error(
-        ERROR_ACCESS_DENIED); // [状態] - ERROR_ACCESS_DENIED の既定の対応の結果コードを求める。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
+
+    // [状態] - ERROR_ACCESS_DENIED の既定の対応の結果コードを求める。
+    const int expected_ret = cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED);
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountNameW() から FALSE を返す。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, IsNull(), StrEq(L"alice"), _, _, _, _, _))
         .WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - LookupAccountNameW() が ERROR_ACCESS_DENIED で失敗する状態で cplat_account_lookup_name() を呼び出す。
+    // [手順] - LookupAccountNameW() が ERROR_ACCESS_DENIED で失敗する状態で cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が ERROR_ACCESS_DENIED の既定の対応の結果コードであること。
     EXPECT_EQ(expected_ret, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
     EXPECT_EQ(expected_ret, detail.result); // [確認_異常系] - 詳細の結果コードが expected_ret であること。
+
     // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
 }
@@ -1010,8 +1085,9 @@ TEST(accountWindowsTest, lookup_name_returns_invalid_encoding_when_name_is_not_u
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};            // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     const char kInvalidUtf8[] = "\xC3\x28"; // [状態] - 不正な UTF-8 の名前を用意する。
 
     // Pre-Assert
@@ -1019,14 +1095,14 @@ TEST(accountWindowsTest, lookup_name_returns_invalid_encoding_when_name_is_not_u
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        kInvalidUtf8, CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - 不正な UTF-8 の名前を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - 不正な UTF-8 の名前を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name(kInvalidUtf8, CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ENCODING であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ENCODING, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1040,22 +1116,23 @@ TEST(accountWindowsTest, lookup_name_returns_invalid_argument_when_name_is_null)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が呼び出されないこと。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        nullptr, CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - name に nullptr を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - name に nullptr を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name(nullptr, CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1069,22 +1146,23 @@ TEST(accountWindowsTest, lookup_name_returns_invalid_argument_when_name_is_empty
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が呼び出されないこと。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "", CPLAT_ACCOUNT_KIND_USER, &id,
-        &detail); // [手順] - name に空文字列を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - name に空文字列を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("", CPLAT_ACCOUNT_KIND_USER, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1098,22 +1176,23 @@ TEST(accountWindowsTest, lookup_name_returns_invalid_argument_when_kind_is_none)
     NiceMock<Mock_windows> mock_windows;    // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;        // [状態] - cplat の mock を用意する。
     cplat_account_id id = make_filled_id(); // [状態] - 出力先を、識別できる値で埋めて用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が呼び出されないこと。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_NONE, &id,
-        &detail); // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - kind に CPLAT_ACCOUNT_KIND_NONE を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_NONE, &id, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_TRUE(is_filled_id(id)); // [確認_異常系] - 出力先が書き換えられていないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1126,21 +1205,22 @@ TEST(accountWindowsTest, lookup_name_returns_invalid_argument_when_id_out_is_nul
     // Arrange
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountNameW() が呼び出されないこと。
     EXPECT_CALL(mock_windows, LookupAccountNameW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_lookup_name(
-        "alice", CPLAT_ACCOUNT_KIND_USER, nullptr,
-        &detail); // [手順] - id_out に nullptr を指定して cplat_account_lookup_name() を呼び出す。
+    // [手順] - id_out に nullptr を指定して cplat_account_lookup_name() を呼び出す。
+    int actual_ret = cplat_account_lookup_name("alice", CPLAT_ACCOUNT_KIND_USER, nullptr, &detail);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1154,10 +1234,12 @@ TEST(accountWindowsTest, get_name_returns_domain_and_name)
     NiceMock<Mock_windows> mock_windows;        // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    cplat_account_id id = make_sid_id(
-        kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
+
+    // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - LookupAccountSidW() が NULL のシステム名を指定して 1 回呼び出されること。
@@ -1168,12 +1250,13 @@ TEST(accountWindowsTest, get_name_returns_domain_and_name)
                   { return fill_lookup_sid(name, name_size, domain, domain_size, use, L"alice", L"DOMAIN"); });
 
     // Act
-    int actual_ret =
-        cplat_account_get_name(name, sizeof(name), &detail, &id); // [手順] - cplat_account_get_name() を呼び出す。
+    // [手順] - cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);     // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_STREQ("DOMAIN\\alice", name); // [確認_正常系] - name が "DOMAIN\\alice" であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1187,10 +1270,12 @@ TEST(accountWindowsTest, get_name_returns_only_name_when_domain_is_empty)
     NiceMock<Mock_windows> mock_windows;        // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    cplat_account_id id = make_sid_id(
-        kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
+
+    // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - LookupAccountSidW() が NULL のシステム名を指定して 1 回呼び出されること。
@@ -1201,12 +1286,13 @@ TEST(accountWindowsTest, get_name_returns_only_name_when_domain_is_empty)
                   { return fill_lookup_sid(name, name_size, domain, domain_size, use, L"alice", L""); });
 
     // Act
-    int actual_ret =
-        cplat_account_get_name(name, sizeof(name), &detail, &id); // [手順] - cplat_account_get_name() を呼び出す。
+    // [手順] - cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_STREQ("alice", name);     // [確認_正常系] - name が "alice" であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1220,10 +1306,12 @@ TEST(accountWindowsTest, get_name_succeeds_when_name_fits_exactly)
     NiceMock<Mock_windows> mock_windows;        // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    cplat_account_id id = make_sid_id(
-        kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
+
+    // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - LookupAccountSidW() が NULL のシステム名を指定して 1 回呼び出されること。
@@ -1239,6 +1327,7 @@ TEST(accountWindowsTest, get_name_succeeds_when_name_fits_exactly)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);     // [確認_正常系] - 戻り値が CPLAT_OK であること。
     EXPECT_STREQ("DOMAIN\\alice", name); // [確認_正常系] - name が "DOMAIN\\alice" であること。
+
     // [確認_正常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_正常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1252,10 +1341,12 @@ TEST(accountWindowsTest, get_name_returns_buffer_too_small_when_name_does_not_fi
     NiceMock<Mock_windows> mock_windows;        // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    cplat_account_id id = make_sid_id(
-        kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
+
+    // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が 1 回呼び出されること。
@@ -1266,14 +1357,14 @@ TEST(accountWindowsTest, get_name_returns_buffer_too_small_when_name_does_not_fi
                   { return fill_lookup_sid(name, name_size, domain, domain_size, use, L"alice", L"DOMAIN"); });
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, 12U, &detail,
-        &id); // [手順] - "DOMAIN\\alice" の終端を含む長さ (13 [byte]) より 1 小さい 12 を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - "DOMAIN\\alice" の終端を含む長さ (13 [byte]) より 1 小さい 12 を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, 12U, &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret);
     EXPECT_EQ('\0', name[0]); // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1287,30 +1378,36 @@ TEST(accountWindowsTest, get_name_returns_not_found_when_none_mapped)
     NiceMock<Mock_windows> mock_windows;        // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    cplat_account_id id = make_sid_id(
-        kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
+
+    // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountSidW() から FALSE を返す。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, IsNull(), _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_NONE_MAPPED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_NONE_MAPPED)));
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, sizeof(name), &detail, &id); // [手順] - 該当のない識別子を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - 該当のない識別子を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ('\0', name[0]);                   // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
+
     // [確認_異常系] - 詳細の結果コードが CPLAT_ERR_NOT_FOUND であること。
     EXPECT_EQ(CPLAT_ERR_NOT_FOUND, detail.result);
+
     // [確認_異常系] - 詳細の値が ERROR_NONE_MAPPED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_NONE_MAPPED), detail.code);
 }
@@ -1322,33 +1419,38 @@ TEST(accountWindowsTest, get_name_reports_default_mapping_for_other_errors)
     NiceMock<Mock_windows> mock_windows;        // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;            // [状態] - cplat の mock を用意する。
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    cplat_account_id id = make_sid_id(
-        kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
-    const int expected_ret = cplat_internal_result_from_windows_error(
-        ERROR_ACCESS_DENIED); // [状態] - ERROR_ACCESS_DENIED の既定の対応の結果コードを求める。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
+
+    // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));
+
+    // [状態] - ERROR_ACCESS_DENIED の既定の対応の結果コードを求める。
+    const int expected_ret = cplat_internal_result_from_windows_error(ERROR_ACCESS_DENIED);
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が 1 回呼び出されること。
     // [Pre-Assert手順] - LookupAccountSidW() から FALSE を返す。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, IsNull(), _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_正常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_ACCESS_DENIED を返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(static_cast<DWORD>(ERROR_ACCESS_DENIED)));
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, sizeof(name), &detail,
-        &id); // [手順] - LookupAccountSidW() が ERROR_ACCESS_DENIED で失敗する状態で cplat_account_get_name() を呼び出す。
+    // [手順] - LookupAccountSidW() が ERROR_ACCESS_DENIED で失敗する状態で cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が ERROR_ACCESS_DENIED の既定の対応の結果コードであること。
     EXPECT_EQ(expected_ret, actual_ret);
     EXPECT_EQ('\0', name[0]); // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_WINDOWS であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, detail.domain);
     EXPECT_EQ(expected_ret, detail.result); // [確認_異常系] - 詳細の結果コードが expected_ret であること。
+
     // [確認_異常系] - 詳細の値が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
 }
@@ -1359,23 +1461,25 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_name_out_is_null
     // Arrange
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL}; // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
-    cplat_account_id id = make_sid_id(
-        kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
+
+    // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret =
-        cplat_account_get_name(nullptr, CPLAT_ACCOUNT_NAME_SIZE, &detail,
-                               &id); // [手順] - name_out に nullptr を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - name_out に nullptr を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(nullptr, CPLAT_ACCOUNT_NAME_SIZE, &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1388,24 +1492,27 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_name_size_is_zer
     // Arrange
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_account_id id = make_sid_id(
-        kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+
+    // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, 0U, &detail, &id); // [手順] - name_size に 0 を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - name_size に 0 を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, 0U, &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('x', name[0]); // [確認_異常系] - name が書き換えられないこと。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1418,8 +1525,9 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_id_is_null)
     // Arrange
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
 
     // Pre-Assert
@@ -1427,14 +1535,14 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_id_is_null)
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret =
-        cplat_account_get_name(name, sizeof(name), &detail,
-                               nullptr); // [手順] - id に nullptr を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - id に nullptr を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, nullptr);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('\0', name[0]); // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1447,26 +1555,28 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_kind_is_none)
     // Arrange
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_account_id id = make_sid_id(
-        kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
-    id.kind = CPLAT_ACCOUNT_KIND_NONE;           // [状態] - kind を CPLAT_ACCOUNT_KIND_NONE にする。
+
+    // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));
+    id.kind = CPLAT_ACCOUNT_KIND_NONE; // [状態] - kind を CPLAT_ACCOUNT_KIND_NONE にする。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret =
-        cplat_account_get_name(name, sizeof(name), &detail,
-                               &id); // [手順] - kind が NONE の識別子を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - kind が NONE の識別子を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('\0', name[0]); // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1479,26 +1589,28 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_size_is_four)
     // Arrange
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_account_id id = make_sid_id(
-        kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
-    id.size = 4U;                                // [状態] - size を 4 にする。
+
+    // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));
+    id.size = 4U; // [状態] - size を 4 にする。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, sizeof(name), &detail,
-        &id); // [手順] - size が 4 (Linux の形) の識別子を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - size が 4 (Linux の形) の識別子を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('\0', name[0]); // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1511,26 +1623,28 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_size_does_not_ma
     // Arrange
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_account_id id = make_sid_id(
-        kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
-    id.size = 16U;                               // [状態] - size を 16 にする。
+
+    // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));
+    id.size = 16U; // [状態] - size を 16 にする。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, sizeof(name), &detail,
-        &id); // [手順] - 副権限の数と合わない size の識別子を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - 副権限の数と合わない size の識別子を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('\0', name[0]); // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。
@@ -1543,25 +1657,28 @@ TEST(accountWindowsTest, get_name_returns_invalid_argument_when_version_is_two)
     // Arrange
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
-    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN,
-                          99UL};                // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+
+    // [状態] - 詳細へ、書き換わったことが分かる値を入れる。
+    cplat_error detail = {CPLAT_ERROR_DOMAIN_ERRNO, CPLAT_ERR_UNKNOWN, 99UL};
     char name[CPLAT_ACCOUNT_NAME_SIZE] = {'x'}; // [状態] - 名前の出力先を用意する。
-    cplat_account_id id = make_sid_id(
-        kDomainUserSid, sizeof(kDomainUserSid)); // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
-    id.value[0] = 2U;                            // [状態] - SID の版を 2 にする。
+
+    // [状態] - S-1-5-21-1-2-3-1001 の USER の識別子を用意する。
+    cplat_account_id id = make_sid_id(kDomainUserSid, sizeof(kDomainUserSid));
+    id.value[0] = 2U; // [状態] - SID の版を 2 にする。
 
     // Pre-Assert
     // [Pre-Assert確認_異常系] - LookupAccountSidW() が呼び出されないこと。
     EXPECT_CALL(mock_windows, LookupAccountSidW(_, _, _, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_account_get_name(
-        name, sizeof(name), &detail, &id); // [手順] - 版が 2 の識別子を指定して cplat_account_get_name() を呼び出す。
+    // [手順] - 版が 2 の識別子を指定して cplat_account_get_name() を呼び出す。
+    int actual_ret = cplat_account_get_name(name, sizeof(name), &detail, &id);
 
     // Assert
     // [確認_異常系] - 戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret);
     EXPECT_EQ('\0', name[0]); // [確認_異常系] - name の先頭が空文字列になること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(CPLAT_OK, detail.result); // [確認_異常系] - 詳細の結果コードが CPLAT_OK であること。

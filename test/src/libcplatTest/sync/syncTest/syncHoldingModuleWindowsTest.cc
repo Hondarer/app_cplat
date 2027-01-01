@@ -34,15 +34,15 @@ TEST_F(syncHoldingModuleWindowsTest, runs_and_joins)
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_thread_create_holding_module(
-        &thread, holding_module_set_flag,
-        const_cast<LONG *>(&flag)); // [手順] - cplat_thread_create_holding_module() を呼び出す。
-    int actual_ret_join =
-        cplat_thread_join(thread, cplat_test_timespan_infinity()); // [手順] - cplat_thread_join() で終了を待つ。
+    // [手順] - cplat_thread_create_holding_module() を呼び出す。
+    int actual_ret = cplat_thread_create_holding_module(&thread, holding_module_set_flag, const_cast<LONG *>(&flag));
+
+    // [手順] - cplat_thread_join() で終了を待つ。
+    int actual_ret_join = cplat_thread_join(thread, cplat_test_timespan_infinity());
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
+    // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
     EXPECT_EQ(CPLAT_OK, actual_ret_join); // [確認_正常系] - cplat_thread_join() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(1, flag);                   // [確認_正常系] - スレッド関数が arg に印を立てていること。
 }
@@ -60,15 +60,16 @@ TEST_F(syncHoldingModuleWindowsTest, can_detach)
     // [手順] - cplat_thread_create_holding_module() を呼び出す。
     int actual_ret = cplat_thread_create_holding_module(&thread, holding_module_set_flag, const_cast<LONG *>(&flag));
     cplat_thread_detach(thread); // [手順] - cplat_thread_detach() で切り離す。
+
     for (int i = 0; i < 1000 && flag == 0; i++)
     {
         Sleep(10); // [手順] - 印が立つまで (最大 1000 回) 10 ミリ秒ずつ待つ。
     }
 
     // Assert
-    EXPECT_EQ(CPLAT_OK,
-              actual_ret); // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
-    EXPECT_EQ(1, flag);    // [確認_正常系] - 切り離した後もスレッド関数が arg に印を立てること。
+    // [確認_正常系] - cplat_thread_create_holding_module() の戻り値が CPLAT_OK であること。
+    EXPECT_EQ(CPLAT_OK, actual_ret);
+    EXPECT_EQ(1, flag); // [確認_正常系] - 切り離した後もスレッド関数が arg に印を立てること。
 }
 
 // NULL の引数を拒否することの確認
@@ -80,14 +81,16 @@ TEST_F(syncHoldingModuleWindowsTest, rejects_null_arguments)
     // Pre-Assert
 
     // Act
-    int actual_ret_thread = cplat_thread_create_holding_module(
-        nullptr, holding_module_set_flag, nullptr); // [手順] - thread に nullptr を指定して呼び出す。
-    int actual_ret_func =
-        cplat_thread_create_holding_module(&thread, nullptr, nullptr); // [手順] - func に nullptr を指定して呼び出す。
+    // [手順] - thread に nullptr を指定して呼び出す。
+    int actual_ret_thread = cplat_thread_create_holding_module(nullptr, holding_module_set_flag, nullptr);
+
+    // [手順] - func に nullptr を指定して呼び出す。
+    int actual_ret_func = cplat_thread_create_holding_module(&thread, nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - thread が nullptr の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_thread);
+
     // [確認_異常系] - func が nullptr の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_func);
 }

@@ -42,6 +42,7 @@ static int set_test_time(cplat_monotonic_time *time, const int64_t seconds)
 {
     time->tv_sec = seconds;
     time->tv_nsec = 0;
+
     return CPLAT_OK;
 }
 
@@ -58,6 +59,7 @@ class syncTimedLockTest : public testing::TestWithParam<TimedLockParam>
         ON_CALL(os_.fcntl, open(_, _, _, _, _, _))
             .WillByDefault([this](const char *, int, const char *, const char *, int, mode_t)
                            { return (open_count_++ == 0) ? kFakeFd : kFakeFd2; });
+
         // [状態] - flock() から、ほかの記述子がロックを保持している間は errno に EWOULDBLOCK を設定して -1、それ以外は 0 を返すように既定動作を設定する。
         ON_CALL(sys_file_, flock(_, _, _, _, _))
             .WillByDefault([this](const char *, int, const char *, int fd, int operation)
@@ -112,6 +114,7 @@ class syncTimedLockTest : public testing::TestWithParam<TimedLockParam>
             {
                 actual_ret = cplat_interprocess_lock_open(path, 0U, &waiter_);
             }
+
             if (actual_ret == CPLAT_OK)
             {
                 actual_ret = cplat_interprocess_lock_lock(holder_, cplat_test_timespan_zero());
@@ -124,6 +127,7 @@ class syncTimedLockTest : public testing::TestWithParam<TimedLockParam>
             {
                 actual_ret = cplat_interprocess_rwlock_open(path, 0U, &rwlock_waiter_);
             }
+
             if (actual_ret == CPLAT_OK)
             {
                 actual_ret = cplat_interprocess_rwlock_lock_exclusive(rwlock_holder_, cplat_test_timespan_zero());
@@ -194,6 +198,7 @@ class syncTimedLockTest : public testing::TestWithParam<TimedLockParam>
             {
                 flock_owner_ = -1;
             }
+
             return 0;
         }
 
@@ -204,6 +209,7 @@ class syncTimedLockTest : public testing::TestWithParam<TimedLockParam>
         }
 
         flock_owner_ = fd;
+
         return 0;
     }
 
@@ -252,8 +258,8 @@ TEST_P(syncTimedLockTest, acquires_lock_released_during_wait)
 
     // Act
     // 期限は、4 回の短い待機が CI の負荷で延びても達しない長さにする。取得できた時点で戻るため、所要時間は延びない。
-    int actual_ret = LockWithTimeout(
-        cplat_test_timespan_from_milliseconds(10000)); // [手順] - 期限 10 秒を指定して LockWithTimeout() を呼び出す。
+    // [手順] - 期限 10 秒を指定して LockWithTimeout() を呼び出す。
+    int actual_ret = LockWithTimeout(cplat_test_timespan_from_milliseconds(10000));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_OK であること。
@@ -282,8 +288,8 @@ TEST_P(syncTimedLockTest, acquires_lock_released_during_last_wait)
             });
 
     // Act
-    int actual_ret = LockWithTimeout(
-        cplat_test_timespan_from_milliseconds(1)); // [手順] - 期限 1 ミリ秒を指定して LockWithTimeout() を呼び出す。
+    // [手順] - 期限 1 ミリ秒を指定して LockWithTimeout() を呼び出す。
+    int actual_ret = LockWithTimeout(cplat_test_timespan_from_milliseconds(1));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_OK であること。
@@ -308,8 +314,8 @@ TEST_P(syncTimedLockTest, reports_timeout_when_lock_is_not_released)
             });
 
     // Act
-    int actual_ret = LockWithTimeout(
-        cplat_test_timespan_from_milliseconds(1)); // [手順] - 期限 1 ミリ秒を指定して LockWithTimeout() を呼び出す。
+    // [手順] - 期限 1 ミリ秒を指定して LockWithTimeout() を呼び出す。
+    int actual_ret = LockWithTimeout(cplat_test_timespan_from_milliseconds(1));
 
     // Assert
     // [確認_異常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_ERR_TIMEOUT であること。
@@ -328,8 +334,8 @@ TEST_P(syncTimedLockTest, reports_busy_without_waiting_when_timeout_is_zero)
     EXPECT_CALL(mock_cplat_, cplat_monotonic_time_now(_)).Times(0);
 
     // Act
-    int actual_ret =
-        LockWithTimeout(cplat_test_timespan_zero()); // [手順] - 期限 0 を指定して LockWithTimeout() を呼び出す。
+    // [手順] - 期限 0 を指定して LockWithTimeout() を呼び出す。
+    int actual_ret = LockWithTimeout(cplat_test_timespan_zero());
 
     // Assert
     // [確認_異常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_ERR_BUSY であること。
@@ -346,19 +352,22 @@ TEST_P(syncTimedLockTest, does_not_create_timer_without_waiting)
 
     // Pre-Assert
     expect_no_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_no_timer 回数=PARAM]
-    EXPECT_CALL(mock_windows, Sleep(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系 回数=PARAM] - Sleep() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系 回数=PARAM] - Sleep() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, Sleep(_, _, _, _)).Times(0);
 
     // Act
-    int actual_ret_busy =
-        LockWithTimeout(cplat_test_timespan_zero()); // [手順] - 期限 0 を指定して LockWithTimeout() を呼び出す。
-    ReleaseHeldLock();                               // [手順] - 保持しているロックを解放する。
-    int actual_ret_free = LockWithTimeout(
-        cplat_test_timespan_from_milliseconds(10000)); // [手順] - 期限 10 秒を指定して LockWithTimeout() を呼び出す。
+    // [手順] - 期限 0 を指定して LockWithTimeout() を呼び出す。
+    int actual_ret_busy = LockWithTimeout(cplat_test_timespan_zero());
+    ReleaseHeldLock(); // [手順] - 保持しているロックを解放する。
+
+    // [手順] - 期限 10 秒を指定して LockWithTimeout() を呼び出す。
+    int actual_ret_free = LockWithTimeout(cplat_test_timespan_from_milliseconds(10000));
 
     // Assert
     // [確認_異常系 回数=PARAM] - 期限 0 の LockWithTimeout() の戻り値が CPLAT_ERR_BUSY であること。
     EXPECT_EQ(CPLAT_ERR_BUSY, actual_ret_busy);
+
     // [確認_正常系 回数=PARAM] - 解放の後の LockWithTimeout() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_free);
 }
@@ -378,6 +387,7 @@ TEST_P(syncTimedLockTest, waits_for_shorter_of_remaining_and_interval_with_one_t
         .Times(4)
         .WillRepeatedly(wait_timer_clock({0, 0, 1600000, 2000000}));
     expect_one_wait_timer(mock_windows); // [サブ手順参照 名前=waitTimer.expect_one_timer 回数=PARAM]
+
     // [Pre-Assert確認_正常系 回数=PARAM] - SetWaitableTimer() が kFakeWaitTimer を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - SetWaitableTimer() から、設定した相対時間を記録して TRUE を返す。
     EXPECT_CALL(mock_windows, SetWaitableTimer(_, _, _, kFakeWaitTimer, _, _, _, _, _))
@@ -389,6 +399,7 @@ TEST_P(syncTimedLockTest, waits_for_shorter_of_remaining_and_interval_with_one_t
                 actual_due_times.push_back(due_time->QuadPart);
                 return TRUE;
             });
+
     // [Pre-Assert確認_正常系 回数=PARAM] - WaitForMultipleObjects() が 1、FALSE、INFINITE を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - WaitForMultipleObjects() から WAIT_OBJECT_0 を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(_, _, _, 1U, _, FALSE, INFINITE))
@@ -396,12 +407,13 @@ TEST_P(syncTimedLockTest, waits_for_shorter_of_remaining_and_interval_with_one_t
         .WillRepeatedly(testing::Return(WAIT_OBJECT_0));
 
     // Act
-    int actual_ret = LockWithTimeout(
-        cplat_test_timespan_from_milliseconds(2)); // [手順] - 期限 2 ミリ秒を指定して LockWithTimeout() を呼び出す。
+    // [手順] - 期限 2 ミリ秒を指定して LockWithTimeout() を呼び出す。
+    int actual_ret = LockWithTimeout(cplat_test_timespan_from_milliseconds(2));
 
     // Assert
     // [確認_異常系 回数=PARAM] - LockWithTimeout() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
+
     // [確認_正常系 回数=PARAM] - actual_due_times が {-10000, -4000} であること。(残り 2 ミリ秒では 1 ミリ秒、残り 0.4 ミリ秒では 0.4 ミリ秒を待つことの確認)
     EXPECT_EQ((std::vector<LONGLONG>{-10000, -4000}), actual_due_times);
 }
@@ -414,8 +426,8 @@ TEST_P(syncTimedLockTest, reports_timer_creation_failure_without_acquiring)
     NiceMock<Mock_windows> mock_windows;
 
     // Pre-Assert
-    inject_wait_timer_failure(mock_windows,
-                              kWaitTimerFailures[0]); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
+    // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
+    inject_wait_timer_failure(mock_windows, kWaitTimerFailures[0]);
 
     // Act
     // [手順] - 期限 10 秒を指定して LockWithTimeout() を呼び出す。
@@ -427,8 +439,9 @@ TEST_P(syncTimedLockTest, reports_timer_creation_failure_without_acquiring)
 
     // Act_2
     ReleaseHeldLock(); // [手順] - 保持しているロックを解放する。
-    int actual_ret_again =
-        LockWithTimeout(cplat_test_timespan_zero()); // [手順] - 期限 0 を指定して LockWithTimeout() を呼び出す。
+
+    // [手順] - 期限 0 を指定して LockWithTimeout() を呼び出す。
+    int actual_ret_again = LockWithTimeout(cplat_test_timespan_zero());
 
     // Assert_2
     // [確認_正常系 回数=PARAM] - 解放の後の LockWithTimeout() の戻り値が CPLAT_OK であること。(失敗したときに取得していないことの確認)
@@ -443,8 +456,8 @@ TEST_P(syncTimedLockTest, reports_timer_setting_failure)
     NiceMock<Mock_windows> mock_windows;
 
     // Pre-Assert
-    inject_wait_timer_failure(mock_windows,
-                              kWaitTimerFailures[1]); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
+    // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
+    inject_wait_timer_failure(mock_windows, kWaitTimerFailures[1]);
 
     // Act
     // [手順] - 期限 10 秒を指定して LockWithTimeout() を呼び出す。
@@ -463,8 +476,8 @@ TEST_P(syncTimedLockTest, reports_timer_wait_failure)
     NiceMock<Mock_windows> mock_windows;
 
     // Pre-Assert
-    inject_wait_timer_failure(mock_windows,
-                              kWaitTimerFailures[2]); // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
+    // [サブ手順参照 名前=waitTimer.inject_failure 回数=PARAM]
+    inject_wait_timer_failure(mock_windows, kWaitTimerFailures[2]);
 
     // Act
     // [手順] - 期限 10 秒を指定して LockWithTimeout() を呼び出す。
@@ -491,9 +504,11 @@ TEST(syncTimedLockIntervalTest, waits_for_shorter_of_remaining_and_interval)
 {
     // Arrange
     cplat_local_lock *lock = nullptr;
+
     // [状態] - local lock を生成する。
     // [状態確認] - cplat_local_lock_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_lock_create(&lock));
+
     // [状態] - local lock を保持しておく。
     // [状態確認] - cplat_local_lock_lock() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_local_lock_lock(lock, cplat_test_timespan_zero()));
@@ -516,6 +531,7 @@ TEST(syncTimedLockIntervalTest, waits_for_shorter_of_remaining_and_interval)
                 clock_count++;
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_正常系] - nanosleep() が 2 回呼び出されること。
     // [Pre-Assert手順] - nanosleep() から、指定された長さを記録して 0 を返す。
     EXPECT_CALL(mock_time, nanosleep(_, _, _, _, _))
@@ -528,13 +544,13 @@ TEST(syncTimedLockIntervalTest, waits_for_shorter_of_remaining_and_interval)
             });
 
     // Act
-    int actual_ret =
-        cplat_local_lock_lock(lock, cplat_test_timespan_from_milliseconds(
-                                        2)); // [手順] - 期限 2 ミリ秒を指定して cplat_local_lock_lock() を呼び出す。
+    // [手順] - 期限 2 ミリ秒を指定して cplat_local_lock_lock() を呼び出す。
+    int actual_ret = cplat_local_lock_lock(lock, cplat_test_timespan_from_milliseconds(2));
 
     // Assert
     // [確認_異常系] - cplat_local_lock_lock() の戻り値が CPLAT_ERR_TIMEOUT であること。
     EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
+
     // [確認_正常系] - actual_waits が {1000000, 400000} であること。(残り 2 ミリ秒では 1 ミリ秒、残り 0.4 ミリ秒では 0.4 ミリ秒を待つことの確認)
     EXPECT_EQ((std::vector<long>{1000000L, 400000L}), actual_waits);
 
@@ -548,6 +564,7 @@ TEST(syncTimedJoinTest, joins_thread_finished_during_last_wait)
 {
     // Arrange
     cplat_thread *thread = nullptr;
+
     // [状態] - thread を生成する。
     // [状態確認] - cplat_thread_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_thread_create(&thread, [](void *) {}, nullptr));
@@ -563,6 +580,7 @@ TEST(syncTimedJoinTest, joins_thread_finished_during_last_wait)
         .WillRepeatedly(
             [&clock_count](const char *file, int line, const char *func, pthread_t native, void **value) -> int
             { return (clock_count < 2) ? EBUSY : delegate_real_pthread_join(file, line, func, native, value); });
+
     // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が 2 回呼び出されること。(待機の後は、期限の確認より先に終了を確認することの確認)
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、2 回目までは時刻 0、3 回目以降は時刻 1 秒を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
@@ -575,9 +593,8 @@ TEST(syncTimedJoinTest, joins_thread_finished_during_last_wait)
             });
 
     // Act
-    int actual_ret = cplat_thread_join(
-        thread,
-        cplat_test_timespan_from_milliseconds(1)); // [手順] - 期限 1 ミリ秒を指定して cplat_thread_join() を呼び出す。
+    // [手順] - 期限 1 ミリ秒を指定して cplat_thread_join() を呼び出す。
+    int actual_ret = cplat_thread_join(thread, cplat_test_timespan_from_milliseconds(1));
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_thread_join() の戻り値が CPLAT_OK であること。
@@ -594,6 +611,7 @@ TEST(syncTimedJoinTest, reports_timeout_after_final_check)
 {
     // Arrange
     cplat_thread *thread = nullptr;
+
     // [状態] - thread を生成する。
     // [状態確認] - cplat_thread_create() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_thread_create(&thread, [](void *) {}, nullptr));
@@ -605,6 +623,7 @@ TEST(syncTimedJoinTest, reports_timeout_after_final_check)
     // [Pre-Assert確認_異常系] - pthread_tryjoin_np() が 2 回呼び出されること。
     // [Pre-Assert手順] - pthread_tryjoin_np() から 2 回とも EBUSY を返す。
     EXPECT_CALL(mock_pthread, pthread_tryjoin_np(_, _, _, _, _)).Times(2).WillRepeatedly(Return(EBUSY));
+
     // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が 3 回呼び出されること。
     // [Pre-Assert手順] - cplat_monotonic_time_now() から、2 回目までは時刻 0、3 回目は時刻 1 秒を設定して CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
@@ -617,13 +636,12 @@ TEST(syncTimedJoinTest, reports_timeout_after_final_check)
             });
 
     // Act
-    int actual_ret = cplat_thread_join(
-        thread,
-        cplat_test_timespan_from_milliseconds(1)); // [手順] - 期限 1 ミリ秒を指定して cplat_thread_join() を呼び出す。
+    // [手順] - 期限 1 ミリ秒を指定して cplat_thread_join() を呼び出す。
+    int actual_ret = cplat_thread_join(thread, cplat_test_timespan_from_milliseconds(1));
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_TIMEOUT,
-              actual_ret); // [確認_異常系] - cplat_thread_join() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    // [確認_異常系] - cplat_thread_join() の戻り値が CPLAT_ERR_TIMEOUT であること。
+    EXPECT_EQ(CPLAT_ERR_TIMEOUT, actual_ret);
 
     // Cleanup
     cplat_thread_detach(thread);

@@ -14,6 +14,7 @@ class eventlog_registerTest : public Test
     {
         // eventlog-register.c の単体テストでは shutdown.c を対象外とし、登録 API をフェイクする。
         ON_CALL(mock_cplat_, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
+
         // 昇格ワーカーとしての出力パイプの付け替えは行わない。
         ON_CALL(mock_cplat_, cplat_elevated_process_attach_output_pipes(_, _, _)).WillByDefault(Return(CPLAT_OK));
     }
@@ -21,6 +22,7 @@ class eventlog_registerTest : public Test
     NiceMock<Mock_stdio> mock_stdio_;
     NiceMock<Mock_cplat> mock_cplat_;
 };
+
 // --help の使い方の表示の関数が失敗した場合に失敗の終了コードを返し、診断を出すことの確認
 TEST_F(eventlog_registerTest, main_returns_failure_when_help_usage_print_fails)
 {
@@ -35,12 +37,14 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_help_usage_print_fails)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - 使い方の表示が失敗する状態で --help を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("標準出力へ書き込めませんでした。"));
 }
@@ -59,12 +63,14 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_help_flush_fails)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - フラッシュが失敗する状態で --help を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("標準出力へ書き込めませんでした。"));
 }
@@ -83,12 +89,14 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_help_stream_has_error)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - ストリームのエラーがある状態で --help を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("標準出力へ書き込めませんでした。"));
 }
@@ -100,13 +108,13 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_help_stream_has_error)
 TEST_F(eventlog_registerTest, main_returns_failure_when_final_flush_fails)
 {
     // Arrange
+    // [状態] - cplat_elevated_process_run_piped() から、昇格せずに続ける (handled = 0) として CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_elevated_process_run_piped(_, _, _, _, _))
-        .WillByDefault(DoAll(
-            SetArgPointee<3>(cplat_test_process_exit_status_none()), SetArgPointee<4>(0),
-            Return(
-                CPLAT_OK))); // [状態] - cplat_elevated_process_run_piped() から、昇格せずに続ける (handled = 0) として CPLAT_OK を返す。
-    ON_CALL(mock_cplat_, cplat_eventlog_unregister_source(_))
-        .WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_eventlog_unregister_source() から CPLAT_OK を返す。
+        .WillByDefault(
+            DoAll(SetArgPointee<3>(cplat_test_process_exit_status_none()), SetArgPointee<4>(0), Return(CPLAT_OK)));
+
+    // [状態] - cplat_eventlog_unregister_source() から CPLAT_OK を返す。
+    ON_CALL(mock_cplat_, cplat_eventlog_unregister_source(_)).WillByDefault(Return(CPLAT_OK));
     const char *argv[] = {"eventlog-register", "uninstall"};
     const int argc = (int)(CPLAT_COUNTOF(argv));
 
@@ -117,12 +125,14 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_final_flush_fails)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - フラッシュが失敗する状態で、成功の経路の引数を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("標準出力へ書き込めませんでした。"));
 }
@@ -131,13 +141,13 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_final_flush_fails)
 TEST_F(eventlog_registerTest, main_returns_failure_when_final_stream_has_error)
 {
     // Arrange
+    // [状態] - cplat_elevated_process_run_piped() から、昇格せずに続ける (handled = 0) として CPLAT_OK を返す。
     ON_CALL(mock_cplat_, cplat_elevated_process_run_piped(_, _, _, _, _))
-        .WillByDefault(DoAll(
-            SetArgPointee<3>(cplat_test_process_exit_status_none()), SetArgPointee<4>(0),
-            Return(
-                CPLAT_OK))); // [状態] - cplat_elevated_process_run_piped() から、昇格せずに続ける (handled = 0) として CPLAT_OK を返す。
-    ON_CALL(mock_cplat_, cplat_eventlog_unregister_source(_))
-        .WillByDefault(Return(CPLAT_OK)); // [状態] - cplat_eventlog_unregister_source() から CPLAT_OK を返す。
+        .WillByDefault(
+            DoAll(SetArgPointee<3>(cplat_test_process_exit_status_none()), SetArgPointee<4>(0), Return(CPLAT_OK)));
+
+    // [状態] - cplat_eventlog_unregister_source() から CPLAT_OK を返す。
+    ON_CALL(mock_cplat_, cplat_eventlog_unregister_source(_)).WillByDefault(Return(CPLAT_OK));
     const char *argv[] = {"eventlog-register", "uninstall"};
     const int argc = (int)(CPLAT_COUNTOF(argv));
 
@@ -148,12 +158,14 @@ TEST_F(eventlog_registerTest, main_returns_failure_when_final_stream_has_error)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - ストリームのエラーがある状態で、成功の経路の引数を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("標準出力へ書き込めませんでした。"));
 }
@@ -171,17 +183,20 @@ TEST_F(eventlog_registerTest, main_reports_exit_code_when_elevated_process_fails
     EXPECT_CALL(mock_cplat_, cplat_elevated_process_run_piped(_, _, _, _, _))
         .WillOnce(
             DoAll(SetArgPointee<3>(cplat_test_process_exit_status_exited(3)), SetArgPointee<4>(1), Return(CPLAT_OK)));
-    EXPECT_CALL(mock_cplat_, cplat_eventlog_unregister_source(_))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_eventlog_unregister_source() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - cplat_eventlog_unregister_source() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat_, cplat_eventlog_unregister_source(_)).Times(0);
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - 昇格プロセスが終了コード 3 で終了する状態で __real_main() を呼び出す。
     int actual_ret = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, actual_ret); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に終了コード 3 を示す診断が出ること。
     EXPECT_THAT(errors, HasSubstr("昇格したプロセスが失敗しました (終了コード: 3)。"));
 }
@@ -230,11 +245,13 @@ TEST_F(eventlog_registerTest, main_returns_success_without_diagnostic_when_eleva
     EXPECT_CALL(mock_cplat_, cplat_elevated_process_run_piped(_, _, _, _, _))
         .WillOnce(
             DoAll(SetArgPointee<3>(cplat_test_process_exit_status_exited(0)), SetArgPointee<4>(1), Return(CPLAT_OK)));
-    EXPECT_CALL(mock_cplat_, cplat_eventlog_unregister_source(_))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_eventlog_unregister_source() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - cplat_eventlog_unregister_source() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat_, cplat_eventlog_unregister_source(_)).Times(0);
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - 昇格プロセスが終了コード 0 で終了する状態で __real_main() を呼び出す。
     int actual_ret = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();

@@ -91,11 +91,13 @@ TEST(atomicConcurrencyTest, concurrent_relaxed_fetch_add_u64_sums_without_loss_a
         int actual_ret_create = cplat_thread_create(&threads[index], fetch_add_worker, &args);
         ASSERT_EQ(CPLAT_OK, actual_ret_create); // [状態確認] - cplat_thread_create() の戻り値が CPLAT_OK であること。
     }
+
     for (index = 0; index < kThreadCount; index++)
     {
         // [手順] - 終了を待つ各スレッドを指定して cplat_thread_join() を呼び出す。
         cplat_thread_join(threads[index], cplat_test_timespan_infinity());
     }
+
     // [手順] - 最終的な合計値を読み取るため、SEQ_CST を指定して cplat_atomic_load_u64() を呼び出す。
     const uint64_t total = cplat_atomic_load_u64(&counter, CPLAT_MEMORY_ORDER_SEQ_CST);
 
@@ -127,6 +129,7 @@ TEST(atomicConcurrencyTest, compare_exchange_protected_spinlock_counts_correctly
         int actual_ret_create = cplat_thread_create(&threads[index], spinlock_counter_worker, &args);
         ASSERT_EQ(CPLAT_OK, actual_ret_create); // [状態確認] - cplat_thread_create() の戻り値が CPLAT_OK であること。
     }
+
     for (index = 0; index < kThreadCount; index++)
     {
         // [手順] - 終了を待つ各スレッドを指定して cplat_thread_join() を呼び出す。

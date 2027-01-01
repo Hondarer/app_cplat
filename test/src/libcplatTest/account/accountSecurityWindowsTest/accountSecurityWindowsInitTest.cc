@@ -79,13 +79,17 @@ TEST_P(accountSecurityWindowsInitTest, init_allows_only_defined_principals)
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);    // [確認_正常系 回数=PARAM] - 戻り値が CPLAT_OK であること。
     EXPECT_NE(FALSE, descriptor_valid); // [確認_正常系 回数=PARAM] - 記述子が正しい形であること。
+
     // [確認_正常系 回数=PARAM] - DACL の許可が、3 つの主体と定めた権利に完全に一致すること。
     EXPECT_EQ(expected_aces, aces_of(dacl));
+
     // [確認_正常系 回数=PARAM] - DACL が、親からの継承を止める指定であること。
     EXPECT_NE(0, control & SE_DACL_PROTECTED);
+
     // [確認_正常系 回数=PARAM] - 所有者が、設定する指定の場合だけ実行ユーザーであること。
     EXPECT_EQ((GetParam().has_owner != 0) ? user : std::wstring(L"?"), sid_text(owner));
     EXPECT_EQ(FALSE, security.attributes.bInheritHandle); // [確認_正常系 回数=PARAM] - ハンドルを継承しないこと。
+
     // [確認_正常系 回数=PARAM] - 属性の長さが、構造体の大きさであること。
     EXPECT_EQ(static_cast<DWORD>(sizeof(SECURITY_ATTRIBUTES)), security.attributes.nLength);
 }
@@ -146,6 +150,7 @@ TEST_P(accountSecurityWindowsInitFailureTest, init_reports_failure_without_usabl
 
         return calls == GetParam().nth;
     };
+
     // [状態] - OpenProcessToken() を、対象の場合は指定の回だけ FALSE を返し、ほかは実物へ委譲するように設定する。
     ON_CALL(mock_windows, OpenProcessToken(_, _, _, _, _, _))
         .WillByDefault(
@@ -155,6 +160,7 @@ TEST_P(accountSecurityWindowsInitFailureTest, init_reports_failure_without_usabl
                            ? FALSE
                            : delegate_real_OpenProcessToken(file, line, func, process, access, token);
             });
+
     // [状態] - CreateWellKnownSid() を、対象の場合は指定の回だけ FALSE を返し、ほかは実物へ委譲するように設定する。
     ON_CALL(mock_windows, CreateWellKnownSid(_, _, _, _, _, _, _))
         .WillByDefault(
@@ -165,6 +171,7 @@ TEST_P(accountSecurityWindowsInitFailureTest, init_reports_failure_without_usabl
                            ? FALSE
                            : delegate_real_CreateWellKnownSid(file, line, func, type, domain, sid, size);
             });
+
     // [状態] - InitializeAcl() を、対象の場合は指定の回だけ FALSE を返し、ほかは実物へ委譲するように設定する。
     ON_CALL(mock_windows, InitializeAcl(_, _, _, _, _, _))
         .WillByDefault(
@@ -174,6 +181,7 @@ TEST_P(accountSecurityWindowsInitFailureTest, init_reports_failure_without_usabl
                            ? FALSE
                            : delegate_real_InitializeAcl(file, line, func, acl, size, revision);
             });
+
     // [状態] - AddAccessAllowedAce() を、対象の場合は指定の回だけ FALSE を返し、ほかは実物へ委譲するように設定する。
     ON_CALL(mock_windows, AddAccessAllowedAce(_, _, _, _, _, _, _))
         .WillByDefault(
@@ -183,6 +191,7 @@ TEST_P(accountSecurityWindowsInitFailureTest, init_reports_failure_without_usabl
                            ? FALSE
                            : delegate_real_AddAccessAllowedAce(file, line, func, acl, revision, mask, sid);
             });
+
     // [状態] - SetSecurityDescriptorDacl() を、対象の場合は指定の回だけ FALSE を返し、ほかは実物へ委譲するように設定する。
     ON_CALL(mock_windows, SetSecurityDescriptorDacl(_, _, _, _, _, _, _))
         .WillByDefault(
@@ -194,6 +203,7 @@ TEST_P(accountSecurityWindowsInitFailureTest, init_reports_failure_without_usabl
                            : delegate_real_SetSecurityDescriptorDacl(file, line, func, descriptor, present, dacl,
                                                                      defaulted);
             });
+
     // [状態] - SetSecurityDescriptorControl() を、対象の場合は指定の回だけ FALSE を返し、ほかは実物へ委譲するように設定する。
     ON_CALL(mock_windows, SetSecurityDescriptorControl(_, _, _, _, _, _))
         .WillByDefault(
@@ -204,6 +214,7 @@ TEST_P(accountSecurityWindowsInitFailureTest, init_reports_failure_without_usabl
                            ? FALSE
                            : delegate_real_SetSecurityDescriptorControl(file, line, func, descriptor, interest, value);
             });
+
     // [状態] - SetSecurityDescriptorOwner() を、対象の場合は指定の回だけ FALSE を返し、ほかは実物へ委譲するように設定する。
     ON_CALL(mock_windows, SetSecurityDescriptorOwner(_, _, _, _, _, _))
         .WillByDefault(
@@ -229,10 +240,13 @@ TEST_P(accountSecurityWindowsInitFailureTest, init_reports_failure_without_usabl
 
     // Assert
     EXPECT_EQ(GetParam().nth, calls); // [確認_異常系 回数=PARAM] - 失敗させた後に、同じ関数を呼び出さないこと。
+
     // [確認_異常系 回数=PARAM] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+
     // [確認_異常系 回数=PARAM] - 詳細の値が ERROR_ACCESS_DENIED であること。
     EXPECT_EQ(static_cast<unsigned long>(ERROR_ACCESS_DENIED), detail.code);
+
     // [確認_異常系 回数=PARAM] - 属性の長さが 0 のままで、作成に使える形になっていないこと。
     EXPECT_EQ(0U, security.attributes.nLength);
 }
@@ -262,6 +276,7 @@ TEST(accountSecurityWindowsAllowedClientTest, owner_only_pipe_allows_client_to_r
                                                      allow(GENERIC_ALL, L"S-1-5-32-544"), allow(GENERIC_ALL, user),
                                                      allow(client_mask, L"S-1-5-11")};
     cplat_account_id allowed_client = {};
+
     // [状態] - Authenticated Users を、追加で許可するアカウントとして用意する。
     // [状態確認] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&allowed_client, "S-1-5-11", CPLAT_ACCOUNT_KIND_GROUP));
@@ -274,8 +289,10 @@ TEST(accountSecurityWindowsAllowedClientTest, owner_only_pipe_allows_client_to_r
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - DACL の許可が、3 つの主体と、追加で許可したアカウントの読み書きの権利に完全に一致すること。
     EXPECT_EQ(expected_aces, aces_of(&security.dacl.acl));
+
     // [確認_正常系] - 追加で許可したアカウントの権利に、インスタンスを追加で作る権利を含まないこと。
     EXPECT_EQ(0U, client_mask & FILE_CREATE_PIPE_INSTANCE);
 }
@@ -286,6 +303,7 @@ TEST(accountSecurityWindowsAllowedClientTest, owner_only_pipe_accepts_longest_si
     // Arrange
     NiceMock<Mock_cplat> mock_cplat; // [状態] - cplat の mock を用意する。
     cplat_account_id allowed_client = {};
+
     // [状態] - 副権限が 15 個の SID を、追加で許可するアカウントとして用意する。
     // [状態確認] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&allowed_client, "S-1-5-1-2-3-4-5-6-7-8-9-10-11-12-13-14-15",
@@ -299,6 +317,7 @@ TEST(accountSecurityWindowsAllowedClientTest, owner_only_pipe_accepts_longest_si
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - 戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - DACL の許可が 4 つであること。
     EXPECT_EQ(static_cast<size_t>(4U), aces_of(&security.dacl.acl).size());
 }
@@ -310,6 +329,7 @@ TEST(accountSecurityWindowsAllowedClientTest, owner_only_pipe_reports_failure_of
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     int calls = 0;                       // [状態] - AddAccessAllowedAce() の呼び出し回数を 0 にする。
+
     // [状態] - AddAccessAllowedAce() を、4 回目だけ FALSE を返し、ほかは実物へ委譲するように設定する。
     ON_CALL(mock_windows, AddAccessAllowedAce(_, _, _, _, _, _, _))
         .WillByDefault(
@@ -321,6 +341,7 @@ TEST(accountSecurityWindowsAllowedClientTest, owner_only_pipe_reports_failure_of
                                     : delegate_real_AddAccessAllowedAce(file, line, func, acl, revision, mask, sid);
             });
     cplat_account_id allowed_client = {};
+
     // [状態] - Authenticated Users を、追加で許可するアカウントとして用意する。
     // [状態確認] - cplat_account_id_from_string() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_account_id_from_string(&allowed_client, "S-1-5-11", CPLAT_ACCOUNT_KIND_GROUP));
@@ -338,8 +359,10 @@ TEST(accountSecurityWindowsAllowedClientTest, owner_only_pipe_reports_failure_of
 
     // Assert
     EXPECT_EQ(4, calls); // [確認_異常系] - AddAccessAllowedAce() が 4 回呼び出されること。
+
     // [確認_異常系] - 戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, actual_ret);
+
     // [確認_異常系] - 属性の長さが 0 で、作成に使える形になっていないこと。
     EXPECT_EQ(0U, security.attributes.nLength);
 }
@@ -351,11 +374,11 @@ TEST(accountSecurityWindowsPipeTest, elevated_output_pipe_does_not_let_administr
     NiceMock<Mock_cplat> mock_cplat;               // [状態] - cplat の mock を用意する。
     const std::wstring user = current_user_text(); // [状態] - 実行ユーザーの SID の文字列を取得する。
     const std::wstring name = L"\\\\.\\pipe\\accountSecurityWindowsTest-" + std::to_wstring(cplat_process_get_pid());
-    const std::vector<std::wstring> expected_aces = {
-        allow(FILE_ALL_ACCESS, L"S-1-5-18"), allow(FILE_GENERIC_WRITE | FILE_READ_ATTRIBUTES, L"S-1-5-32-544"),
-        allow(
-            FILE_ALL_ACCESS,
-            user)}; // [状態] - パイプでは GENERIC_ALL が FILE_ALL_ACCESS に置き換わるため、置き換えた後の権利を期待値とする。
+
+    // [状態] - パイプでは GENERIC_ALL が FILE_ALL_ACCESS に置き換わるため、置き換えた後の権利を期待値とする。
+    const std::vector<std::wstring> expected_aces = {allow(FILE_ALL_ACCESS, L"S-1-5-18"),
+                                                     allow(FILE_GENERIC_WRITE | FILE_READ_ATTRIBUTES, L"S-1-5-32-544"),
+                                                     allow(FILE_ALL_ACCESS, user)};
     cplat_internal_security security;
     PSECURITY_DESCRIPTOR descriptor = nullptr;
     PACL dacl = nullptr;
@@ -363,6 +386,7 @@ TEST(accountSecurityWindowsPipeTest, elevated_output_pipe_does_not_let_administr
     // Act
     // [手順] - cplat_internal_security_init_elevated_output_pipe() を呼び出す。
     const int actual_ret = cplat_internal_security_init_elevated_output_pipe(&security, nullptr);
+
     // [手順] - 組み立てた属性で名前付きパイプを作る。
     const HANDLE pipe =
         CreateNamedPipeW(name.c_str(), PIPE_ACCESS_INBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE,
@@ -374,8 +398,10 @@ TEST(accountSecurityWindowsPipeTest, elevated_output_pipe_does_not_let_administr
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret);       // [確認_正常系] - 組み立ての戻り値が CPLAT_OK であること。
     EXPECT_NE(INVALID_HANDLE_VALUE, pipe); // [確認_正常系] - パイプを作れること。
+
     // [確認_正常系] - GetSecurityInfo() の戻り値が ERROR_SUCCESS であること。
     EXPECT_EQ(static_cast<DWORD>(ERROR_SUCCESS), info_ret);
+
     // [確認_正常系] - パイプの許可が期待値と完全に一致すること。(Administrators の権利に FILE_READ_DATA を含まないことの確認)
     EXPECT_EQ(expected_aces, actual_aces);
 

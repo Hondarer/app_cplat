@@ -55,10 +55,12 @@ TEST_F(deadlineTest, is_valid_timeout_accepts_infinity_and_non_negative_normaliz
     const bool actual_zero = cplat_timespan_is_valid_timeout(zero);            // [手順] - 時間幅 0 を判定する。
     const bool actual_maximum = cplat_timespan_is_valid_timeout(maximum_nsec); // [手順] - 上限のナノ秒部を判定する。
     const bool actual_negative = cplat_timespan_is_valid_timeout(negative);    // [手順] - 負の時間幅を判定する。
-    const bool actual_negative_nsec =
-        cplat_timespan_is_valid_timeout(negative_nsec); // [手順] - 負のナノ秒部を判定する。
-    const bool actual_overflow =
-        cplat_timespan_is_valid_timeout(overflow_nsec); // [手順] - 範囲外のナノ秒部を判定する。
+
+    // [手順] - 負のナノ秒部を判定する。
+    const bool actual_negative_nsec = cplat_timespan_is_valid_timeout(negative_nsec);
+
+    // [手順] - 範囲外のナノ秒部を判定する。
+    const bool actual_overflow = cplat_timespan_is_valid_timeout(overflow_nsec);
 
     // Assert
     EXPECT_TRUE(actual_infinity);       // [確認_正常系] - 無期限が有効であること。
@@ -93,8 +95,8 @@ TEST_F(deadlineTest, to_wait_milliseconds_rounds_up_and_saturates)
     // Pre-Assert
 
     // Act
-    const int result_infinity =
-        cplat_timespan_to_wait_milliseconds(&infinity, &actual_infinity);             // [手順] - 無期限を変換する。
+    // [手順] - 無期限を変換する。
+    const int result_infinity = cplat_timespan_to_wait_milliseconds(&infinity, &actual_infinity);
     const int result_zero = cplat_timespan_to_wait_milliseconds(&zero, &actual_zero); // [手順] - 時間幅 0 を変換する。
 
     // [手順] - 1 ナノ秒を変換する。
@@ -143,8 +145,8 @@ TEST_F(deadlineTest, to_wait_milliseconds_rejects_invalid_arguments)
     // Pre-Assert
 
     // Act
-    const int result_null_span =
-        cplat_timespan_to_wait_milliseconds(nullptr, &wait_ms);                       // [手順] - 時間幅に NULL を渡す。
+    // [手順] - 時間幅に NULL を渡す。
+    const int result_null_span = cplat_timespan_to_wait_milliseconds(nullptr, &wait_ms);
     const int result_null_out = cplat_timespan_to_wait_milliseconds(&valid, nullptr); // [手順] - 出力先に NULL を渡す。
     const int result_negative = cplat_timespan_to_wait_milliseconds(&negative, &wait_ms); // [手順] - 負の時間幅を渡す。
 
@@ -166,8 +168,8 @@ TEST_F(deadlineTest, zero_timeout_creates_no_wait_deadline_without_reading_clock
     int32_t wait_ms = 11;                     // [状態] - ミリ秒の出力先をゼロ以外の値で初期化する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).Times(0);
 
     // Act
     const int result_create = cplat_deadline_from_timespan(&timeout, &deadline);  // [手順] - 時間幅 0 から期限を作る。
@@ -200,8 +202,8 @@ TEST_F(deadlineTest, infinite_timeout_creates_infinite_deadline_without_reading_
     int32_t wait_ms = 11;                     // [状態] - ミリ秒の出力先を正の値で初期化する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_monotonic_time_now() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).Times(0);
 
     // Act
     const int result_create = cplat_deadline_from_timespan(&timeout, &deadline);  // [手順] - 無期限から期限を作る。
@@ -281,8 +283,8 @@ TEST_F(deadlineTest, reached_and_passed_deadline_report_zero)
         .WillOnce(DoAll(SetArgPointee<0>(passed_at), Return(CPLAT_OK)));
 
     // Act
-    const int result_remaining =
-        cplat_deadline_remaining(&deadline, &remaining); // [手順] - 期限の時点で残り時間を求める。
+    // [手順] - 期限の時点で残り時間を求める。
+    const int result_remaining = cplat_deadline_remaining(&deadline, &remaining);
 
     // [手順] - 期限を過ぎた時点で残り時間のミリ秒を求める。
     const int result_wait_ms = cplat_deadline_remaining_wait_milliseconds(&deadline, &wait_ms);
@@ -335,8 +337,8 @@ TEST_F(deadlineTest, clock_failure_preserves_outputs)
     EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).Times(3).WillRepeatedly(Return(CPLAT_ERR_UNKNOWN));
 
     // Act
-    const int result_create =
-        cplat_deadline_from_timespan(&timeout, &deadline); // [手順] - 期限の作成で時計の取得を失敗させる。
+    // [手順] - 期限の作成で時計の取得を失敗させる。
+    const int result_create = cplat_deadline_from_timespan(&timeout, &deadline);
 
     // [手順] - 残り時間の計算で時計の取得を失敗させる。
     const int result_remaining = cplat_deadline_remaining(&finite, &remaining);
@@ -395,20 +397,24 @@ TEST_F(deadlineTest, deadline_functions_reject_invalid_arguments)
     int32_t wait_ms = 11;                           // [状態] - ミリ秒の出力先を初期化する。
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_))
-        .Times(0); // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - cplat_monotonic_time_now() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_monotonic_time_now(_)).Times(0);
 
     // Act
-    const int result_create_null_timeout =
-        cplat_deadline_from_timespan(nullptr, &deadline); // [手順] - 時間幅に NULL を渡す。
-    const int result_create_null_out =
-        cplat_deadline_from_timespan(&valid, nullptr); // [手順] - 期限の出力先に NULL を渡す。
-    const int result_create_invalid =
-        cplat_deadline_from_timespan(&invalid, &deadline); // [手順] - 不正な時間幅を渡す。
-    const int result_remaining_null_deadline =
-        cplat_deadline_remaining(nullptr, &remaining); // [手順] - 期限に NULL を渡す。
-    const int result_remaining_null_out =
-        cplat_deadline_remaining(&finite, nullptr); // [手順] - 残り時間の出力先に NULL を渡す。
+    // [手順] - 時間幅に NULL を渡す。
+    const int result_create_null_timeout = cplat_deadline_from_timespan(nullptr, &deadline);
+
+    // [手順] - 期限の出力先に NULL を渡す。
+    const int result_create_null_out = cplat_deadline_from_timespan(&valid, nullptr);
+
+    // [手順] - 不正な時間幅を渡す。
+    const int result_create_invalid = cplat_deadline_from_timespan(&invalid, &deadline);
+
+    // [手順] - 期限に NULL を渡す。
+    const int result_remaining_null_deadline = cplat_deadline_remaining(nullptr, &remaining);
+
+    // [手順] - 残り時間の出力先に NULL を渡す。
+    const int result_remaining_null_out = cplat_deadline_remaining(&finite, nullptr);
 
     // [手順] - ミリ秒の計算の期限に NULL を渡す。
     const int result_wait_null_deadline = cplat_deadline_remaining_wait_milliseconds(nullptr, &wait_ms);
@@ -464,8 +470,8 @@ TEST_F(deadlineTest, remaining_reports_invalid_deadline_monotonic_time)
     const int result = cplat_deadline_remaining(&deadline, &remaining); // [手順] - 不正な期限の残り時間を求める。
 
     // Assert
-    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT,
-              result);                // [確認_異常系] - 残り時間の計算が CPLAT_ERR_INVALID_ARGUMENT を返すこと。
+    // [確認_異常系] - 残り時間の計算が CPLAT_ERR_INVALID_ARGUMENT を返すこと。
+    EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
     EXPECT_EQ(9, remaining.tv_sec);   // [確認_異常系] - 残り時間の秒部が 9 のままであること。
     EXPECT_EQ(10, remaining.tv_nsec); // [確認_異常系] - 残り時間のナノ秒部が 10 のままであること。
 }

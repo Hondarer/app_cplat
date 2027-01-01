@@ -51,20 +51,24 @@ TEST_F(stringCatalogFilterApplyTest, freshly_created_slot_marks_all_keys_never_m
     // Pre-Assert
 
     // Act
-    actual_ret_worker_started = cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_WORKER_STARTED,
-        &actual_state_worker_started); // [手順] - WORKER_STARTED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
-    actual_ret_job_failed = cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_JOB_FAILED,
-        &actual_state_job_failed); // [手順] - JOB_FAILED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    // [手順] - WORKER_STARTED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    actual_ret_worker_started = cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_WORKER_STARTED,
+                                                                      &actual_state_worker_started);
+
+    // [手順] - JOB_FAILED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    actual_ret_job_failed =
+        cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_FAILED, &actual_state_job_failed);
 
     // Assert
     // [確認_正常系] - WORKER_STARTED の状態を取得した cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_worker_started);
+
     // [確認_正常系] - actual_state_worker_started が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, actual_state_worker_started);
+
     // [確認_正常系] - JOB_FAILED の状態を取得した cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_job_failed);
+
     // [確認_正常系] - actual_state_job_failed が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, actual_state_job_failed);
 }
@@ -87,21 +91,23 @@ TEST_F(stringCatalogFilterApplyTest, category_le_2_marks_warning_and_above_as_al
     // Pre-Assert
 
     // Act
-    actual_apply_ret = cplat_string_catalog_filter_slot_apply(
-        slot_, image, kImageSize, nullptr, 0U,
-        nullptr); // [手順] - イメージを指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
-    (void)cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_JOB_FAILED,
-        &actual_state_job_failed); // [手順] - JOB_FAILED (WARNING=2) を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
-    (void)cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_WORKER_STARTED,
-        &actual_state_worker_started); // [手順] - WORKER_STARTED (INFO=3) を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    // [手順] - イメージを指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
+    actual_apply_ret = cplat_string_catalog_filter_slot_apply(slot_, image, kImageSize, nullptr, 0U, nullptr);
+
+    // [手順] - JOB_FAILED (WARNING=2) を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_FAILED, &actual_state_job_failed);
+
+    // [手順] - WORKER_STARTED (INFO=3) を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_WORKER_STARTED,
+                                                &actual_state_worker_started);
 
     // Assert
     // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_apply_ret);
+
     // [確認_正常系] - actual_state_job_failed が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_state_job_failed);
+
     // [確認_正常系] - actual_state_worker_started が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, actual_state_worker_started);
 }
@@ -120,6 +126,7 @@ TEST_F(stringCatalogFilterApplyTest, key_name_and_integer_resolve_to_same_result
     // [状態] - 列挙定数名で指定した条件式をコンパイルする。
     // [状態確認] - 列挙定数名で指定した条件式をコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("key == FILTER_TEST_TRACE_KEY_JOB_RECEIVED", image_by_name));
+
     // [状態] - 整数値 (2) で指定した条件式をコンパイルする。
     // [状態確認] - 整数値 (2) で指定した条件式をコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("key == 2", image_by_integer));
@@ -130,11 +137,12 @@ TEST_F(stringCatalogFilterApplyTest, key_name_and_integer_resolve_to_same_result
     int actual_ret_apply_by_name = cplat_string_catalog_filter_slot_apply(
         slot_, image_by_name, kImageSize, nullptr, 0U,
         nullptr); // [手順] - 名前指定の条件式のイメージを指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
+
     // [確認_正常系] - 名前指定の条件式を適用した cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_apply_by_name);
-    (void)cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED,
-        &actual_state_by_name); // [手順] - JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+
+    // [手順] - JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, &actual_state_by_name);
 
     // Assert
     // [確認_正常系] - actual_state_by_name が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。
@@ -144,15 +152,17 @@ TEST_F(stringCatalogFilterApplyTest, key_name_and_integer_resolve_to_same_result
     int actual_ret_apply_by_integer = cplat_string_catalog_filter_slot_apply(
         slot_, image_by_integer, kImageSize, nullptr, 0U,
         nullptr); // [手順] - 整数指定の条件式のイメージを指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
+
     // [確認_正常系] - 整数指定の条件式を適用した cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_apply_by_integer);
-    (void)cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED,
-        &actual_state_by_integer); // [手順] - JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+
+    // [手順] - JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, &actual_state_by_integer);
 
     // Assert_2
     // [確認_正常系] - actual_state_by_integer が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_state_by_integer);
+
     // [確認_正常系] - actual_state_by_integer が actual_state_by_name と一致すること。
     EXPECT_EQ(actual_state_by_name, actual_state_by_integer);
 }
@@ -175,21 +185,23 @@ TEST_F(stringCatalogFilterApplyTest, argument_predicate_marks_only_entries_with_
     // Pre-Assert
 
     // Act
-    actual_apply_ret = cplat_string_catalog_filter_slot_apply(
-        slot_, image, kImageSize, nullptr, 0U,
-        nullptr); // [手順] - イメージを指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
-    (void)cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED,
-        &actual_state_job_received); // [手順] - JOB_RECEIVED (priority を持つ) を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
-    (void)cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_WORKER_STARTED,
-        &actual_state_worker_started); // [手順] - WORKER_STARTED (priority を持たない) を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    // [手順] - イメージを指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
+    actual_apply_ret = cplat_string_catalog_filter_slot_apply(slot_, image, kImageSize, nullptr, 0U, nullptr);
+
+    // [手順] - JOB_RECEIVED (priority を持つ) を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, &actual_state_job_received);
+
+    // [手順] - WORKER_STARTED (priority を持たない) を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_WORKER_STARTED,
+                                                &actual_state_worker_started);
 
     // Assert
     // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_apply_ret);
+
     // [確認_正常系] - actual_state_job_received が CPLAT_STRING_CATALOG_FILTER_STATE_ARGUMENT_DEPENDENT であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ARGUMENT_DEPENDENT, actual_state_job_received);
+
     // [確認_正常系] - actual_state_worker_started が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, actual_state_worker_started);
 }
@@ -215,17 +227,19 @@ TEST_F(stringCatalogFilterApplyTest, unresolved_key_name_disables_line_and_is_di
     // Pre-Assert
 
     // Act
-    actual_apply_ret = cplat_string_catalog_filter_slot_apply(
-        slot_, image, kImageSize, diagnostics, 4U,
-        &actual_invalid_count); // [手順] - イメージと診断情報の格納先を指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
-    int actual_ret_line0 = cplat_string_catalog_filter_slot_get_line_error(
-        slot_, 0U,
-        &actual_line0_error); // [手順] - 行 0 を指定して cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
+    // [手順] - イメージと診断情報の格納先を指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
+    actual_apply_ret =
+        cplat_string_catalog_filter_slot_apply(slot_, image, kImageSize, diagnostics, 4U, &actual_invalid_count);
+
+    // [手順] - 行 0 を指定して cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
+    int actual_ret_line0 = cplat_string_catalog_filter_slot_get_line_error(slot_, 0U, &actual_line0_error);
+
     // [状態確認] - 行 0 の原因を取得した cplat_string_catalog_filter_slot_get_line_error() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_line0);
-    int actual_ret_line1 = cplat_string_catalog_filter_slot_get_line_error(
-        slot_, 1U,
-        &actual_line1_error); // [手順] - 行 1 を指定して cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
+
+    // [手順] - 行 1 を指定して cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
+    int actual_ret_line1 = cplat_string_catalog_filter_slot_get_line_error(slot_, 1U, &actual_line1_error);
+
     // [状態確認] - 行 1 の原因を取得した cplat_string_catalog_filter_slot_get_line_error() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_line1);
 
@@ -233,11 +247,14 @@ TEST_F(stringCatalogFilterApplyTest, unresolved_key_name_disables_line_and_is_di
     // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_apply_ret);
     EXPECT_EQ(1U, actual_invalid_count); // [確認_正常系] - actual_invalid_count が 1U であること。
+
     // [確認_正常系] - diagnostics[0].error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_KEY_NAME であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_KEY_NAME, diagnostics[0].error);
     EXPECT_EQ(0U, diagnostics[0].line_index); // [確認_正常系] - diagnostics[0].line_index が 0U であること。
+
     // [確認_正常系] - actual_line0_error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_KEY_NAME であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_KEY_NAME, actual_line0_error);
+
     // [確認_正常系] - actual_line1_error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, actual_line1_error);
 }
@@ -261,12 +278,13 @@ TEST_F(stringCatalogFilterApplyTest, unresolved_argument_name_disables_line_and_
     // Pre-Assert
 
     // Act
-    actual_apply_ret = cplat_string_catalog_filter_slot_apply(
-        slot_, image, kImageSize, diagnostics, 4U,
-        &actual_invalid_count); // [手順] - イメージと診断情報の格納先を指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
-    int actual_ret_line0 = cplat_string_catalog_filter_slot_get_line_error(
-        slot_, 0U,
-        &actual_line0_error); // [手順] - 行 0 を指定して cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
+    // [手順] - イメージと診断情報の格納先を指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
+    actual_apply_ret =
+        cplat_string_catalog_filter_slot_apply(slot_, image, kImageSize, diagnostics, 4U, &actual_invalid_count);
+
+    // [手順] - 行 0 を指定して cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
+    int actual_ret_line0 = cplat_string_catalog_filter_slot_get_line_error(slot_, 0U, &actual_line0_error);
+
     // [状態確認] - 行 0 の原因を取得した cplat_string_catalog_filter_slot_get_line_error() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_line0);
 
@@ -274,9 +292,11 @@ TEST_F(stringCatalogFilterApplyTest, unresolved_argument_name_disables_line_and_
     // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_apply_ret);
     EXPECT_EQ(1U, actual_invalid_count); // [確認_正常系] - actual_invalid_count が 1U であること。
+
     // [確認_正常系] - diagnostics[0].error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_ARGUMENT_NAME であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_ARGUMENT_NAME, diagnostics[0].error);
     EXPECT_EQ(0U, diagnostics[0].line_index); // [確認_正常系] - diagnostics[0].line_index が 0U であること。
+
     // [確認_正常系] - actual_line0_error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_ARGUMENT_NAME であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_UNRESOLVED_ARGUMENT_NAME, actual_line0_error);
 }
@@ -296,14 +316,17 @@ TEST_F(stringCatalogFilterApplyTest, apply_with_corrupt_image_keeps_previous_sta
     // [状態] - JOB_RECEIVED (key=2) に一致する条件式をコンパイルする。
     // [状態確認] - JOB_RECEIVED (key=2) に一致する条件式をコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("key == 2", valid_image));
+
     // [状態] - 別の内容をコンパイルしたうえで破損させる。
     // [状態確認] - 別の内容をコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", corrupt_image));
     corrupt_image[0] = (unsigned char)(corrupt_image[0] ^ 0xFFU); // [状態] - 署名を破損させる。
+
     // [状態] - 正常なイメージを適用する。
     // [状態確認] - 正常なイメージを適用した cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_apply(slot_, valid_image, kImageSize, nullptr, 0U, nullptr));
     (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, &actual_state_before);
+
     // [状態確認] - actual_state_before が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。
     ASSERT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_state_before);
 
@@ -313,13 +336,14 @@ TEST_F(stringCatalogFilterApplyTest, apply_with_corrupt_image_keeps_previous_sta
     actual_corrupt_apply_ret = cplat_string_catalog_filter_slot_apply(
         slot_, corrupt_image, kImageSize, nullptr, 0U,
         nullptr); // [手順] - 破損したイメージを指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
-    (void)cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED,
-        &actual_state_after); // [手順] - 適用の試行後の状態で JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+
+    // [手順] - 適用の試行後の状態で JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, &actual_state_after);
 
     // Assert
     // [確認_異常系] - 破損したイメージを適用した cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_corrupt_apply_ret);
+
     // [確認_異常系] - actual_state_after が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。(以前の判定状態が維持されたことの確認)
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_state_after);
 }
@@ -335,9 +359,11 @@ TEST_F(stringCatalogFilterApplyTest, apply_with_other_format_version_reports_ver
     string_catalog_filter_image_header image_header;
     cplat_string_catalog_filter_state actual_state_after;
     int actual_apply_ret;
+
     // [状態] - 正常な条件式をコンパイルする。
     // [状態確認] - 正常な条件式をコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("key == 2", valid_image));
+
     // [状態] - 別の内容をコンパイルする。
     // [状態確認] - 別の内容をコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", other_version_image));
@@ -345,6 +371,7 @@ TEST_F(stringCatalogFilterApplyTest, apply_with_other_format_version_reports_ver
     image_header.format_version = (uint16_t)(STRING_CATALOG_FILTER_FORMAT_VERSION + 1U);
     string_catalog_filter_write_image_header(other_version_image, &image_header);  // [状態] - 形式版を 1 つ進める。
     string_catalog_filter_update_content_hash(other_version_image, &image_header); // [状態] - ハッシュ値を計算し直す。
+
     // [状態] - 正常なイメージを適用する。
     // [状態確認] - 正常なイメージを適用した cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_apply(slot_, valid_image, kImageSize, nullptr, 0U, nullptr));
@@ -355,13 +382,14 @@ TEST_F(stringCatalogFilterApplyTest, apply_with_other_format_version_reports_ver
     actual_apply_ret = cplat_string_catalog_filter_slot_apply(
         slot_, other_version_image, kImageSize, nullptr, 0U,
         nullptr); // [手順] - 形式版が異なるイメージを指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
-    (void)cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED,
-        &actual_state_after); // [手順] - 適用の試行後の状態で JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+
+    // [手順] - 適用の試行後の状態で JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, &actual_state_after);
 
     // Assert
     // [確認_異常系] - 形式版が異なるイメージを適用した cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
     EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_apply_ret);
+
     // [確認_異常系] - actual_state_after が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。(以前の判定状態が維持されたことの確認)
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_state_after);
 }
@@ -384,6 +412,7 @@ TEST_F(stringCatalogFilterApplyTest, apply_with_structurally_broken_image_keeps_
     // [状態] - JOB_RECEIVED (key=2) に一致する条件式をコンパイルする。
     // [状態確認] - JOB_RECEIVED (key=2) に一致する条件式をコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("key == 2", valid_image));
+
     // [状態] - 別の内容をコンパイルする。
     // [状態確認] - 別の内容をコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("key == 1", broken_image));
@@ -396,6 +425,7 @@ TEST_F(stringCatalogFilterApplyTest, apply_with_structurally_broken_image_keeps_
     string_catalog_filter_write_record_header(record, &record_header);
     string_catalog_filter_read_image_header(broken_image, &image_header);
     string_catalog_filter_update_content_hash(broken_image, &image_header); // [状態] - ハッシュ値を計算し直す。
+
     // [状態] - 正常なイメージを適用する。
     // [状態確認] - 正常なイメージを適用した cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_apply(slot_, valid_image, kImageSize, nullptr, 0U, nullptr));
@@ -406,13 +436,14 @@ TEST_F(stringCatalogFilterApplyTest, apply_with_structurally_broken_image_keeps_
     actual_broken_apply_ret = cplat_string_catalog_filter_slot_apply(
         slot_, broken_image, kImageSize, nullptr, 0U,
         nullptr); // [手順] - 構造が壊れたイメージを指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
-    (void)cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED,
-        &actual_state_after); // [手順] - 適用の試行後の状態で JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+
+    // [手順] - 適用の試行後の状態で JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, &actual_state_after);
 
     // Assert
     // [確認_異常系] - 構造が壊れたイメージを適用した cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_broken_apply_ret);
+
     // [確認_異常系] - actual_state_after が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。(以前の判定状態が維持されたことの確認)
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_state_after);
 }
@@ -432,14 +463,17 @@ TEST_F(stringCatalogFilterApplyTest, apply_with_mismatched_line_width_returns_co
     // [状態] - JOB_RECEIVED (key=2) に一致する条件式をコンパイルする。
     // [状態確認] - JOB_RECEIVED (key=2) に一致する条件式をコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, compile_single_line("key == 2", valid_image));
+
     // [状態] - 正常なイメージを適用する。
     // [状態確認] - 正常なイメージを適用した cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_apply(slot_, valid_image, kImageSize, nullptr, 0U, nullptr));
     (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, &actual_state_before);
+
     // [状態確認] - actual_state_before が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。
     ASSERT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_state_before);
 
     std::memset(mismatched_image, 0, kImageSize); // [状態] - スロットと同じバイト数の領域を確保する。
+
     // [状態] - スロットとは行幅が異なる (80) イメージを、その領域内にコンパイルする。
     // [状態確認] - 行幅が異なるイメージをコンパイルした compile_single_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK,
@@ -452,13 +486,14 @@ TEST_F(stringCatalogFilterApplyTest, apply_with_mismatched_line_width_returns_co
     actual_mismatched_apply_ret = cplat_string_catalog_filter_slot_apply(
         slot_, mismatched_image, kImageSize, nullptr, 0U,
         nullptr); // [手順] - 行幅が異なるイメージを指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
-    (void)cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED,
-        &actual_state_after); // [手順] - 適用の試行後の状態で JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+
+    // [手順] - 適用の試行後の状態で JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, &actual_state_after);
 
     // Assert
     // [確認_異常系] - 行幅が異なるイメージを適用した cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_mismatched_apply_ret);
+
     // [確認_異常系] - actual_state_after が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。(以前の判定状態が維持されたことの確認)
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_state_after);
 }
@@ -480,17 +515,17 @@ TEST_F(stringCatalogFilterApplyTest, apply_copies_image_so_caller_buffer_can_be_
     // Pre-Assert
 
     // Act
-    actual_apply_ret = cplat_string_catalog_filter_slot_apply(
-        slot_, image, kImageSize, nullptr, 0U,
-        nullptr); // [手順] - イメージを指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
+    // [手順] - イメージを指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
+    actual_apply_ret = cplat_string_catalog_filter_slot_apply(slot_, image, kImageSize, nullptr, 0U, nullptr);
     std::memset(image, 0, kImageSize); // [手順] - 適用に使った呼び出し側の領域を 0 で上書きする。
-    (void)cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED,
-        &actual_state); // [手順] - 領域を上書きした後の状態で JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+
+    // [手順] - 領域を上書きした後の状態で JOB_RECEIVED を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, &actual_state);
 
     // Assert
     // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_apply_ret);
+
     // [確認_正常系] - actual_state が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。(呼び出し側の領域を 0 で上書きしても判定結果が変わらないことの確認)
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, actual_state);
 }
@@ -513,17 +548,21 @@ TEST_F(stringCatalogFilterApplyTest, lines_beyond_64_are_evaluated)
     int actual_matched_other = 1;
 
     std::memset(rows, 0, sizeof(rows));
+
     for (std::size_t index = 0; index < kWideCapacity; index++)
     {
         (void)std::snprintf(rows[index], kLineSize, "arg.worker_index == %zu", 1000U + index);
     }
+
     // [状態] - 130 行の条件式をコンパイルする。
     // [状態確認] - cplat_string_catalog_filter_compile() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_compile(&rows[0][0], kWideCapacity, kLineSize, kWideCapacity, image,
                                                             sizeof(image), nullptr, 0U, &invalid_count));
+
     // [状態] - 行数の上限 130 のスロットを作成する。
     // [状態確認] - filter_test_trace_create_filter() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, filter_test_trace_create_filter(nullptr, kWideCapacity, kLineSize, &wide_slot));
+
     // [状態] - 130 行を適用する。
     // [状態確認] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_string_catalog_filter_slot_apply(wide_slot, image, sizeof(image), nullptr, 0U, nullptr));
@@ -531,33 +570,38 @@ TEST_F(stringCatalogFilterApplyTest, lines_beyond_64_are_evaluated)
     // Pre-Assert
 
     // Act
-    (void)cplat_string_catalog_filter_slot_format(
-        wide_slot, dest, sizeof(dest), &actual_matched_last, FILTER_TEST_TRACE_KEY_WORKER_STARTED,
-        (uint32_t)(1000U + 129U),
-        FILTER_TEST_CONTEXT_ARGS(
-            7)); // [手順] - 最後の行 (行 129) に一致する値を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
+    // [手順] - 最後の行 (行 129) に一致する値を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_format(wide_slot, dest, sizeof(dest), &actual_matched_last,
+                                                  FILTER_TEST_TRACE_KEY_WORKER_STARTED, (uint32_t)(1000U + 129U),
+                                                  FILTER_TEST_CONTEXT_ARGS(7));
     (void)cplat_string_catalog_filter_slot_format(
         wide_slot, dest, sizeof(dest), &actual_matched_other, FILTER_TEST_TRACE_KEY_WORKER_STARTED, (uint32_t)999U,
         FILTER_TEST_CONTEXT_ARGS(
             7)); // [手順] - どの行にも一致しない値を指定して cplat_string_catalog_filter_slot_format() を呼び出す。
-    int actual_ret_last_line = cplat_string_catalog_filter_slot_get_line_error(
-        wide_slot, 129U,
-        &actual_last_error); // [手順] - 最後の行を指定して cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
+
+    // [手順] - 最後の行を指定して cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
+    int actual_ret_last_line = cplat_string_catalog_filter_slot_get_line_error(wide_slot, 129U, &actual_last_error);
+
     // [状態確認] - 最後の行の状態を取得した cplat_string_catalog_filter_slot_get_line_error() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_ret_last_line);
-    const int actual_out_of_range_ret = cplat_string_catalog_filter_slot_get_line_error(
-        wide_slot, 130U,
-        &actual_last_error); // [手順] - 行数を超える位置を指定して cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
+
+    // [手順] - 行数を超える位置を指定して cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
+    const int actual_out_of_range_ret =
+        cplat_string_catalog_filter_slot_get_line_error(wide_slot, 130U, &actual_last_error);
 
     // Assert
     // [確認_正常系] - invalid_count が 0U であること。(すべての行が有効にコンパイルされたことの確認)
     EXPECT_EQ(0U, invalid_count);
+
     // [確認_正常系] - actual_matched_last が 0 以外であること。(65 行目以降の行で一致したことの確認)
     EXPECT_NE(0, actual_matched_last);
+
     // [確認_正常系] - actual_matched_other が 0 であること。(どの行にも一致しない値は一致しないことの確認)
     EXPECT_EQ(0, actual_matched_other);
+
     // [確認_正常系] - actual_last_error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NONE, actual_last_error);
+
     // [確認_異常系] - 行数を超える位置に対する cplat_string_catalog_filter_slot_get_line_error() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_out_of_range_ret);
 
@@ -589,29 +633,35 @@ TEST_F(stringCatalogFilterApplyTest, never_satisfiable_lines_are_diagnosed_at_ap
     // Pre-Assert
 
     // Act
-    int actual_ret = cplat_string_catalog_filter_slot_apply(
-        slot_, image, kImageSize, diagnostics, 4U,
-        &actual_invalid_count); // [手順] - イメージと診断情報の格納先を指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
-    (void)cplat_string_catalog_filter_slot_test(
-        slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED,
-        &actual_state); // [手順] - 成立し得る行の対象を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    // [手順] - イメージと診断情報の格納先を指定して cplat_string_catalog_filter_slot_apply() を呼び出す。
+    int actual_ret =
+        cplat_string_catalog_filter_slot_apply(slot_, image, kImageSize, diagnostics, 4U, &actual_invalid_count);
+
+    // [手順] - 成立し得る行の対象を指定して cplat_string_catalog_filter_slot_test() を呼び出す。
+    (void)cplat_string_catalog_filter_slot_test(slot_, FILTER_TEST_TRACE_KEY_JOB_RECEIVED, &actual_state);
 
     // Assert
     // [確認_正常系] - cplat_string_catalog_filter_slot_apply() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret);
+
     // [確認_異常系] - actual_invalid_count が 3U であること。(成立し得ない 3 行を無効にしたことの確認)
     EXPECT_EQ(3U, actual_invalid_count);
+
     // [確認_異常系] - diagnostics[0].line_index が 0U であること。(引数を持たない項目に限定した行を通知したことの確認)
     EXPECT_EQ(0U, diagnostics[0].line_index);
+
     // [確認_異常系] - diagnostics[1].line_index が 1U であること。(矛盾する文字列キーの行を通知したことの確認)
     EXPECT_EQ(1U, diagnostics[1].line_index);
+
     // [確認_異常系] - diagnostics[2].line_index が 3U であること。(どの分類値にも該当しない行を通知したことの確認)
     EXPECT_EQ(3U, diagnostics[2].line_index);
+
     for (int index = 0; index < 3; index++)
     {
         // [確認_異常系 回数=3] - diagnostics[index].error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NEVER_SATISFIABLE であること。
         EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NEVER_SATISFIABLE, diagnostics[index].error);
     }
+
     // [確認_正常系] - actual_state が CPLAT_STRING_CATALOG_FILTER_STATE_ARGUMENT_DEPENDENT であること。(成立し得る行が有効なままであることの確認)
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ARGUMENT_DEPENDENT, actual_state);
 }

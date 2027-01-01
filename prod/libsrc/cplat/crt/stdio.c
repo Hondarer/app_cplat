@@ -623,6 +623,7 @@ int cplat_rename(const char *oldpath, const char *newpath, cplat_error *detail_o
         {
             /* FAT と一部のネットワーク共有は FileRenameInfoEx に対応していないため、Win32 の改名で行う。 */
             error_code = ERROR_SUCCESS;
+
             if (!MoveFileExW(woldpath, wnewpath, MOVEFILE_REPLACE_EXISTING))
             {
                 error_code = GetLastError();

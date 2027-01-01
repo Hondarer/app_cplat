@@ -25,9 +25,9 @@ TEST_F(pathConcatTest, concatenates_path_fragments)
     // Pre-Assert
 
     // Act
-    int actual_ret_path_concat = cplat_path_concat(
-        path, sizeof(path), &err, "tmp", PLATFORM_PATH_SEP,
-        "libbase_extdef.json"); // [手順] - "tmp"、セパレーター、"libbase_extdef.json" を指定して cplat_path_concat() を呼び出す。
+    // [手順] - "tmp"、セパレーター、"libbase_extdef.json" を指定して cplat_path_concat() を呼び出す。
+    int actual_ret_path_concat =
+        cplat_path_concat(path, sizeof(path), &err, "tmp", PLATFORM_PATH_SEP, "libbase_extdef.json");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_path_concat); // [確認_正常系] - cplat_path_concat() の戻り値が CPLAT_OK であること。
@@ -44,8 +44,8 @@ TEST_F(pathConcatTest, keeps_empty_fragment)
     // Pre-Assert
 
     // Act
-    int actual_ret_path_concat = cplat_path_concat(
-        path, sizeof(path), &err, "", "abc"); // [手順] - 空文字列と "abc" を指定して cplat_path_concat() を呼び出す。
+    // [手順] - 空文字列と "abc" を指定して cplat_path_concat() を呼び出す。
+    int actual_ret_path_concat = cplat_path_concat(path, sizeof(path), &err, "", "abc");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_path_concat); // [確認_正常系] - cplat_path_concat() の戻り値が CPLAT_OK であること。
@@ -82,16 +82,19 @@ TEST_F(pathConcatTest, returns_einval_for_zero_part_count)
     // Pre-Assert
 
     // Act
-    int actual_ret_path_concat_n = cplat_path_concat_n(
-        path, sizeof(path), &err, 0u); // [手順] - part_count に 0 を渡して cplat_path_concat_n() を呼び出す。
-    cplat_error_get_last(
-        &last_error); // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
+    // [手順] - part_count に 0 を渡して cplat_path_concat_n() を呼び出す。
+    int actual_ret_path_concat_n = cplat_path_concat_n(path, sizeof(path), &err, 0u);
+
+    // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
+    cplat_error_get_last(&last_error);
 
     // Assert
     // [確認_異常系] - cplat_path_concat_n() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_path_concat_n);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
+
     // [確認_異常系] - cplat_error_is_set() の戻り値が 1 であること。(TLS に詳細エラーが記録されたことの確認)
     EXPECT_EQ(1, cplat_error_is_set(&last_error));
 }
@@ -107,16 +110,16 @@ TEST_F(pathConcatTest, returns_einval_for_invalid_output_buffer)
     // Pre-Assert
 
     // Act
-    int null_result =
-        cplat_path_concat_n(nullptr, sizeof(path), &null_detail, 1u,
-                            "a"); // [手順] - 連結先に nullptr を指定して cplat_path_concat_n() を呼び出す。
-    int zero_result =
-        cplat_path_concat_n(path, 0u, &zero_detail, 1u,
-                            "a"); // [手順] - 連結先サイズに 0 を指定して cplat_path_concat_n() を呼び出す。
+    // [手順] - 連結先に nullptr を指定して cplat_path_concat_n() を呼び出す。
+    int null_result = cplat_path_concat_n(nullptr, sizeof(path), &null_detail, 1u, "a");
+
+    // [手順] - 連結先サイズに 0 を指定して cplat_path_concat_n() を呼び出す。
+    int zero_result = cplat_path_concat_n(path, 0u, &zero_detail, 1u, "a");
 
     // Assert
     // [確認_異常系] - 連結先が nullptr の cplat_path_concat_n() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, null_result);
+
     // [確認_異常系] - 連結先サイズが 0 の cplat_path_concat_n() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, zero_result);
     EXPECT_EQ('x', path[0]); // [確認_異常系] - path[0] が 'x' であること。(サイズ 0 の連結先が変更されないことの確認)
@@ -132,13 +135,13 @@ TEST_F(pathConcatTest, returns_einval_for_null_fragment)
     // Pre-Assert
 
     // Act
-    int actual_ret_path_concat_n = cplat_path_concat_n(
-        path, sizeof(path), &err, 2u, "ab",
-        nullptr); // [手順] - 2 断片のうち 1 つに nullptr を渡して cplat_path_concat_n() を呼び出す。
+    // [手順] - 2 断片のうち 1 つに nullptr を渡して cplat_path_concat_n() を呼び出す。
+    int actual_ret_path_concat_n = cplat_path_concat_n(path, sizeof(path), &err, 2u, "ab", nullptr);
 
     // Assert
     // [確認_異常系] - cplat_path_concat_n() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_path_concat_n);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
@@ -150,19 +153,19 @@ TEST_F(pathConcatTest, returns_enametoolong_when_result_does_not_fit)
     char path[5];
     cplat_error err;
 
-    std::memset(path, 'x',
-                sizeof(path)); // [状態] - 5 バイトの出力バッファーを 'x' で埋め、クリアを検出できるようにする。
+    // [状態] - 5 バイトの出力バッファーを 'x' で埋め、クリアを検出できるようにする。
+    std::memset(path, 'x', sizeof(path));
 
     // Pre-Assert
 
     // Act
-    int actual_ret_path_concat = cplat_path_concat(
-        path, sizeof(path), &err, "ab", "cd",
-        "e"); // [手順] - 連結結果が 5 文字 (+NUL) となる断片を指定して cplat_path_concat() を呼び出す。
+    // [手順] - 連結結果が 5 文字 (+NUL) となる断片を指定して cplat_path_concat() を呼び出す。
+    int actual_ret_path_concat = cplat_path_concat(path, sizeof(path), &err, "ab", "cd", "e");
 
     // Assert
     // [確認_異常系] - cplat_path_concat() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_path_concat);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(err の要因が CPLAT_CAUSE_NAME_TOO_LONG であることの確認)
     EXPECT_EQ(1, cplat_error_is(&err, CPLAT_CAUSE_NAME_TOO_LONG));
     EXPECT_EQ('\0', path[0]); // [確認_異常系] - path[0] が '\0' であること。(失敗時は空文字列に初期化されることの確認)
@@ -177,15 +180,16 @@ TEST_F(pathConcatTest, get_temp_dir_records_error_for_null_output)
     // Pre-Assert
 
     // Act
-    const int result = cplat_path_get_temp_dir(
-        nullptr, 0U,
-        nullptr); // [手順] - 格納先と詳細エラー出力に nullptr を指定して cplat_path_get_temp_dir() を呼び出す。
-    cplat_error_get_last(
-        &last_error); // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
+    // [手順] - 格納先と詳細エラー出力に nullptr を指定して cplat_path_get_temp_dir() を呼び出す。
+    const int result = cplat_path_get_temp_dir(nullptr, 0U, nullptr);
+
+    // [手順] - TLS に記録された詳細エラーの格納先として last_error を指定して cplat_error_get_last() を呼び出す。
+    cplat_error_get_last(&last_error);
 
     // Assert
     // [確認_異常系] - cplat_path_get_temp_dir() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, result);
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(TLS の要因が CPLAT_CAUSE_INVALID_ARGUMENT であることの確認)
     EXPECT_EQ(1, cplat_error_is(&last_error, CPLAT_CAUSE_INVALID_ARGUMENT));
 }
@@ -200,8 +204,8 @@ TEST_F(pathConcatTest, get_temp_dir_rejects_zero_output_size)
     // Pre-Assert
 
     // Act
-    int result = cplat_path_get_temp_dir(
-        &output, 0u, &detail); // [手順] - 格納先サイズに 0 を指定して cplat_path_get_temp_dir() を呼び出す。
+    // [手順] - 格納先サイズに 0 を指定して cplat_path_get_temp_dir() を呼び出す。
+    int result = cplat_path_get_temp_dir(&output, 0u, &detail);
 
     // Assert
     // [確認_異常系] - 格納先サイズが 0 の cplat_path_get_temp_dir() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -220,15 +224,18 @@ TEST_F(pathConcatTest, get_temp_dir_returns_normalized_windows_path)
     // Pre-Assert
 
     // Act
-    int result = cplat_path_get_temp_dir(output, sizeof(output),
-                                         &err); // [手順] - Windows の環境で cplat_path_get_temp_dir() を呼び出す。
+    // [手順] - Windows の環境で cplat_path_get_temp_dir() を呼び出す。
+    int result = cplat_path_get_temp_dir(output, sizeof(output), &err);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, result); // [確認_正常系] - cplat_path_get_temp_dir() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - output[0] が '\0' 以外であること。(一時ディレクトリのパスが空でないことの確認)
     EXPECT_NE('\0', output[0]);
+
     // [確認_正常系] - '\\' を探した std::strchr() の戻り値が nullptr であること。(出力に Windows 固有の区切り文字が残らないことの確認)
     EXPECT_EQ(nullptr, std::strchr(output, '\\'));
+
     // [確認_正常系] - output[std::strlen(output) - 1u] が PLATFORM_PATH_SEP_CHR 以外であること。(末尾の区切り文字が除去されることの確認)
     EXPECT_NE(PLATFORM_PATH_SEP_CHR, output[std::strlen(output) - 1u]);
 }
@@ -246,10 +253,12 @@ DWORD WINAPI path_test_resolver_custom_system_temp(DWORD buffer_capacity, LPWSTR
 {
     static const wchar_t kPath[] = L"C:\\CustomSystemTemp\\";
     const DWORD len = (DWORD)(CPLAT_COUNTOF(kPath) - 1U);
+
     if (buffer != nullptr && buffer_capacity > len)
     {
         std::memcpy(buffer, kPath, sizeof(kPath));
     }
+
     return len;
 }
 
@@ -257,10 +266,12 @@ DWORD WINAPI path_test_resolver_default_system_temp(DWORD buffer_capacity, LPWST
 {
     static const wchar_t kPath[] = L"C:\\Windows\\SystemTemp\\";
     const DWORD len = (DWORD)(CPLAT_COUNTOF(kPath) - 1U);
+
     if (buffer != nullptr && buffer_capacity > len)
     {
         std::memcpy(buffer, kPath, sizeof(kPath));
     }
+
     return len;
 }
 
@@ -279,8 +290,10 @@ TEST_F(pathConcatTest, get_temp_dir_matches_direct_get_temp_pathw_on_windows)
 
     DWORD wlen = GetTempPathW((DWORD)(CPLAT_COUNTOF(wdirect)), wdirect);
     ASSERT_GT(wlen, 0U); // [状態確認] - wlen が 0 より大きいこと。
+
     // [状態確認] - wlen が wdirect の要素数より小さいこと。
     ASSERT_LT(wlen, (DWORD)(CPLAT_COUNTOF(wdirect)));
+
     // [状態確認] - cplat_wpath_to_utf8() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_wpath_to_utf8(expected, sizeof(expected), nullptr, wdirect));
     size_t expected_len = std::strlen(expected);
@@ -292,8 +305,8 @@ TEST_F(pathConcatTest, get_temp_dir_matches_direct_get_temp_pathw_on_windows)
     // Pre-Assert
 
     // Act
-    int result = cplat_path_get_temp_dir(output, sizeof(output),
-                                         &err); // [手順] - Windows で cplat_path_get_temp_dir() を呼び出す。
+    // [手順] - Windows で cplat_path_get_temp_dir() を呼び出す。
+    int result = cplat_path_get_temp_dir(output, sizeof(output), &err);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, result);    // [確認_正常系] - cplat_path_get_temp_dir() の戻り値が CPLAT_OK であること。
@@ -310,17 +323,19 @@ TEST_F(pathConcatTest, get_temp_dir_propagates_internal_failure_without_conversi
     cplat_internal_temp_dir_set_resolver_for_test(path_test_resolver_failing);
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_wpath_to_utf8(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - 内部の失敗時は cplat_wpath_to_utf8() が呼び出されないこと。
+    // [Pre-Assert確認_異常系] - 内部の失敗時は cplat_wpath_to_utf8() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_wpath_to_utf8(_, _, _, _)).Times(0);
 
     // Act
-    int result =
-        cplat_path_get_temp_dir(output, sizeof(output), &detail); // [手順] - 内部取得が失敗する状態で呼び出す。
+    // [手順] - 内部取得が失敗する状態で呼び出す。
+    int result = cplat_path_get_temp_dir(output, sizeof(output), &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, result); // [確認_異常系] - 内部関数の結果コードが返ること。
+
     // [確認_異常系] - Win32 ドメインであること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_WINDOWS, cplat_error_get_domain(&detail));
+
     // [確認_異常系] - 詳細エラーが保持されること。
     EXPECT_EQ((unsigned long)ERROR_ACCESS_DENIED, cplat_error_get_windows_error(&detail));
 
@@ -342,8 +357,9 @@ TEST_F(pathConcatTest, get_temp_dir_preserves_system_temp_and_default_paths)
     cplat_internal_temp_dir_set_resolver_for_test(path_test_resolver_custom_system_temp);
     int rc_custom = cplat_path_get_temp_dir(custom_out, sizeof(custom_out), &detail); // [手順] - SystemTemp 指定時。
     cplat_internal_temp_dir_set_resolver_for_test(path_test_resolver_default_system_temp);
-    int rc_default =
-        cplat_path_get_temp_dir(default_out, sizeof(default_out), &detail); // [手順] - 既定 SystemTemp 時。
+
+    // [手順] - 既定 SystemTemp 時。
+    int rc_default = cplat_path_get_temp_dir(default_out, sizeof(default_out), &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc_custom);                     // [確認_正常系] - custom 側が CPLAT_OK であること。
@@ -376,9 +392,8 @@ TEST_F(pathConcatTest, get_temp_dir_uses_default_when_tmpdir_is_empty)
             });
 
     // Act
-    int result =
-        cplat_path_get_temp_dir(output, sizeof(output),
-                                nullptr); // [手順] - TMPDIR が空の状態で cplat_path_get_temp_dir() を呼び出す。
+    // [手順] - TMPDIR が空の状態で cplat_path_get_temp_dir() を呼び出す。
+    int result = cplat_path_get_temp_dir(output, sizeof(output), nullptr);
 
     // Assert
     // [確認_正常系] - TMPDIR 未設定時の cplat_path_get_temp_dir() の戻り値が CPLAT_OK であること。
@@ -405,9 +420,8 @@ TEST_F(pathConcatTest, get_temp_dir_removes_trailing_separators)
             });
 
     // Act
-    int result = cplat_path_get_temp_dir(
-        output, sizeof(output),
-        nullptr); // [手順] - 末尾セパレーターを含む TMPDIR の状態で cplat_path_get_temp_dir() を呼び出す。
+    // [手順] - 末尾セパレーターを含む TMPDIR の状態で cplat_path_get_temp_dir() を呼び出す。
+    int result = cplat_path_get_temp_dir(output, sizeof(output), nullptr);
 
     // Assert
     // [確認_正常系] - 末尾セパレーター付き TMPDIR に対する cplat_path_get_temp_dir() の戻り値が CPLAT_OK であること。
@@ -434,9 +448,8 @@ TEST_F(pathConcatTest, get_temp_dir_preserves_root_directory)
             });
 
     // Act
-    int result = cplat_path_get_temp_dir(
-        output, sizeof(output),
-        nullptr); // [手順] - TMPDIR がルート ディレクトリの状態で cplat_path_get_temp_dir() を呼び出す。
+    // [手順] - TMPDIR がルート ディレクトリの状態で cplat_path_get_temp_dir() を呼び出す。
+    int result = cplat_path_get_temp_dir(output, sizeof(output), nullptr);
 
     // Assert
     // [確認_正常系] - ルート TMPDIR に対する cplat_path_get_temp_dir() の戻り値が CPLAT_OK であること。
@@ -457,8 +470,8 @@ TEST_F(pathConcatTest, get_temp_dir_rejects_overlong_tmpdir)
     EXPECT_CALL(mock_cplat, cplat_getenv(_, _, _, _, _)).WillOnce(Return(CPLAT_ERR_BUFFER_TOO_SMALL));
 
     // Act
-    int result = cplat_path_get_temp_dir(
-        output, sizeof(output), nullptr); // [手順] - TMPDIR が長過ぎる状態で cplat_path_get_temp_dir() を呼び出す。
+    // [手順] - TMPDIR が長過ぎる状態で cplat_path_get_temp_dir() を呼び出す。
+    int result = cplat_path_get_temp_dir(output, sizeof(output), nullptr);
 
     // Assert
     // [確認_異常系] - cplat_path_get_temp_dir() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
@@ -483,13 +496,14 @@ TEST_F(pathConcatTest, get_temp_dir_reports_formatting_failure)
                 std::memcpy(buffer, "/tmp", sizeof("/tmp"));
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_異常系] - cplat_snprintf() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_snprintf() から CPLAT_ERR_BUFFER_TOO_SMALL を返す。
     EXPECT_CALL(mock_cplat, cplat_snprintf(_, _, _)).WillOnce(Return(CPLAT_ERR_BUFFER_TOO_SMALL));
 
     // Act
-    int result = cplat_path_get_temp_dir(
-        output, sizeof(output), nullptr); // [手順] - 出力の整形が失敗する状態で cplat_path_get_temp_dir() を呼び出す。
+    // [手順] - 出力の整形が失敗する状態で cplat_path_get_temp_dir() を呼び出す。
+    int result = cplat_path_get_temp_dir(output, sizeof(output), nullptr);
 
     // Assert
     // [確認_異常系] - cplat_path_get_temp_dir() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。

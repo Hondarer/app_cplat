@@ -45,6 +45,7 @@ extern "C"
     {
         (void)user_data;
         g_dispatched_events.push_back(info->type);
+
         if (g_notify != nullptr)
         {
             g_messages_at_event.push_back(g_notify->receive_all());
@@ -155,6 +156,7 @@ TEST_F(serviceLinuxSuspendTest, sleep_extends_and_restores_watchdog_before_on_ev
     def.on_event = suspend_test_on_event;
     ASSERT_TRUE(notify.is_ready()); // [状態確認] - 通知を受け取るソケットを準備できること。
     g_notify = &notify;
+
     // [状態] - 動作中の段階で、ウォッチドッグの期限を 30 [s] とする。
     prepare_state(def, k_phase_running, k_watchdog_usec);
 
@@ -166,14 +168,19 @@ TEST_F(serviceLinuxSuspendTest, sleep_extends_and_restores_watchdog_before_on_ev
 
     // Assert
     ASSERT_EQ(2U, g_dispatched_events.size()); // [確認_正常系] - on_event が 2 回呼び出されること。
+
     // [確認_正常系] - 1 回目の on_event が休止の開始であること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_POWER_SUSPEND, g_dispatched_events[0]);
+
     // [確認_正常系] - 2 回目の on_event が休止の終了であること。
     EXPECT_EQ(CPLAT_SERVICE_EVENT_POWER_RESUME, g_dispatched_events[1]);
+
     // [確認_正常系] - 休止の開始の on_event の時点で、期限を延ばす通知だけが届いていること。
     EXPECT_EQ((std::vector<std::string>{k_extension}), g_messages_at_event[0]);
+
     // [確認_正常系] - 休止の終了の on_event の時点で、続けて元の期限の通知が届いていること。
     EXPECT_EQ((std::vector<std::string>{k_extension, k_restoration}), g_messages_at_event[1]);
+
     // [確認_正常系] - on_event の後に、ほかの通知が届かないこと。
     EXPECT_EQ(2U, notify.receive_all().size());
 }
@@ -186,6 +193,7 @@ TEST_F(serviceLinuxSuspendTest, sleep_changes_watchdog_without_on_event)
     NotifySocket notify;
     cplat_service_definition def = make_run_def();
     ASSERT_TRUE(notify.is_ready()); // [状態確認] - 通知を受け取るソケットを準備できること。
+
     // [状態] - on_event のない定義で、動作中の段階とする。
     prepare_state(def, k_phase_running, k_watchdog_usec);
 
@@ -245,6 +253,7 @@ TEST_F(serviceLinuxSuspendTest, sleep_does_not_send_watchdog_when_disabled)
 
     // Assert
     EXPECT_EQ(2U, g_dispatched_events.size()); // [確認_正常系] - on_event が 2 回呼び出されること。
+
     // [確認_正常系] - 期限の延長が付かない READY=1 だけが届くこと。
     EXPECT_EQ((std::vector<std::string>{"READY=1"}), notify.receive_all());
 }
@@ -257,6 +266,7 @@ TEST_F(serviceLinuxSuspendTest, ready_carries_watchdog_extension_while_sleeping)
     NotifySocket notify;
     cplat_service_definition def = make_run_def();
     ASSERT_TRUE(notify.is_ready()); // [状態確認] - 通知を受け取るソケットを準備できること。
+
     // [状態] - 開始中の段階で、ウォッチドッグの期限を 30 [s] とする。
     prepare_state(def, k_phase_starting, k_watchdog_usec);
 
@@ -271,6 +281,7 @@ TEST_F(serviceLinuxSuspendTest, ready_carries_watchdog_extension_while_sleeping)
     // Assert
     std::vector<std::string> messages = notify.receive_all();
     ASSERT_EQ(3U, messages.size()); // [確認_正常系] - 通知が 3 件届くこと。
+
     // [確認_正常系] - 休止中の READY=1 に、期限の延長が付くこと。
     EXPECT_EQ("READY=1\nWATCHDOG_USEC=3153600000000000", messages[0]);
     EXPECT_EQ(k_restoration, messages[1]); // [確認_正常系] - 休止の終了で、元の期限の通知が届くこと。
@@ -290,10 +301,12 @@ TEST_F(serviceLinuxSuspendTest, sleep_continues_when_watchdog_notification_fails
 
     // Pre-Assert
     allow_any_trace();
+
     // [Pre-Assert確認_異常系] - 期限を延ばせない旨の WARNING が 1 回記録されること。
     EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _,
                                                     HasSubstr("休止の前にウォッチドッグの期限を延ばせません: ")))
         .Times(1);
+
     // [Pre-Assert確認_異常系] - 期限を戻せない旨の WARNING が 1 回記録されること。
     EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _,
                                                     HasSubstr("休止の後にウォッチドッグの期限を戻せません: ")))
@@ -305,6 +318,7 @@ TEST_F(serviceLinuxSuspendTest, sleep_continues_when_watchdog_notification_fails
 
     // Assert
     EXPECT_EQ(2U, g_dispatched_events.size()); // [確認_異常系] - on_event が 2 回呼び出されること。
+
     // [確認_異常系] - サービスの停止を要求していないこと。
     EXPECT_EQ(0, cplat_service_stop_requested());
 }
@@ -323,27 +337,32 @@ TEST_F(serviceLinuxSuspendTest, service_with_on_event_subscribes_all_signals)
     // Pre-Assert
 
     // Act
-    int start_without_watchdog =
-        cplat_internal_service_linux_events_start(&def); // [手順] - ウォッチドッグが無効な状態で、監視を開始する。
+    // [手順] - ウォッチドッグが無効な状態で、監視を開始する。
+    int start_without_watchdog = cplat_internal_service_linux_events_start(&def);
     (void)cplat_internal_service_linux_events_stop();
     MonitoringRecord without_watchdog = record_;
     record_ = MonitoringRecord();
     (void)::setenv("WATCHDOG_USEC", "30000000", 1);
-    int start_with_watchdog =
-        cplat_internal_service_linux_events_start(&def); // [手順] - ウォッチドッグが有効な状態で、監視を開始する。
+
+    // [手順] - ウォッチドッグが有効な状態で、監視を開始する。
+    int start_with_watchdog = cplat_internal_service_linux_events_start(&def);
     (void)cplat_internal_service_linux_events_stop();
     MonitoringRecord with_watchdog = record_;
 
     // Assert
     EXPECT_EQ(CPLAT_OK, start_without_watchdog); // [確認_正常系] - 無効な状態で、監視を開始できること。
+
     // [確認_正常系] - 無効な状態で、すべての通知を購読すること。
     EXPECT_EQ(all_members, without_watchdog.members);
+
     // [確認_正常系] - 無効な状態で、休止とシャットダウンの遅延のロックを要求すること。
     EXPECT_EQ(all_targets, without_watchdog.inhibit_targets);
     EXPECT_EQ(1, without_watchdog.session_list_count); // [確認_正常系] - 既存のセッションを 1 回列挙すること。
     EXPECT_EQ(CPLAT_OK, start_with_watchdog);          // [確認_正常系] - 有効な状態で、監視を開始できること。
+
     // [確認_正常系] - 有効な状態で、すべての通知を購読すること。
     EXPECT_EQ(all_members, with_watchdog.members);
+
     // [確認_正常系] - 有効な状態で、休止とシャットダウンの遅延のロックを要求すること。
     EXPECT_EQ(all_targets, with_watchdog.inhibit_targets);
     EXPECT_EQ(1, with_watchdog.session_list_count); // [確認_正常系] - 既存のセッションを 1 回列挙すること。
@@ -368,8 +387,10 @@ TEST_F(serviceLinuxSuspendTest, service_without_on_event_subscribes_only_sleep)
     EXPECT_EQ(CPLAT_OK, start);       // [確認_正常系] - 監視を開始できること。
     EXPECT_EQ(CPLAT_OK, stop);        // [確認_正常系] - 監視を停止できること。
     EXPECT_EQ(1, record_.open_count); // [確認_正常系] - D-Bus に 1 回接続すること。
+
     // [確認_正常系] - 休止の通知だけを購読すること。
     EXPECT_EQ((std::vector<std::string>{"PrepareForSleep"}), record_.members);
+
     // [確認_正常系] - 休止の遅延のロックだけを要求すること。
     EXPECT_EQ((std::vector<std::string>{"sleep"}), record_.inhibit_targets);
     EXPECT_EQ(0, record_.session_list_count); // [確認_正常系] - 既存のセッションを列挙しないこと。
@@ -406,20 +427,24 @@ TEST_F(serviceLinuxSuspendTest, service_without_on_event_continues_when_bus_is_u
 
     // Pre-Assert
     allow_any_trace();
+
     // [Pre-Assert確認_異常系] - sd_bus_open_system() が 2 回呼び出されること。
     // [Pre-Assert手順] - 1 回目は -ENOENT を返し、2 回目は接続を設定して 0 を返す。
     EXPECT_CALL(mock_systemd_, sd_bus_open_system(_, _, _, _))
         .WillOnce(Return(-ENOENT))
         .WillOnce(DoAll(SetArgPointee<3>(k_dummy_bus), Return(0)));
+
     // [Pre-Assert確認_異常系] - sd_bus_attach_event() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_bus_attach_event() から -EIO を返す。
     EXPECT_CALL(mock_systemd_, sd_bus_attach_event(_, _, _, k_dummy_bus, _, _)).WillOnce(Return(-EIO));
+
     // [Pre-Assert確認_異常系] - 接続できないため、期限の延長が無効である旨の WARNING が 1 回記録されること。
     EXPECT_CALL(mock_cplat_,
                 cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _,
                                        HasSubstr("D-Bus (system bus) に接続できないため、休止の間のウォッチドッグの"
                                                  "期限の延長は無効です: ")))
         .Times(1);
+
     // [Pre-Assert確認_異常系] - イベント ループを使えないため、期限の延長が無効である旨の WARNING が 1 回記録されること。
     EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_WARNING, _,
                                                     HasSubstr("D-Bus をイベント ループに接続できないため、休止の間の"
@@ -429,8 +454,9 @@ TEST_F(serviceLinuxSuspendTest, service_without_on_event_continues_when_bus_is_u
     // Act
     int start_without_bus = cplat_internal_service_linux_events_start(&def); // [手順] - 接続できない状態で開始する。
     int stop_without_bus = cplat_internal_service_linux_events_stop();       // [手順] - 監視を停止する。
-    int start_without_loop =
-        cplat_internal_service_linux_events_start(&def); // [手順] - イベント ループへの接続が失敗する状態で開始する。
+
+    // [手順] - イベント ループへの接続が失敗する状態で開始する。
+    int start_without_loop = cplat_internal_service_linux_events_start(&def);
     int stop_without_loop = cplat_internal_service_linux_events_stop(); // [手順] - 監視を停止する。
 
     // Assert
@@ -482,6 +508,7 @@ TEST_F(serviceLinuxSuspendTest, sleep_signal_extends_and_restores_watchdog_while
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret); // [確認_正常系] - cplat_internal_service_os_run() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - 起動の完了、期限の延長、期限の復元、停止の開始の順に通知が届くこと。
     EXPECT_EQ((std::vector<std::string>{"READY=1", k_extension, k_restoration, "STOPPING=1"}), notify.receive_all());
 }
@@ -500,10 +527,12 @@ TEST_F(serviceLinuxSuspendTest, next_watchdog_check_is_counted_from_current_time
     // [Pre-Assert手順] - 90 [s] を設定して 0 を返す。
     EXPECT_CALL(mock_systemd_, sd_event_now(_, _, _, _, CLOCK_MONOTONIC, _))
         .WillOnce(DoAll(SetArgPointee<5>(current_usec), Return(0)));
+
     // [Pre-Assert確認_正常系] - sd_event_source_set_time() が、現在の時刻に期限の 1/4 を加えた時刻を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - sd_event_source_set_time() から 0 を返す。
     EXPECT_CALL(mock_systemd_, sd_event_source_set_time(_, _, _, _, current_usec + k_watchdog_interval_usec))
         .WillOnce(Return(0));
+
     // [Pre-Assert確認_正常系] - sd_event_source_set_enabled() が SD_EVENT_ONESHOT を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - sd_event_source_set_enabled() から 0 を返す。
     EXPECT_CALL(mock_systemd_, sd_event_source_set_enabled(_, _, _, _, SD_EVENT_ONESHOT)).WillOnce(Return(0));
@@ -526,11 +555,14 @@ TEST_F(serviceLinuxSuspendTest, watchdog_check_stops_service_when_current_time_i
 
     // Pre-Assert
     allow_any_trace();
+
     // [Pre-Assert確認_異常系] - sd_event_now() が 1 回呼び出されること。
     // [Pre-Assert手順] - sd_event_now() から -EIO を返す。
     EXPECT_CALL(mock_systemd_, sd_event_now(_, _, _, _, _, _)).WillOnce(Return(-EIO));
-    EXPECT_CALL(mock_systemd_, sd_event_source_set_time(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系] - sd_event_source_set_time() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系] - sd_event_source_set_time() が呼び出されないこと。
+    EXPECT_CALL(mock_systemd_, sd_event_source_set_time(_, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - タイマーを再設定できない旨の ERROR が 1 回記録されること。
     EXPECT_CALL(mock_cplat_, cplat_tracer_writef_at(_, CPLAT_TRACE_LEVEL_ERROR, _,
                                                     HasSubstr("watchdog のタイマーを再設定できないため")))

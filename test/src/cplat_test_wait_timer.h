@@ -104,12 +104,14 @@ inline void expect_one_wait_timer(Mock_windows &mock_windows)
     EXPECT_CALL(mock_windows, CreateWaitableTimerExW(testing::_, testing::_, testing::_, nullptr, nullptr,
                                                      CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, kWaitTimerAccess))
         .WillOnce(testing::Return(kFakeWaitTimer));
+
     // [Pre-Assert確認_正常系] - CloseHandle() が kFakeWaitTimer を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(testing::_, testing::_, testing::_, kFakeWaitTimer))
         .WillOnce(testing::Return(TRUE));
-    EXPECT_CALL(mock_windows, Sleep(testing::_, testing::_, testing::_, testing::_))
-        .Times(0); // [Pre-Assert確認_正常系] - Sleep() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - Sleep() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, Sleep(testing::_, testing::_, testing::_, testing::_)).Times(0);
 }
 // [サブ手順終了]
 
@@ -152,6 +154,7 @@ inline void inject_wait_timer_failure(Mock_windows &mock_windows, const WaitTime
 
                 return kFakeWaitTimer;
             });
+
     // [Pre-Assert確認_異常系] - SetWaitableTimer() が kFakeWaitTimer を指定して、作成が成功した場合だけ 1 回呼び出されること。
     // [Pre-Assert手順] - SetWaitableTimer() から、設定の失敗を起こす場合は os_error を設定して FALSE、それ以外は TRUE を返す。
     EXPECT_CALL(mock_windows, SetWaitableTimer(testing::_, testing::_, testing::_, kFakeWaitTimer, testing::_,
@@ -168,6 +171,7 @@ inline void inject_wait_timer_failure(Mock_windows &mock_windows, const WaitTime
 
                 return TRUE;
             });
+
     // [Pre-Assert確認_異常系] - WaitForMultipleObjects() が、設定が成功した場合だけ 1 回呼び出されること。
     // [Pre-Assert手順] - WaitForMultipleObjects() から、os_error を設定して WAIT_FAILED を返す。
     EXPECT_CALL(mock_windows, WaitForMultipleObjects(testing::_, testing::_, testing::_, testing::_, testing::_,
@@ -179,13 +183,15 @@ inline void inject_wait_timer_failure(Mock_windows &mock_windows, const WaitTime
                 SetLastError(os_error);
                 return WAIT_FAILED;
             });
+
     // [Pre-Assert確認_異常系] - CloseHandle() が kFakeWaitTimer を指定して、作成が成功した場合だけ 1 回呼び出されること。(タイマーが残らないことの確認)
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(testing::_, testing::_, testing::_, kFakeWaitTimer))
         .Times(created)
         .WillRepeatedly(testing::Return(TRUE));
-    EXPECT_CALL(mock_windows, Sleep(testing::_, testing::_, testing::_, testing::_))
-        .Times(0); // [Pre-Assert確認_異常系] - Sleep() が呼び出されないこと。(従来の待ちに切り替わらないことの確認)
+
+    // [Pre-Assert確認_異常系] - Sleep() が呼び出されないこと。(従来の待ちに切り替わらないことの確認)
+    EXPECT_CALL(mock_windows, Sleep(testing::_, testing::_, testing::_, testing::_)).Times(0);
 }
     // [サブ手順終了]
 

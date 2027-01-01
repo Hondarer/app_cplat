@@ -52,12 +52,12 @@ TEST_F(hashtableMoreTest, attach_rejects_invalid_buffers)
     std::vector<unsigned char> buf_data(data_needed, 0);
     (void)cplat_hashtable_create(&config, buf_mgmt.data(), buf_mgmt.size(), buf_data.data(), buf_data.size(), &ht);
     (void)cplat_hashtable_add(ht, "a", value.data(), CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
-    int actual_ret_null = cplat_hashtable_attach(
-        nullptr, mgmt_needed, buf_data.data(), buf_data.size(),
-        &attached); // [手順] - buf_mgmt に nullptr を指定して cplat_hashtable_attach() を呼び出す。
-    int actual_ret_small = cplat_hashtable_attach(
-        buf_mgmt.data(), 4, buf_data.data(), buf_data.size(),
-        &attached); // [手順] - 短すぎる buf_mgmt_size を指定して cplat_hashtable_attach() を呼び出す。
+
+    // [手順] - buf_mgmt に nullptr を指定して cplat_hashtable_attach() を呼び出す。
+    int actual_ret_null = cplat_hashtable_attach(nullptr, mgmt_needed, buf_data.data(), buf_data.size(), &attached);
+
+    // [手順] - 短すぎる buf_mgmt_size を指定して cplat_hashtable_attach() を呼び出す。
+    int actual_ret_small = cplat_hashtable_attach(buf_mgmt.data(), 4, buf_data.data(), buf_data.size(), &attached);
     std::vector<unsigned char> bad_magic = buf_mgmt;
     bad_magic[0] ^= 0xFF;
     int actual_ret_magic = cplat_hashtable_attach(
@@ -79,14 +79,19 @@ TEST_F(hashtableMoreTest, attach_rejects_invalid_buffers)
     // Assert
     // [確認_異常系] - buf_mgmt に nullptr を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_null);
+
     // [確認_異常系] - 短すぎる管理領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_small);
+
     // [確認_異常系] - マジックが一致しない管理領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_CORRUPT_DESCRIPTOR であること。
     EXPECT_EQ(CPLAT_ERR_CORRUPT_DESCRIPTOR, actual_ret_magic);
+
     // [確認_異常系] - 版番号が一致しない管理領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_VERSION_MISMATCH であること。
     EXPECT_EQ(CPLAT_ERR_VERSION_MISMATCH, actual_ret_version);
+
     // [確認_異常系] - 短すぎるデータ領域を渡した cplat_hashtable_attach() の戻り値が CPLAT_ERR_BUFFER_TOO_SMALL であること。
     EXPECT_EQ(CPLAT_ERR_BUFFER_TOO_SMALL, actual_ret_small_data);
+
     // [確認_正常系] - 正常な複製に対する cplat_hashtable_attach() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, actual_ret_ok);
 
@@ -104,24 +109,28 @@ TEST_F(hashtableMoreTest, required_size_rejects_overflowing_layout)
     size_t data_size = 1;
     cplat_hashtable *ht = reinterpret_cast<cplat_hashtable *>(1);
 
-    fill_config(&config, (SIZE_MAX / sizeof(uint64_t)) + 1u, 8, 8, 5,
-                CPLAT_HASHTABLE_KEY_STRING); // [状態] - 乗算がオーバーフローする capacity を用意する。
+    // [状態] - 乗算がオーバーフローする capacity を用意する。
+    fill_config(&config, (SIZE_MAX / sizeof(uint64_t)) + 1u, 8, 8, 5, CPLAT_HASHTABLE_KEY_STRING);
 
     // Pre-Assert
 
     // Act
-    int actual_ret_size = cplat_hashtable_required_size(
-        &config, &mgmt_size, &data_size); // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
-    int actual_ret_create = cplat_hashtable_create(
-        &config, nullptr, 0, nullptr, 0, &ht); // [手順] - 同じ設定を指定して cplat_hashtable_create() を呼び出す。
+    // [手順] - 設定を指定して cplat_hashtable_required_size() を呼び出す。
+    int actual_ret_size = cplat_hashtable_required_size(&config, &mgmt_size, &data_size);
+
+    // [手順] - 同じ設定を指定して cplat_hashtable_create() を呼び出す。
+    int actual_ret_create = cplat_hashtable_create(&config, nullptr, 0, nullptr, 0, &ht);
 
     // Assert
     // [確認_異常系] - オーバーフローする設定に対する cplat_hashtable_required_size() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_size);
+
     // [確認_異常系] - オーバーフローする設定に対する cplat_hashtable_create() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
     EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, actual_ret_create);
+
     // [確認_異常系] - mgmt_size が 1 であること。(失敗時に mgmt_size を書き換えなかったことの確認)
     EXPECT_EQ(1u, mgmt_size);
+
     // [確認_異常系] - data_size が 1 であること。(失敗時に data_size を書き換えなかったことの確認)
     EXPECT_EQ(1u, data_size);
 }

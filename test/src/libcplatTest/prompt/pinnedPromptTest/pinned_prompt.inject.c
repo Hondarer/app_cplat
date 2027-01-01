@@ -210,6 +210,7 @@ int test_pinned_prompt_format(cplat_pinned_prompt *screen, const char *format, .
     va_start(args, format);
     result = pinned_prompt_format_prompt(screen, format, args);
     va_end(args);
+
     return result;
 }
 
@@ -241,6 +242,7 @@ int test_pinned_prompt_history_fill(cplat_pinned_prompt *screen, size_t count)
     {
         return -1;
     }
+
     for (i = 0U; i < count; i++)
     {
         char line[8];
@@ -249,10 +251,12 @@ int test_pinned_prompt_history_fill(cplat_pinned_prompt *screen, size_t count)
         line[1] = '\0';
         pinned_prompt_history_add(screen, context, line);
     }
+
     pinned_prompt_history_prev(screen, context);
     pinned_prompt_history_prev(screen, context);
     pinned_prompt_history_next(screen, context);
     pinned_prompt_history_next(screen, context);
+
     return 0;
 }
 
@@ -283,6 +287,7 @@ int test_pinned_prompt_history_failure_state(cplat_pinned_prompt *screen, const 
     {
         return -1;
     }
+
     return 0;
 }
 
@@ -297,6 +302,7 @@ void test_pinned_prompt_history_null_entry_paths(cplat_pinned_prompt *screen)
     {
         return;
     }
+
     pinned_prompt_history_add(screen, context, "entry");
     slot = PINNED_PROMPT_HIST_IDX(screen, context, context->count - 1U);
     entry = context->entries[slot];
@@ -327,6 +333,7 @@ void test_pinned_prompt_history_next_null_entry(cplat_pinned_prompt *screen)
     {
         return;
     }
+
     pinned_prompt_history_add(screen, context, "a");
     pinned_prompt_history_add(screen, context, "b");
     slot = PINNED_PROMPT_HIST_IDX(screen, context, 1U);
@@ -351,6 +358,7 @@ void test_pinned_prompt_history_add_after_null_last(cplat_pinned_prompt *screen)
     {
         return;
     }
+
     pinned_prompt_history_add(screen, context, "first");
     slot = PINNED_PROMPT_HIST_IDX(screen, context, context->count - 1U);
     free(context->entries[slot]);
@@ -377,10 +385,12 @@ void test_pinned_prompt_history_release_entries(cplat_pinned_prompt *screen)
     {
         return;
     }
+
     for (i = 0U; i < screen->history_max; i++)
     {
         free(context->entries[i]);
     }
+
     free(context->entries);
     context->entries = NULL;
 }

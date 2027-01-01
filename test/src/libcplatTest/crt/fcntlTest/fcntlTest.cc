@@ -49,11 +49,12 @@ TEST_F(fcntlTest, creates_file_and_returns_descriptor)
     EXPECT_CALL(mock_fcntl_, open(_, _, _, StrEq("work.bin"), O_RDWR | O_CREAT | O_TRUNC, 0644)).WillOnce(Return(7));
 
     // Act
-    int fd = cplat_open("work.bin", O_RDWR | O_CREAT | O_TRUNC, 0644,
-                        &detail); // [手順] - 存在しないパスに作成フラグを指定して cplat_open() を呼び出す。
+    // [手順] - 存在しないパスに作成フラグを指定して cplat_open() を呼び出す。
+    int fd = cplat_open("work.bin", O_RDWR | O_CREAT | O_TRUNC, 0644, &detail);
 
     // Assert
     EXPECT_EQ(7, fd); // [確認_正常系] - cplat_open() の戻り値が 7 であること。
+
     // [確認_正常系] - cplat_error_is_set() の戻り値が 0 であること。(detail に詳細エラーが記録されないことの確認)
     EXPECT_EQ(0, cplat_error_is_set(&detail));
 }
@@ -71,11 +72,12 @@ TEST_F(fcntlTest, returns_minus1_for_missing_file)
         .WillOnce(DoAll(Assign(&errno, ENOENT), Return(-1)));
 
     // Act
-    int fd = cplat_open("missing.bin", O_RDONLY, 0,
-                        &detail); // [手順] - 存在しないパスと読み取り専用を指定して cplat_open() を呼び出す。
+    // [手順] - 存在しないパスと読み取り専用を指定して cplat_open() を呼び出す。
+    int fd = cplat_open("missing.bin", O_RDONLY, 0, &detail);
 
     // Assert
     EXPECT_EQ(-1, fd); // [確認_異常系] - cplat_open() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(CPLAT_CAUSE_NOT_FOUND が要因であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_NOT_FOUND));
 }
@@ -94,6 +96,7 @@ TEST_F(fcntlTest, returns_minus1_for_null_path)
 
     // Assert
     EXPECT_EQ(-1, fd); // [確認_異常系] - cplat_open() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_error_get_errno() の戻り値が EINVAL であること。
     EXPECT_EQ(EINVAL, cplat_error_get_errno(&detail));
 }
@@ -106,8 +109,8 @@ TEST_F(fcntlTest, accepts_null_detail_out)
     // Pre-Assert
 
     // Act
-    int fd = cplat_open(nullptr, O_RDONLY, 0,
-                        nullptr); // [手順] - detail_out に nullptr を指定して cplat_open() を呼び出す。
+    // [手順] - detail_out に nullptr を指定して cplat_open() を呼び出す。
+    int fd = cplat_open(nullptr, O_RDONLY, 0, nullptr);
 
     // Assert
     EXPECT_EQ(-1, fd); // [確認_異常系] - cplat_open() の戻り値が -1 であること。
@@ -129,8 +132,7 @@ TEST_F(fcntlTest, open_retries_after_interrupt)
         .WillOnce(Return(5));
 
     // Act
-    int fd = cplat_open("work.bin", O_RDONLY, 0,
-                        &detail); // [手順] - 中断ののち成功する cplat_open() を呼び出す。
+    int fd = cplat_open("work.bin", O_RDONLY, 0, &detail); // [手順] - 中断ののち成功する cplat_open() を呼び出す。
 
     // Assert
     EXPECT_EQ(5, fd); // [確認_正常系] - 再試行後の cplat_open() の戻り値が 5 であること。
@@ -144,18 +146,19 @@ TEST_F(fcntlTest, open_retries_after_interrupt)
 TEST_F(fcntlTest, returns_enametoolong_when_path_exceeds_long_path_limit)
 {
     // Arrange
-    std::string long_path(PLATFORM_LONG_PATH_WCHAR_COUNT + 1u,
-                          'a'); // [状態] - PLATFORM_LONG_PATH_WCHAR_COUNT を 1 文字超えるパスを用意する。
-    cplat_error detail;         // [状態] - 詳細エラーの格納先を用意する。
+    // [状態] - PLATFORM_LONG_PATH_WCHAR_COUNT を 1 文字超えるパスを用意する。
+    std::string long_path(PLATFORM_LONG_PATH_WCHAR_COUNT + 1u, 'a');
+    cplat_error detail; // [状態] - 詳細エラーの格納先を用意する。
 
     // Pre-Assert
 
     // Act
-    int fd = cplat_open(long_path.c_str(), O_RDONLY, 0,
-                        &detail); // [手順] - 拡張パスの上限を超えるパスで cplat_open() を呼び出す。
+    // [手順] - 拡張パスの上限を超えるパスで cplat_open() を呼び出す。
+    int fd = cplat_open(long_path.c_str(), O_RDONLY, 0, &detail);
 
     // Assert
     EXPECT_EQ(-1, fd); // [確認_異常系] - cplat_open() の戻り値が -1 であること。
+
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(CPLAT_CAUSE_NAME_TOO_LONG が要因であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_NAME_TOO_LONG));
 }

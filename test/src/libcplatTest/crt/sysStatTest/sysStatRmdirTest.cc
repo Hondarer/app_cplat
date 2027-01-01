@@ -43,8 +43,8 @@ TEST_F(sysStatRmdirTest, removes_empty_directory)
     EXPECT_CALL(mock_unistd_, rmdir(_, _, _, StrEq("empty_dir"))).WillOnce(Return(0));
 
     // Act
-    int actual_ret_rmdir =
-        cplat_rmdir("empty_dir", nullptr); // [手順] - 空のディレクトリを指定して cplat_rmdir() を呼び出す。
+    // [手順] - 空のディレクトリを指定して cplat_rmdir() を呼び出す。
+    int actual_ret_rmdir = cplat_rmdir("empty_dir", nullptr);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, actual_ret_rmdir); // [確認_正常系] - cplat_rmdir() の戻り値が CPLAT_OK であること。
@@ -62,8 +62,8 @@ TEST_F(sysStatRmdirTest, fails_for_non_empty_directory)
         .WillOnce(DoAll(Assign(&errno, ENOTEMPTY), Return(-1)));
 
     // Act
-    int actual_ret_rmdir =
-        cplat_rmdir("non_empty_dir", nullptr); // [手順] - 空でないディレクトリを指定して cplat_rmdir() を呼び出す。
+    // [手順] - 空でないディレクトリを指定して cplat_rmdir() を呼び出す。
+    int actual_ret_rmdir = cplat_rmdir("non_empty_dir", nullptr);
 
     // Assert
     // [確認_異常系] - 空でないディレクトリに対する cplat_rmdir() の戻り値が CPLAT_OK 以外であること。
@@ -79,8 +79,8 @@ TEST_F(sysStatRmdirTest, null_path_is_rejected)
     // Pre-Assert
 
     // Act
-    int actual_ret_rmdir =
-        cplat_rmdir(nullptr, nullptr); // [手順] - パスに nullptr を指定して cplat_rmdir() を呼び出す。
+    // [手順] - パスに nullptr を指定して cplat_rmdir() を呼び出す。
+    int actual_ret_rmdir = cplat_rmdir(nullptr, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_rmdir() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。

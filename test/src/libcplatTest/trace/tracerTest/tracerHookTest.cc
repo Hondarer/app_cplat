@@ -43,6 +43,7 @@ static cplat_utc_time make_fixed_timestamp(void)
     cplat_utc_time ts;
     ts.tv_sec = 1714100645LL;
     ts.tv_nsec = 678000000;
+
     return ts;
 }
 
@@ -73,6 +74,7 @@ static void recording_hook(cplat_tracer_hook_entry *prev, cplat_tracer *handle, 
     rec.level = level;
     rec.padding = 0;
     rec.timestamp = *timestamp;
+
     if (message != nullptr)
     {
         rec.message = message;
@@ -81,6 +83,7 @@ static void recording_hook(cplat_tracer_hook_entry *prev, cplat_tracer *handle, 
     {
         rec.message = "";
     }
+
     rec.context = context;
     g_hook_records.push_back(rec);
 }
@@ -114,6 +117,7 @@ class tracerHookTest : public Test
                     set_fixed_realtime(ts);
                     return CPLAT_OK;
                 }); // [状態] - cplat_utc_time_now() から、固定の現在時刻を設定して戻るように既定動作を設定する。
+
         // [状態] - cplat_local_time_format_rfc3339() から、"2026-04-26T03:04:05.678+09:00" を格納して 0 を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_local_time_format_rfc3339(_, _, _, _))
             .WillByDefault(
@@ -122,27 +126,35 @@ class tracerHookTest : public Test
                     snprintf(buf, buf_size, "%s", "2026-04-26T03:04:05.678+09:00");
                     return 0;
                 });
+
         // [状態] - cplat_trace_file_sink_create() から file_handle_ を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_trace_file_sink_create(_, _, _, _)).WillByDefault(Return(file_handle_));
+
         // [状態] - cplat_trace_file_sink_write() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_trace_file_sink_write(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_trace_file_sink_dispose() から戻るように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_trace_file_sink_dispose(_)).WillByDefault(Return());
 
 #if defined(PLATFORM_LINUX)
         // [状態] - cplat_syslog_sink_create() から os_handle_ を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_syslog_sink_create(_, _)).WillByDefault(Return(os_handle_));
+
         // [状態] - cplat_syslog_sink_write() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_syslog_sink_write(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_syslog_sink_rename() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_syslog_sink_rename(_, _)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_syslog_sink_dispose() から戻るように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_syslog_sink_dispose(_)).WillByDefault(Return());
 #elif defined(PLATFORM_WINDOWS)
         // [状態] - cplat_etw_provider_create() から os_handle_ を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_etw_provider_create(_)).WillByDefault(Return(os_handle_));
+
         // [状態] - cplat_etw_provider_write() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_etw_provider_write(_, _, _, _)).WillByDefault(Return(CPLAT_OK));
+
         // [状態] - cplat_etw_provider_dispose() から戻るように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_etw_provider_dispose(_)).WillByDefault(Return());
 #endif
@@ -154,6 +166,7 @@ class tracerHookTest : public Test
     {
         cplat_tracer *handle = cplat_tracer_create(CPLAT_TRACER_CONCURRENCY_TRACER_MANAGED);
         EXPECT_NE(nullptr, handle); // [状態確認] - cplat_tracer_create() の戻り値が nullptr 以外であること。
+
         return handle;
     }
     // [サブ手順終了]
@@ -170,8 +183,8 @@ TEST_F(tracerHookTest, test_set_hook_returns_non_null)
     // Pre-Assert
 
     // Act
-    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(
-        tracer, recording_hook, nullptr); // [手順] - 記録用フックを指定して cplat_tracer_set_hook() を呼び出す。
+    // [手順] - 記録用フックを指定して cplat_tracer_set_hook() を呼び出す。
+    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(tracer, recording_hook, nullptr);
 
     // Assert
     EXPECT_NE(nullptr, entry); // [確認_正常系] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
@@ -190,8 +203,8 @@ TEST_F(tracerHookTest, test_set_hook_null_handle_returns_null)
     // Pre-Assert
 
     // Act
-    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(
-        nullptr, recording_hook, nullptr); // [手順] - handle に nullptr を指定して cplat_tracer_set_hook() を呼び出す。
+    // [手順] - handle に nullptr を指定して cplat_tracer_set_hook() を呼び出す。
+    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(nullptr, recording_hook, nullptr);
 
     // Assert
     EXPECT_EQ(nullptr, entry); // [確認_異常系] - cplat_tracer_set_hook() の戻り値が nullptr であること。
@@ -208,8 +221,8 @@ TEST_F(tracerHookTest, test_set_hook_null_fn_returns_null)
     // Pre-Assert
 
     // Act
-    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(
-        tracer, nullptr, nullptr); // [手順] - fn に nullptr を指定して cplat_tracer_set_hook() を呼び出す。
+    // [手順] - fn に nullptr を指定して cplat_tracer_set_hook() を呼び出す。
+    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(tracer, nullptr, nullptr);
 
     // Assert
     EXPECT_EQ(nullptr, entry); // [確認_異常系] - cplat_tracer_set_hook() の戻り値が nullptr であること。
@@ -230,8 +243,8 @@ TEST_F(tracerHookTest, test_set_hook_while_started_returns_null)
     // Pre-Assert
 
     // Act
-    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(
-        tracer, recording_hook, nullptr); // [手順] - started 状態で cplat_tracer_set_hook() を呼び出す。
+    // [手順] - started 状態で cplat_tracer_set_hook() を呼び出す。
+    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(tracer, recording_hook, nullptr);
 
     // Assert
     EXPECT_EQ(nullptr, entry); // [確認_異常系] - cplat_tracer_set_hook() の戻り値が nullptr であること。
@@ -248,34 +261,39 @@ TEST_F(tracerHookTest, test_hook_is_called_on_write)
     // Arrange
     // [サブ手順参照 名前=tracerHookTest.create_tracer]
     cplat_tracer *tracer = create_tracer();
-    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(
-        tracer, recording_hook,
-        reinterpret_cast<void *>(0xABCD)); // [状態] - context 0xABCD 付きで記録用フックを登録する。
-    ASSERT_NE(nullptr, entry);             // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
-    cplat_tracer_start(tracer);            // [状態] - tracer を started 状態とする。
+
+    // [状態] - context 0xABCD 付きで記録用フックを登録する。
+    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(tracer, recording_hook, reinterpret_cast<void *>(0xABCD));
+    ASSERT_NE(nullptr, entry);  // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
+    cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
 
     cplat_utc_time ts = make_fixed_timestamp(); // [状態] - 固定タイムスタンプを用意する。
 
     // Pre-Assert
 
     // Act
-    int rc = cplat_tracer_write_at(
-        tracer, CPLAT_TRACE_LEVEL_INFO, &ts,
-        "hello hook"); // [手順] - INFO レベルと "hello hook" を指定して cplat_tracer_write_at() を呼び出す。
+    // [手順] - INFO レベルと "hello hook" を指定して cplat_tracer_write_at() を呼び出す。
+    int rc = cplat_tracer_write_at(tracer, CPLAT_TRACE_LEVEL_INFO, &ts, "hello hook");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - g_hook_records.size() の戻り値が 1u であること。(フックが 1 回呼ばれたことの確認)
     ASSERT_EQ(1u, g_hook_records.size());
     EXPECT_EQ(tracer, g_hook_records[0].handle); // [確認_正常系] - g_hook_records[0].handle が tracer と一致すること。
+
     // [確認_正常系] - g_hook_records[0].level が CPLAT_TRACE_LEVEL_INFO であること。
     EXPECT_EQ(CPLAT_TRACE_LEVEL_INFO, g_hook_records[0].level);
+
     // [確認_正常系] - g_hook_records[0].message が "hello hook" であること。
     EXPECT_EQ("hello hook", g_hook_records[0].message);
+
     // [確認_正常系] - g_hook_records[0].context が reinterpret_cast<void *>(0xABCD) と一致すること。
     EXPECT_EQ(reinterpret_cast<void *>(0xABCD), g_hook_records[0].context);
+
     // [確認_正常系] - g_hook_records[0].timestamp.tv_sec が ts.tv_sec と一致すること。
     EXPECT_EQ(ts.tv_sec, g_hook_records[0].timestamp.tv_sec);
+
     // [確認_正常系] - g_hook_records[0].timestamp.tv_nsec が ts.tv_nsec と一致すること。
     EXPECT_EQ(ts.tv_nsec, g_hook_records[0].timestamp.tv_nsec);
 
@@ -292,8 +310,9 @@ TEST_F(tracerHookTest, test_hook_is_called_for_none_level)
     // Arrange
     // [サブ手順参照 名前=tracerHookTest.create_tracer]
     cplat_tracer *tracer = create_tracer();
-    cplat_tracer_hook_entry *entry =
-        cplat_tracer_set_hook(tracer, recording_hook, nullptr); // [状態] - 記録用フックを登録する。
+
+    // [状態] - 記録用フックを登録する。
+    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(tracer, recording_hook, nullptr);
     ASSERT_NE(nullptr, entry);  // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
     cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
 
@@ -302,15 +321,16 @@ TEST_F(tracerHookTest, test_hook_is_called_for_none_level)
     // Pre-Assert
 
     // Act
-    cplat_tracer_write_at(
-        tracer, CPLAT_TRACE_LEVEL_NONE, &ts,
-        "none level message"); // [手順] - NONE レベルと "none level message" を指定して cplat_tracer_write_at() を呼び出す。
+    // [手順] - NONE レベルと "none level message" を指定して cplat_tracer_write_at() を呼び出す。
+    cplat_tracer_write_at(tracer, CPLAT_TRACE_LEVEL_NONE, &ts, "none level message");
 
     // Assert
     // [確認_正常系] - g_hook_records.size() の戻り値が 1u であること。(フックが 1 回呼ばれたことの確認)
     ASSERT_EQ(1u, g_hook_records.size());
+
     // [確認_正常系] - g_hook_records[0].level が CPLAT_TRACE_LEVEL_NONE であること。
     EXPECT_EQ(CPLAT_TRACE_LEVEL_NONE, g_hook_records[0].level);
+
     // [確認_正常系] - g_hook_records[0].message が "none level message" であること。
     EXPECT_EQ("none level message", g_hook_records[0].message);
 
@@ -334,12 +354,12 @@ TEST_F(tracerHookTest, test_no_hook_write_succeeds)
     // Pre-Assert
 
     // Act
-    int rc = cplat_tracer_write_at(
-        tracer, CPLAT_TRACE_LEVEL_INFO, &ts,
-        "no hook"); // [手順] - INFO レベルと "no hook" を指定して cplat_tracer_write_at() を呼び出す。
+    // [手順] - INFO レベルと "no hook" を指定して cplat_tracer_write_at() を呼び出す。
+    int rc = cplat_tracer_write_at(tracer, CPLAT_TRACE_LEVEL_INFO, &ts, "no hook");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, rc); // [確認_正常系] - cplat_tracer_write_at() の戻り値が CPLAT_OK であること。
+
     // [確認_正常系] - g_hook_records.size() の戻り値が 0u であること。(フックが呼ばれないことの確認)
     EXPECT_EQ(0u, g_hook_records.size());
 
@@ -355,8 +375,9 @@ TEST_F(tracerHookTest, test_hook_not_called_after_remove)
     // Arrange
     // [サブ手順参照 名前=tracerHookTest.create_tracer]
     cplat_tracer *tracer = create_tracer();
-    cplat_tracer_hook_entry *entry =
-        cplat_tracer_set_hook(tracer, recording_hook, nullptr); // [状態] - 記録用フックを登録する。
+
+    // [状態] - 記録用フックを登録する。
+    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(tracer, recording_hook, nullptr);
     ASSERT_NE(nullptr, entry); // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
 
     cplat_tracer_remove_hook(tracer, entry); // [状態] - 登録済みフックを解除した状態とする。
@@ -367,9 +388,8 @@ TEST_F(tracerHookTest, test_hook_not_called_after_remove)
     // Pre-Assert
 
     // Act
-    cplat_tracer_write_at(
-        tracer, CPLAT_TRACE_LEVEL_INFO, &ts,
-        "after remove"); // [手順] - INFO レベルと "after remove" を指定して cplat_tracer_write_at() を呼び出す。
+    // [手順] - INFO レベルと "after remove" を指定して cplat_tracer_write_at() を呼び出す。
+    cplat_tracer_write_at(tracer, CPLAT_TRACE_LEVEL_INFO, &ts, "after remove");
 
     // Assert
     // [確認_正常系] - g_hook_records.size() の戻り値が 0u であること。(解除済みフックが呼ばれないことの確認)
@@ -405,10 +425,12 @@ TEST_F(tracerHookTest, test_hook_chain_order)
 
     // [サブ手順参照 名前=tracerHookTest.create_tracer]
     cplat_tracer *tracer = create_tracer();
-    cplat_tracer_hook_entry *e1 =
-        cplat_tracer_set_hook(tracer, chain_fn, &ctx1); // [状態] - id=1 のフックを先に登録する。
-    cplat_tracer_hook_entry *e2 =
-        cplat_tracer_set_hook(tracer, chain_fn, &ctx2); // [状態] - id=2 のフックを後から登録する。
+
+    // [状態] - id=1 のフックを先に登録する。
+    cplat_tracer_hook_entry *e1 = cplat_tracer_set_hook(tracer, chain_fn, &ctx1);
+
+    // [状態] - id=2 のフックを後から登録する。
+    cplat_tracer_hook_entry *e2 = cplat_tracer_set_hook(tracer, chain_fn, &ctx2);
     ASSERT_NE(nullptr, e1); // [状態確認] - id=1 の cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
     ASSERT_NE(nullptr, e2); // [状態確認] - id=2 の cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
 
@@ -418,13 +440,13 @@ TEST_F(tracerHookTest, test_hook_chain_order)
     // Pre-Assert
 
     // Act
-    cplat_tracer_write_at(
-        tracer, CPLAT_TRACE_LEVEL_INFO, &ts,
-        "chain test"); // [手順] - INFO レベルと "chain test" を指定して cplat_tracer_write_at() を呼び出す。
+    // [手順] - INFO レベルと "chain test" を指定して cplat_tracer_write_at() を呼び出す。
+    cplat_tracer_write_at(tracer, CPLAT_TRACE_LEVEL_INFO, &ts, "chain test");
 
     // Assert
     // [確認_正常系] - call_order.size() の戻り値が 2u であること。(2 つのフックが両方呼ばれたことの確認)
     ASSERT_EQ(2u, call_order.size());
+
     // [確認_正常系] - call_order[0] が 2 であること。(最後に登録した id=2 が最初に呼ばれたことの確認)
     EXPECT_EQ(2, call_order[0]);
     EXPECT_EQ(1, call_order[1]); // [確認_正常系] - call_order[1] が 1 であること。(次に id=1 が呼ばれたことの確認)
@@ -450,12 +472,12 @@ TEST_F(tracerHookTest, test_call_next_hook_null_prev)
     // Pre-Assert
 
     // Act
-    cplat_tracer_call_next_hook(
-        nullptr, tracer, CPLAT_TRACE_LEVEL_INFO, &ts,
-        "test"); // [手順] - prev に nullptr を指定して cplat_tracer_call_next_hook() を呼び出す。
+    // [手順] - prev に nullptr を指定して cplat_tracer_call_next_hook() を呼び出す。
+    cplat_tracer_call_next_hook(nullptr, tracer, CPLAT_TRACE_LEVEL_INFO, &ts, "test");
 
     // Assert
-    SUCCEED(); // [確認_正常系] - SUCCEED() に到達すること。(cplat_tracer_call_next_hook() の中で致命的な失敗が起きないことの確認)
+    // [確認_正常系] - SUCCEED() に到達すること。(cplat_tracer_call_next_hook() の中で致命的な失敗が起きないことの確認)
+    SUCCEED();
 
     // Cleanup
     cplat_tracer_stop(tracer);
@@ -469,8 +491,9 @@ TEST_F(tracerHookTest, test_hook_called_via_writef)
     // Arrange
     // [サブ手順参照 名前=tracerHookTest.create_tracer]
     cplat_tracer *tracer = create_tracer();
-    cplat_tracer_hook_entry *entry =
-        cplat_tracer_set_hook(tracer, recording_hook, nullptr); // [状態] - 記録用フックを登録する。
+
+    // [状態] - 記録用フックを登録する。
+    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(tracer, recording_hook, nullptr);
     ASSERT_NE(nullptr, entry);  // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
     cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
 
@@ -479,15 +502,16 @@ TEST_F(tracerHookTest, test_hook_called_via_writef)
     // Pre-Assert
 
     // Act
-    cplat_tracer_writef_at(
-        tracer, CPLAT_TRACE_LEVEL_WARNING, &ts, "fmt %d",
-        42); // [手順] - WARNING レベルと書式 "fmt %d"、引数 42 を指定して cplat_tracer_writef_at() を呼び出す。
+    // [手順] - WARNING レベルと書式 "fmt %d"、引数 42 を指定して cplat_tracer_writef_at() を呼び出す。
+    cplat_tracer_writef_at(tracer, CPLAT_TRACE_LEVEL_WARNING, &ts, "fmt %d", 42);
 
     // Assert
     // [確認_正常系] - g_hook_records.size() の戻り値が 1u であること。(フックが 1 回呼ばれたことの確認)
     ASSERT_EQ(1u, g_hook_records.size());
+
     // [確認_正常系] - g_hook_records[0].level が CPLAT_TRACE_LEVEL_WARNING であること。
     EXPECT_EQ(CPLAT_TRACE_LEVEL_WARNING, g_hook_records[0].level);
+
     /* cplat_tracer_writef_at はフォーマット展開後の文字列が渡される */
     // [確認_正常系] - "42" を探した g_hook_records[0].message.find() の戻り値が std::string::npos 以外であること。
     EXPECT_NE(std::string::npos, g_hook_records[0].message.find("42"));
@@ -505,8 +529,9 @@ TEST_F(tracerHookTest, test_hook_receives_resolved_timestamp)
     // Arrange
     // [サブ手順参照 名前=tracerHookTest.create_tracer]
     cplat_tracer *tracer = create_tracer();
-    cplat_tracer_hook_entry *entry =
-        cplat_tracer_set_hook(tracer, recording_hook, nullptr); // [状態] - 記録用フックを登録する。
+
+    // [状態] - 記録用フックを登録する。
+    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(tracer, recording_hook, nullptr);
     ASSERT_NE(nullptr, entry);  // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
     cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
 
@@ -514,15 +539,16 @@ TEST_F(tracerHookTest, test_hook_receives_resolved_timestamp)
     // [Pre-Assert手順] - cplat_utc_time_now() から、固定値 {1714100645, 678000000} を設定して戻る。
 
     // Act
-    cplat_tracer_write_at(
-        tracer, CPLAT_TRACE_LEVEL_INFO, nullptr,
-        "ts resolve test"); // [手順] - timestamp に nullptr を指定して、内部で現在時刻を取得させる状態で cplat_tracer_write_at() を呼び出す。
+    // [手順] - timestamp に nullptr を指定して、内部で現在時刻を取得させる状態で cplat_tracer_write_at() を呼び出す。
+    cplat_tracer_write_at(tracer, CPLAT_TRACE_LEVEL_INFO, nullptr, "ts resolve test");
 
     // Assert
     // [確認_正常系] - g_hook_records.size() の戻り値が 1u であること。(フックが 1 回呼ばれたことの確認)
     ASSERT_EQ(1u, g_hook_records.size());
+
     // [確認_正常系] - g_hook_records[0].timestamp.tv_sec が 1714100645LL であること。
     EXPECT_EQ(1714100645LL, g_hook_records[0].timestamp.tv_sec);
+
     // [確認_正常系] - g_hook_records[0].timestamp.tv_nsec が 678000000 であること。
     EXPECT_EQ(678000000, g_hook_records[0].timestamp.tv_nsec);
 
@@ -539,8 +565,9 @@ TEST_F(tracerHookTest, test_remove_hook_while_started_does_nothing)
     // Arrange
     // [サブ手順参照 名前=tracerHookTest.create_tracer]
     cplat_tracer *tracer = create_tracer();
-    cplat_tracer_hook_entry *entry =
-        cplat_tracer_set_hook(tracer, recording_hook, nullptr); // [状態] - 記録用フックを登録する。
+
+    // [状態] - 記録用フックを登録する。
+    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(tracer, recording_hook, nullptr);
     ASSERT_NE(nullptr, entry);  // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
     cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
 
@@ -550,9 +577,9 @@ TEST_F(tracerHookTest, test_remove_hook_while_started_does_nothing)
     cplat_tracer_remove_hook(tracer, entry); // [手順] - started 状態で cplat_tracer_remove_hook() を呼び出す。
 
     cplat_utc_time ts = make_fixed_timestamp();
-    cplat_tracer_write_at(
-        tracer, CPLAT_TRACE_LEVEL_INFO, &ts,
-        "hook still active"); // [手順] - INFO レベルと "hook still active" を指定して cplat_tracer_write_at() を呼び出す。
+
+    // [手順] - INFO レベルと "hook still active" を指定して cplat_tracer_write_at() を呼び出す。
+    cplat_tracer_write_at(tracer, CPLAT_TRACE_LEVEL_INFO, &ts, "hook still active");
 
     // Assert
     // [確認_正常系] - g_hook_records.size() の戻り値が 1u であること。(フックが解除されず 1 回呼ばれたことの確認)
@@ -571,33 +598,35 @@ TEST_F(tracerHookTest, test_writef_reports_format_failure_without_output)
     // Arrange
     // [サブ手順参照 名前=tracerHookTest.create_tracer]
     cplat_tracer *tracer = create_tracer();
-    cplat_tracer_hook_entry *entry =
-        cplat_tracer_set_hook(tracer, recording_hook, nullptr); // [状態] - 記録用フックを登録する。
+
+    // [状態] - 記録用フックを登録する。
+    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(tracer, recording_hook, nullptr);
     ASSERT_NE(nullptr, entry);  // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
     cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
     cplat_utc_time ts = make_fixed_timestamp(); // [状態] - 固定タイムスタンプを用意する。
     NiceMock<Mock_stdio> mock_stdio;
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio, vsnprintf(_, _, _, _, _, _))
-        .Times(
-            AnyNumber()); // [Pre-Assert確認_異常系] - vsnprintf() が任意の回数呼び出されること。(ほかの書式の展開は libc の処理へ委譲する)
+    // [Pre-Assert確認_異常系] - vsnprintf() が任意の回数呼び出されること。(ほかの書式の展開は libc の処理へ委譲する)
+    EXPECT_CALL(mock_stdio, vsnprintf(_, _, _, _, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - vsnprintf() が "fail=1" を展開する書式で 1 回呼び出されること。
     // [Pre-Assert手順] - vsnprintf() から -1 を返す。
     EXPECT_CALL(mock_stdio, vsnprintf(_, _, _, _, _, testing::StrEq("fail=1"))).WillOnce(Return(-1));
 
     // Act
-    int failed_rc =
-        cplat_tracer_writef_at(tracer, CPLAT_TRACE_LEVEL_INFO, &ts, "fail=%d",
-                               1); // [手順] - 書式の展開が失敗する状態で cplat_tracer_writef_at() を呼び出す。
+    // [手順] - 書式の展開が失敗する状態で cplat_tracer_writef_at() を呼び出す。
+    int failed_rc = cplat_tracer_writef_at(tracer, CPLAT_TRACE_LEVEL_INFO, &ts, "fail=%d", 1);
     size_t failed_count = g_hook_records.size();
-    int next_rc = cplat_tracer_writef_at(tracer, CPLAT_TRACE_LEVEL_INFO, &ts, "next=%d",
-                                         2); // [手順] - 続けて別の書式で cplat_tracer_writef_at() を呼び出す。
+
+    // [手順] - 続けて別の書式で cplat_tracer_writef_at() を呼び出す。
+    int next_rc = cplat_tracer_writef_at(tracer, CPLAT_TRACE_LEVEL_INFO, &ts, "next=%d", 2);
 
     // Assert
     // [確認_異常系] - 1 回目の cplat_tracer_writef_at() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, failed_rc);
     EXPECT_EQ(0u, failed_count); // [確認_異常系] - 1 回目の呼び出しでフックが呼ばれないこと。(何も出力しないことの確認)
+
     // [確認_異常系] - 2 回目の cplat_tracer_writef_at() の戻り値が CPLAT_OK であること。(共有ロックが解除されていることの確認)
     EXPECT_EQ(CPLAT_OK, next_rc);
     ASSERT_EQ(1u, g_hook_records.size());           // [確認_異常系] - フックが合計 1 回呼ばれること。
@@ -616,8 +645,9 @@ TEST_F(tracerHookTest, test_write_hexf_reports_label_format_failure_without_outp
     // Arrange
     // [サブ手順参照 名前=tracerHookTest.create_tracer]
     cplat_tracer *tracer = create_tracer();
-    cplat_tracer_hook_entry *entry =
-        cplat_tracer_set_hook(tracer, recording_hook, nullptr); // [状態] - 記録用フックを登録する。
+
+    // [状態] - 記録用フックを登録する。
+    cplat_tracer_hook_entry *entry = cplat_tracer_set_hook(tracer, recording_hook, nullptr);
     ASSERT_NE(nullptr, entry);  // [状態確認] - cplat_tracer_set_hook() の戻り値が nullptr 以外であること。
     cplat_tracer_start(tracer); // [状態] - tracer を started 状態とする。
     cplat_utc_time ts = make_fixed_timestamp(); // [状態] - 固定タイムスタンプを用意する。
@@ -625,26 +655,28 @@ TEST_F(tracerHookTest, test_write_hexf_reports_label_format_failure_without_outp
     NiceMock<Mock_stdio> mock_stdio;
 
     // Pre-Assert
-    EXPECT_CALL(mock_stdio, vsnprintf(_, _, _, _, _, _))
-        .Times(
-            AnyNumber()); // [Pre-Assert確認_異常系] - vsnprintf() が任意の回数呼び出されること。(ほかの書式の展開は libc の処理へ委譲する)
+    // [Pre-Assert確認_異常系] - vsnprintf() が任意の回数呼び出されること。(ほかの書式の展開は libc の処理へ委譲する)
+    EXPECT_CALL(mock_stdio, vsnprintf(_, _, _, _, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - vsnprintf() が "label=1" を展開する書式で 1 回呼び出されること。
     // [Pre-Assert手順] - vsnprintf() から -1 を返す。
     EXPECT_CALL(mock_stdio, vsnprintf(_, _, _, _, _, testing::StrEq("label=1"))).WillOnce(Return(-1));
 
     // Act
-    int failed_rc = cplat_tracer_write_hexf_at(
-        tracer, CPLAT_TRACE_LEVEL_INFO, &ts, data, sizeof(data), "label=%d",
-        1); // [手順] - ラベルの書式の展開が失敗する状態で cplat_tracer_write_hexf_at() を呼び出す。
+    // [手順] - ラベルの書式の展開が失敗する状態で cplat_tracer_write_hexf_at() を呼び出す。
+    int failed_rc = cplat_tracer_write_hexf_at(tracer, CPLAT_TRACE_LEVEL_INFO, &ts, data, sizeof(data), "label=%d", 1);
     size_t failed_count = g_hook_records.size();
-    int next_rc = cplat_tracer_writef_at(tracer, CPLAT_TRACE_LEVEL_INFO, &ts, "next=%d",
-                                         2); // [手順] - 続けて cplat_tracer_writef_at() を呼び出す。
+
+    // [手順] - 続けて cplat_tracer_writef_at() を呼び出す。
+    int next_rc = cplat_tracer_writef_at(tracer, CPLAT_TRACE_LEVEL_INFO, &ts, "next=%d", 2);
 
     // Assert
     // [確認_異常系] - cplat_tracer_write_hexf_at() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, failed_rc);
+
     // [確認_異常系] - cplat_tracer_write_hexf_at() の呼び出しでフックが呼ばれないこと。(何も出力しないことの確認)
     EXPECT_EQ(0u, failed_count);
+
     // [確認_異常系] - 続く cplat_tracer_writef_at() の戻り値が CPLAT_OK であること。(共有ロックが解除されていることの確認)
     EXPECT_EQ(CPLAT_OK, next_rc);
     EXPECT_EQ(1u, g_hook_records.size()); // [確認_異常系] - フックが合計 1 回呼ばれること。

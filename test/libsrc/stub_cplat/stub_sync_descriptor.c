@@ -25,11 +25,13 @@ int cplat_internal_interprocess_sync_descriptor_export(const char *identity, con
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     identity_len = strlen(identity);
     if (identity_len > 255U)
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     required = 4U + identity_len;
     if (descriptor == NULL || *descriptor_size < required)
     {
@@ -44,6 +46,7 @@ int cplat_internal_interprocess_sync_descriptor_export(const char *identity, con
     out[3] = (uint8_t)identity_len;
     memcpy(out + 4U, identity, identity_len);
     *descriptor_size = required;
+
     return CPLAT_OK;
 }
 
@@ -60,23 +63,28 @@ int cplat_internal_interprocess_sync_descriptor_import(const void *descriptor, c
     {
         return CPLAT_ERR_INVALID_ARGUMENT;
     }
+
     if (descriptor_size < 4U || in[0] != (uint8_t)kind || in[1] != (uint8_t)backend)
     {
         return CPLAT_ERR_CORRUPT_DESCRIPTOR;
     }
+
     identity_len = (size_t)in[3];
     if (identity_len == 0U || descriptor_size != 4U + identity_len)
     {
         return CPLAT_ERR_CORRUPT_DESCRIPTOR;
     }
+
     identity = (char *)cplat_malloc(identity_len + 1U);
     if (identity == NULL)
     {
         return CPLAT_ERR_OUT_OF_MEMORY;
     }
+
     memcpy(identity, in + 4U, identity_len);
     identity[identity_len] = '\0';
     *identity_out = identity;
     *flags_out = (unsigned int)in[2];
+
     return CPLAT_OK;
 }

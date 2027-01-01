@@ -30,27 +30,25 @@ TEST_F(filterCompileEditTest, insert_line_at_head_and_tail_are_reflected)
     // Pre-Assert
 
     // Act
-    actual_insert_head_ret = cplat_string_catalog_filter_insert_line(
-        image, kImageSize, 0U, "key == 2",
-        nullptr); // [手順] - 先頭 (行 0) を指定して cplat_string_catalog_filter_insert_line() を呼び出す。
+    // [手順] - 先頭 (行 0) を指定して cplat_string_catalog_filter_insert_line() を呼び出す。
+    actual_insert_head_ret = cplat_string_catalog_filter_insert_line(image, kImageSize, 0U, "key == 2", nullptr);
 
     // Assert
     // [確認_正常系] - 先頭へ挿入した cplat_string_catalog_filter_insert_line() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, actual_insert_head_ret);
 
     // Act_2
-    actual_insert_tail_ret = cplat_string_catalog_filter_insert_line(
-        image, kImageSize, 2U, "key == 3",
-        nullptr); // [手順] - 末尾 (行数と同じ index=2) を指定して cplat_string_catalog_filter_insert_line() を呼び出す。
-    (void)cplat_string_catalog_filter_decompile_line(
-        image, kImageSize, 0U, actual_line0,
-        sizeof(actual_line0)); // [手順] - 行 0 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
-    (void)cplat_string_catalog_filter_decompile_line(
-        image, kImageSize, 1U, actual_line1,
-        sizeof(actual_line1)); // [手順] - 行 1 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
-    (void)cplat_string_catalog_filter_decompile_line(
-        image, kImageSize, 2U, actual_line2,
-        sizeof(actual_line2)); // [手順] - 行 2 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
+    // [手順] - 末尾 (行数と同じ index=2) を指定して cplat_string_catalog_filter_insert_line() を呼び出す。
+    actual_insert_tail_ret = cplat_string_catalog_filter_insert_line(image, kImageSize, 2U, "key == 3", nullptr);
+
+    // [手順] - 行 0 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
+    (void)cplat_string_catalog_filter_decompile_line(image, kImageSize, 0U, actual_line0, sizeof(actual_line0));
+
+    // [手順] - 行 1 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
+    (void)cplat_string_catalog_filter_decompile_line(image, kImageSize, 1U, actual_line1, sizeof(actual_line1));
+
+    // [手順] - 行 2 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
+    (void)cplat_string_catalog_filter_decompile_line(image, kImageSize, 2U, actual_line2, sizeof(actual_line2));
 
     // Assert_2
     // [確認_正常系] - 末尾へ挿入した cplat_string_catalog_filter_insert_line() の戻り値が CPLAT_OK であること。
@@ -77,15 +75,14 @@ TEST_F(filterCompileEditTest, compile_line_replaces_only_target_line)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_filter_compile_line(
-        image, kImageSize, 1U, "key == 5",
-        nullptr); // [手順] - 行 1 を指定して cplat_string_catalog_filter_compile_line() を呼び出す。
-    (void)cplat_string_catalog_filter_decompile_line(
-        image, kImageSize, 0U, actual_line0,
-        sizeof(actual_line0)); // [手順] - 行 0 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
-    (void)cplat_string_catalog_filter_decompile_line(
-        image, kImageSize, 1U, actual_line1,
-        sizeof(actual_line1)); // [手順] - 行 1 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
+    // [手順] - 行 1 を指定して cplat_string_catalog_filter_compile_line() を呼び出す。
+    actual_ret = cplat_string_catalog_filter_compile_line(image, kImageSize, 1U, "key == 5", nullptr);
+
+    // [手順] - 行 0 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
+    (void)cplat_string_catalog_filter_decompile_line(image, kImageSize, 0U, actual_line0, sizeof(actual_line0));
+
+    // [手順] - 行 1 を指定して cplat_string_catalog_filter_decompile_line() を呼び出す。
+    (void)cplat_string_catalog_filter_decompile_line(image, kImageSize, 1U, actual_line1, sizeof(actual_line1));
 
     // Assert
     // [確認_正常系] - cplat_string_catalog_filter_compile_line() の戻り値が CPLAT_OK であること。
@@ -111,15 +108,16 @@ TEST_F(filterCompileEditTest, malformed_compile_line_leaves_image_unchanged)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_filter_compile_line(
-        image, kImageSize, 0U, "key ==",
-        &diagnostic); // [手順] - 不正な条件式で行 0 を指定して cplat_string_catalog_filter_compile_line() を呼び出す。
+    // [手順] - 不正な条件式で行 0 を指定して cplat_string_catalog_filter_compile_line() を呼び出す。
+    actual_ret = cplat_string_catalog_filter_compile_line(image, kImageSize, 0U, "key ==", &diagnostic);
 
     // Assert
     // [確認_異常系] - cplat_string_catalog_filter_compile_line() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
     EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret);
+
     // [確認_異常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX, diagnostic.error);
+
     // [確認_異常系] - std::memcmp() の戻り値が 0 であること。(イメージが変更されていないことの確認)
     EXPECT_EQ(0, std::memcmp(snapshot, image, kImageSize));
 }
@@ -141,15 +139,16 @@ TEST_F(filterCompileEditTest, malformed_insert_line_leaves_image_unchanged)
     // Pre-Assert
 
     // Act
-    actual_ret = cplat_string_catalog_filter_insert_line(
-        image, kImageSize, 1U, "x.y",
-        &diagnostic); // [手順] - 不正な条件式で末尾を指定して cplat_string_catalog_filter_insert_line() を呼び出す。
+    // [手順] - 不正な条件式で末尾を指定して cplat_string_catalog_filter_insert_line() を呼び出す。
+    actual_ret = cplat_string_catalog_filter_insert_line(image, kImageSize, 1U, "x.y", &diagnostic);
 
     // Assert
     // [確認_異常系] - cplat_string_catalog_filter_insert_line() の戻り値が CPLAT_ERR_MALFORMED_DEFINITION であること。
     EXPECT_EQ(CPLAT_ERR_MALFORMED_DEFINITION, actual_ret);
+
     // [確認_異常系] - diagnostic.error が CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_SYNTAX, diagnostic.error);
+
     // [確認_異常系] - std::memcmp() の戻り値が 0 であること。(イメージが変更されていないことの確認)
     EXPECT_EQ(0, std::memcmp(snapshot, image, kImageSize));
 }

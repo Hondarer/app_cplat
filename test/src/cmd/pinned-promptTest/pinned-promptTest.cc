@@ -40,6 +40,7 @@ class pinned_promptTest : public Test
     NiceMock<Mock_cplat> mock_cplat_;
     cplat_pinned_prompt *screen_ = reinterpret_cast<cplat_pinned_prompt *>(static_cast<uintptr_t>(0x1234));
 };
+
 // --help の使い方の表示の関数が失敗した場合に失敗の終了コードを返し、診断を出すことの確認
 TEST_F(pinned_promptTest, main_returns_failure_when_help_usage_print_fails)
 {
@@ -54,12 +55,14 @@ TEST_F(pinned_promptTest, main_returns_failure_when_help_usage_print_fails)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - 使い方の表示が失敗する状態で --help を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("標準出力へ書き込めませんでした。"));
 }
@@ -78,12 +81,14 @@ TEST_F(pinned_promptTest, main_returns_failure_when_help_flush_fails)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - フラッシュが失敗する状態で --help を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("標準出力へ書き込めませんでした。"));
 }
@@ -102,12 +107,14 @@ TEST_F(pinned_promptTest, main_returns_failure_when_help_stream_has_error)
 
     // Act
     testing::internal::CaptureStderr();
+
     // [手順] - ストリームのエラーがある状態で --help を指定して __real_main() を呼び出す。
     int rc = __real_main(argc, (char **)&argv);
     std::string errors = testing::internal::GetCapturedStderr();
 
     // Assert
     EXPECT_EQ(EXIT_FAILURE, rc); // [確認_異常系] - __real_main() の戻り値が EXIT_FAILURE であること。
+
     // [確認_異常系] - 標準エラー出力に書き込みの失敗の診断が出ること。
     EXPECT_THAT(errors, HasSubstr("標準出力へ書き込めませんでした。"));
 }
@@ -122,13 +129,15 @@ TEST_F(pinned_promptTest, worker_stops_when_timed_wait_fails)
     // [Pre-Assert確認_異常系] - cplat_condvar_wait() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_condvar_wait() から CPLAT_ERR_UNKNOWN を返す。
     EXPECT_CALL(mock_cplat_, cplat_condvar_wait(_, _, _)).WillOnce(Return(CPLAT_ERR_UNKNOWN));
+
     // [Pre-Assert確認_異常系] - cplat_pinned_prompt_printf() が STDERR のチャネルとワーカー名を含む文字列を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_pinned_prompt_printf() から 0 を返す。
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
                                                         HasSubstr("stdout worker stopped: wait failed")))
         .WillOnce(Return(0));
-    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, CPLAT_PINNED_PROMPT_CHANNEL_STDOUT, _))
-        .Times(0); // [Pre-Assert確認_異常系] - tick が出力されないこと。
+
+    // [Pre-Assert確認_異常系] - tick が出力されないこと。
+    EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, CPLAT_PINNED_PROMPT_CHANNEL_STDOUT, _)).Times(0);
 
     // Act
     // [手順] - 待機が失敗する状態で worker_thread_proc() を呼び出す。
@@ -152,6 +161,7 @@ TEST_F(pinned_promptTest, process_status_reports_status_set_failure)
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_status_set(screen_, _, _, testing::StrEq("text")))
         .Times(4)
         .WillRepeatedly(Return(CPLAT_ERR_OUT_OF_MEMORY));
+
     // [Pre-Assert確認_異常系] - cplat_pinned_prompt_printf() が STDERR のチャネルと結果コードを含む文字列を指定して 4 回呼び出されること。
     // [Pre-Assert手順] - cplat_pinned_prompt_printf() から 0 を返す。
     EXPECT_CALL(mock_cplat_,
@@ -178,12 +188,16 @@ TEST_F(pinned_promptTest, main_keeps_read_argument_while_reading_answer)
     char program[] = "pinned-prompt";
     char *argv[] = {program, nullptr};
     const std::string answer(1500U, 'x');
+
     // [状態] - cplat_pinned_prompt_create() から screen_ を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_create(_)).WillByDefault(Return(screen_));
+
     // [状態] - cplat_pinned_prompt_completion_set() から CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_completion_set(_, _, _)).WillByDefault(Return(CPLAT_OK));
+
     // [状態] - cplat_pinned_prompt_dispose() から戻るように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_dispose(_)).WillByDefault(Return());
+
     // [状態] - cplat_pinned_prompt_printf() から 0 を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).WillByDefault(Return(0));
 
@@ -194,8 +208,10 @@ TEST_F(pinned_promptTest, main_keeps_read_argument_while_reading_answer)
         .WillOnce(input("read primary"))
         .WillOnce(input(answer))
         .WillOnce(Return(CPLAT_ERR_EOF));
+
     // [Pre-Assert確認_正常系] - 案内などの出力を任意の回数行うこと。
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_正常系] - 入力元と応答の全文を 1 回表示すること。
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDOUT,
                                                         StrEq("read primary: " + answer + "\n")))
@@ -214,12 +230,16 @@ TEST_F(pinned_promptTest, main_continues_when_line_copy_fails)
     // Arrange
     char program[] = "pinned-prompt";
     char *argv[] = {program, nullptr};
+
     // [状態] - cplat_pinned_prompt_create() から screen_ を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_create(_)).WillByDefault(Return(screen_));
+
     // [状態] - cplat_pinned_prompt_completion_set() から CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_completion_set(_, _, _)).WillByDefault(Return(CPLAT_OK));
+
     // [状態] - cplat_pinned_prompt_dispose() から戻るように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_dispose(_)).WillByDefault(Return());
+
     // [状態] - cplat_pinned_prompt_printf() から 0 を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).WillByDefault(Return(0));
 
@@ -229,11 +249,14 @@ TEST_F(pinned_promptTest, main_continues_when_line_copy_fails)
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_readline_at(screen_, _, _, _, _))
         .WillOnce(input("exit"))
         .WillOnce(Return(CPLAT_ERR_EOF));
+
     // [Pre-Assert確認_異常系] - exit の複製を 1 回試みること。
     // [Pre-Assert手順] - cplat_strdup() から nullptr を返す。
     EXPECT_CALL(mock_cplat_, cplat_strdup(StrEq("exit"))).WillOnce(Return(nullptr));
+
     // [Pre-Assert確認_異常系] - 案内などの出力を任意の回数行うこと。
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, CPLAT_PINNED_PROMPT_CHANNEL_STDOUT, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - 入力行の複製失敗を標準エラー用のチャネルに 1 回表示すること。
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
                                                         HasSubstr("failed to copy input line")))
@@ -256,8 +279,10 @@ TEST_F(pinned_promptTest, process_status_reports_argument_copy_failure)
     // [Pre-Assert確認_異常系] - status の引数の複製を 1 回試みること。
     // [Pre-Assert手順] - cplat_strdup() から nullptr を返す。
     EXPECT_CALL(mock_cplat_, cplat_strdup(StrEq(arg))).WillOnce(Return(nullptr));
+
     // [Pre-Assert確認_異常系] - ステータスを設定しないこと。
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_status_set(_, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系] - 引数の複製失敗を標準エラー用のチャネルに 1 回表示すること。
     // [Pre-Assert手順] - cplat_pinned_prompt_printf() から 0 を返す。
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDERR,
@@ -299,12 +324,16 @@ TEST_F(pinned_promptTest, main_reports_line_with_line_feed)
     // Arrange
     char program[] = "pinned-prompt";
     char *argv[] = {program, nullptr};
+
     // [状態] - cplat_pinned_prompt_create() から screen_ を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_create(_)).WillByDefault(Return(screen_));
+
     // [状態] - cplat_pinned_prompt_completion_set() から CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_completion_set(_, _, _)).WillByDefault(Return(CPLAT_OK));
+
     // [状態] - cplat_pinned_prompt_dispose() から戻るように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_dispose(_)).WillByDefault(Return());
+
     // [状態] - cplat_pinned_prompt_printf() から 0 を返すように既定動作を設定する。
     ON_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).WillByDefault(Return(0));
 
@@ -314,8 +343,10 @@ TEST_F(pinned_promptTest, main_reports_line_with_line_feed)
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_readline_at(screen_, _, _, _, _))
         .WillOnce(input("quit\nhelp"))
         .WillOnce(Return(CPLAT_ERR_EOF));
+
     // [Pre-Assert確認_正常系] - 案内などの出力を任意の回数行うこと。
     EXPECT_CALL(mock_cplat_, cplat_pinned_prompt_printf(_, _, _)).Times(AnyNumber());
+
     // [Pre-Assert確認_異常系] - cplat_pinned_prompt_printf() が STDERR のチャネルと "line feed" を含む文字列を指定して 1 回呼び出されること。
     EXPECT_CALL(mock_cplat_,
                 cplat_pinned_prompt_printf(screen_, CPLAT_PINNED_PROMPT_CHANNEL_STDERR, HasSubstr("line feed")))

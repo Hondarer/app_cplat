@@ -143,11 +143,11 @@ TEST_P(syncOwnerOnlyLockUndefinedFlagsTest, open_rejects_undefined_flags_before_
 
     // Pre-Assert
 #if defined(PLATFORM_LINUX)
-    EXPECT_CALL(os.fcntl, open(_, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系 回数=PARAM] - open() が呼び出されないこと。
+    // [Pre-Assert確認_異常系 回数=PARAM] - open() が呼び出されないこと。
+    EXPECT_CALL(os.fcntl, open(_, _, _, _, _, _)).Times(0);
 #elif defined(PLATFORM_WINDOWS)
-    EXPECT_CALL(mock_cplat, CreateFileU(_, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系 回数=PARAM] - CreateFileU() が呼び出されないこと。
+    // [Pre-Assert確認_異常系 回数=PARAM] - CreateFileU() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, CreateFileU(_, _, _, _, _, _, _)).Times(0);
 #endif
 
     // Act
@@ -228,6 +228,7 @@ TEST_P(syncOwnerOnlyLockLinuxTest, open_creates_file_exclusively_with_owner_only
     // [Pre-Assert確認_正常系 回数=PARAM] - open() が、kIdentity と等しい文字列、O_EXCL を含む作成の指定、0600 を指定して 1 回だけ呼び出されること。
     // [Pre-Assert手順] - open() からセンチネル記述子 7 を返す。
     EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(kIdentity), kCreateFlags, 0600)).WillOnce(Return(kFakeFd));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - cplat_internal_owner_only_file_protect() が、センチネル記述子 7 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_owner_only_file_protect() から 0 を返す。
     EXPECT_CALL(os.cplat, cplat_internal_owner_only_file_protect(kFakeFd)).WillOnce(Return(0));
@@ -260,12 +261,15 @@ TEST_P(syncOwnerOnlyLockLinuxTest, import_verifies_file_of_owner_only_descriptor
     EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(kIdentity), kCreateFlags, 0600))
         .WillOnce(Return(kFakeFd))
         .WillOnce(DoAll(Assign(&errno, EEXIST), Return(-1)));
+
     // [Pre-Assert確認_異常系 回数=PARAM] - open() が、作成しない指定で 1 回呼び出されること。
     // [Pre-Assert手順] - open() からセンチネル記述子 8 を返す。
     EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(kIdentity), kExistingFlags, _)).WillOnce(Return(kFakeFd2));
+
     // [Pre-Assert確認_異常系 回数=PARAM] - cplat_internal_owner_only_file_protect() が、作成したセンチネル記述子 7 だけを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_owner_only_file_protect() から 0 を返す。
     EXPECT_CALL(os.cplat, cplat_internal_owner_only_file_protect(kFakeFd)).WillOnce(Return(0));
+
     // [Pre-Assert確認_異常系 回数=PARAM] - fstat() が、センチネル記述子 8 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fstat() から、実効ユーザーが所有する 0644 の通常のファイルを設定して 0 を返す。
     EXPECT_CALL(os.sys_stat, fstat(_, _, _, kFakeFd2, _))
@@ -274,14 +278,17 @@ TEST_P(syncOwnerOnlyLockLinuxTest, import_verifies_file_of_owner_only_descriptor
     // Act
     // [手順] - CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定して、ロックを開く関数を呼び出す。
     const int open_ret = GetParam().api->open(kIdentity, CPLAT_INTERPROCESS_LOCK_OWNER_ONLY, &lock);
+
     // [手順] - ロックをディスクリプターに書き出す。
     const int export_ret = GetParam().api->export_descriptor(lock, descriptor, &descriptor_size);
+
     // [手順] - ディスクリプターからロックを開く。
     const int import_ret = GetParam().api->import_descriptor(descriptor, descriptor_size, &restored);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, open_ret);   // [確認_正常系 回数=PARAM] - 開く関数の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, export_ret); // [確認_正常系 回数=PARAM] - 書き出しの戻り値が CPLAT_OK であること。
+
     // [確認_異常系 回数=PARAM] - 復元の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, import_ret);
     EXPECT_TRUE(has_no_lock(restored)); // [確認_異常系 回数=PARAM] - 復元するロックの格納先が書き換えられていないこと。
@@ -326,19 +333,25 @@ TEST_P(syncOwnerOnlyLockExistingFileTest, open_verifies_existing_file_without_ch
     // [Pre-Assert手順] - open() から、errno に EEXIST を設定して -1 を返す。
     EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(kIdentity), kCreateFlags, 0600))
         .WillOnce(DoAll(Assign(&errno, EEXIST), Return(-1)));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - open() が、作成しない指定で 1 回呼び出されること。
     // [Pre-Assert手順] - open() からセンチネル記述子 7 を返す。
     EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(kIdentity), kExistingFlags, _)).WillOnce(Return(kFakeFd));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - fstat() が、センチネル記述子 7 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fstat() から、指定の所有者とモードを設定して 0 を返す。
     EXPECT_CALL(os.sys_stat, fstat(_, _, _, kFakeFd, _))
         .WillOnce(DoAll(SetArgPointee<4>(make_stat(GetParam().uid, GetParam().mode)), Return(0)));
-    EXPECT_CALL(os.sys_stat, fchmod(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系 回数=PARAM] - fchmod() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系 回数=PARAM] - fchmod() が呼び出されないこと。
+    EXPECT_CALL(os.sys_stat, fchmod(_, _, _, _, _)).Times(0);
+
     // [Pre-Assert確認_正常系 回数=PARAM] - cplat_internal_owner_only_file_protect() が呼び出されないこと。
     EXPECT_CALL(os.cplat, cplat_internal_owner_only_file_protect(_)).Times(0);
-    EXPECT_CALL(os.unistd, unlink(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系 回数=PARAM] - unlink() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系 回数=PARAM] - unlink() が呼び出されないこと。
+    EXPECT_CALL(os.unistd, unlink(_, _, _, _)).Times(0);
+
     // [Pre-Assert確認_正常系 回数=PARAM] - close() が、センチネル記述子 7 を指定して 1 回呼び出されること。(拒否した場合にも記述子を閉じることの確認)
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(os.unistd, close(_, _, _, kFakeFd)).WillOnce(Return(0));
@@ -349,6 +362,7 @@ TEST_P(syncOwnerOnlyLockExistingFileTest, open_verifies_existing_file_without_ch
 
     // Assert
     EXPECT_EQ(GetParam().expected, actual_ret); // [確認_正常系 回数=PARAM] - 戻り値が、期待する結果コードであること。
+
     // [確認_正常系 回数=PARAM] - 成功した場合だけ、ロックの格納先に値が入ること。
     EXPECT_EQ(GetParam().expected != CPLAT_OK, has_no_lock(lock));
 
@@ -385,14 +399,17 @@ TEST(syncOwnerOnlyLockExistingFileFailureTest, open_fails_when_existing_file_can
     // [Pre-Assert手順] - open() から、errno に EEXIST を設定して -1 を返す。
     EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(kIdentity), kCreateFlags, 0600))
         .WillOnce(DoAll(Assign(&errno, EEXIST), Return(-1)));
+
     // [Pre-Assert確認_異常系] - open() が、作成しない指定で 1 回呼び出されること。
     // [Pre-Assert手順] - open() からセンチネル記述子 7 を返す。
     EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(kIdentity), kExistingFlags, _)).WillOnce(Return(kFakeFd));
+
     // [Pre-Assert確認_異常系] - fstat() が、センチネル記述子 7 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - fstat() から、所有者限定の値を設定し、errno に EIO を設定して -1 を返す。
     EXPECT_CALL(os.sys_stat, fstat(_, _, _, kFakeFd, _))
         .WillOnce(DoAll(SetArgPointee<4>(make_stat(kUserId, S_IFREG | 0600)), Assign(&errno, EIO), Return(-1)));
     EXPECT_CALL(os.unistd, unlink(_, _, _, _)).Times(0); // [Pre-Assert確認_異常系] - unlink() が呼び出されないこと。
+
     // [Pre-Assert確認_異常系] - close() が、センチネル記述子 7 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(os.unistd, close(_, _, _, kFakeFd)).WillOnce(Return(0));
@@ -434,11 +451,14 @@ TEST_P(syncOwnerOnlyLockCreatedFileTest, open_fails_when_created_file_is_not_pro
     // [Pre-Assert確認_異常系 回数=PARAM] - open() が 1 回だけ呼び出されること。
     // [Pre-Assert手順] - open() からセンチネル記述子 7 を返す。
     EXPECT_CALL(os.fcntl, open(_, _, _, _, _, _)).WillOnce(Return(kFakeFd));
+
     // [Pre-Assert確認_異常系 回数=PARAM] - cplat_internal_owner_only_file_protect() が、センチネル記述子 7 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_owner_only_file_protect() から、指定の errno の値を返す。
     EXPECT_CALL(os.cplat, cplat_internal_owner_only_file_protect(kFakeFd)).WillOnce(Return(GetParam().protect_errno));
-    EXPECT_CALL(os.unistd, unlink(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系 回数=PARAM] - unlink() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系 回数=PARAM] - unlink() が呼び出されないこと。
+    EXPECT_CALL(os.unistd, unlink(_, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系 回数=PARAM] - close() が、センチネル記述子 7 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - close() から 0 を返す。
     EXPECT_CALL(os.unistd, close(_, _, _, kFakeFd)).WillOnce(Return(0));
@@ -498,8 +518,9 @@ TEST_P(syncOwnerOnlyLockOpenErrorTest, open_reports_os_failure)
                 errno = (open_count == 1) ? GetParam().create_errno : GetParam().existing_errno;
                 return -1;
             });
-    EXPECT_CALL(os.unistd, close(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系 回数=PARAM] - close() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系 回数=PARAM] - close() が呼び出されないこと。
+    EXPECT_CALL(os.unistd, close(_, _, _, _)).Times(0);
 
     // Act
     // [手順] - CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定して cplat_interprocess_lock_open() を呼び出す。
@@ -507,6 +528,7 @@ TEST_P(syncOwnerOnlyLockOpenErrorTest, open_reports_os_failure)
 
     // Assert
     EXPECT_EQ(GetParam().expected, actual_ret); // [確認_異常系 回数=PARAM] - 戻り値が、期待する結果コードであること。
+
     // [確認_異常系 回数=PARAM] - open() の呼び出し回数が、期待する回数であること。
     EXPECT_EQ(GetParam().expected_open_count, open_count);
     EXPECT_TRUE(has_no_lock(lock)); // [確認_異常系 回数=PARAM] - ロックの格納先が書き換えられていないこと。
@@ -534,8 +556,9 @@ TEST(syncOwnerOnlyLockTest, open_without_flags_does_not_check_protection)
     // [Pre-Assert手順] - open() からセンチネル記述子 7 を返す。
     EXPECT_CALL(os.fcntl, open(_, _, _, StrEq(kIdentity), O_RDWR | O_CREAT | O_CLOEXEC, 0666))
         .WillOnce(Return(kFakeFd));
-    EXPECT_CALL(os.sys_stat, fchmod(_, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - fchmod() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - fchmod() が呼び出されないこと。
+    EXPECT_CALL(os.sys_stat, fchmod(_, _, _, _, _)).Times(0);
     EXPECT_CALL(os.sys_stat, fstat(_, _, _, _, _)).Times(0); // [Pre-Assert確認_正常系] - fstat() が呼び出されないこと。
 
     // Act
@@ -582,15 +605,18 @@ TEST_P(syncOwnerOnlyLockWindowsTest, open_creates_with_security_and_verifies_ope
                 built = &security->attributes;
                 return CPLAT_OK;
             });
+
     // [Pre-Assert確認_正常系 回数=PARAM] - CreateFileU() が、記録した属性と OPEN_ALWAYS を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CreateFileU() から、偽のハンドルを返す。
     EXPECT_CALL(mock_cplat, CreateFileU(StrEq(kIdentity), GENERIC_READ | GENERIC_WRITE, _,
                                         testing::Eq(testing::ByRef(built)), OPEN_ALWAYS, _, _))
         .WillOnce(Return(kFile));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - cplat_internal_security_verify_owner_only() が、開いたハンドルと、所有者も確かめる指定で 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_security_verify_owner_only() から CPLAT_OK を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_security_verify_owner_only(kFile, testing::Ne(0), _))
         .WillOnce(Return(CPLAT_OK));
+
     // [Pre-Assert確認_正常系 回数=PARAM] - CloseHandle() が、開いたハンドルを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFile)).WillOnce(Return(TRUE));
@@ -618,6 +644,7 @@ TEST_P(syncOwnerOnlyLockWindowsTest, import_verifies_file_of_owner_only_descript
     AnyLock restored = {nullptr, nullptr}; // [状態] - 復元するロックの格納先を用意する。
     unsigned char descriptor[64] = {0};
     size_t descriptor_size = sizeof(descriptor);
+
     // [状態] - CloseHandle() から TRUE を返すように既定動作を設定する。
     ON_CALL(mock_windows, CloseHandle(_, _, _, kFile)).WillByDefault(Return(TRUE));
 
@@ -627,11 +654,13 @@ TEST_P(syncOwnerOnlyLockWindowsTest, import_verifies_file_of_owner_only_descript
     EXPECT_CALL(mock_cplat, cplat_internal_security_init_owner_only_file(_, testing::Ne(0), _))
         .Times(2)
         .WillRepeatedly(Return(CPLAT_OK));
+
     // [Pre-Assert確認_異常系 回数=PARAM] - CreateFileU() が、属性を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - CreateFileU() から、偽のハンドルを返す。
     EXPECT_CALL(mock_cplat, CreateFileU(StrEq(kIdentity), _, _, testing::NotNull(), OPEN_ALWAYS, _, _))
         .Times(2)
         .WillRepeatedly(Return(kFile));
+
     // [Pre-Assert確認_異常系 回数=PARAM] - cplat_internal_security_verify_owner_only() が 2 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_security_verify_owner_only() から 1 回目は CPLAT_OK、2 回目は CPLAT_ERR_PERMISSION_DENIED を返す。
     EXPECT_CALL(mock_cplat, cplat_internal_security_verify_owner_only(kFile, testing::Ne(0), _))
@@ -641,14 +670,17 @@ TEST_P(syncOwnerOnlyLockWindowsTest, import_verifies_file_of_owner_only_descript
     // Act
     // [手順] - CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定して、ロックを開く関数を呼び出す。
     const int open_ret = GetParam().api->open(kIdentity, CPLAT_INTERPROCESS_LOCK_OWNER_ONLY, &lock);
+
     // [手順] - ロックをディスクリプターに書き出す。
     const int export_ret = GetParam().api->export_descriptor(lock, descriptor, &descriptor_size);
+
     // [手順] - ディスクリプターからロックを開く。
     const int import_ret = GetParam().api->import_descriptor(descriptor, descriptor_size, &restored);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, open_ret);   // [確認_正常系 回数=PARAM] - 開く関数の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_OK, export_ret); // [確認_正常系 回数=PARAM] - 書き出しの戻り値が CPLAT_OK であること。
+
     // [確認_異常系 回数=PARAM] - 復元の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
     EXPECT_EQ(CPLAT_ERR_PERMISSION_DENIED, import_ret);
     EXPECT_TRUE(has_no_lock(restored)); // [確認_異常系 回数=PARAM] - 復元するロックの格納先が書き換えられていないこと。
@@ -690,8 +722,9 @@ TEST_P(syncOwnerOnlyLockInitFailureTest, open_does_not_create_file_when_security
     // [Pre-Assert確認_異常系 回数=PARAM] - cplat_internal_security_init_owner_only_file() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_security_init_owner_only_file() から、指定の結果コードを返す。
     EXPECT_CALL(mock_cplat, cplat_internal_security_init_owner_only_file(_, _, _)).WillOnce(Return(GetParam().source));
-    EXPECT_CALL(mock_cplat, CreateFileU(_, _, _, _, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系 回数=PARAM] - CreateFileU() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系 回数=PARAM] - CreateFileU() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, CreateFileU(_, _, _, _, _, _, _)).Times(0);
 
     // Act
     // [手順] - CPLAT_INTERPROCESS_LOCK_OWNER_ONLY を指定して cplat_interprocess_lock_open() を呼び出す。
@@ -713,8 +746,10 @@ TEST_P(syncOwnerOnlyLockVerifyFailureTest, open_closes_handle_and_keeps_file_whe
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     AnyLock lock = {nullptr, nullptr};   // [状態] - ロックの格納先を用意する。
+
     // [状態] - cplat_internal_security_init_owner_only_file() から CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_internal_security_init_owner_only_file(_, _, _)).WillByDefault(Return(CPLAT_OK));
+
     // [状態] - CreateFileU() から、偽のハンドルを返すように既定動作を設定する。
     ON_CALL(mock_cplat, CreateFileU(_, _, _, _, _, _, _)).WillByDefault(Return(kFile));
 
@@ -722,8 +757,10 @@ TEST_P(syncOwnerOnlyLockVerifyFailureTest, open_closes_handle_and_keeps_file_whe
     // [Pre-Assert確認_異常系 回数=PARAM] - cplat_internal_security_verify_owner_only() が 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_internal_security_verify_owner_only() から、指定の結果コードを返す。
     EXPECT_CALL(mock_cplat, cplat_internal_security_verify_owner_only(kFile, _, _)).WillOnce(Return(GetParam().source));
-    EXPECT_CALL(mock_windows, DeleteFileW(_, _, _, _))
-        .Times(0); // [Pre-Assert確認_異常系 回数=PARAM] - DeleteFileW() が呼び出されないこと。
+
+    // [Pre-Assert確認_異常系 回数=PARAM] - DeleteFileW() が呼び出されないこと。
+    EXPECT_CALL(mock_windows, DeleteFileW(_, _, _, _)).Times(0);
+
     // [Pre-Assert確認_異常系 回数=PARAM] - CloseHandle() が、開いたハンドルを指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
     EXPECT_CALL(mock_windows, CloseHandle(_, _, _, kFile)).WillOnce(Return(TRUE));
@@ -778,6 +815,7 @@ TEST_P(syncOwnerOnlyLockCreateFileErrorTest, open_reports_os_failure)
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     AnyLock lock = {nullptr, nullptr};   // [状態] - ロックの格納先を用意する。
+
     // [状態] - cplat_internal_security_init_owner_only_file() から CPLAT_OK を返すように既定動作を設定する。
     ON_CALL(mock_cplat, cplat_internal_security_init_owner_only_file(_, _, _)).WillByDefault(Return(CPLAT_OK));
 
@@ -785,6 +823,7 @@ TEST_P(syncOwnerOnlyLockCreateFileErrorTest, open_reports_os_failure)
     // [Pre-Assert確認_異常系 回数=PARAM] - CreateFileU() が 1 回呼び出されること。
     // [Pre-Assert手順] - CreateFileU() から INVALID_HANDLE_VALUE を返す。
     EXPECT_CALL(mock_cplat, CreateFileU(_, _, _, _, _, _, _)).WillOnce(Return(INVALID_HANDLE_VALUE));
+
     // [Pre-Assert確認_異常系 回数=PARAM] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から、指定のエラー コードを返す。
     EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(GetParam().last_error));
@@ -814,17 +853,20 @@ TEST(syncOwnerOnlyLockTest, open_without_flags_does_not_check_protection)
     NiceMock<Mock_cplat> mock_cplat;     // [状態] - cplat の mock を用意する。
     NiceMock<Mock_windows> mock_windows; // [状態] - windows の mock を用意する。
     AnyLock lock = {nullptr, nullptr};   // [状態] - ロックの格納先を用意する。
+
     // [状態] - CloseHandle() から TRUE を返すように既定動作を設定する。
     ON_CALL(mock_windows, CloseHandle(_, _, _, kFile)).WillByDefault(Return(TRUE));
 
     // Pre-Assert
-    EXPECT_CALL(mock_cplat, cplat_internal_security_init_owner_only_file(_, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_internal_security_init_owner_only_file() が呼び出されないこと。
+    // [Pre-Assert確認_正常系] - cplat_internal_security_init_owner_only_file() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_internal_security_init_owner_only_file(_, _, _)).Times(0);
+
     // [Pre-Assert確認_正常系] - CreateFileU() が、属性に NULL を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - CreateFileU() から、偽のハンドルを返す。
     EXPECT_CALL(mock_cplat, CreateFileU(StrEq(kIdentity), _, _, nullptr, OPEN_ALWAYS, _, _)).WillOnce(Return(kFile));
-    EXPECT_CALL(mock_cplat, cplat_internal_security_verify_owner_only(_, _, _))
-        .Times(0); // [Pre-Assert確認_正常系] - cplat_internal_security_verify_owner_only() が呼び出されないこと。
+
+    // [Pre-Assert確認_正常系] - cplat_internal_security_verify_owner_only() が呼び出されないこと。
+    EXPECT_CALL(mock_cplat, cplat_internal_security_verify_owner_only(_, _, _)).Times(0);
 
     // Act
     // [手順] - 指定を 0 として cplat_interprocess_lock_open() を呼び出す。

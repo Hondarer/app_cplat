@@ -49,6 +49,7 @@ TEST_P(accountTokenLinuxAllocationTest, from_id_returns_out_of_memory_and_releas
     // Pre-Assert
     // [状態] - getpwuid_r() から、uid 1234 の結果を設定して 0 を返すように既定動作を設定する。
     ON_CALL(mock_pwd, getpwuid_r(_, _, _, _, _, _, _, _)).WillByDefault(pwuid_found);
+
     if (GetParam() == 7)
     {
         // [Pre-Assert確認_異常系] - 7 番目の確保の失敗では、getgrouplist() が 1 回だけ呼び出されること。
@@ -62,12 +63,13 @@ TEST_P(accountTokenLinuxAllocationTest, from_id_returns_out_of_memory_and_releas
     }
 
     // Act
-    int actual_ret =
-        cplat_account_token_from_id(&id, &token, &detail); // [手順] - cplat_account_token_from_id() を呼び出す。
+    // [手順] - cplat_account_token_from_id() を呼び出す。
+    int actual_ret = cplat_account_token_from_id(&id, &token, &detail);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, actual_ret); // [確認_異常系] - 戻り値が CPLAT_ERR_OUT_OF_MEMORY であること。
     EXPECT_EQ(nullptr, token);                      // [確認_異常系] - token_out に NULL が格納されること。
+
     // [確認_異常系] - 詳細のドメインが CPLAT_ERROR_DOMAIN_NONE であること。
     EXPECT_EQ(CPLAT_ERROR_DOMAIN_NONE, detail.domain);
     EXPECT_EQ(0, g_live_allocations); // [確認_異常系] - 確保した領域がすべて解放されること。

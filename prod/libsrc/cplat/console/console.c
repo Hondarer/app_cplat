@@ -836,6 +836,7 @@ static void detach_crt_std_fd_to_nul(void)
             {
                 (void)CloseHandle(h_nul[unused_fd]);
             }
+
             return;
         }
     }
@@ -887,6 +888,7 @@ static void detach_crt_std_fd_to_nul(void)
             {
                 (void)CloseHandle(h_nul[unused_fd]);
             }
+
             return;
         }
 
@@ -903,6 +905,7 @@ static void detach_crt_std_fd_to_nul(void)
             {
                 (void)CloseHandle(h_nul[unused_fd]);
             }
+
             return;
         }
 

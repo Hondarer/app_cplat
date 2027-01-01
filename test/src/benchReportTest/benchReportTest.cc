@@ -42,6 +42,7 @@ FILE *create_cpuinfo_stream(const char *content)
     }
 
     std::rewind(fp);
+
     return fp;
 }
 
@@ -53,9 +54,10 @@ TEST(benchReportTest, collect_environment_trims_leading_space_of_cpu_model)
     // Arrange
     NiceMock<Mock_cplat> mock;
     bench_environment env = {};
-    FILE *cpuinfo = create_cpuinfo_stream(
-        "model name\t: Test CPU @ 2.00GHz\n"); // [状態] - 先頭に半角空白を 1 つ含む model name 行の一時ファイルを用意する。
-    ASSERT_NE(nullptr, cpuinfo);               // [状態確認] - cpuinfo が nullptr 以外であること。
+
+    // [状態] - 先頭に半角空白を 1 つ含む model name 行の一時ファイルを用意する。
+    FILE *cpuinfo = create_cpuinfo_stream("model name\t: Test CPU @ 2.00GHz\n");
+    ASSERT_NE(nullptr, cpuinfo); // [状態確認] - cpuinfo が nullptr 以外であること。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_fopen() が "/proc/cpuinfo" を読み取り専用で 1 回開くこと。
@@ -76,9 +78,10 @@ TEST(benchReportTest, collect_environment_trims_leading_tabs_and_spaces_of_cpu_m
     // Arrange
     NiceMock<Mock_cplat> mock;
     bench_environment env = {};
-    FILE *cpuinfo = create_cpuinfo_stream(
-        "model name\t:\t  Test CPU\n"); // [状態] - 先頭にタブと半角空白を含む model name 行の一時ファイルを用意する。
-    ASSERT_NE(nullptr, cpuinfo);        // [状態確認] - cpuinfo が nullptr 以外であること。
+
+    // [状態] - 先頭にタブと半角空白を含む model name 行の一時ファイルを用意する。
+    FILE *cpuinfo = create_cpuinfo_stream("model name\t:\t  Test CPU\n");
+    ASSERT_NE(nullptr, cpuinfo); // [状態確認] - cpuinfo が nullptr 以外であること。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_fopen() が "/proc/cpuinfo" を読み取り専用で 1 回開くこと。
@@ -99,9 +102,10 @@ TEST(benchReportTest, collect_environment_keeps_cpu_model_without_leading_space)
     // Arrange
     NiceMock<Mock_cplat> mock;
     bench_environment env = {};
-    FILE *cpuinfo = create_cpuinfo_stream(
-        "model name:Test CPU\n"); // [状態] - コロンの直後に空白を含まない model name 行の一時ファイルを用意する。
-    ASSERT_NE(nullptr, cpuinfo);  // [状態確認] - cpuinfo が nullptr 以外であること。
+
+    // [状態] - コロンの直後に空白を含まない model name 行の一時ファイルを用意する。
+    FILE *cpuinfo = create_cpuinfo_stream("model name:Test CPU\n");
+    ASSERT_NE(nullptr, cpuinfo); // [状態確認] - cpuinfo が nullptr 以外であること。
 
     // Pre-Assert
     // [Pre-Assert確認_正常系] - cplat_fopen() が "/proc/cpuinfo" を読み取り専用で 1 回開くこと。

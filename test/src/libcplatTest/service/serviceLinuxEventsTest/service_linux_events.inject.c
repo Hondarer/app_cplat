@@ -16,6 +16,7 @@ int test_svc_linux_events_get_phase(void)
     cplat_internal_service_linux_events_notify_lock();
     phase = (int)s_phase;
     cplat_internal_service_linux_events_notify_unlock();
+
     return phase;
 }
 

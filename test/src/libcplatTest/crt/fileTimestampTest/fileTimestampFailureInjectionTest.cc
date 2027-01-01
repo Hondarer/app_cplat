@@ -40,10 +40,12 @@ class fileTimestampFailureInjectionTest : public testing::Test
         (void)cplat_remove(kPath, nullptr);
         stream = cplat_fopen(kPath, "wb", nullptr);
         ASSERT_NE(nullptr, stream); // [状態確認] - cplat_fopen() の戻り値が nullptr 以外であること。
+
         // [状態確認] - cplat_fclose() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_fclose(stream, nullptr));
 
         cplat_file_init(&file_);
+
         // [状態確認] - cplat_file_open() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_file_open(&file_, kPath, CPLAT_FILE_OPEN_READ | CPLAT_FILE_OPEN_WRITE, nullptr));
     }
@@ -77,12 +79,13 @@ TEST_F(fileTimestampFailureInjectionTest, get_reports_fstat_failure)
     EXPECT_CALL(mock_sys_stat_, fstat(_, _, _, _, _)).WillOnce(SetErrnoAndReturn(EIO, -1));
 
     // Act
-    int actual_ret_get = cplat_file_get_modified_timestamp(
-        &file_, &actual, &detail); // [手順] - cplat_file_get_modified_timestamp() を呼び出す。
+    // [手順] - cplat_file_get_modified_timestamp() を呼び出す。
+    int actual_ret_get = cplat_file_get_modified_timestamp(&file_, &actual, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_get_modified_timestamp() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_get);
+
     // 詳細エラーの要因が入出力エラーであること。
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_IO_ERROR であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_IO_ERROR));
@@ -105,12 +108,13 @@ TEST_F(fileTimestampFailureInjectionTest, set_reports_futimens_failure)
     EXPECT_CALL(mock_sys_stat_, futimens(_, _, _, _, _)).WillOnce(SetErrnoAndReturn(EIO, -1));
 
     // Act
-    int actual_ret_set = cplat_file_set_modified_timestamp(
-        &file_, &timestamp, &detail); // [手順] - cplat_file_set_modified_timestamp() を呼び出す。
+    // [手順] - cplat_file_set_modified_timestamp() を呼び出す。
+    int actual_ret_set = cplat_file_set_modified_timestamp(&file_, &timestamp, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_set_modified_timestamp() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_set);
+
     // 詳細エラーの要因が入出力エラーであること。
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_IO_ERROR であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_IO_ERROR));
@@ -133,12 +137,13 @@ TEST_F(fileTimestampFailureInjectionTest, set_path_reports_utimensat_failure)
     EXPECT_CALL(mock_sys_stat_, utimensat(_, _, _, _, _, _, _)).WillOnce(SetErrnoAndReturn(EIO, -1));
 
     // Act
-    int actual_ret_set = cplat_file_set_path_modified_timestamp(
-        kPath, &timestamp, &detail); // [手順] - cplat_file_set_path_modified_timestamp() を呼び出す。
+    // [手順] - cplat_file_set_path_modified_timestamp() を呼び出す。
+    int actual_ret_set = cplat_file_set_path_modified_timestamp(kPath, &timestamp, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_set);
+
     // 詳細エラーの要因が入出力エラーであること。
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_IO_ERROR であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_IO_ERROR));
@@ -161,12 +166,13 @@ TEST_F(fileTimestampFailureInjectionTest, get_path_reports_stat_failure)
     EXPECT_CALL(mock_sys_stat_, stat(_, _, _, _, _)).WillOnce(SetErrnoAndReturn(EIO, -1));
 
     // Act
-    int actual_ret_get = cplat_file_get_path_modified_timestamp(
-        kPath, &actual, &detail); // [手順] - cplat_file_get_path_modified_timestamp() を呼び出す。
+    // [手順] - cplat_file_get_path_modified_timestamp() を呼び出す。
+    int actual_ret_get = cplat_file_get_path_modified_timestamp(kPath, &actual, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_get_path_modified_timestamp() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_get);
+
     // 詳細エラーの要因が入出力エラーであること。
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_IO_ERROR であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_IO_ERROR));
@@ -198,10 +204,12 @@ class fileTimestampFailureInjectionTest : public testing::Test
         (void)cplat_remove(kPath, nullptr);
         stream = cplat_fopen(kPath, "wb", nullptr);
         ASSERT_NE(nullptr, stream); // [状態確認] - cplat_fopen() の戻り値が nullptr 以外であること。
+
         // [状態確認] - cplat_fclose() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_fclose(stream, nullptr));
 
         cplat_file_init(&file_);
+
         // [状態確認] - cplat_file_open() の戻り値が CPLAT_OK であること。
         ASSERT_EQ(CPLAT_OK, cplat_file_open(&file_, kPath, CPLAT_FILE_OPEN_READ | CPLAT_FILE_OPEN_WRITE, nullptr));
     }
@@ -233,17 +241,19 @@ TEST_F(fileTimestampFailureInjectionTest, get_reports_GetFileTime_failure)
     // [Pre-Assert確認_異常系] - GetFileTime() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetFileTime() から FALSE を返す。
     EXPECT_CALL(mock_windows_, GetFileTime(_, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_IO_DEVICE を返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(ERROR_IO_DEVICE));
 
     // Act
-    int actual_ret_get = cplat_file_get_modified_timestamp(
-        &file_, &actual, &detail); // [手順] - cplat_file_get_modified_timestamp() を呼び出す。
+    // [手順] - cplat_file_get_modified_timestamp() を呼び出す。
+    int actual_ret_get = cplat_file_get_modified_timestamp(&file_, &actual, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_get_modified_timestamp() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_get);
+
     // 詳細エラーの要因が入出力エラーであること。
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_IO_ERROR であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_IO_ERROR));
@@ -264,17 +274,19 @@ TEST_F(fileTimestampFailureInjectionTest, set_reports_SetFileTime_failure)
     // [Pre-Assert確認_異常系] - SetFileTime() が 1 回呼び出されること。
     // [Pre-Assert手順] - SetFileTime() から FALSE を返す。
     EXPECT_CALL(mock_windows_, SetFileTime(_, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_IO_DEVICE を返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(ERROR_IO_DEVICE));
 
     // Act
-    int actual_ret_set = cplat_file_set_modified_timestamp(
-        &file_, &timestamp, &detail); // [手順] - cplat_file_set_modified_timestamp() を呼び出す。
+    // [手順] - cplat_file_set_modified_timestamp() を呼び出す。
+    int actual_ret_set = cplat_file_set_modified_timestamp(&file_, &timestamp, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_set_modified_timestamp() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_set);
+
     // 詳細エラーの要因が入出力エラーであること。
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_IO_ERROR であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_IO_ERROR));
@@ -295,17 +307,19 @@ TEST_F(fileTimestampFailureInjectionTest, get_path_reports_GetFileTime_failure)
     // [Pre-Assert確認_異常系] - GetFileTime() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetFileTime() から FALSE を返す。
     EXPECT_CALL(mock_windows_, GetFileTime(_, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_IO_DEVICE を返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(ERROR_IO_DEVICE));
 
     // Act
-    int actual_ret_get = cplat_file_get_path_modified_timestamp(
-        kPath, &actual, &detail); // [手順] - cplat_file_get_path_modified_timestamp() を呼び出す。
+    // [手順] - cplat_file_get_path_modified_timestamp() を呼び出す。
+    int actual_ret_get = cplat_file_get_path_modified_timestamp(kPath, &actual, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_get_path_modified_timestamp() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_get);
+
     // 詳細エラーの要因が入出力エラーであること。
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_IO_ERROR であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_IO_ERROR));
@@ -326,17 +340,19 @@ TEST_F(fileTimestampFailureInjectionTest, set_path_reports_SetFileTime_failure)
     // [Pre-Assert確認_異常系] - SetFileTime() が 1 回呼び出されること。
     // [Pre-Assert手順] - SetFileTime() から FALSE を返す。
     EXPECT_CALL(mock_windows_, SetFileTime(_, _, _, _, _, _, _)).WillOnce(Return(FALSE));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_IO_DEVICE を返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(ERROR_IO_DEVICE));
 
     // Act
-    int actual_ret_set = cplat_file_set_path_modified_timestamp(
-        kPath, &timestamp, &detail); // [手順] - cplat_file_set_path_modified_timestamp() を呼び出す。
+    // [手順] - cplat_file_set_path_modified_timestamp() を呼び出す。
+    int actual_ret_set = cplat_file_set_path_modified_timestamp(kPath, &timestamp, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_set);
+
     // 詳細エラーの要因が入出力エラーであること。
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_IO_ERROR であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_IO_ERROR));
@@ -357,17 +373,19 @@ TEST_F(fileTimestampFailureInjectionTest, get_path_reports_CloseHandle_failure)
     // [Pre-Assert確認_異常系] - CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から、対象のハンドルを閉じたうえで FALSE を返す。
     EXPECT_CALL(mock_windows_, CloseHandle(_, _, _, _)).WillOnce(DoAll(delegate_real_CloseHandle, Return(FALSE)));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_IO_DEVICE を返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(ERROR_IO_DEVICE));
 
     // Act
-    int actual_ret_get = cplat_file_get_path_modified_timestamp(
-        kPath, &actual, &detail); // [手順] - cplat_file_get_path_modified_timestamp() を呼び出す。
+    // [手順] - cplat_file_get_path_modified_timestamp() を呼び出す。
+    int actual_ret_get = cplat_file_get_path_modified_timestamp(kPath, &actual, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_get_path_modified_timestamp() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_get);
+
     // 詳細エラーの要因が入出力エラーであること。
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_IO_ERROR であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_IO_ERROR));
@@ -388,17 +406,19 @@ TEST_F(fileTimestampFailureInjectionTest, set_path_reports_CloseHandle_failure)
     // [Pre-Assert確認_異常系] - CloseHandle() が 1 回呼び出されること。
     // [Pre-Assert手順] - CloseHandle() から、対象のハンドルを閉じたうえで FALSE を返す。
     EXPECT_CALL(mock_windows_, CloseHandle(_, _, _, _)).WillOnce(DoAll(delegate_real_CloseHandle, Return(FALSE)));
+
     // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
     // [Pre-Assert手順] - GetLastError() から ERROR_IO_DEVICE を返す。
     EXPECT_CALL(mock_windows_, GetLastError(_, _, _)).WillOnce(Return(ERROR_IO_DEVICE));
 
     // Act
-    int actual_ret_set = cplat_file_set_path_modified_timestamp(
-        kPath, &timestamp, &detail); // [手順] - cplat_file_set_path_modified_timestamp() を呼び出す。
+    // [手順] - cplat_file_set_path_modified_timestamp() を呼び出す。
+    int actual_ret_set = cplat_file_set_path_modified_timestamp(kPath, &timestamp, &detail);
 
     // Assert
     // [確認_異常系] - cplat_file_set_path_modified_timestamp() の戻り値が CPLAT_ERR_UNKNOWN であること。
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, actual_ret_set);
+
     // 詳細エラーの要因が入出力エラーであること。
     // [確認_異常系] - cplat_error_is() の戻り値が 1 であること。(要因が CPLAT_CAUSE_IO_ERROR であることの確認)
     EXPECT_EQ(1, cplat_error_is(&detail, CPLAT_CAUSE_IO_ERROR));

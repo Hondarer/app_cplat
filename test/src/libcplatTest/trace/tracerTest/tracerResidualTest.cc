@@ -39,8 +39,8 @@ TEST(tracerResidualTest, hex_macro_evaluates_message_once)
     // Pre-Assert
 
     // Act
-    int result = cplat_tracer_write_hex(nullptr, CPLAT_TRACE_LEVEL_INFO, nullptr, &data, sizeof(data),
-                                        message()); // [手順] - 副作用のあるメッセージを渡す。
+    // [手順] - 副作用のあるメッセージを渡す。
+    int result = cplat_tracer_write_hex(nullptr, CPLAT_TRACE_LEVEL_INFO, nullptr, &data, sizeof(data), message());
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - NULL tracer の出力省略が成功すること。

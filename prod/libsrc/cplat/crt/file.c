@@ -802,6 +802,7 @@ int cplat_file_copy_security(const char *src_path, const char *dst_path, cplat_e
             (void)LocalFree(psd);
             psd = NULL;
         }
+
         if (result != ERROR_SUCCESS)
         {
             cplat_free(wsrc_path);
