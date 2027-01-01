@@ -525,10 +525,9 @@ TEST_F(ipcTransportPipeTest, ClientConnectConnAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "pipe_win_client_connect", 1, record);
-
     // [Pre-Assert確認_異常系] - pipe_win_client_connect() の中の cplat_calloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 1 回目の cplat_calloc() は NULL を返す。
+    fail_nth_calloc(mock_cplat, "pipe_win_client_connect", 1, record);
 
     // Act
     const int rc = ops_->client_connect(&resolved_, deadline_after_ms(10000), &client_, nullptr);
@@ -677,10 +676,9 @@ TEST_F(ipcTransportPipeTest, ListenerOpenListenerAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "pipe_win_listener_open", 1, record);
-
     // [Pre-Assert確認_異常系] - pipe_win_listener_open() の中の cplat_calloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 1 回目の cplat_calloc() は NULL を返す。
+    fail_nth_calloc(mock_cplat, "pipe_win_listener_open", 1, record);
 
     // Act
     const int rc = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
@@ -701,10 +699,9 @@ TEST_F(ipcTransportPipeTest, ReactorCreateReactorAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "pipe_win_reactor_create", 1, record);
-
     // [Pre-Assert確認_異常系] - pipe_win_reactor_create() の中の cplat_calloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 1 回目の cplat_calloc() は NULL を返す。
+    fail_nth_calloc(mock_cplat, "pipe_win_reactor_create", 1, record);
 
     // Act
     const int rc = ops_->reactor_create(listener_, 8U, &reactor_, nullptr);
@@ -727,10 +724,9 @@ TEST_F(ipcTransportPipeTest, ReactorWaitConnAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "pipe_win_reactor_wait", 1, record);
-
     // [Pre-Assert確認_異常系] - pipe_win_reactor_wait() の中の cplat_calloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 1 回目の cplat_calloc() は NULL を返す。
+    fail_nth_calloc(mock_cplat, "pipe_win_reactor_wait", 1, record);
 
     // Act
     cplat_ipc_internal_reactor_event events[4];
@@ -870,9 +866,9 @@ TEST_F(ipcTransportPipeTest, AcceptFailureKeepsNameUntilNextPipeIsCreated)
     };
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "pipe_win_reactor_wait", 1, record);
     // [Pre-Assert確認_異常系] - pipe_win_reactor_wait() の中の cplat_calloc() が呼び出されること。
     // [Pre-Assert手順] - 1 回目の cplat_calloc() は NULL を返す (受け付けの完了が失敗した場合は、呼び出されない)。
+    fail_nth_calloc(mock_cplat, "pipe_win_reactor_wait", 1, record);
 
     // [Pre-Assert確認_異常系] - cplat_named_pipe_create() が 2 回呼び出されること。
     // [Pre-Assert手順] - どちらも、呼び出された時点で名前が空いているかを記録する。1 回目は CPLAT_ERR_OUT_OF_MEMORY を返し、2 回目は実体へ委ねる。

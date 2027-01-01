@@ -32,11 +32,11 @@ TEST(bench_tracerTest, rejects_invalid_numeric_arguments)
         const char *message_args[] = {"bench-tracer", "unused.log", "1", text};
         const char *worker_message_args[] = {"bench-tracer", "--worker", "unused.log", text, "0"};
         const char *worker_buffer_args[] = {"bench-tracer", "--worker", "unused.log", "1", text};
+        // [手順] - 空入力、不正文字、範囲超過の各入力を、通常モードと worker の各数値引数へ指定して実行する。
         results[index++] = __real_main(4, const_cast<char **>(process_args));
         results[index++] = __real_main(4, const_cast<char **>(message_args));
         results[index++] = __real_main(5, const_cast<char **>(worker_message_args));
         results[index++] = __real_main(5, const_cast<char **>(worker_buffer_args));
-        // [手順] - 空入力、不正文字、範囲超過の各入力を、通常モードと worker の各数値引数へ指定して実行する。
     }
 
     // Assert
@@ -96,8 +96,8 @@ TEST(bench_tracerTest, rejects_product_that_does_not_fit_in_int)
 
     // Act
     const char *args[] = {"bench-tracer", "unused.log", "65536", "65536"};
-    int result = __real_main(4, const_cast<char **>(args));
     // [手順] - 各引数は int に収まり、積だけが int の最大値を超える組を実行する。
+    int result = __real_main(4, const_cast<char **>(args));
 
     // Assert
     EXPECT_EQ(1, result); // [確認_異常系] - 積が int に収まらない入力の終了値が 1 であること。

@@ -306,8 +306,8 @@ TEST_F(errorTest, report_errno_records_success_and_explicit_result)
     int success_result = cplat_internal_error_report_errno(&detail, 0);
     // [手順] - ENOENT を指定して cplat_internal_error_report_errno() を呼び出す。
     int mapped_result = cplat_internal_error_report_errno(&detail, ENOENT);
-    int explicit_result = cplat_internal_error_report_errno_as(&detail, EIO, CPLAT_ERR_BUSY);
     // [手順] - EIO と CPLAT_ERR_BUSY を指定して cplat_internal_error_report_errno_as() を呼び出す。
+    int explicit_result = cplat_internal_error_report_errno_as(&detail, EIO, CPLAT_ERR_BUSY);
     cplat_error_get_last(&last_error); // [手順] - 最後に記録された状態で cplat_error_get_last() を呼び出す。
 
     // Assert

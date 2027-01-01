@@ -289,8 +289,8 @@ TEST_F(promptAllocFailureTest, completion_allocation_failure_keeps_input)
     // [Pre-Assert手順] - メモリ不足を返す。
     EXPECT_CALL(mock_cplat, cplat_realloc(_, _, 1U)).WillOnce(Return(nullptr));
     // Act
-    int result = cplat_prompt_readline_at(prompt_, &output, "", "allocation", 1);
     // [手順] - 候補の確保に失敗する入力を読み取る。
+    int result = cplat_prompt_readline_at(prompt_, &output, "", "allocation", 1);
     // Assert
     EXPECT_EQ(CPLAT_OK, result);                    // [確認_正常系] - 入力を継続できること。
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, add_result); // [確認_異常系] - 候補の追加がメモリ不足を返すこと。

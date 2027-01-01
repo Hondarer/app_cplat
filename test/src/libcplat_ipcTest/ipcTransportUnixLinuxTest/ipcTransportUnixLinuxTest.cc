@@ -232,9 +232,9 @@ TEST_F(ipcTransportUnixLinuxTest, ClientConnectConnAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "unix_linux_client_connect", 1, record);
     // [Pre-Assert確認_異常系] - unix_linux_client_connect() の中の cplat_calloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 1 回目の cplat_calloc() は NULL を返す。
+    fail_nth_calloc(mock_cplat, "unix_linux_client_connect", 1, record);
 
     // Act
     const int rc = ops_->client_connect(&resolved_, deadline_after_10s(), &client_, nullptr);
@@ -262,9 +262,9 @@ TEST_F(ipcTransportUnixLinuxTest, ListenerOpenListenerAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "unix_linux_listener_open", 1, record);
     // [Pre-Assert確認_異常系] - unix_linux_listener_open() の中の cplat_calloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 1 回目の cplat_calloc() は NULL を返す。
+    fail_nth_calloc(mock_cplat, "unix_linux_listener_open", 1, record);
 
     // Act
     const int rc = ops_->listener_open(&resolved_, nullptr, &listener_, nullptr);
@@ -285,9 +285,9 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorCreateReactorAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "unix_linux_reactor_create", 1, record);
     // [Pre-Assert確認_異常系] - unix_linux_reactor_create() の中の cplat_calloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 1 回目の cplat_calloc() は NULL を返す。
+    fail_nth_calloc(mock_cplat, "unix_linux_reactor_create", 1, record);
 
     // Act
     const int rc = ops_->reactor_create(listener_, 8U, &reactor_, nullptr);
@@ -307,9 +307,9 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorCreateEntriesAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "unix_linux_reactor_create", 2, record);
     // [Pre-Assert確認_異常系] - unix_linux_reactor_create() の中の cplat_calloc() が 2 回以上呼び出されること。
     // [Pre-Assert手順] - 2 回目の cplat_calloc() (entries) は NULL を返す。
+    fail_nth_calloc(mock_cplat, "unix_linux_reactor_create", 2, record);
 
     // Act
     const int rc = ops_->reactor_create(listener_, 8U, &reactor_, nullptr);
@@ -334,9 +334,9 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorCreatePollFdsAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "unix_linux_reactor_create", 3, record);
     // [Pre-Assert確認_異常系] - unix_linux_reactor_create() の中の cplat_calloc() が 3 回以上呼び出されること。
     // [Pre-Assert手順] - 3 回目の cplat_calloc() (poll_fds) は NULL を返す。
+    fail_nth_calloc(mock_cplat, "unix_linux_reactor_create", 3, record);
 
     // Act
     const int rc = ops_->reactor_create(listener_, 8U, &reactor_, nullptr);
@@ -361,9 +361,9 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorCreatePollMapAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "unix_linux_reactor_create", 4, record);
     // [Pre-Assert確認_異常系] - unix_linux_reactor_create() の中の cplat_calloc() が 4 回以上呼び出されること。
     // [Pre-Assert手順] - 4 回目の cplat_calloc() (poll_map) は NULL を返す。
+    fail_nth_calloc(mock_cplat, "unix_linux_reactor_create", 4, record);
 
     // Act
     const int rc = ops_->reactor_create(listener_, 8U, &reactor_, nullptr);
@@ -417,9 +417,9 @@ TEST_F(ipcTransportUnixLinuxTest, AcceptPeerConnAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "accept_peer", 1, record);
     // [Pre-Assert確認_異常系] - accept_peer() の中の cplat_calloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 1 回目の cplat_calloc() は NULL を返す。
+    fail_nth_calloc(mock_cplat, "accept_peer", 1, record);
 
     // Act
     cplat_ipc_internal_reactor_event events[4];

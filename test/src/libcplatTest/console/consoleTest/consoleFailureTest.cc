@@ -135,12 +135,12 @@ class consoleFailureTest : public Test
         // console.c の単体テストでは shutdown.c を対象外とし、登録 API の呼び出しをフェイクする。
         // [状態] - cplat_shutdown_register() から CPLAT_OK を返すように既定動作を設定する。
         ON_CALL(mock_cplat, cplat_shutdown_register(_, _)).WillByDefault(Return(CPLAT_OK));
-        test_console_reset_state();
         // [状態] - console.c の初期化の状態と終了処理の登録の once を初期値へ戻す。
-        (void)SetEnvironmentVariableA(CPLAT_CONSOLE_ATTACH_DIAG_ENV, "1");
+        test_console_reset_state();
         // [状態] - 環境変数 CPLAT_CONSOLE_ATTACH_DIAG に 1 を設定し、診断ログを有効にする。
-        log_offset = diag_log_size();
+        (void)SetEnvironmentVariableA(CPLAT_CONSOLE_ATTACH_DIAG_ENV, "1");
         // [状態] - 診断ログ ファイルの現在の大きさを記録する。
+        log_offset = diag_log_size();
     }
     // [サブ手順終了]
 

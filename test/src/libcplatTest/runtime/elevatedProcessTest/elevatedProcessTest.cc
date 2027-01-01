@@ -837,9 +837,8 @@ TEST(elevatedProcessTest, long_result_target_is_dynamically_allocated)
     // Pre-Assert
 
     // Act
-    int result = cplat_elevated_process_extract_result_target(&argc, argv, &detected);
-
     // [手順] - 32768 バイトの報告先を指定して cplat_elevated_process_extract_result_target() を呼び出す。
+    int result = cplat_elevated_process_extract_result_target(&argc, argv, &detected);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 動的確保で成功すること。
@@ -880,12 +879,12 @@ TEST(elevatedProcessTest, extract_and_report_accepts_long_utf8_result_target)
         std::string written_message;
 
         // Pre-Assert
-        // [Pre-Assert確認_正常系] - CreateFileU() が、設定した報告先と等しいパスを指定して 1 回呼び出されること。
+        // [Pre-Assert確認_正常系 回数=3] - CreateFileU() が、設定した報告先と等しいパスを指定して 1 回呼び出されること。
         // [Pre-Assert手順] - CreateFileU() から偽のハンドルを返す。
         EXPECT_CALL(mock_cplat, CreateFileU(StrEq(path), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
                                             FILE_ATTRIBUTE_NORMAL, nullptr))
             .WillOnce(Return(fake_handle));
-        // [Pre-Assert確認_正常系] - WriteFile() が 1 回呼び出されること。
+        // [Pre-Assert確認_正常系 回数=3] - WriteFile() が 1 回呼び出されること。
         // [Pre-Assert手順] - WriteFile() で書き込み内容を記録して TRUE を返す。
         EXPECT_CALL(mock_windows, WriteFile(_, _, _, fake_handle, _, _, _, _))
             .WillOnce(
@@ -899,7 +898,7 @@ TEST(elevatedProcessTest, extract_and_report_accepts_long_utf8_result_target)
                     }
                     return TRUE;
                 });
-        // [Pre-Assert確認_正常系] - CloseHandle() が 1 回呼び出されること。
+        // [Pre-Assert確認_正常系 回数=3] - CloseHandle() が 1 回呼び出されること。
         // [Pre-Assert手順] - CloseHandle() から TRUE を返す。
         EXPECT_CALL(mock_windows, CloseHandle(_, _, _, fake_handle)).WillOnce(Return(TRUE));
 
@@ -908,13 +907,13 @@ TEST(elevatedProcessTest, extract_and_report_accepts_long_utf8_result_target)
         int report_result = cplat_elevated_process_report_result("test-message");
 
         // Assert
-        // [確認_正常系] - 779/780/781 バイトの報告先で cplat_elevated_process_extract_result_target() が CPLAT_OK を返すこと。
+        // [確認_正常系 回数=3] - 779/780/781 バイトの報告先で cplat_elevated_process_extract_result_target() が CPLAT_OK を返すこと。
         EXPECT_EQ(CPLAT_OK, extract_result) << "target_len=" << target_len;
-        // [確認_正常系] - detected が 1 であること。
+        // [確認_正常系 回数=3] - detected が 1 であること。
         EXPECT_EQ(1, detected) << "target_len=" << target_len;
-        // [確認_正常系] - cplat_elevated_process_report_result() が CPLAT_OK を返すこと。
+        // [確認_正常系 回数=3] - cplat_elevated_process_report_result() が CPLAT_OK を返すこと。
         EXPECT_EQ(CPLAT_OK, report_result) << "target_len=" << target_len;
-        // [確認_正常系] - 書き込み内容が "test-message" であること。
+        // [確認_正常系 回数=3] - 書き込み内容が "test-message" であること。
         EXPECT_EQ("test-message", written_message) << "target_len=" << target_len;
 
         testing::Mock::VerifyAndClearExpectations(&mock_windows);
@@ -1055,9 +1054,8 @@ TEST(elevatedProcessTest, extract_result_target_returns_out_of_memory_on_allocat
     EXPECT_CALL(mock_cplat, cplat_malloc(_)).WillOnce(Return(nullptr));
 
     // Act
-    int result = cplat_elevated_process_extract_result_target(&argc, argv, &detected);
-
     // [手順] - cplat_malloc() が失敗する状態で cplat_elevated_process_extract_result_target() を呼び出す。
+    int result = cplat_elevated_process_extract_result_target(&argc, argv, &detected);
 
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, result); // [確認_異常系] - メモリ不足を返すこと。

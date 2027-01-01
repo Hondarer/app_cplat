@@ -33,8 +33,8 @@ TEST_F(wcharConvTest, converts_japanese_supplementary_and_empty_text_with_nul_in
     size_t utf8_count = 0U;
 
     // Act
-    int wide_result = cplat_utf8_to_wstr(wide, 4U, &wide_count, "\xE3\x81\x82\xF0\x9F\x98\x80");
     // [手順] - 日本語と補助文字を含む UTF-8 を、ちょうど収まる容量へ変換する。
+    int wide_result = cplat_utf8_to_wstr(wide, 4U, &wide_count, "\xE3\x81\x82\xF0\x9F\x98\x80");
 
     // Assert
     ASSERT_EQ(CPLAT_OK, wide_result);        // [確認_正常系] - cplat_utf8_to_wstr() の戻り値が CPLAT_OK であること。
@@ -42,8 +42,8 @@ TEST_F(wcharConvTest, converts_japanese_supplementary_and_empty_text_with_nul_in
     EXPECT_STREQ(L"\u3042\U0001F600", wide); // [確認_正常系] - 変換結果が日本語と補助文字に一致すること。
 
     // Act
-    int utf8_result = cplat_wstr_to_utf8(utf8, sizeof(utf8), &utf8_count, wide);
     // [手順] - 日本語と補助文字を含む UTF-16 を、ちょうど収まる容量へ変換する。
+    int utf8_result = cplat_wstr_to_utf8(utf8, sizeof(utf8), &utf8_count, wide);
 
     // Assert
     ASSERT_EQ(CPLAT_OK, utf8_result);    // [確認_正常系] - cplat_wstr_to_utf8() の戻り値が CPLAT_OK であること。
@@ -52,8 +52,8 @@ TEST_F(wcharConvTest, converts_japanese_supplementary_and_empty_text_with_nul_in
 
     // Act
     wide_count = 0U;
-    int empty_wide_result = cplat_utf8_to_wstr(wide, 1U, &wide_count, "");
     // [手順] - 空の UTF-8 を 1 要素のバッファーへ変換する。
+    int empty_wide_result = cplat_utf8_to_wstr(wide, 1U, &wide_count, "");
 
     // Assert
     ASSERT_EQ(CPLAT_OK, empty_wide_result); // [確認_正常系] - 空文字列の cplat_utf8_to_wstr() が CPLAT_OK を返すこと。
@@ -62,8 +62,8 @@ TEST_F(wcharConvTest, converts_japanese_supplementary_and_empty_text_with_nul_in
 
     // Act
     utf8_count = 0U;
-    int empty_utf8_result = cplat_wstr_to_utf8(utf8, 1U, &utf8_count, L"");
     // [手順] - 空の UTF-16 を 1 byte のバッファーへ変換する。
+    int empty_utf8_result = cplat_wstr_to_utf8(utf8, 1U, &utf8_count, L"");
 
     // Assert
     ASSERT_EQ(CPLAT_OK, empty_utf8_result); // [確認_正常系] - 空文字列の cplat_wstr_to_utf8() が CPLAT_OK を返すこと。
@@ -87,8 +87,8 @@ TEST_F(wcharConvTest, rejects_invalid_utf8_without_replacement)
         size_t count = 42U;
 
         // Act
-        int actual_result = cplat_utf8_to_wstr(wide, CPLAT_COUNTOF(wide), &count, input.c_str());
         // [手順] - 不正な UTF-8 を指定して cplat_utf8_to_wstr() を呼び出す。
+        int actual_result = cplat_utf8_to_wstr(wide, CPLAT_COUNTOF(wide), &count, input.c_str());
 
         // Assert
         // [確認_異常系] - cplat_utf8_to_wstr() が CPLAT_ERR_INVALID_ENCODING を返すこと。
@@ -114,8 +114,8 @@ TEST_F(wcharConvTest, rejects_unpaired_utf16_surrogates)
         size_t count = 42U;
 
         // Act
-        int actual_result = cplat_wstr_to_utf8(utf8, sizeof(utf8), &count, input);
         // [手順] - 対になっていないサロゲートを指定して cplat_wstr_to_utf8() を呼び出す。
+        int actual_result = cplat_wstr_to_utf8(utf8, sizeof(utf8), &count, input);
 
         // Assert
         // [確認_異常系] - cplat_wstr_to_utf8() が CPLAT_ERR_INVALID_ENCODING を返すこと。
@@ -135,19 +135,19 @@ TEST_F(wcharConvTest, distinguishes_null_arguments_and_clears_valid_output)
     char *utf8_out = reinterpret_cast<char *>(1);
 
     // Act
-    int wide_null_result = cplat_utf8_to_wstr(wide, 4U, &count, nullptr);
     // [手順] - UTF-8 入力に nullptr を指定して cplat_utf8_to_wstr() を呼び出す。
+    int wide_null_result = cplat_utf8_to_wstr(wide, 4U, &count, nullptr);
     count = 42U;
-    int utf8_null_result = cplat_wstr_to_utf8(utf8, sizeof(utf8), &count, nullptr);
     // [手順] - UTF-16 入力に nullptr を指定して cplat_wstr_to_utf8() を呼び出す。
-    int wide_out_null_result = cplat_utf8_to_wstr_alloc(nullptr, "text");
+    int utf8_null_result = cplat_wstr_to_utf8(utf8, sizeof(utf8), &count, nullptr);
     // [手順] - cplat_utf8_to_wstr_alloc() の出力先に nullptr を指定する。
-    int wide_source_null_result = cplat_utf8_to_wstr_alloc(&wide_out, nullptr);
+    int wide_out_null_result = cplat_utf8_to_wstr_alloc(nullptr, "text");
     // [手順] - cplat_utf8_to_wstr_alloc() の入力に nullptr を指定する。
-    int utf8_out_null_result = cplat_wstr_to_utf8_alloc(nullptr, L"text");
+    int wide_source_null_result = cplat_utf8_to_wstr_alloc(&wide_out, nullptr);
     // [手順] - cplat_wstr_to_utf8_alloc() の出力先に nullptr を指定する。
-    int utf8_source_null_result = cplat_wstr_to_utf8_alloc(&utf8_out, nullptr);
+    int utf8_out_null_result = cplat_wstr_to_utf8_alloc(nullptr, L"text");
     // [手順] - cplat_wstr_to_utf8_alloc() の入力に nullptr を指定する。
+    int utf8_source_null_result = cplat_wstr_to_utf8_alloc(&utf8_out, nullptr);
 
     // Assert
     // [確認_異常系] - cplat_utf8_to_wstr() が CPLAT_ERR_INVALID_ARGUMENT を返すこと。
@@ -177,10 +177,10 @@ TEST_F(wcharConvTest, distinguishes_exact_capacity_from_one_element_too_small)
     size_t count = 0U;
 
     // Act
-    int wide_result = cplat_utf8_to_wstr(wide, 3U, &count, "\xE3\x81\x82\xF0\x9F\x98\x80");
     // [手順] - 必要な容量より UTF-16 の要素が 1 つ少ない出力先で変換する。
-    int utf8_result = cplat_wstr_to_utf8(utf8, sizeof(utf8), &count, L"\u3042\U0001F600");
+    int wide_result = cplat_utf8_to_wstr(wide, 3U, &count, "\xE3\x81\x82\xF0\x9F\x98\x80");
     // [手順] - 必要な容量より UTF-8 の byte が 1 つ少ない出力先で変換する。
+    int utf8_result = cplat_wstr_to_utf8(utf8, sizeof(utf8), &count, L"\u3042\U0001F600");
 
     // Assert
     // [確認_異常系] - cplat_utf8_to_wstr() が CPLAT_ERR_BUFFER_TOO_SMALL を返すこと。
@@ -199,8 +199,8 @@ TEST_F(wcharConvTest, normalizes_windows_path_separators)
     size_t count = 0U;
 
     // Act
-    int actual_result = cplat_wpath_to_utf8(path, sizeof(path), &count, L"C:\\temp\\name");
     // [手順] - バックスラッシュを含む UTF-16 パスを UTF-8 に変換する。
+    int actual_result = cplat_wpath_to_utf8(path, sizeof(path), &count, L"C:\\temp\\name");
 
     // Assert
     ASSERT_EQ(CPLAT_OK, actual_result);       // [確認_正常系] - cplat_wpath_to_utf8() の戻り値が CPLAT_OK であること。
@@ -221,10 +221,10 @@ TEST_F(wcharConvTest, allocation_failures_return_out_of_memory_and_null_outputs)
     EXPECT_CALL(mock_cplat, cplat_calloc(_, _)).Times(2).WillOnce(Return(nullptr)).WillOnce(Return(nullptr));
 
     // Act
-    int wide_result = cplat_utf8_to_wstr_alloc(&wide_out, "valid");
     // [手順] - 有効な UTF-8 の割り当て変換を実行し、確保を失敗させる。
-    int utf8_result = cplat_wstr_to_utf8_alloc(&utf8_out, L"valid");
+    int wide_result = cplat_utf8_to_wstr_alloc(&wide_out, "valid");
     // [手順] - 有効な UTF-16 の割り当て変換を実行し、確保を失敗させる。
+    int utf8_result = cplat_wstr_to_utf8_alloc(&utf8_out, L"valid");
 
     // Assert
     // [確認_異常系] - cplat_utf8_to_wstr_alloc() が CPLAT_ERR_OUT_OF_MEMORY を返すこと。
@@ -248,10 +248,10 @@ TEST_F(wcharConvTest, conversion_apis_receive_strict_flags)
         .Times(2); // [Pre-Assert確認_正常系] - WideCharToMultiByte() が厳密変換フラグで 2 回呼び出されること。
 
     // Act
-    int wide_result = cplat_utf8_to_wstr_alloc(&wide, "valid");
     // [手順] - 有効な UTF-8 を厳密変換フラグで割り当て版により UTF-16 へ変換する。
-    int utf8_result = cplat_wstr_to_utf8_alloc(&utf8, L"valid");
+    int wide_result = cplat_utf8_to_wstr_alloc(&wide, "valid");
     // [手順] - 有効な UTF-16 を厳密変換フラグで割り当て版により UTF-8 へ変換する。
+    int utf8_result = cplat_wstr_to_utf8_alloc(&utf8, L"valid");
 
     // Assert
     EXPECT_EQ(CPLAT_OK, wide_result); // [確認_正常系] - cplat_utf8_to_wstr_alloc() が CPLAT_OK を返すこと。
@@ -281,8 +281,8 @@ TEST_F(wcharConvTest, maps_native_conversion_errors)
             });
 
     // Act
-    int invalid_utf8_result = cplat_utf8_to_wstr(wide, 8U, nullptr, "valid");
     // [手順] - 変換 API が ERROR_NO_UNICODE_TRANSLATION を返す状態で UTF-8 変換を実行する。
+    int invalid_utf8_result = cplat_utf8_to_wstr(wide, 8U, nullptr, "valid");
 
     // Assert
     // [確認_異常系] - 不正な文字コードの結果が CPLAT_ERR_INVALID_ENCODING であること。
@@ -300,8 +300,8 @@ TEST_F(wcharConvTest, maps_native_conversion_errors)
             });
 
     // Act
-    int invalid_utf16_result = cplat_wstr_to_utf8(utf8, sizeof(utf8), nullptr, L"valid");
     // [手順] - 変換 API が ERROR_NO_UNICODE_TRANSLATION を返す状態で UTF-16 変換を実行する。
+    int invalid_utf16_result = cplat_wstr_to_utf8(utf8, sizeof(utf8), nullptr, L"valid");
 
     // Assert
     // [確認_異常系] - 不正な文字コードの結果が CPLAT_ERR_INVALID_ENCODING であること。
@@ -319,8 +319,8 @@ TEST_F(wcharConvTest, maps_native_conversion_errors)
             });
 
     // Act
-    int other_utf8_error = cplat_utf8_to_wstr(wide, 8U, nullptr, "valid");
     // [手順] - 変換 API が ERROR_ACCESS_DENIED を返す状態で UTF-8 変換を実行する。
+    int other_utf8_error = cplat_utf8_to_wstr(wide, 8U, nullptr, "valid");
 
     // Assert
     // [確認_異常系] - その他の Win32 エラーを共通結果コードへ変換すること。
@@ -338,8 +338,8 @@ TEST_F(wcharConvTest, maps_native_conversion_errors)
             });
 
     // Act
-    int other_utf16_error = cplat_wstr_to_utf8(utf8, sizeof(utf8), nullptr, L"valid");
     // [手順] - 変換 API が ERROR_ACCESS_DENIED を返す状態で UTF-16 変換を実行する。
+    int other_utf16_error = cplat_wstr_to_utf8(utf8, sizeof(utf8), nullptr, L"valid");
 
     // Assert
     // [確認_異常系] - その他の Win32 エラーを共通結果コードへ変換すること。

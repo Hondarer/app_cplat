@@ -378,8 +378,8 @@ TEST_F(fileTimestampTest, null_arguments_are_rejected)
     int actual_ret_get_handle_closed = cplat_file_get_modified_timestamp(&file, &actual, nullptr);
     int actual_ret_set_handle = cplat_file_set_modified_timestamp(nullptr, &timestamp, nullptr);
     int actual_ret_get_handle_out = cplat_file_get_modified_timestamp(&open_file, nullptr, nullptr);
-    int actual_ret_set_handle_value = cplat_file_set_modified_timestamp(&open_file, nullptr, nullptr);
     // [手順] - 日時に nullptr を指定して cplat_file_set_modified_timestamp() を呼び出す。
+    int actual_ret_set_handle_value = cplat_file_set_modified_timestamp(&open_file, nullptr, nullptr);
     // 有効なハンドルと NULL の出力引数を組み合わせ、短絡評価の両側を通す。
     int actual_ret_close = cplat_file_close(&open_file, nullptr); // [手順] - cplat_file_close() を呼び出す。
     ASSERT_EQ(CPLAT_OK, actual_ret_close); // [状態確認] - cplat_file_close() の戻り値が CPLAT_OK であること。

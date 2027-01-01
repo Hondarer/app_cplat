@@ -50,8 +50,8 @@ TEST_P(pinnedPromptCompletionWidthTest, clips_at_right_edge)
                 return count;
             });
     // Act
-    int result = cplat_pinned_prompt_readline(screen, &output, "\033[32m\xE3\x81\x82> \033[0m");
     // [手順] - 日本語のプロンプトでパラメーターの端末幅の入力を読む。
+    int result = cplat_pinned_prompt_readline(screen, &output, "\033[32m\xE3\x81\x82> \033[0m");
     // Assert
     EXPECT_EQ(CPLAT_OK, result);    // [確認_正常系] - 入力が成功すること。
     EXPECT_STREQ("s", output.data); // [確認_正常系] - 表示した候補を Enter で含めないこと。

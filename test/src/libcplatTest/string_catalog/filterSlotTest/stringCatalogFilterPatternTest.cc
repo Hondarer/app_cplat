@@ -189,11 +189,9 @@ TEST_F(stringCatalogFilterPatternTest, id_pattern_is_resolved_at_apply)
     ASSERT_EQ(0U, actual_ret_id);
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.state_of]
     // [確認_正常系] - FILTER_TEST_TRACE_KEY_JOB_FAILED に対する state_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH であること。
-    // [確認_正常系] - FILTER_TEST_TRACE_KEY_JOB_FAILED に対する state_of() 内の cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_ALWAYS_MATCH, state_of(FILTER_TEST_TRACE_KEY_JOB_FAILED));
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.state_of]
     // [確認_正常系] - FILTER_TEST_TRACE_KEY_JOB_RECEIVED に対する state_of() の戻り値が CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH であること。
-    // [確認_正常系] - FILTER_TEST_TRACE_KEY_JOB_RECEIVED に対する state_of() 内の cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, state_of(FILTER_TEST_TRACE_KEY_JOB_RECEIVED));
 }
 // [サブ手順参照 名前=stringCatalogFilterPatternTest.TearDown]
@@ -219,10 +217,11 @@ TEST_F(stringCatalogFilterPatternTest, subject_longer_than_limit_is_not_matched)
     const int actual_at_limit = job_received_matched(
         at_limit.c_str()); // [手順] - 上限ちょうどの長さを指定して job_received_matched() を呼び出す。
     // JOB_RECEIVED の組み立てが成功すること。
+    // [サブ手順参照 名前=stringCatalogFilterPatternTest.job_received_matched]
+    // [手順] - 上限を 1 バイト超える長さを指定して job_received_matched() を呼び出す。
     const int actual_over_limit =
-        // [サブ手順参照 名前=stringCatalogFilterPatternTest.job_received_matched]
         job_received_matched(
-            over_limit.c_str()); // [手順] - 上限を 1 バイト超える長さを指定して job_received_matched() を呼び出す。
+            over_limit.c_str());
     // JOB_RECEIVED の組み立てが成功すること。
 
     // Assert
@@ -307,10 +306,11 @@ TEST_F(stringCatalogFilterPatternTest, pattern_on_non_string_argument_is_never_s
     // Pre-Assert
 
     // Act
+    // [サブ手順参照 名前=stringCatalogFilterPatternTest.apply_line]
+    // [手順] - 整数の引数に対するパターンを指定して apply_line() を呼び出す。
     const std::size_t actual_invalid =
-        // [サブ手順参照 名前=stringCatalogFilterPatternTest.apply_line]
         apply_line(
-            "arg.priority matches \"3\""); // [手順] - 整数の引数に対するパターンを指定して apply_line() を呼び出す。
+            "arg.priority matches \"3\"");
     // 条件式のコンパイルと適用が成功すること。
     int actual_ret_get_line_error = cplat_string_catalog_filter_slot_get_line_error(
         slot_, 0U, &actual_error); // [手順] - cplat_string_catalog_filter_slot_get_line_error() を呼び出す。
@@ -323,7 +323,6 @@ TEST_F(stringCatalogFilterPatternTest, pattern_on_non_string_argument_is_never_s
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_LINE_ERROR_NEVER_SATISFIABLE, actual_error);
     // [サブ手順参照 名前=stringCatalogFilterPatternTest.state_of]
     // [確認_異常系] - どの項目にも一致しないこと。
-    // [確認_正常系] - FILTER_TEST_TRACE_KEY_JOB_RECEIVED に対する state_of() 内の cplat_string_catalog_filter_slot_test() の戻り値が CPLAT_OK であること。
     EXPECT_EQ(CPLAT_STRING_CATALOG_FILTER_STATE_NEVER_MATCH, state_of(FILTER_TEST_TRACE_KEY_JOB_RECEIVED));
 }
 // [サブ手順参照 名前=stringCatalogFilterPatternTest.TearDown]

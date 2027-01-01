@@ -102,6 +102,7 @@ TEST_F(socketTest, open_returns_socket_for_each_kind)
     cplat_socket udp_socket = CPLAT_INVALID_SOCKET;
 
     // Pre-Assert
+    // [Pre-Assert手順] - socket() から TCP に 7、UDP に 8 のハンドルを返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - socket() が AF_INET、SOCK_STREAM、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - socket() から 7 を返す。
@@ -117,7 +118,6 @@ TEST_F(socketTest, open_returns_socket_for_each_kind)
     // [Pre-Assert手順] - socket() から 8 を返す。
     EXPECT_CALL(mock_winsock_, socket(_, _, _, AF_INET, SOCK_DGRAM, 0)).WillOnce(Return((SOCKET)8));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - socket() から TCP に 7、UDP に 8 のハンドルを返す。
 
     // Act
     int actual_ret_tcp = cplat_socket_open(CPLAT_SOCKET_TCP, &tcp_socket,
@@ -145,6 +145,7 @@ TEST_F(socketTest, open_reports_socket_failure)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - socket() から、Linux では errno に EMFILE を設定して -1、Windows では INVALID_SOCKET を返し、WSAGetLastError() から WSAEMFILE を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_異常系] - socket() が AF_INET、SOCK_STREAM、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - socket() から、errno に EMFILE を設定して -1 を返す。
@@ -158,7 +159,6 @@ TEST_F(socketTest, open_reports_socket_failure)
     // [Pre-Assert手順] - WSAGetLastError() から WSAEMFILE を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAEMFILE));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - socket() から、Linux では errno に EMFILE を設定して -1、Windows では INVALID_SOCKET を返し、WSAGetLastError() から WSAEMFILE を返す。
 
     // Act
     int actual_ret = cplat_socket_open(CPLAT_SOCKET_TCP, &socket,
@@ -260,6 +260,7 @@ TEST_F(socketTest, close_calls_os_close)
     // Arrange
 
     // Pre-Assert
+    // [Pre-Assert手順] - cplat_close() から CPLAT_OK を返し、Windows では closesocket() から 0 を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - cplat_close() が kSocket を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_close() から CPLAT_OK を返す。
@@ -269,7 +270,6 @@ TEST_F(socketTest, close_calls_os_close)
     // [Pre-Assert手順] - closesocket() から 0 を返す。
     EXPECT_CALL(mock_winsock_, closesocket(_, _, _, (SOCKET)kSocket)).WillOnce(Return(0));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - cplat_close() から CPLAT_OK を返し、Windows では closesocket() から 0 を返す。
 
     // Act
     cplat_socket_close(kSocket); // [手順] - 有効なソケットを指定して cplat_socket_close() を呼び出す。
@@ -291,6 +291,7 @@ TEST_F(socketTest, close_preserves_last_error)
     cplat_error_set_last(&saved); // [状態] - 呼び出し前の直前エラーを ECONNRESET とする。
 
     // Pre-Assert
+    // [Pre-Assert手順] - cplat_close() から、直前エラーを EACCES へ書き換えて CPLAT_OK を返し、Windows では closesocket() から、同じエラーを書き込んで 0 を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_異常系] - cplat_close() が kSocket を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - cplat_close() から、cplat_error_set_last() で overwritten のエラー情報 (CPLAT_ERROR_DOMAIN_ERRNO、CPLAT_ERR_PERMISSION_DENIED、EACCES) を設定して CPLAT_OK を返す。
@@ -316,7 +317,6 @@ TEST_F(socketTest, close_preserves_last_error)
                 return 0;
             });
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - cplat_close() から、直前エラーを EACCES へ書き換えて CPLAT_OK を返し、Windows では closesocket() から、同じエラーを書き込んで 0 を返す。
 
     // Act
     cplat_socket_close(
@@ -361,6 +361,7 @@ TEST_F(socketTest, shutdown_calls_os_shutdown)
     // Arrange
 
     // Pre-Assert
+    // [Pre-Assert手順] - shutdown() から成功を表す 0 を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - shutdown() が kSocket、SHUT_RDWR を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - shutdown() から 0 を返す。
@@ -370,7 +371,6 @@ TEST_F(socketTest, shutdown_calls_os_shutdown)
     // [Pre-Assert手順] - shutdown() から 0 を返す。
     EXPECT_CALL(mock_winsock_, shutdown(_, _, _, (SOCKET)kSocket, SD_BOTH)).WillOnce(Return(0));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - shutdown() から成功を表す 0 を返す。
 
     // Act
     cplat_socket_shutdown(kSocket); // [手順] - 有効なソケットを指定して cplat_socket_shutdown() を呼び出す。
@@ -427,6 +427,7 @@ TEST_F(socketTest, connection_operations_succeed)
     // Arrange
 
     // Pre-Assert
+    // [Pre-Assert手順] - bind() から 0 を返し、listen() と connect() からも成功を表す 0 を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - bind() が kSocket を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - bind() から 0 を返す。
@@ -454,7 +455,6 @@ TEST_F(socketTest, connection_operations_succeed)
     // [Pre-Assert手順] - connect() から 0 を返す。
     EXPECT_CALL(mock_winsock_, connect(_, _, _, (SOCKET)kSocket, _, _)).WillOnce(Return(0));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - bind() から 0 を返し、listen() と connect() からも成功を表す 0 を返す。
 
     // Act
     int actual_ret_bind = cplat_socket_bind(
@@ -484,6 +484,7 @@ TEST_F(socketTest, connection_operations_report_os_failures)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - bind() から、Linux では errno に EADDRINUSE を設定して -1、Windows では SOCKET_ERROR を返し、listen() と connect() からも失敗を返し、それぞれ errno または WSAGetLastError() で失敗要因を通知する。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_異常系] - bind() が kSocket を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - bind() から、errno に EADDRINUSE を設定して -1 を返す。
@@ -513,7 +514,6 @@ TEST_F(socketTest, connection_operations_report_os_failures)
         .WillOnce(Return(WSAENETDOWN))
         .WillOnce(Return(WSAECONNREFUSED));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - bind() から、Linux では errno に EADDRINUSE を設定して -1、Windows では SOCKET_ERROR を返し、listen() と connect() からも失敗を返し、それぞれ errno または WSAGetLastError() で失敗要因を通知する。
 
     // Act
     int actual_ret_bind = cplat_socket_bind(
@@ -837,6 +837,7 @@ TEST_F(socketTest, accept_returns_peer_and_socket)
     cplat_socket accepted = CPLAT_INVALID_SOCKET;
 
     // Pre-Assert
+    // [Pre-Assert手順] - accept() から、接続元のエンドポイントを出力引数に設定して新しいソケットのハンドル 8 を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - accept() が kSocket を指定して任意の回数呼び出されること。
     // [Pre-Assert手順] - accept() から、address の IPv4 アドレスに cplat_ipv4_addr_loopback()、ポートに cplat_hton16() で変換した 54321U、*address_size に sizeof(*native) を設定して 8 を返す。
@@ -885,7 +886,6 @@ TEST_F(socketTest, accept_returns_peer_and_socket)
                 return 0;
             });
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - accept() から、接続元のエンドポイントを出力引数に設定して新しいソケットのハンドル 8 を返す。
 
     // Act
     int actual_ret = cplat_socket_accept(kSocket, &peer, &accepted,
@@ -915,6 +915,7 @@ TEST_F(socketTest, accept_reports_os_failure)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - accept() から、Linux では errno に EIO を設定して -1、Windows では INVALID_SOCKET を返し、WSAGetLastError() から WSAENETDOWN を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_異常系] - accept() が kSocket を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - accept() から、errno に EIO を設定して -1 を返す。
@@ -927,7 +928,6 @@ TEST_F(socketTest, accept_reports_os_failure)
     // [Pre-Assert手順] - WSAGetLastError() から WSAENETDOWN を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAENETDOWN));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - accept() から、Linux では errno に EIO を設定して -1、Windows では INVALID_SOCKET を返し、WSAGetLastError() から WSAENETDOWN を返す。
 
     // Act
     int actual_ret = cplat_socket_accept(
@@ -948,6 +948,7 @@ TEST_F(socketTest, pending_error_reports_empty_pending_and_failure)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - getsockopt() から、1 回目は保留エラーなし、2 回目は保留エラーありを出力引数に設定して 0 を返し、3 回目は取得失敗を表す -1 (Windows では SOCKET_ERROR) を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_異常系] - getsockopt() が kSocket、SOL_SOCKET、SO_ERROR を指定して 3 回呼び出されること。
     // [Pre-Assert手順] - getsockopt() から、1 回目は value が指す int に 0 を設定して 0、2 回目は value が指す int に ECONNREFUSED を設定して 0、3 回目は errno に EBADF を設定して -1 を返す。
@@ -986,7 +987,6 @@ TEST_F(socketTest, pending_error_reports_empty_pending_and_failure)
     // [Pre-Assert手順] - WSAGetLastError() から WSAENOTSOCK を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAENOTSOCK));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - getsockopt() から、1 回目は保留エラーなし、2 回目は保留エラーありを出力引数に設定して 0 を返し、3 回目は取得失敗を表す -1 (Windows では SOCKET_ERROR) を返す。
 
     // Act
     int actual_ret_invalid = cplat_socket_get_pending_error(
@@ -1190,6 +1190,7 @@ TEST_F(socketTest, nonblocking_reports_invalid_and_os_failure)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - fcntl() から、有効化と無効化に必要なフラグと設定成功の 0 を返したのち、errno に EBADF を設定して -1 を返し、Windows では ioctlsocket() から 1 回目と 2 回目は 0、3 回目は SOCKET_ERROR を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_異常系] - fcntl() が kSocket、F_GETFL、0 を指定して 3 回呼び出されること。
     // [Pre-Assert手順] - fcntl() から、1 回目は O_RDONLY、2 回目は O_NONBLOCK、3 回目は errno に EBADF を設定して -1 を返す。
@@ -1228,7 +1229,6 @@ TEST_F(socketTest, nonblocking_reports_invalid_and_os_failure)
     // [Pre-Assert手順] - WSAGetLastError() から WSAENETDOWN を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAENETDOWN));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - fcntl() から、有効化と無効化に必要なフラグと設定成功の 0 を返したのち、errno に EBADF を設定して -1 を返し、Windows では ioctlsocket() から 1 回目と 2 回目は 0、3 回目は SOCKET_ERROR を返す。
 
     // Act
     int actual_ret_invalid = cplat_socket_set_nonblocking(
@@ -1287,6 +1287,7 @@ TEST_F(socketTest, socket_options_succeed)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - setsockopt() から成功を表す 0 を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - setsockopt() が kSocket、SOL_SOCKET、SO_REUSEADDR を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - setsockopt() から 0 を返す。
@@ -1334,7 +1335,6 @@ TEST_F(socketTest, socket_options_succeed)
     EXPECT_CALL(mock_winsock_, setsockopt(_, _, _, (SOCKET)kSocket, IPPROTO_IP, IP_DROP_MEMBERSHIP, _, _))
         .WillOnce(Return(0));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - setsockopt() から成功を表す 0 を返す。
 
     // Act
     int actual_ret_reuse = cplat_socket_set_reuse_address(
@@ -1380,6 +1380,7 @@ TEST_F(socketTest, socket_options_report_invalid_and_os_failure)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - setsockopt() から、Linux では errno にそれぞれの失敗要因を設定して -1、Windows では SOCKET_ERROR を返し、WSAGetLastError() からそれぞれの失敗要因を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_異常系] - setsockopt() が kSocket、SOL_SOCKET、SO_REUSEADDR を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - setsockopt() から、errno に ENOPROTOOPT を設定して -1 を返す。
@@ -1422,7 +1423,6 @@ TEST_F(socketTest, socket_options_report_invalid_and_os_failure)
         .WillOnce(Return(WSAENETDOWN))
         .WillOnce(Return(WSAENETDOWN));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - setsockopt() から、Linux では errno にそれぞれの失敗要因を設定して -1、Windows では SOCKET_ERROR を返し、WSAGetLastError() からそれぞれの失敗要因を返す。
 
     // Act
     int actual_ret_reuse_invalid = cplat_socket_set_reuse_address(
@@ -1652,8 +1652,8 @@ TEST_F(socketTest, accept_from_watched_listener_returns_blocking_unregistered_so
     // Pre-Assert
 
     // Act
-    const int no_connection_result = cplat_socket_accept(listener, nullptr, &no_connection, &detail);
     // [手順] - 接続要求のない listener を指定して cplat_socket_accept() を呼び出す。
+    const int no_connection_result = cplat_socket_accept(listener, nullptr, &no_connection, &detail);
 
     // Assert
     // [確認_異常系] - 接続要求のない listener を指定した cplat_socket_accept() の戻り値が CPLAT_ERR_WOULD_BLOCK であること。
@@ -1870,8 +1870,8 @@ TEST_F(socketTest, accept_closes_socket_when_normalization_fails)
     }
 
     // Act
-    const int event_select_result = cplat_socket_accept(kSocket, nullptr, &accepted, &detail);
     // [手順] - 登録解除が失敗する状態で cplat_socket_accept() を呼び出す。
+    const int event_select_result = cplat_socket_accept(kSocket, nullptr, &accepted, &detail);
 
     // Assert
     // [確認_異常系] - 登録解除が失敗した cplat_socket_accept() の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
@@ -1922,8 +1922,8 @@ TEST_F(socketTest, accept_closes_socket_when_normalization_fails)
     }
 
     // Act_2
-    const int ioctl_result = cplat_socket_accept(kSocket, nullptr, &accepted, &detail);
     // [手順] - ブロッキング化が失敗する状態で cplat_socket_accept() を呼び出す。
+    const int ioctl_result = cplat_socket_accept(kSocket, nullptr, &accepted, &detail);
 
     // Assert_2
     // [確認_異常系] - ブロッキング化が失敗した cplat_socket_accept() の戻り値が CPLAT_ERR_PERMISSION_DENIED であること。
@@ -1945,6 +1945,7 @@ TEST_F(socketTest, socket_set_nodelay_reports_enable_disable_and_failure)
     // Pre-Assert
     /* 値 1 の成功 2 回の後に値 0、その後に値 1 の失敗が来る。後勝ちだと失敗期待が先の成功を取る。 */
     testing::InSequence sequence;
+    // [Pre-Assert手順] - 有効化の setsockopt() は成功を表す 0 を返す。失敗時は Linux では errno に ENOPROTOOPT を設定して -1、Windows では SOCKET_ERROR を返し、WSAGetLastError() から WSAENOPROTOOPT を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - setsockopt() が kSocket、IPPROTO_TCP、TCP_NODELAY、指す先が 1 であるポインター、sizeof(int) と等しい長さを指定して 2 回呼び出されること。(enable の 1 と -7 が TCP_NODELAY の 1 になることの確認)
     // [Pre-Assert手順] - setsockopt() から、1 回目は 0、2 回目は 0 を返す。
@@ -1983,7 +1984,6 @@ TEST_F(socketTest, socket_set_nodelay_reports_enable_disable_and_failure)
     // [Pre-Assert手順] - WSAGetLastError() から WSAENOPROTOOPT を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAENOPROTOOPT));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - 有効化の setsockopt() は成功を表す 0 を返す。失敗時は Linux では errno に ENOPROTOOPT を設定して -1、Windows では SOCKET_ERROR を返し、WSAGetLastError() から WSAENOPROTOOPT を返す。
 
     // Act
     int actual_ret_invalid = cplat_socket_set_nodelay(
@@ -2025,6 +2025,7 @@ TEST_F(socketTest, send_and_recv_report_results)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - send() から 1 回目は送信バイト数 3、2 回目は失敗を返し、recv() から 1 回目は受信バイト数 2、2 回目は失敗を返し、それぞれ errno または WSAGetLastError() で失敗要因を通知する。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - send() が kSocket、4U、MSG_NOSIGNAL を指定して 2 回呼び出されること。
     // [Pre-Assert手順] - send() から、1 回目は 3、2 回目は errno に EPIPE を設定して -1 を返す。
@@ -2051,7 +2052,6 @@ TEST_F(socketTest, send_and_recv_report_results)
     // [Pre-Assert手順] - WSAGetLastError() から 1 回目は WSAECONNRESET、2 回目は WSAECONNRESET を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAECONNRESET)).WillOnce(Return(WSAECONNRESET));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - send() から 1 回目は送信バイト数 3、2 回目は失敗を返し、recv() から 1 回目は受信バイト数 2、2 回目は失敗を返し、それぞれ errno または WSAGetLastError() で失敗要因を通知する。
 
     // Act
     int actual_ret_invalid_send =
@@ -2130,6 +2130,7 @@ TEST_F(socketTest, datagram_operations_succeed)
     cplat_ipv4_endpoint peer = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - sendto() から送信バイト数 4 を返し、recvfrom() から、送信元のエンドポイントを出力引数に設定して受信バイト数 2 を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - sendto() が kSocket、4U、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - sendto() から 4 を返す。
@@ -2161,7 +2162,6 @@ TEST_F(socketTest, datagram_operations_succeed)
                 return 2;
             });
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - sendto() から送信バイト数 4 を返し、recvfrom() から、送信元のエンドポイントを出力引数に設定して受信バイト数 2 を返す。
 
     // Act
     int actual_ret_send =
@@ -2197,6 +2197,7 @@ TEST_F(socketTest, datagram_operations_report_invalid_and_os_failure)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - sendto() から、Linux では errno に ENETUNREACH を設定して -1、Windows では SOCKET_ERROR を返し、recvfrom() からも失敗を返し、それぞれ errno または WSAGetLastError() で失敗要因を通知する。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_異常系] - sendto() が kSocket、4U、0 を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - sendto() から、errno に ENETUNREACH を設定して -1 を返す。
@@ -2217,7 +2218,6 @@ TEST_F(socketTest, datagram_operations_report_invalid_and_os_failure)
     // [Pre-Assert手順] - WSAGetLastError() から 1 回目は WSAENETUNREACH、2 回目は WSAECONNREFUSED を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAENETUNREACH)).WillOnce(Return(WSAECONNREFUSED));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - sendto() から、Linux では errno に ENETUNREACH を設定して -1、Windows では SOCKET_ERROR を返し、recvfrom() からも失敗を返し、それぞれ errno または WSAGetLastError() で失敗要因を通知する。
 
     // Act
     int actual_ret_send_invalid_socket =
@@ -2288,6 +2288,7 @@ TEST_F(socketTest, send_all_reports_results)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - send() から、全量送信の 4、部分送信の 2、0 バイト送信の 0、失敗を表す -1 (Windows では SOCKET_ERROR) の順に返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - send() が kSocket、4U、MSG_NOSIGNAL を指定して 4 回呼び出されること。
     // [Pre-Assert手順] - send() から、1 回目は 4、2 回目は 2、3 回目は 0、4 回目は errno に EPIPE を設定して -1 を返す。
@@ -2314,7 +2315,6 @@ TEST_F(socketTest, send_all_reports_results)
     // [Pre-Assert手順] - WSAGetLastError() から WSAECONNRESET を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAECONNRESET));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - send() から、全量送信の 4、部分送信の 2、0 バイト送信の 0、失敗を表す -1 (Windows では SOCKET_ERROR) の順に返す。
 
     // Act
     int actual_ret_empty = cplat_socket_send_all(
@@ -2367,6 +2367,7 @@ TEST_F(socketTest, recv_all_reports_results)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - recv() から、全量受信の 4、部分受信の 2、0 バイト受信の 0、失敗を表す -1 (Windows では SOCKET_ERROR) の順に返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - recv() が kSocket、4U、0 を指定して 4 回呼び出されること。
     // [Pre-Assert手順] - recv() から、1 回目は 4、2 回目は 2、3 回目は 0、4 回目は errno に ECONNRESET を設定して -1 を返す。
@@ -2393,7 +2394,6 @@ TEST_F(socketTest, recv_all_reports_results)
     // [Pre-Assert手順] - WSAGetLastError() から WSAECONNRESET を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAECONNRESET));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - recv() から、全量受信の 4、部分受信の 2、0 バイト受信の 0、失敗を表す -1 (Windows では SOCKET_ERROR) の順に返す。
 
     // Act
     int actual_ret_empty = cplat_socket_recv_all(
@@ -2450,6 +2450,7 @@ TEST_F(socketTest, send_and_recv_reject_transfer_exceeding_request)
     cplat_error detail = {};
 
     // Pre-Assert
+    // [Pre-Assert手順] - send() から要求量を超える転送バイト数 5 を返し、recv()、sendto()、recvfrom() からも同じ値を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_異常系] - send() が kSocket、4U、MSG_NOSIGNAL を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - send() から 5 を返す。
@@ -2477,7 +2478,6 @@ TEST_F(socketTest, send_and_recv_reject_transfer_exceeding_request)
     // [Pre-Assert手順] - recvfrom() から 5 を返す。
     EXPECT_CALL(mock_winsock_, recvfrom(_, _, _, (SOCKET)kSocket, _, 4, 0, _, _)).WillOnce(Return(5));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - send() から要求量を超える転送バイト数 5 を返し、recv()、sendto()、recvfrom() からも同じ値を返す。
 
     // Act
     int actual_ret_send =
@@ -2518,6 +2518,7 @@ TEST_F(socketTest, send_all_and_recv_all_reject_transfer_exceeding_remaining)
 
     // Pre-Assert
     // 下位の send / recv API が、4 バイトの要求ののち残量 2 バイトの要求で呼び出されること。
+    // [Pre-Assert手順] - send() から 1 回目は転送バイト数 2、2 回目は残量を超える 3 を返し、recv() からも同じ順に返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_異常系] - send() が kSocket、4U、MSG_NOSIGNAL を指定して 1 回呼び出されること。
     // [Pre-Assert手順] - send() から 2 を返す。
@@ -2545,7 +2546,6 @@ TEST_F(socketTest, send_all_and_recv_all_reject_transfer_exceeding_remaining)
     // [Pre-Assert手順] - recv() から 3 を返す。
     EXPECT_CALL(mock_winsock_, recv(_, _, _, (SOCKET)kSocket, _, 2, 0)).WillOnce(Return(3));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - send() から 1 回目は転送バイト数 2、2 回目は残量を超える 3 を返し、recv() からも同じ順に返す。
 
     // Act
     int actual_ret_send_all = cplat_socket_send_all(
@@ -2573,6 +2573,7 @@ TEST_F(socketTest, wait_single_reports_results)
 
     // Pre-Assert
     // 下位の待機 API が 1 個のソケットとタイムアウト 0 を指定して呼び出されること。
+    // [Pre-Assert手順] - poll() から 1 回目はタイムアウトの 0、2 回目と 3 回目は条件成立の 1、4 回目は失敗の -1 を返し、Windows では WSAPoll() から 0、1、1、SOCKET_ERROR の順に返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - poll() が 1、0 を指定して 4 回呼び出されること。
     // [Pre-Assert手順] - poll() から、1 回目は 0、2 回目は fds->revents に 0 を設定して 1、3 回目は fds->revents に fds->events を設定して 1、4 回目は errno に EBADF を設定して -1 を返す。
@@ -2613,7 +2614,6 @@ TEST_F(socketTest, wait_single_reports_results)
     // [Pre-Assert手順] - WSAGetLastError() から WSAEBADF を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAEBADF));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - poll() から 1 回目はタイムアウトの 0、2 回目と 3 回目は条件成立の 1、4 回目は失敗の -1 を返し、Windows では WSAPoll() から 0、1、1、SOCKET_ERROR の順に返す。
 
     // Act
     int actual_ret_invalid_socket = cplat_socket_wait_readable(
@@ -2870,6 +2870,7 @@ TEST_F(socketTest, wait_multi_reports_results)
 
     // Pre-Assert
     // 下位の待機 API が 2 個のソケットとタイムアウト 0 を指定して呼び出されること。
+    // [Pre-Assert手順] - poll() から、一部のソケットの受信可能または非受信を出力引数に設定して 1 回目は 0、2 回目は 2、3 回目は -1 を返し、Windows では WSAPoll() から同様に設定して 0、2、SOCKET_ERROR を返す。
 #if defined(PLATFORM_LINUX)
     // [Pre-Assert確認_正常系] - poll() が 2、0 を指定して 3 回呼び出されること。
     // [Pre-Assert手順] - poll() から、1 回目は fds[0].revents に 0、fds[1].revents に POLLERR を設定して 0、2 回目は fds[0].revents に POLLIN、fds[1].revents に POLLHUP を設定して 2、3 回目は errno に EBADF を設定して -1 を返す。
@@ -2912,7 +2913,6 @@ TEST_F(socketTest, wait_multi_reports_results)
     // [Pre-Assert手順] - WSAGetLastError() から WSAENETDOWN を返す。
     EXPECT_CALL(mock_winsock_, WSAGetLastError).WillOnce(Return(WSAENETDOWN));
 #endif /* PLATFORM_ */
-    // [Pre-Assert手順] - poll() から、一部のソケットの受信可能または非受信を出力引数に設定して 1 回目は 0、2 回目は 2、3 回目は -1 を返し、Windows では WSAPoll() から同様に設定して 0、2、SOCKET_ERROR を返す。
 
     // Act
     int actual_ret_timeout = cplat_socket_wait_readable_multi(
@@ -3413,8 +3413,8 @@ TEST_F(socketTest, clock_failure_does_not_poll)
     EXPECT_CALL(mock_poll_, poll(_, _, _, _, _, _)).Times(0);
 
     // Act
-    int result = cplat_socket_wait_readable(kSocket, cplat_test_timespan_from_milliseconds(100), &detail);
     // [手順] - 時計が取得できない状態で、タイムアウトに 100 ms を指定して cplat_socket_wait_readable() を呼び出す。
+    int result = cplat_socket_wait_readable(kSocket, cplat_test_timespan_from_milliseconds(100), &detail);
 
     // Assert
     // [確認_異常系] - cplat_socket_wait_readable() の戻り値が CPLAT_OK 以外であること。(時計の取得失敗時に待機失敗を返すことの確認)

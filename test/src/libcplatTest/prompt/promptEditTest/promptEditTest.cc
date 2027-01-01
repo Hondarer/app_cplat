@@ -902,8 +902,8 @@ TEST_F(promptEditTest, utf8_completion_waits_for_last_byte)
     // Act
     for (size_t i = 0U; i < 12U; i++)
     {
-        actual[i] = cplat_internal_prompt_edit_utf8_complete(texts[i], strlen(texts[i]));
         // [手順] - 各バイト列の末尾の完成を判定する。(12 回)
+        actual[i] = cplat_internal_prompt_edit_utf8_complete(texts[i], strlen(texts[i]));
     }
     // Assert
     for (size_t i = 0U; i < 12U; i++)
@@ -936,11 +936,11 @@ TEST_F(promptEditTest, completion_allocation_and_acceptance)
         .WillOnce(delegate_real_cplat_realloc);
     // Act
     int failed = cplat_prompt_completions_add(&candidates, 0U, "start "); // [手順] - 候補の確保を失敗させる。
+    // [手順] - 候補なし、拡張失敗、正常の各状態で確定する。
     int absent = cplat_internal_prompt_edit_completion_accept(&candidates, &buffer, &cap, 16U, &len, &cursor);
     int added = cplat_prompt_completions_add(&candidates, 0U, "start "); // [手順] - 候補の確保を再試行する。
     int accept_failed = cplat_internal_prompt_edit_completion_accept(&candidates, &buffer, &cap, 16U, &len, &cursor);
     int accepted = cplat_internal_prompt_edit_completion_accept(&candidates, &buffer, &cap, 16U, &len, &cursor);
-    // [手順] - 候補なし、拡張失敗、正常の各状態で確定する。
     // Assert
     EXPECT_EQ(CPLAT_ERR_OUT_OF_MEMORY, failed); // [確認_異常系] - メモリ不足を返すこと。
     EXPECT_EQ(0, absent);                       // [確認_正常系] - 候補なしでは確定しないこと。
@@ -971,12 +971,12 @@ TEST_F(promptEditTest, completion_callback_requires_complete_nonempty_end)
     int calls = 0;
     // Pre-Assert
     // Act
+    // [手順] - 未登録、空入力、行中、未完成 UTF-8、正常入力の 5 条件で候補を求める。
     cplat_internal_prompt_edit_complete(&candidates, nullptr, &calls, "s", 1U, 1U, 16U);
     cplat_internal_prompt_edit_complete(&candidates, count_completion, &calls, "", 0U, 0U, 16U);
     cplat_internal_prompt_edit_complete(&candidates, count_completion, &calls, "ab", 2U, 1U, 16U);
     cplat_internal_prompt_edit_complete(&candidates, count_completion, &calls, "\xE3", 1U, 1U, 16U);
     cplat_internal_prompt_edit_complete(&candidates, count_completion, &calls, "s", 1U, 1U, 16U);
-    // [手順] - 未登録、空入力、行中、未完成 UTF-8、正常入力の 5 条件で候補を求める。
     // Assert
     EXPECT_EQ(1, calls); // [確認_正常系] - 正常入力だけで呼び出すこと。
 }

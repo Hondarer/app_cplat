@@ -156,8 +156,8 @@ TEST_F(etw_viewerTest, main_rejects_out_of_range_pid)
     for (const char *text : invalid)
     {
         const char *args[] = {"etw-viewer", "--pid", text};
-        results[index++] = __real_main(3, const_cast<char **>(args));
         // [手順] - 負値、32 ビット超過、64 ビット超過、数値に続く不正文字を PID として指定する。
+        results[index++] = __real_main(3, const_cast<char **>(args));
     }
 
     // Assert

@@ -143,9 +143,9 @@ TEST(promptFailureTest, restoration_failure_overrides_initial_buffer_allocation_
     // [Pre-Assert手順] - cplat_realloc() から nullptr を返す。
     EXPECT_CALL(mock, cplat_realloc(_, _, _)).WillOnce(Return(nullptr));
     // Act
+    // [手順] - 編集バッファーの確保と端末復元を失敗させる。
     int result = cplat_prompt_readline_with_initial_at(prompt, &output, nullptr, initial.c_str(),
                                                        "restore-oom", 1);
-    // [手順] - 編集バッファーの確保と端末復元を失敗させる。
     // Assert
     EXPECT_EQ(CPLAT_ERR_UNKNOWN, result); // [確認_異常系] - 復元失敗がメモリ不足より優先されること。
     // Cleanup

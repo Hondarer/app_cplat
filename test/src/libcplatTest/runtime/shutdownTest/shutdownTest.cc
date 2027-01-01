@@ -489,8 +489,8 @@ TEST_F(shutdownTest, test_register_fails_when_lock_creation_fails)
     int request_register_result = cplat_shutdown_request_register(
         record_callback, &id); // [手順] - 続けて cplat_shutdown_request_register() を呼び出す。
     int request_invoked = 0;
-    int request_invoke_result = cplat_shutdown_request_invoke_for_test(&event, &request_invoked);
     // [手順] - 通常終了イベントを指定して cplat_shutdown_request_invoke_for_test() を呼び出す。
+    int request_invoke_result = cplat_shutdown_request_invoke_for_test(&event, &request_invoked);
     int invoked = 0;
     int invoke_result = cplat_shutdown_invoke_for_test(
         &event, &invoked); // [手順] - 通常終了イベントを指定して cplat_shutdown_invoke_for_test() を呼び出す。

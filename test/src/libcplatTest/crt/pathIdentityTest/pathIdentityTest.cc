@@ -174,10 +174,10 @@ class pathIdentityTest : public testing::Test
         (void)std::filesystem::remove_all(work_dir_, ec);
         // [状態確認] - カレント ディレクトリに、テストごとの作業用ディレクトリを作成できること。
         ASSERT_TRUE(std::filesystem::create_directory(work_dir_, ec));
-        write_file(path("a.txt"));
         // [状態] - 作業用ディレクトリに、内容のあるファイル a.txt を作成する。
-        write_file(path("b.txt"));
+        write_file(path("a.txt"));
         // [状態] - 作業用ディレクトリに、内容のあるファイル b.txt を作成する。
+        write_file(path("b.txt"));
         // [状態確認] - 作業用ディレクトリに、ディレクトリ dir を作成できること。
         ASSERT_TRUE(std::filesystem::create_directory(path("dir"), ec));
     }
@@ -188,8 +188,8 @@ class pathIdentityTest : public testing::Test
     {
         std::error_code ec;
 
-        (void)std::filesystem::remove_all(work_dir_, ec);
         // [状態] - 作業用ディレクトリを、中のファイルとリンクを含めて削除する。
+        (void)std::filesystem::remove_all(work_dir_, ec);
     }
     // [サブ手順終了]
 

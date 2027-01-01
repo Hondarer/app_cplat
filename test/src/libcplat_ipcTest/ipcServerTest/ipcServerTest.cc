@@ -311,10 +311,9 @@ TEST_F(ipcServerTest, ServerCreateServerAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "cplat_ipc_server_create", 1, record);
-
     // [Pre-Assert確認_異常系] - cplat_ipc_server_create() の中の cplat_calloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 1 回目の cplat_calloc() (サーバー) は NULL を返す。
+    fail_nth_calloc(mock_cplat, "cplat_ipc_server_create", 1, record);
 
     // Act
     const int rc = cplat_ipc_server_create(&ep, nullptr, &server, nullptr);
@@ -334,10 +333,9 @@ TEST_F(ipcServerTest, ServerCreateSlotsAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "cplat_ipc_server_create", 2, record);
-
     // [Pre-Assert確認_異常系] - cplat_ipc_server_create() の中の cplat_calloc() が 2 回以上呼び出されること。
     // [Pre-Assert手順] - 2 回目の cplat_calloc() (slots) は NULL を返す。
+    fail_nth_calloc(mock_cplat, "cplat_ipc_server_create", 2, record);
 
     // Act
     const int rc = cplat_ipc_server_create(&ep, nullptr, &server, nullptr);
@@ -363,10 +361,9 @@ TEST_F(ipcServerTest, ServerCreateWorkQueueAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "cplat_ipc_server_create", 3, record);
-
     // [Pre-Assert確認_異常系] - cplat_ipc_server_create() の中の cplat_calloc() が 3 回以上呼び出されること。
     // [Pre-Assert手順] - 3 回目の cplat_calloc() (work_queue) は NULL を返す。
+    fail_nth_calloc(mock_cplat, "cplat_ipc_server_create", 3, record);
 
     // Act
     const int rc = cplat_ipc_server_create(&ep, nullptr, &server, nullptr);
@@ -392,10 +389,9 @@ TEST_F(ipcServerTest, ServerCreateWorkerThreadsAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "cplat_ipc_server_create", 4, record);
-
     // [Pre-Assert確認_異常系] - cplat_ipc_server_create() の中の cplat_calloc() が 4 回以上呼び出されること。
     // [Pre-Assert手順] - 4 回目の cplat_calloc() (worker_threads) は NULL を返す。
+    fail_nth_calloc(mock_cplat, "cplat_ipc_server_create", 4, record);
 
     // Act
     const int rc = cplat_ipc_server_create(&ep, nullptr, &server, nullptr);
@@ -421,10 +417,9 @@ TEST_F(ipcServerTest, ServerCreateWorkerCtxsAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_calloc(mock_cplat, "cplat_ipc_server_create", 5, record);
-
     // [Pre-Assert確認_異常系] - cplat_ipc_server_create() の中の cplat_calloc() が 5 回以上呼び出されること。
     // [Pre-Assert手順] - 5 回目の cplat_calloc() (worker_ctxs) は NULL を返す。
+    fail_nth_calloc(mock_cplat, "cplat_ipc_server_create", 5, record);
 
     // Act
     const int rc = cplat_ipc_server_create(&ep, nullptr, &server, nullptr);
@@ -458,10 +453,9 @@ TEST_F(ipcServerTest, ServerStartResponseBufferAllocationFailure)
     AllocationRecord record;
 
     // Pre-Assert
-    fail_nth_malloc(mock_cplat, "cplat_ipc_server_start", 2, record);
-
     // [Pre-Assert確認_異常系] - cplat_ipc_server_start() の中の cplat_malloc() が 2 回以上呼び出されること。
     // [Pre-Assert手順] - 2 回目の cplat_malloc() (2 つ目のワーカーの応答バッファー) は NULL を返す。
+    fail_nth_malloc(mock_cplat, "cplat_ipc_server_start", 2, record);
 
     // Act
     const int rc = cplat_ipc_server_start(server, nullptr);
@@ -523,10 +517,9 @@ TEST_F(ipcServerTest, FinishHeaderPayloadAllocationFailure)
     ASSERT_EQ(CPLAT_OK, cplat_ipc_server_start(server, nullptr)); // [状態確認] - サーバー起動が成功すること。
 
     // Pre-Assert
-    fail_nth_malloc(mock_cplat, "finish_header", 1, record);
-
     // [Pre-Assert確認_異常系] - finish_header() の中の cplat_malloc() が 1 回以上呼び出されること。
     // [Pre-Assert手順] - 1 回目の cplat_malloc() (要求のペイロード) は NULL を返す。
+    fail_nth_malloc(mock_cplat, "finish_header", 1, record);
 
     // Act
     const std::vector<char> large_request(1000U, 'x'); // 読み捨ての 1 回の上限 (256 バイト) を超える長さ。

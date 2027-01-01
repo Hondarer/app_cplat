@@ -281,9 +281,10 @@ TEST_F(tracerTest, registry_tracks_and_expands)
     // Act
     for (size_t i = 0; i < create_count; i++)
     {
+        // [サブ手順参照 名前=tracerTest.create_logger 回数=12]
+        // [手順] - create_logger() を 12 回呼び出す。
         handles[i] =
-            // [サブ手順参照 名前=tracerTest.create_logger 回数=12]
-            create_logger(); // [手順] - create_logger() を 12 回呼び出す。
+            create_logger();
     }
 
     // Assert

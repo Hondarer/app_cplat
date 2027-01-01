@@ -623,11 +623,11 @@ TEST(processTest, TerminateSucceedsForEndedOrEndingProcess)
         ASSERT_NE(nullptr, process);
 
         // Pre-Assert
-        // [Pre-Assert確認_異常系] - TerminateProcess() が fake_process、CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE を指定して 1 回呼び出されること。
+        // [Pre-Assert確認_異常系 回数=4] - TerminateProcess() が fake_process、CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE を指定して 1 回呼び出されること。
         // [Pre-Assert手順] - TerminateProcess() から FALSE を返す。
         EXPECT_CALL(mock_windows, TerminateProcess(_, _, _, fake_process, CPLAT_PROCESS_WINDOWS_TERMINATE_EXIT_CODE))
             .WillOnce(Return(FALSE));
-        // [Pre-Assert確認_異常系] - GetLastError() が 1 回呼び出されること。
+        // [Pre-Assert確認_異常系 回数=4] - GetLastError() が 1 回呼び出されること。
         // [Pre-Assert手順] - GetLastError() から terminate_error を返す。
         EXPECT_CALL(mock_windows, GetLastError(_, _, _)).WillOnce(Return(item.terminate_error));
         // [状態] - GetExitCodeProcess() から、exit_code を設定して TRUE を返すように既定動作を設定する。
@@ -5281,14 +5281,14 @@ TEST(processTest, real_start_failures_return_stage_and_errno_without_leaving_chi
         // [手順] - 失敗する条件を順に指定して cplat_process_start() を呼び出す。
         int result = cplat_process_start(item.options, &process, &stage, &detail);
 
-        EXPECT_EQ(item.result, result) << item.name; // [確認_異常系] - 戻り値が条件ごとの結果コードであること。
-        EXPECT_EQ(item.stage, stage) << item.name;   // [確認_異常系] - 段階が条件ごとの値であること。
-        // [確認_異常系] - 詳細のドメインが errno であること。
+        EXPECT_EQ(item.result, result) << item.name; // [確認_異常系 回数=4] - 戻り値が条件ごとの結果コードであること。
+        EXPECT_EQ(item.stage, stage) << item.name;   // [確認_異常系 回数=4] - 段階が条件ごとの値であること。
+        // [確認_異常系 回数=4] - 詳細のドメインが errno であること。
         EXPECT_EQ(CPLAT_ERROR_DOMAIN_ERRNO, detail.domain) << item.name;
-        // [確認_異常系] - 詳細のコードが条件ごとの errno であること。
+        // [確認_異常系 回数=4] - 詳細のコードが条件ごとの errno であること。
         EXPECT_EQ(static_cast<unsigned long>(item.errno_value), detail.code) << item.name;
-        EXPECT_EQ(nullptr, process) << item.name; // [確認_異常系] - process が nullptr のままであること。
-        EXPECT_TRUE(has_no_child()) << item.name; // [確認_異常系] - 回収していない子がないこと。
+        EXPECT_EQ(nullptr, process) << item.name; // [確認_異常系 回数=4] - process が nullptr のままであること。
+        EXPECT_TRUE(has_no_child()) << item.name; // [確認_異常系 回数=4] - 回収していない子がないこと。
     }
 
     (void)::close(err_pipe[1]);
@@ -5406,11 +5406,11 @@ TEST(processTest, managed_run_sync_rejects_closed_descriptor_with_output_callbac
             int result = cplat_process_run_sync(&options, cplat_test_timespan_from_milliseconds(10000), &exit_status,
                                                 &stage, &detail);
 
-            // [確認_異常系] - 戻り値が EBADF に対応する CPLAT_ERR_UNKNOWN であること。
+            // [確認_異常系 回数=4*4] - 戻り値が EBADF に対応する CPLAT_ERR_UNKNOWN であること。
             EXPECT_EQ(CPLAT_ERR_UNKNOWN, result) << item.name << " index=" << index;
-            // [確認_異常系] - 段階が STDIO であること。
+            // [確認_異常系 回数=4*4] - 段階が STDIO であること。
             EXPECT_EQ(CPLAT_PROCESS_START_STAGE_STDIO, stage) << item.name << " index=" << index;
-            // [確認_異常系] - 詳細のコードが EBADF であること。
+            // [確認_異常系 回数=4*4] - 詳細のコードが EBADF であること。
             EXPECT_EQ(static_cast<unsigned long>(EBADF), detail.code) << item.name << " index=" << index;
         }
     }
@@ -7751,7 +7751,7 @@ TEST(processTest, BatchFileRejectsSpecialCharacters)
     ASSERT_EQ(count + 1U, results.size()); // [確認_異常系] - すべての入力を試したこと。
     for (size_t i = 0U; i < results.size(); i++)
     {
-        // [確認_異常系] - 各入力の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
+        // [確認_異常系 回数=13+1] - 各入力の戻り値が CPLAT_ERR_INVALID_ARGUMENT であること。
         EXPECT_EQ(CPLAT_ERR_INVALID_ARGUMENT, results[i]) << "case " << i;
     }
 }
@@ -9777,7 +9777,7 @@ TEST(processTest, ManagedRunSyncDefersParentTerminationUntilChildrenEnd)
 
         EXPECT_TRUE(helper.launched); // [確認_正常系] - helper.launched が true であること。
 #if defined(PLATFORM_WINDOWS)
-        // [確認_正常系] - 親が OS の既定の処理 (STATUS_CONTROL_C_EXIT) で終了したこと。
+        // [確認_正常系 回数=2] - 親が OS の既定の処理 (STATUS_CONTROL_C_EXIT) で終了したこと。
         EXPECT_EQ(static_cast<int>(STATUS_CONTROL_C_EXIT), helper.exit_code) << helper.output;
 #else
         // [確認_正常系] - helper.signaled が true であること。(親がシグナルで終了したことの確認)
@@ -9834,7 +9834,7 @@ TEST(processTest, ManagedRunSyncReturnsCanceledWhileParentTerminationIsPending)
     {
         EXPECT_TRUE(helper.launched); // [確認_正常系] - helper.launched が true であること。
 #if defined(PLATFORM_WINDOWS)
-        // [確認_正常系] - 親が OS の既定の処理 (STATUS_CONTROL_C_EXIT) で終了したこと。
+        // [確認_正常系 回数=2] - 親が OS の既定の処理 (STATUS_CONTROL_C_EXIT) で終了したこと。
         EXPECT_EQ(static_cast<int>(STATUS_CONTROL_C_EXIT), helper.exit_code) << helper.output;
 #else
         // [確認_正常系] - helper.signaled が true であること。(親がシグナルで終了したことの確認)

@@ -3385,8 +3385,8 @@ TEST_F(socketWatchTest, watch_sendto_returns_would_block)
     // [手順] - kSocket を指定して cplat_socket_watch_attach() を呼び出す。
     // [状態確認] - cplat_socket_watch_attach() の戻り値が CPLAT_OK であること。
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(kSocket, &watch, &detail));
-    const int result = cplat_socket_watch_sendto(watch, payload, 1U, &kEndpoint, &sent, &detail);
     // [手順] - 送信待ちの状態で cplat_socket_watch_sendto() を呼び出す。
+    const int result = cplat_socket_watch_sendto(watch, payload, 1U, &kEndpoint, &sent, &detail);
 
     // Assert
     // [確認_異常系] - cplat_socket_watch_sendto() の戻り値が CPLAT_ERR_WOULD_BLOCK であること。(送信キュー満杯の OS エラーを結果コードで区別することの確認)
@@ -4066,9 +4066,9 @@ TEST_F(socketWatchTest, watch_connect_reports_success_and_connection_refused)
     }
 
     // Act_3
+    // [手順] - 接続拒否を注入した watch を指定して cplat_socket_watch_connect() を呼び出す。
     const int refused_result = cplat_socket_watch_connect(refused_watch, &kEndpoint, nullptr,
                                                           cplat_test_timespan_from_milliseconds(10000), &detail);
-    // [手順] - 接続拒否を注入した watch を指定して cplat_socket_watch_connect() を呼び出す。
 
     // Assert_3
     // [確認_異常系] - 接続拒否を注入した cplat_socket_watch_connect() の戻り値が CPLAT_ERR_UNKNOWN であること。
@@ -4084,8 +4084,8 @@ TEST_F(socketWatchTest, watch_connect_reports_success_and_connection_refused)
     EXPECT_CALL(mock_winsock_, WSAEventSelect(_, _, _, (SOCKET)kSocket, (WSAEVENT) nullptr, 0)).WillOnce(Return(0));
 
     // Act_4
-    cplat_socket_watch_detach(refused_watch);
     // [手順] - cplat_socket_watch_detach() を呼び出す。
+    cplat_socket_watch_detach(refused_watch);
 
     // Assert_4
     // [確認_正常系] - Mock::VerifyAndClearExpectations() の戻り値が true であること。(登録の解除で WSAEventSelect() の呼び出し期待が満たされたことの確認)
@@ -4116,9 +4116,9 @@ TEST_F(socketWatchTest, watch_connect_reports_success_and_connection_refused)
     ASSERT_EQ(CPLAT_OK, cplat_socket_watch_attach(refused_client, &refused_watch, &detail));
 
     // Act_2
+    // [手順] - 閉じたローカル ポートを指定して cplat_socket_watch_connect() を呼び出す。
     const int refused_result = cplat_socket_watch_connect(refused_watch, &refused_endpoint, nullptr,
                                                           cplat_test_timespan_from_milliseconds(10000), &detail);
-    // [手順] - 閉じたローカル ポートを指定して cplat_socket_watch_connect() を呼び出す。
 
     // Assert_2
     // [確認_異常系] - 閉じたローカル ポートを指定した cplat_socket_watch_connect() の戻り値が CPLAT_ERR_UNKNOWN であること。

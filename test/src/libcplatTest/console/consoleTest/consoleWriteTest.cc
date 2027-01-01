@@ -152,8 +152,8 @@ TEST_F(consoleWriteTest, rejects_invalid_utf8_without_write_file_fallback)
     EXPECT_CALL(mock_windows, WriteFile(_, _, _, _, _, _, _, _)).Times(0);
 
     // Act
-    int actual_ret = cplat_console_write(CPLAT_STREAM_STDOUT, invalid_utf8);
     // [手順] - 不正な UTF-8 を指定して cplat_console_write() を呼び出す。
+    int actual_ret = cplat_console_write(CPLAT_STREAM_STDOUT, invalid_utf8);
 
     // Assert
     // [確認_異常系] - cplat_console_write() が CPLAT_ERR_INVALID_ENCODING を返すこと。

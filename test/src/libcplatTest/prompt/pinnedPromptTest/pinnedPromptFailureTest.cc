@@ -108,9 +108,9 @@ TEST(pinnedPromptFailureTest, restoration_failure_overrides_allocation_and_fallb
     // [Pre-Assert確認_異常系] - prompt_platform_read_line() が呼び出されないこと。(復元未完では行入力を呼ばないことの確認)
     EXPECT_CALL(platform.mock(), prompt_platform_read_line(_, _, _)).Times(0);
     // Act
+    // [手順] - 編集バッファーの確保と復元を失敗させる。
     int allocation = cplat_pinned_prompt_readline_with_initial_at(screen, &output, nullptr,
                                                                   initial.c_str(), "restore-oom", 1);
-    // [手順] - 編集バッファーの確保と復元を失敗させる。
     test_pinned_prompt_set_tty(screen, 0);
     int fallback = cplat_pinned_prompt_readline(screen, &output,
                                                 nullptr); // [手順] - 非端末入力への切替前の復元を失敗させる。
@@ -138,8 +138,8 @@ TEST(pinnedPromptFailureTest, eof_after_escape_and_resize_are_not_input_errors)
         platform.set_raw_results(0, 0);
         platform.set_input_results(inputs[i]);
         PromptTestLine output(16U);
-        int result = cplat_pinned_prompt_readline(screen, &output, nullptr);
         // [手順] - ESC 途中の EOF と、入力中のリサイズ通知を与える。2 回実施。
+        int result = cplat_pinned_prompt_readline(screen, &output, nullptr);
         EXPECT_EQ(expected[i], result); // [確認_正常系] - EOF は入力終端、リサイズ後は入力成功を返すこと。2 件。
         cplat_pinned_prompt_dispose(screen);
     }

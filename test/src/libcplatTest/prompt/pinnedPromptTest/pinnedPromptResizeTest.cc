@@ -94,9 +94,9 @@ TEST_P(pinnedPromptResizeTest, typing_preserves_fixed_area)
     EXPECT_EQ(separators, separator_draws); // [確認_正常系] - 文字入力とカーソル移動でセパレーターを描画しないこと。
 
     // Act 3
+    // [手順] - 上部ステータスの内容を変更する。
     int status_result = cplat_pinned_prompt_status_set(screen, CPLAT_PINNED_PROMPT_STATUS_POSITION_TOP,
                                                        CPLAT_PINNED_PROMPT_STATUS_ALIGN_LEFT, "updated");
-    // [手順] - 上部ステータスの内容を変更する。
 
     // Assert 3
     EXPECT_EQ(CPLAT_OK, status_result);         // [確認_正常系] - ステータス変更が成功すること。

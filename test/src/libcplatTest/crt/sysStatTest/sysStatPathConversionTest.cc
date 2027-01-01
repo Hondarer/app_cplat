@@ -73,22 +73,22 @@ TEST(sysStatPathConversionTest, sys_stat_path_apis_report_invalid_encoding_and_e
         .Times(0); // [Pre-Assert確認_異常系] - 不正な UTF-8 のとき _wrmdir() が呼び出されないこと。
 
     // Act
-    results[0] = cplat_stat(&stat_out, &details[0], invalid_path);
     // [手順] - 不正な UTF-8 パスで cplat_stat() を呼び出す。
-    results[1] = cplat_stat_fmt(&stat_out, &details[1], "%s", invalid_path);
+    results[0] = cplat_stat(&stat_out, &details[0], invalid_path);
     // [手順] - 不正な UTF-8 パスで cplat_stat_fmt() を呼び出す。
-    results[2] = call_vstat_fmt(&stat_out, &details[2], "%s", invalid_path);
+    results[1] = cplat_stat_fmt(&stat_out, &details[1], "%s", invalid_path);
     // [手順] - 不正な UTF-8 パスで cplat_vstat_fmt() を呼び出す。
-    results[3] = cplat_rmdir(invalid_path, &details[3]);
+    results[2] = call_vstat_fmt(&stat_out, &details[2], "%s", invalid_path);
     // [手順] - 不正な UTF-8 パスで cplat_rmdir() を呼び出す。
-    results[4] = cplat_mkdir(invalid_path, &details[4]);
+    results[3] = cplat_rmdir(invalid_path, &details[3]);
     // [手順] - 不正な UTF-8 パスで cplat_mkdir() を呼び出す。
-    results[5] = cplat_mkdir_fmt(&details[5], "%s", invalid_path);
+    results[4] = cplat_mkdir(invalid_path, &details[4]);
     // [手順] - 不正な UTF-8 パスで cplat_mkdir_fmt() を呼び出す。
-    results[6] = call_vmkdir_fmt(&details[6], "%s", invalid_path);
+    results[5] = cplat_mkdir_fmt(&details[5], "%s", invalid_path);
     // [手順] - 不正な UTF-8 パスで cplat_vmkdir_fmt() を呼び出す。
-    results[7] = cplat_makedirs(invalid_path, &details[7]);
+    results[6] = call_vmkdir_fmt(&details[6], "%s", invalid_path);
     // [手順] - 不正な UTF-8 パスで cplat_makedirs() を呼び出す。
+    results[7] = cplat_makedirs(invalid_path, &details[7]);
 
     // Assert
     for (size_t index = 0U; index < 8U; index++)

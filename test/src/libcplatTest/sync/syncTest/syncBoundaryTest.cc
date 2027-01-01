@@ -76,8 +76,8 @@ TEST(syncBoundaryTest, wait_deadline_normalizes_nanoseconds)
             });
 
     // Act
-    int result = cplat_deadline_from_timespan(&timeout, &deadline);
     // [手順] - 200 ms を指定して有限待機の deadline を作成する。
+    int result = cplat_deadline_from_timespan(&timeout, &deadline);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, result);     // [確認_正常系] - deadline の作成が CPLAT_OK を返すこと。

@@ -31,8 +31,8 @@ TEST(syslogTestTest, rejects_invalid_fd_without_writing)
     // Act
     for (size_t i = 0; i < 5; i++)
     {
-        results[index++] = cplat_syslog_test_fd_write("x", 1);
         // [手順] - 各環境変数の値でテスト用 FD への送信を要求する。
+        results[index++] = cplat_syslog_test_fd_write("x", 1);
     }
 
     // Assert

@@ -1132,8 +1132,8 @@ TEST_F(promptTest, completion_trigger_conditions)
     promptFakeSetInput("\033[D\033[C\033[H\033[F\t\r");
     // Pre-Assert
     // Act
-    int result = cplat_prompt_readline_with_initial_at(prompt_, &output, "", "s", "init", 1);
     // [手順] - 初期値からカーソルだけを移動して確定する。
+    int result = cplat_prompt_readline_with_initial_at(prompt_, &output, "", "s", "init", 1);
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力が成功すること。
     EXPECT_EQ(0, probe.calls);   // [確認_正常系] - 初期値と移動で候補を求めないこと。
@@ -1151,8 +1151,8 @@ TEST_F(promptTest, completion_waits_for_utf8_and_end_of_line)
     cplat_prompt_completion_set(prompt_, complete_path, &probe);
     // Pre-Assert
     // Act
-    int result = readline("\xE3\x81\x82\033[Dq\033[3~\x7F\r", &output);
     // [手順] - 日本語を完成させ、行頭へ移動して挿入と削除を行う。
+    int result = readline("\xE3\x81\x82\033[Dq\033[3~\x7F\r", &output);
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力が成功すること。
     EXPECT_EQ(2, probe.calls);   // [確認_正常系] - 日本語完成時と Delete 後の行末だけで呼ぶこと。
@@ -1206,8 +1206,8 @@ TEST_F(promptTest, completion_render_clips_and_scrolls_in_display_columns)
                 return count;
             });
     // Act
-    int result = cplat_prompt_readline_at(prompt_, &output, "\033[32m\xE3\x81\x82> \033[0m", "width", 1);
     // [手順] - 幅 7 の端末で幅 4 のプロンプトを使い補完を確定する。
+    int result = cplat_prompt_readline_at(prompt_, &output, "\033[32m\xE3\x81\x82> \033[0m", "width", 1);
     // Assert
     EXPECT_EQ(CPLAT_OK, result);                      // [確認_正常系] - 入力が成功すること。
     EXPECT_STREQ("src/", output.data);                     // [確認_正常系] - 表示で切った候補も全体を確定すること。
@@ -1239,8 +1239,8 @@ TEST_F(promptTest, redirected_output_disables_interactive_input)
     // Act
     auto *handle = cplat_prompt_create(nullptr);
     cplat_prompt_completion_set(handle, complete_path, &probe);
-    int result = cplat_prompt_readline_at(handle, &output, nullptr, "pipe", 1);
     // [手順] - 出力を端末以外へ接続して行を読む。
+    int result = cplat_prompt_readline_at(handle, &output, nullptr, "pipe", 1);
     // Assert
     EXPECT_EQ(CPLAT_OK, result); // [確認_正常系] - 入力が成功すること。
     EXPECT_STREQ("s\t", output.data); // [確認_正常系] - Tab を通常の文字として保つこと。
@@ -1282,8 +1282,8 @@ TEST_F(promptTest, completion_requeries_after_deletions_and_ignores_shift_tab)
     // Act
     int backspace = readline("sx\x7F\t\r", &output); // [手順] - Backspace の直後に補完を確定する。
     std::string first_output(output.data);
-    int forward_delete = readline("sx\033[D\033[3~\033[Z\t\r", &output);
     // [手順] - Delete の直後に Shift+Tab を無視して補完を確定する。
+    int forward_delete = readline("sx\033[D\033[3~\033[Z\t\r", &output);
     // Assert
     EXPECT_EQ(CPLAT_OK, backspace);      // [確認_正常系] - Backspace の入力が成功すること。
     EXPECT_EQ("src/", first_output);     // [確認_正常系] - Backspace の後に候補を求め直すこと。
@@ -1353,13 +1353,13 @@ TEST_F(promptTest, history_resets_horizontal_view_for_shorter_line)
     ASSERT_EQ(CPLAT_OK, readline("a\r", &output)); // [状態確認] - 短い履歴を準備できること。
     // Pre-Assert
     // Act
-    int previous = readline("0123456789\033[A\r", &output);
     // [手順] - 長い入力から短い履歴を呼び出す。
+    int previous = readline("0123456789\033[A\r", &output);
     previous_view = prompt_->view_start;
-    int prepared = readline("0123456789\r", &output);
     // [手順] - 長い履歴を準備する。
-    int next = readline("a\033[A\033[B\r", &output);
+    int prepared = readline("0123456789\r", &output);
     // [手順] - 長い履歴を呼び出してから短い編集中の入力へ戻る。
+    int next = readline("a\033[A\033[B\r", &output);
     // Assert
     EXPECT_EQ(CPLAT_OK, previous);      // [確認_正常系] - 短い履歴を確定できること。
     EXPECT_EQ(0U, previous_view);       // [確認_正常系] - 短い履歴の先頭を表示すること。
@@ -1390,8 +1390,8 @@ TEST_F(promptTest, renders_complete_utf8_characters)
                 return count;
             }); // [状態] - 入力行として出力したバイト列を記録する。
     // Act
-    int result = readline("\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88\r", &output);
     // [手順] - 「テスト」を 1 バイトずつ入力する。
+    int result = readline("\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88\r", &output);
     // Assert
     EXPECT_EQ(CPLAT_OK, result);                                  // [確認_正常系] - 入力を確定できること。
     EXPECT_STREQ("\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88", output.data); // [確認_正常系] - 入力された文字列を保持すること。

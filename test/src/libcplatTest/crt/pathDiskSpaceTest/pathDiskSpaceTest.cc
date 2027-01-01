@@ -50,8 +50,8 @@ class pathDiskSpaceTest : public testing::Test
         (void)std::filesystem::remove_all(work_dir_, ec);
         // [状態確認] - カレント ディレクトリに、テストごとの作業用ディレクトリを作成できること。
         ASSERT_TRUE(std::filesystem::create_directory(work_dir_, ec));
-        std::ofstream(work_dir_ + "/a.txt", std::ios::binary) << "data";
         // [状態] - 作業用ディレクトリに、内容のあるファイル a.txt を作成する。
+        std::ofstream(work_dir_ + "/a.txt", std::ios::binary) << "data";
     }
     // [サブ手順終了]
 
@@ -60,8 +60,8 @@ class pathDiskSpaceTest : public testing::Test
     {
         std::error_code ec;
 
-        (void)std::filesystem::remove_all(work_dir_, ec);
         // [状態] - 作業用ディレクトリを、中のファイルを含めて削除する。
+        (void)std::filesystem::remove_all(work_dir_, ec);
     }
     // [サブ手順終了]
 
