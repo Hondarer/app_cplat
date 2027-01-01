@@ -340,8 +340,10 @@ TEST_F(cryptoTest, passphrase_to_key_derives_deterministic_key)
 {
     // Arrange
     const uint8_t passphrase[] = "secret";
+
+    // [状態] - 導出結果の格納先を 2 つ用意する。
     uint8_t first[CPLAT_CRYPTO_KEY_SIZE] = {0};
-    uint8_t second[CPLAT_CRYPTO_KEY_SIZE] = {0}; // [状態] - 導出結果の格納先を 2 つ用意する。
+    uint8_t second[CPLAT_CRYPTO_KEY_SIZE] = {0};
 
     // Pre-Assert
 
@@ -416,11 +418,10 @@ TEST_F(cryptoTest, rejects_unrepresentable_lengths_without_touching_output)
     // Pre-Assert
 
     // Act
+    // [手順] - 各上限超過を試す。
     int encrypt_ret = cplat_crypto_encrypt(dst, &size, src, too_long, key, nonce, nullptr, 0);
     int decrypt_ret = cplat_crypto_decrypt(dst, &size, src, too_long + CPLAT_CRYPTO_TAG_SIZE, key, nonce, nullptr, 0);
     int aad_ret = cplat_crypto_encrypt(dst, &size, src, 1, key, nonce, src, too_long);
-
-    // [手順] - 各上限超過を試す。
     int phrase_ret = cplat_passphrase_to_key(dst, src, static_cast<size_t>(UINT32_MAX) + 1U);
 
     // Assert

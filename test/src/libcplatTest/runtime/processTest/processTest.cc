@@ -5435,10 +5435,12 @@ TEST(processTest, output_callback_receives_stdout_and_stderr_without_stalling)
     cplat_process_exit_status exit_status = cplat_test_process_exit_status_unset();
 
     options.argv = argv;
+
+    // [状態] - 子孫の管理を有効にせず、標準出力と標準エラー出力の両方を取り込む。
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
     options.output_fn = record_managed_output;
-    options.output_context = &record; // [状態] - 子孫の管理を有効にせず、標準出力と標準エラー出力の両方を取り込む。
+    options.output_context = &record;
 
     // Pre-Assert
 
@@ -9471,10 +9473,12 @@ TEST(processTest, OutputCallbackReceivesStdoutAndStderrWithoutStalling)
 
     helper_build_argv({helper_self_path(), helper_role_arg("output")}, &child);
     options.argv = child.pointers.data();
+
+    // [状態] - 子孫の管理を有効にせず、標準出力と標準エラー出力の両方を取り込む。
     options.stdout_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
     options.stderr_spec.mode = CPLAT_PROCESS_STDIO_CALLBACK;
     options.output_fn = record_windows_output;
-    options.output_context = &record; // [状態] - 子孫の管理を有効にせず、標準出力と標準エラー出力の両方を取り込む。
+    options.output_context = &record;
 
     // Pre-Assert
 

@@ -265,8 +265,9 @@ TEST(hashtableArenaTest, value_replace_matches_find_release_and_store)
 
     for (size_t rec = 0; rec < TEST_ARENA_CAP; rec++)
     {
+        // [状態] - 2 つの表に、同じ 4 件の値を格納する。
         test_arena_value_store(&actual, rec, "aaa", rec * 4U);
-        test_arena_value_store(&expected, rec, "aaa", rec * 4U); // [状態] - 2 つの表に、同じ 4 件の値を格納する。
+        test_arena_value_store(&expected, rec, "aaa", rec * 4U);
     }
 
     // Pre-Assert

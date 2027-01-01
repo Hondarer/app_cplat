@@ -102,12 +102,13 @@ TEST_F(fileIdTest, equals_right_null_returns_zero)
 TEST_F(fileIdTest, equals_different_volume_returns_zero)
 {
     // Arrange
+    // [状態] - volume が異なる 2 つの識別子を用意する。
     cplat_file_id left;
     cplat_file_id right;
     (void)std::memset(&left, 0, sizeof(left));
     (void)std::memset(&right, 0, sizeof(right));
     left.volume = 100;
-    right.volume = 200; // [状態] - volume が異なる 2 つの識別子を用意する。
+    right.volume = 200;
 
     // Act
     const int result = cplat_internal_file_id_equals(&left, &right); // [手順] - 2 つの識別子を比較する。
@@ -120,6 +121,7 @@ TEST_F(fileIdTest, equals_different_volume_returns_zero)
 TEST_F(fileIdTest, equals_different_index_returns_zero)
 {
     // Arrange
+    // [状態] - volume は同じで index が異なる 2 つの識別子を用意する。
     cplat_file_id left;
     cplat_file_id right;
     (void)std::memset(&left, 0, sizeof(left));
@@ -127,7 +129,7 @@ TEST_F(fileIdTest, equals_different_index_returns_zero)
     left.volume = 100;
     right.volume = 100;
     left.index[0] = 1;
-    right.index[0] = 2; // [状態] - volume は同じで index が異なる 2 つの識別子を用意する。
+    right.index[0] = 2;
 
     // Act
     const int result = cplat_internal_file_id_equals(&left, &right); // [手順] - 2 つの識別子を比較する。
@@ -140,6 +142,7 @@ TEST_F(fileIdTest, equals_different_index_returns_zero)
 TEST_F(fileIdTest, equals_different_upper_8_bytes_returns_zero)
 {
     // Arrange
+    // [状態] - 上位 8 バイトだけが異なる 2 つの識別子を用意する。
     cplat_file_id left;
     cplat_file_id right;
     (void)std::memset(&left, 0, sizeof(left));
@@ -156,7 +159,7 @@ TEST_F(fileIdTest, equals_different_upper_8_bytes_returns_zero)
 
     // 上位 8 バイトは異なる (ReFS の 128 ビット識別子を想定)
     left.index[8] = 0xAA;
-    right.index[8] = 0xBB; // [状態] - 上位 8 バイトだけが異なる 2 つの識別子を用意する。
+    right.index[8] = 0xBB;
 
     // Act
     const int result = cplat_internal_file_id_equals(&left, &right); // [手順] - 2 つの識別子を比較する。

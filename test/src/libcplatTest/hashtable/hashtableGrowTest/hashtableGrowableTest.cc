@@ -111,12 +111,13 @@ TEST_F(hashtableGrowableTest, add_rebuilds_same_size_for_fragmentation)
     // Pre-Assert
 
     // Act
+    // [状態] - 中央と末尾に 5 バイトずつの空きを作る。
     (void)cplat_hashtable_create_growable(&config, &growth, &ht);
     (void)cplat_hashtable_add(ht, "a", "1111", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     (void)cplat_hashtable_add(ht, "b", "2222", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     (void)cplat_hashtable_add(ht, "c", "3333", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);
     (void)cplat_hashtable_delete(ht, "b");
-    (void)cplat_hashtable_purge_deleted(ht); // [状態] - 中央と末尾に 5 バイトずつの空きを作る。
+    (void)cplat_hashtable_purge_deleted(ht);
 
     // [手順] - 7 バイトの値を指定して cplat_hashtable_add() を呼び出す。
     int actual_ret_add = cplat_hashtable_add(ht, "d", "555555", CPLAT_HASHTABLE_ADD_DELETED_OVERWRITE);

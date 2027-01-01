@@ -99,12 +99,14 @@ TEST_F(promptPlatformTest, acquisition_distinguishes_fallback_and_unrestored_sta
     for (const auto &value : cases)
     {
         prompt_platform_context context = {};
+
+        // [手順] - 各取得結果を注入する。4 回実施。
         leave_results[0] = value[0];
         enter_result = value[1];
         leave_results[1] = value[2];
         leave_count = 0;
         enter_count = 0;
-        int result = prompt_platform_enter_raw(&context); // [手順] - 各取得結果を注入する。4 回実施。
+        int result = prompt_platform_enter_raw(&context);
         EXPECT_EQ(value[3], result);      // [確認_正常系] - 成功、切替可能、復元未完を分類すること。4 件。
         EXPECT_EQ(value[4], enter_count); // [確認_正常系] - 復元未完なら設定を上書きしないこと。4 件。
         EXPECT_EQ(value[5], leave_count); // [確認_正常系] - 必要な復元だけを試みること。4 件。

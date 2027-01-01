@@ -161,8 +161,9 @@ TEST_F(pathGetFullTest, expands_current_directory_to_absolute_path)
     // [状態] - getcwd() と realpath() を既定の作業ディレクトリへ差し替える。
     stub_linux_path_resolution(&mock_unistd, &mock_stdlib);
 #endif /* PLATFORM_LINUX */
+    // [状態] - 出力バッファーを 2 つ用意する。
     char actual[PLATFORM_PATH_SIZE] = {};
-    char expected[PLATFORM_PATH_SIZE] = {}; // [状態] - 出力バッファーを 2 つ用意する。
+    char expected[PLATFORM_PATH_SIZE] = {};
 
     // Pre-Assert
 

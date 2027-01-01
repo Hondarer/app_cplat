@@ -71,12 +71,13 @@ TEST_F(timeTest, gmtime_zeroes_tm_when_platform_conversion_fails)
     struct tm utc_tm;
     time_t epoch = 0; // [状態] - 変換対象のエポック秒を 0 とする。
 
+    // [状態] - 出力構造体の各フィールドに 0 以外の値を設定し、ゼロ クリアを検出できるようにする。
     utc_tm.tm_year = 1;
     utc_tm.tm_mon = 2;
     utc_tm.tm_mday = 3;
     utc_tm.tm_hour = 4;
     utc_tm.tm_min = 5;
-    utc_tm.tm_sec = 6; // [状態] - 出力構造体の各フィールドに 0 以外の値を設定し、ゼロ クリアを検出できるようにする。
+    utc_tm.tm_sec = 6;
 
     Mock_time mock_time;
 

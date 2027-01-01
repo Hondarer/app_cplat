@@ -98,8 +98,9 @@ TEST_F(stdlibParseTest, parse_int64_base_auto_detect)
 TEST_F(stdlibParseTest, parse_int64_boundary_values)
 {
     // Arrange
+    // [状態] - 上限用と下限用の格納先をそれぞれ 0 で初期化する。
     int64_t max_value = 0;
-    int64_t min_value = 0; // [状態] - 上限用と下限用の格納先をそれぞれ 0 で初期化する。
+    int64_t min_value = 0;
 
     // Pre-Assert
 
@@ -274,8 +275,9 @@ TEST_F(stdlibParseTest, parse_uint64_rejects_negative_with_leading_space)
 TEST_F(stdlibParseTest, parse_int_boundary_values)
 {
     // Arrange
+    // [状態] - 上限用と下限用の格納先をそれぞれ 0 で初期化する。
     int max_value = 0;
-    int min_value = 0; // [状態] - 上限用と下限用の格納先をそれぞれ 0 で初期化する。
+    int min_value = 0;
     char max_text[32];
     char min_text[32];
 

@@ -1595,8 +1595,10 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitStopsAcceptingAtMaxEvents)
     size_t second_count = 0U;
     const int second_rc = ops_->reactor_wait(reactor_, span_ms(10000), &second_event, 1U, &second_count, nullptr);
     server_conn_ = (first_count == 1U) ? first_event.accepted_conn : nullptr; // [手順] - 1 つ目の接続を取り出す。
+
+    // [手順] - 2 つ目の接続を閉じる。
     ops_->conn_close((second_count == 1U) ? second_event.accepted_conn : nullptr);
-    ops_->conn_close(second_client); // [手順] - 2 つ目の接続を閉じる。
+    ops_->conn_close(second_client);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, first_rc); // [確認_正常系] - 1 回目の待機が成功すること。
@@ -1637,8 +1639,10 @@ TEST_F(ipcTransportUnixLinuxTest, ReactorWaitDefersConnEventsAtMaxEvents)
     cplat_ipc_internal_reactor_event second_event{};
     size_t second_count = 0U;
     const int second_rc = ops_->reactor_wait(reactor_, span_ms(10000), &second_event, 1U, &second_count, nullptr);
+
+    // [手順] - 2 つ目の接続を閉じる。
     ops_->conn_close((first_count == 1U) ? first_event.accepted_conn : nullptr);
-    ops_->conn_close(second_client); // [手順] - 2 つ目の接続を閉じる。
+    ops_->conn_close(second_client);
 
     // Assert
     EXPECT_EQ(CPLAT_OK, first_rc); // [確認_正常系] - 1 回目の待機が成功すること。

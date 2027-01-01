@@ -446,8 +446,9 @@ TEST_F(stringTest, sscanf_reads_three_fixed_width_numbers)
 TEST_F(stringTest, sscanf_returns_partial_count_for_short_input)
 {
     // Arrange
+    // [状態] - 数値の受け取り先を 2 つ用意し、-1 で初期化する。
     int first = -1;
-    int second = -1; // [状態] - 数値の受け取り先を 2 つ用意し、-1 で初期化する。
+    int second = -1;
 
     // Pre-Assert
 
@@ -614,8 +615,9 @@ TEST_F(stringTest, sscanf_rejects_format_before_reading_input)
 TEST_F(stringTest, sscanf_accepts_suppressed_string_conversions)
 {
     // Arrange
+    // [状態] - 数値の受け取り先を 2 つ用意する。
     int skipped_value = 0;
-    int scanset_value = 0; // [状態] - 数値の受け取り先を 2 つ用意する。
+    int scanset_value = 0;
 
     // Pre-Assert
 
@@ -657,8 +659,9 @@ TEST_F(stringTest, sscanf_does_not_treat_percent_literal_as_conversion)
 TEST_F(stringTest, sscanf_skips_scanset_containing_closing_bracket)
 {
     // Arrange
+    // [状態] - 数値の受け取り先を 2 つ用意し、-1 で初期化する。
     int unmatched_value = -1;
-    int matched_value = -1; // [状態] - 数値の受け取り先を 2 つ用意し、-1 で初期化する。
+    int matched_value = -1;
 
     // Pre-Assert
 

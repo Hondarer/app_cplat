@@ -715,9 +715,8 @@ TEST_F(memoryLockTest, test_lock_self_allows_independent_scopes_from_multiple_th
     // Pre-Assert
 
     // Act
-    std::thread first_thread(lock_self_current_in_thread, &first);
-
     // [手順] - 各スレッドの結果格納先を指定して lock_self_current_in_thread() を呼び出す。
+    std::thread first_thread(lock_self_current_in_thread, &first);
     std::thread second_thread(lock_self_current_in_thread, &second);
     first_thread.join();
     second_thread.join();
@@ -742,9 +741,9 @@ TEST_F(memoryLockTest, test_lock_self_allows_independent_scopes_from_multiple_th
     // Act_2
     int first_release = CPLAT_ERR_UNKNOWN;
     int second_release = CPLAT_ERR_UNKNOWN;
-    std::thread first_release_thread(release_self_scope_in_thread, first.scope, &first_release);
 
     // [手順] - 各 scope と結果格納先を指定して release_self_scope_in_thread() を呼び出す。
+    std::thread first_release_thread(release_self_scope_in_thread, first.scope, &first_release);
     std::thread second_release_thread(release_self_scope_in_thread, second.scope, &second_release);
     first_release_thread.join();
     second_release_thread.join();
