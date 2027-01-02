@@ -7,6 +7,7 @@
 
 #if defined(PLATFORM_LINUX)
     #include <mock_unistd.h>
+    #include <algorithm>
     #include <atomic>
     #include <cerrno>
     #include <chrono>
@@ -166,6 +167,32 @@ struct fake_scheduler
     }
 };
 
+// 自プロセスのスレッドの一覧を取得する。
+std::vector<pid_t> list_threads()
+{
+    std::vector<pid_t> ids;
+    DIR *directory = opendir("/proc/self/task");
+
+    if (directory == nullptr)
+    {
+        return ids;
+    }
+
+    for (struct dirent *entry = readdir(directory); entry != nullptr; entry = readdir(directory))
+    {
+        int id = std::atoi(entry->d_name);
+
+        if (id > 0)
+        {
+            ids.push_back(static_cast<pid_t>(id));
+        }
+    }
+
+    (void)closedir(directory);
+
+    return ids;
+}
+
 // 待機するスレッドを指定した数だけ作り、破棄のときに終わらせる。
 class waiting_threads
 {
@@ -203,6 +230,17 @@ class waiting_threads
         {
             thread.join();
         }
+
+        // join() が戻った後も、終わったスレッドが一覧に少し残ることがある。次のテストが数えないよう、消えるまで待つ。
+        // join() を起こすのは、スレッドが終わる途中の CLONE_CHILD_CLEARTID の処理であるため。
+        // see: https://man7.org/linux/man-pages/man2/clone.2.html
+        for (const std::atomic<pid_t> &id : ids_)
+        {
+            while (is_listed(id.load()))
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+        }
     }
     pid_t id(size_t index) const
     {
@@ -210,6 +248,13 @@ class waiting_threads
     }
 
   private:
+    static bool is_listed(pid_t thread_id)
+    {
+        const std::vector<pid_t> ids = list_threads();
+
+        return std::find(ids.begin(), ids.end(), thread_id) != ids.end();
+    }
+
     std::vector<std::atomic<pid_t>> ids_;
     std::vector<std::thread> threads_;
     std::atomic<bool> stop_{false};
@@ -225,32 +270,6 @@ fake_attr make_attr(uint32_t policy, int32_t nice_value, uint32_t static_priorit
     attr.sched_priority = static_priority;
 
     return attr;
-}
-
-// 自プロセスのスレッドの一覧を取得する。
-std::vector<pid_t> list_threads()
-{
-    std::vector<pid_t> ids;
-    DIR *directory = opendir("/proc/self/task");
-
-    if (directory == nullptr)
-    {
-        return ids;
-    }
-
-    for (struct dirent *entry = readdir(directory); entry != nullptr; entry = readdir(directory))
-    {
-        int id = std::atoi(entry->d_name);
-
-        if (id > 0)
-        {
-            ids.push_back(static_cast<pid_t>(id));
-        }
-    }
-
-    (void)closedir(directory);
-
-    return ids;
 }
 
 // 実際の全スレッドの nice 値が、指定した値であるかを調べる。
